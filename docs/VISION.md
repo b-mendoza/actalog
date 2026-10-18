@@ -1,0 +1,106 @@
+# Vision: the Okta of the agent era
+
+## The thesis
+
+Okta won the last era by becoming the place where a company answers "who is this person and what can they access?" Every app plugged into it. It became the system of record for human identity.
+
+The agent era needs the same thing, and the incumbents are not building it. Agents are not users with a different badge. They act at machine speed, on behalf of humans, across tools no single vendor owns, and they make mistakes that cost production data. Identity for agents has to answer more than "who is this?" It has to answer:
+
+1. **Who is acting?** The agent, the model, the harness, and the human who started it.
+2. **What may it do, right now, for this task?** Not a static role. A grant scoped to the task and the intent.
+3. **What did it actually do?** A signed record the customer owns and can carry between vendors.
+4. **How do I take it back?** Reversal of the action itself, not just revocation of the token.
+
+Today's IdPs handle the first question and part of the second. Nobody handles the third portably, and nobody handles the fourth at all. Bedrock is built to own all four, and to become the identity and access platform for agents in its own right, not a feature that sits behind someone else's directory.
+
+We are not building an add-on to Okta, Entra or AgentCore. We are building what replaces them for agents.
+
+## Why now
+
+- **Agents got real access.** Claude Code, Codex and Cursor touch files, git, databases and cloud storage with real credentials.
+- **The incidents are recurring and public.** An agent deleted a production database and its backups (Apr 26, 1,032 HN comments). An agent deleted a `.git` folder (Jun 12). An agent posted its owner's bank details on company Slack (Oct 10). An agent erased a TV season's finished edit and the show moved to 2027 (Oct 14). On Oct 14 alone, an X post described an agent wiping a production DB and its backups with a token it found in a file.
+- **Approvals do not scale.** Across 40k game runs, people missed 1 in 3 threats while approving agent commands. More prompts make it worse, not better.
+- **The standards are still open.** Delegation chains across agents are IETF drafts (Attenuating Agent Tokens, OAuth Actor Chain). The 2026-07-28 MCP spec deprecated Dynamic Client Registration in favor of Client ID Metadata Documents. The rules of agent identity are being written now, which is when a new platform can win.
+- **The incumbents are locked to their own ecosystems.** Each identity is native to one place: Entra blueprints (M365), Google SPIFFE identities (Agent Engine), AWS workload identity (AgentCore), Okta Universal Directory. Nothing lets a developer's agent carry one identity across Claude Code, Codex, AWS and SaaS APIs.
+
+## How the wedge grows into the platform
+
+Reversibility is the door. Identity and access is the house.
+
+### Stage 1: Undo and audit (the wedge)
+
+Developers adopt Bedrock because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and recorded in a signed log. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
+
+What Bedrock holds at the end of stage 1: every agent action, each tied to a per-session identity (agent ID, model, harness, initiating human).
+
+### Stage 2: Agent identity as a first-class object
+
+The per-session keypair grows into a persistent, portable agent identity that follows the agent across harnesses, clouds and SaaS. Bedrock issues it, rotates it and revokes it. Delegation chains (human to agent to sub-agent) are recorded and enforced, not just logged as informational claims.
+
+### Stage 3: Access management for agents
+
+Bedrock becomes where permissions are defined and enforced:
+
+- **Intent-scoped grants.** A human approves an intent once ("delete rows older than 30 days in table X"), and Bedrock checks each actual call against it. No vendor we reviewed does this.
+- **Short-lived, task-scoped credentials** brokered by Bedrock, so agents never hold raw secrets.
+- **Mid-session revocation with rollback.** Kill an agent and reverse what it already did, across tools. Nothing we found does both.
+- **MCP auth that just works** across clients, as a feature of the platform.
+
+### Stage 4: The system of record
+
+Teams run agent identity, policy, approvals and audit in Bedrock. Platforms that host agents embed it through an API. At that point Bedrock is the IdP for agents, and the signed action record is the proof every auditor, insurer and customer asks for.
+
+The order matters. Competing on identity alone on day one means fighting bundled, free offerings (AWS gives AgentCore Identity away inside its runtime; Microsoft bundles Agent 365 into E7). Starting with what nobody ships, then expanding into identity from a position where we already sit in the path of every action, is how a new IdP gets built.
+
+## Who it is for, in order
+
+| Segment | Pain | Role |
+|---|---|---|
+| Solo devs and side projects on Claude Code, Codex, Cursor | Lost files, git history, local DBs | Funnel and community. Small spend ($0 to $15/mo). |
+| Startups (2 to 50 engineers) giving agents cloud and DB credentials | Deleted production data, leaked secrets | First paying segment ($50 to $500/mo per team) |
+| Agent platform builders (sandboxes, agent SaaS) | Their customers' agents break things and the platform takes the blame | API and usage-based (OEM) |
+| Media, fintech, regulated orgs | Irreplaceable assets, compliance audits | High ACV, slow sales. Later. |
+
+## Competitive landscape
+
+### Identity incumbents
+
+| Vendor | What it ships for agents | Where it falls short |
+|---|---|---|
+| Okta / Auth0 | Auth for MCP, On-Behalf-Of token exchange, Cross App Access (XAA) | XAA needs an enterprise IdP admin. Priced per human MAU (Auth0 AI Agents add-on is +50% of base). No undo found. |
+| Microsoft Entra Agent ID | Agent identities and blueprints, Conditional Access for agents, governance | Security and governance need Agent 365 at $15/user/month or M365 E7. Cap of 250 agent identities per non-Microsoft blueprint. Tied to M365. |
+| AWS AgentCore Identity | Workload identities, token vault, OAuth, Cedar policy | Free only inside AgentCore Runtime or Gateway. Allow/deny at the Gateway, no rollback found. |
+| Google Cloud Agent Identity | SPIFFE ID with managed X.509 cert for agents on Agent Engine | Tied to Google's runtime, does not follow the agent outside GCP. |
+| Ping, CyberArk, SailPoint | Runtime gateways, privileged access, discovery and governance | Enterprise sales motions, no public developer tier found, no undo found. |
+
+### Agent identity startups
+
+Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived tokens well. None we found ship reversible actions or a portable signed record. Pricing leaves a gap for developers: Keycard jumps from a free tier to $500/mo, Descope paid starts at $249/mo with 1 week of audit retention on Free. The category is consolidating fast (reported, unverified: Cisco closed Astrix, SailPoint acquired Entro, Snowflake agreed to acquire Natoma).
+
+### Point tools
+
+| Category | Examples | Gap |
+|---|---|---|
+| Transactional FS sandbox | **Tilde.run** (closest competitor) | Versioned files inside its own sandbox only. No external DBs or SaaS. |
+| Agent sandboxes | Agent37, OneCLI, Runtime, Pi pod | Protect the host machine, not the prod DB, S3 or Slack the agent reaches over the network |
+| Agent firewalls / MCP gateways | Claw Patrol, Bulwark, Armour | Block only. Once a call is allowed it cannot be taken back. |
+| Credential brokers | OneCLI vault, Kontext CLI | Stop the found-token scenario, no recovery when a legitimate credential does damage |
+| Audit / evidence | Halo | Records what happened, cannot reverse it |
+| Agent identity | Agent Passport | Who the agent is, no action control |
+| Platform containment | Microsoft Execution Containers (MXC) | Windows-only, local only |
+| Backups | DB snapshots, Time Machine, git | Not tied to agent actions, coarse restores, and in the Apr 26 incident the backups were deleted too |
+
+### Why they fall short
+
+Every incumbent stops at allow/deny plus logging, inside its own ecosystem, priced per human. Every point tool covers one of the four pieces. Bedrock combines all of them (identity, scoped permission, reversal, signed proof) across vendors, and is priced for developers first.
+
+## Risks we take seriously
+
+- **Harness vendors add built-in checkpoints** (Anthropic, OpenAI, Cursor). Answer: cover external systems across vendors, which no single harness will own.
+- **Platforms bundle identity for free** (AWS AgentCore, Microsoft Agent 365). Answer: lead with what they do not ship, and stay cross-vendor.
+- **Tilde.run expands outward** from its sandbox.
+- **Some actions cannot be undone.** Payments, sent messages, external API side effects. We say so plainly and hold them for approval.
+- **Snapshot storage cost** on large data. Use the target's own branching or versioning, not copies.
+- **Standards move.** IETF delegation drafts and MCP auth changes can invalidate early designs. Build on the drafts, stay flexible.
+- **Enterprise needs SOC 2, SSO and sales cycles.** Start with developers and small teams.
+- **Developers expect near-free.** Charge for the hosted record, team policies and retention, not the core.
