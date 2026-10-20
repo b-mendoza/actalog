@@ -1,0 +1,12 @@
+.DS_Store
+
+# Local tool configs
+*.bak
+/.codex/
+opencode.jsonc
+
+# Local environment files
+.env
+.env.*
+!backend/.env.example
+!frontend/.env.example
