@@ -119,7 +119,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/review-pull-request/SKILL.md",
-      "computedHash": "34bb48e65e5c2325661db6639cb5d0c634af80890dc48372c3c4067ecf4e9c45"
+      "computedHash": "1ab1792500dd715c46b5c3c427deab1e0f8e5c38abfdae81d26d6f37d10d9944"
     },
     "rewriting-code-strictly": {
       "source": "b-mendoza/agent-skills",
