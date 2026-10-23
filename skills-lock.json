@@ -29,7 +29,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/committing-scoped-changes/SKILL.md",
-      "computedHash": "979c061e2200a64a1d155e22354332c44d070b1fc0aa07529ecdf7b4f34b9a88"
+      "computedHash": "a3cb367ef5666e927816063279ed1149f9934dab33e08b5110c32acc634f6342"
     },
     "diagnosing-root-causes": {
       "source": "b-mendoza/agent-skills",
