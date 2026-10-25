@@ -1,0 +1,42 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "bindings": [
+        {
+          "env": "BACKEND_URL",
+          "format": "url",
+          "service": "backend",
+          "type": "service"
+        }
+      ],
+      "framework": "tanstack-start",
+      "root": "frontend/"
+    },
+    "backend": {
+      "entrypoint": "Dockerfile",
+      "root": "backend/",
+      "runtime": "container"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/relay/static/:path(.*)",
+      "destination": "https://us-assets.i.posthog.com/static/:path"
+    },
+    {
+      "source": "/relay/array/:path(.*)",
+      "destination": "https://us-assets.i.posthog.com/array/:path"
+    },
+    {
+      "source": "/relay/:path(.*)",
+      "destination": "https://us.i.posthog.com/:path"
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}
