@@ -37,7 +37,7 @@ import { directiveCommentRules } from "./eslint-config/directive-comment-rules.t
 import { importRestrictionRules } from "./eslint-config/import-restriction-rules.ts";
 import { importXRules } from "./eslint-config/import-x-rules.ts";
 import { jsxA11yRules } from "./eslint-config/jsx-a11y-rules.ts";
-import { metadataScrubberRules } from "./eslint-config/metadata-scrubber-rules.ts";
+import { bedrockRules } from "./eslint-config/bedrock-rules.ts";
 import { reactRules } from "./eslint-config/react-rules.ts";
 import { regexpRules } from "./eslint-config/regexp-rules.ts";
 import { duplicateAndConflictRules } from "./eslint-config/rule-exceptions.ts";
@@ -86,7 +86,7 @@ export default defineConfig(
   unicorn.configs.recommended,
   e18e.configs.recommended,
   sonarjsConfigs.recommended,
-  ...metadataScrubberRules,
+  ...bedrockRules,
   eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
   reactYouMightNotNeedAnEffect.configs.strict,
@@ -214,7 +214,7 @@ export default defineConfig(
   globalIgnores([
     ".output/",
     "coverage/",
-    "oxlint-plugin-metadata-scrubber/fixtures/",
+    "oxlint-plugin-bedrock/fixtures/",
     "src/routeTree.gen.ts",
   ]),
 );

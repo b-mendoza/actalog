@@ -1,4 +1,4 @@
-# Metadata Scrubber Oxlint plugin
+# Bedrock Oxlint plugin
 
 > **Factual reference.** This file describes the current state of the code. Update it when the code changes. The code is the source of truth. If this document and the code disagree, the code wins.
 

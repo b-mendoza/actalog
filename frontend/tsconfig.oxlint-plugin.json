@@ -25,7 +25,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "paths": {
-      "#/fixtures/*": ["./oxlint-plugin-metadata-scrubber/fixtures/*"]
+      "#/fixtures/*": ["./oxlint-plugin-bedrock/fixtures/*"]
     },
     "skipLibCheck": true,
     "strict": true,
@@ -33,5 +33,5 @@
     "types": ["node", "@total-typescript/ts-reset"],
     "verbatimModuleSyntax": true
   },
-  "include": ["oxlint-plugin-metadata-scrubber/**/*"]
+  "include": ["oxlint-plugin-bedrock/**/*"]
 }

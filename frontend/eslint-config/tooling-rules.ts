@@ -11,8 +11,8 @@ export const toolingRules = defineConfig(
       "scripts/**/*.ts",
       "vite.config.ts",
       "vitest.config.ts",
-      "oxlint-plugin-metadata-scrubber/**/*.ts",
-      "oxlint-plugin-metadata-scrubber/**/*.tsx",
+      "oxlint-plugin-bedrock/**/*.ts",
+      "oxlint-plugin-bedrock/**/*.tsx",
     ],
     languageOptions: {
       globals: globals.node,
@@ -29,7 +29,7 @@ export const toolingRules = defineConfig(
     },
   },
   {
-    files: ["oxlint-plugin-metadata-scrubber/index.ts"],
+    files: ["oxlint-plugin-bedrock/index.ts"],
     rules: {
       // definePlugin returns the plugin unchanged and provides its type contract.
       [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
@@ -39,7 +39,7 @@ export const toolingRules = defineConfig(
     },
   },
   {
-    files: ["oxlint-plugin-metadata-scrubber/rules/*.ts"],
+    files: ["oxlint-plugin-bedrock/rules/*.ts"],
     rules: {
       // defineRule returns each rule unchanged and types its visitor callbacks.
       [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [

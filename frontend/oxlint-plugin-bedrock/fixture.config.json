@@ -1,0 +1,13 @@
+{
+  "jsPlugins": ["./index.ts"],
+  "rules": {
+    "bedrock/no-classes": "error",
+    "bedrock/no-expect-type-of": "error",
+    "bedrock/no-hardcoded-backend-host": "error",
+    "bedrock/no-mutable-module-state-in-server-code": "error",
+    "bedrock/no-silent-test-prerequisite": "error",
+    "bedrock/separate-type-imports": "error",
+    "bedrock/use-effect-in-custom-hook": "error",
+    "bedrock/use-shared-render-helper": "error"
+  }
+}

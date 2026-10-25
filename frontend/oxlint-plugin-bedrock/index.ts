@@ -11,7 +11,7 @@ import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 
 export default definePlugin({
   meta: {
-    name: "metadata-scrubber",
+    name: "bedrock",
   },
   rules: {
     "no-classes": noClasses,

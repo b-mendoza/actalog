@@ -14,7 +14,7 @@
     "@eslint-community/eslint-plugin-eslint-comments",
     "@e18e/eslint-plugin",
     "eslint-plugin-sonarjs",
-    "./oxlint-plugin-metadata-scrubber/index.ts",
+    "./oxlint-plugin-bedrock/index.ts",
     "@tanstack/eslint-plugin-router",
     "@tanstack/eslint-plugin-query",
     "eslint-plugin-regexp",
@@ -49,7 +49,7 @@
   "ignorePatterns": [
     ".output/",
     "coverage/",
-    "oxlint-plugin-metadata-scrubber/fixtures/",
+    "oxlint-plugin-bedrock/fixtures/",
     "src/routeTree.gen.ts"
   ],
   "rules": {
@@ -695,14 +695,14 @@
     "sonarjs/no-mutate-reactive-state-in-updated-hook": "error",
     "sonarjs/vitest-mock-at-module-scope": "error",
     "sonarjs/prefer-native-axios-alternative": "error",
-    "metadata-scrubber/no-classes": "error",
-    "metadata-scrubber/no-expect-type-of": "error",
-    "metadata-scrubber/no-hardcoded-backend-host": "error",
-    "metadata-scrubber/no-mutable-module-state-in-server-code": "error",
-    "metadata-scrubber/no-silent-test-prerequisite": "error",
-    "metadata-scrubber/separate-type-imports": "error",
-    "metadata-scrubber/use-effect-in-custom-hook": "error",
-    "metadata-scrubber/use-shared-render-helper": "error",
+    "bedrock/no-classes": "error",
+    "bedrock/no-expect-type-of": "error",
+    "bedrock/no-hardcoded-backend-host": "error",
+    "bedrock/no-mutable-module-state-in-server-code": "error",
+    "bedrock/no-silent-test-prerequisite": "error",
+    "bedrock/separate-type-imports": "error",
+    "bedrock/use-effect-in-custom-hook": "error",
+    "bedrock/use-shared-render-helper": "error",
     "@tanstack/router/create-route-property-order": "warn",
     "@tanstack/router/route-param-names": "error",
     "@tanstack/query/exhaustive-deps": "error",
@@ -2483,8 +2483,8 @@
         "scripts/**/*.ts",
         "vite.config.ts",
         "vitest.config.ts",
-        "oxlint-plugin-metadata-scrubber/**/*.ts",
-        "oxlint-plugin-metadata-scrubber/**/*.tsx"
+        "oxlint-plugin-bedrock/**/*.ts",
+        "oxlint-plugin-bedrock/**/*.tsx"
       ],
       "env": {
         "node": true
