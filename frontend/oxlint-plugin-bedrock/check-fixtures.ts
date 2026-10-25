@@ -173,7 +173,7 @@ const getDiagnosticMessages = (
     oxlintPath,
     [
       "-c",
-      path.join("oxlint-plugin-metadata-scrubber", "fixture.config.json"),
+      path.join("oxlint-plugin-bedrock", "fixture.config.json"),
       "--format",
       "json",
       "--disable-nested-config",
@@ -198,20 +198,20 @@ const getDiagnosticMessages = (
   const parsedValue: unknown = JSON.parse(stdout);
   const parsed = oxlintJsonOutputSchema.parse(parsedValue);
   return parsed.diagnostics
-    .filter((message) => message.code === `metadata-scrubber(${ruleId})`)
+    .filter((message) => message.code === `bedrock(${ruleId})`)
     .map((message) => message.message);
 };
 
 for (const [ruleId, fixtureFile, expectedNegativeMessages] of fixtureCases) {
   void test(`${ruleId} ${fixtureFile}`, (context: TestContext) => {
     const positivePath = path.join(
-      "oxlint-plugin-metadata-scrubber",
+      "oxlint-plugin-bedrock",
       "fixtures",
       "positive",
       fixtureFile,
     );
     const negativePath = path.join(
-      "oxlint-plugin-metadata-scrubber",
+      "oxlint-plugin-bedrock",
       "fixtures",
       "negative",
       fixtureFile,

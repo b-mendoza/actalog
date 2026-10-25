@@ -1,4 +1,4 @@
-These rules apply to `frontend/oxlint-plugin-metadata-scrubber/**`.
+These rules apply to `frontend/oxlint-plugin-bedrock/**`.
 
 ## Custom lint rule messages
 
