@@ -1,0 +1,72 @@
+name: Backend Quality Checks
+
+on:
+  pull_request:
+    paths:
+      - .github/actions/backend/**
+      - .github/workflows/backend-checks.yaml
+      - backend/**
+
+  push:
+    branches:
+      - main
+    paths:
+      - .github/actions/backend/**
+      - .github/workflows/backend-checks.yaml
+      - backend/**
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality-checks:
+    name: Lint, vet and test the backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Go and Task"
+        uses: $/.github/actions/backend/setup-env
+
+      - name: Lint and verify formatting
+        working-directory: ./backend
+        run: task lint
+        background: true
+
+      - name: Test
+        working-directory: ./backend
+        run: task test
+        background: true
+
+      - name: Verify modules
+        working-directory: ./backend
+        run: go mod verify
+        background: true
+
+      - name: Check module files are tidy
+        working-directory: ./backend
+        run: go mod tidy -diff
+        background: true
+
+      - wait-all:
+
+  security:
+    name: Run backend security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Go and Task"
+        uses: $/.github/actions/backend/setup-env
+
+      - name: Run vulnerability scan
+        working-directory: ./backend
+        run: task security

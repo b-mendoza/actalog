@@ -1,0 +1,6 @@
+triggers:
+  # Avoid repeated automatic reviews on later pushes.
+  frequency: oncePerPr
+prSummary:
+  # Write the summary into the PR description. CodeRabbit does not edit it.
+  mode: description

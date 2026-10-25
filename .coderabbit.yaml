@@ -1,0 +1,56 @@
+# Reviewers must never waive a failing deterministic check.
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  # Bugbot writes the summary into the PR description.
+  high_level_summary: false
+  auto_review:
+    auto_incremental_review: false
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        For factual references, the code is the source of truth. If a factual reference and the code disagree, follow the code and report the stale reference. Read `frontend/docs/conventions.md` and `backend/docs/conventions.md` for each service's decided conventions. Require new and changed code to follow its service's conventions. Report a mismatch instead of copying code that disagrees.
+    - path: "backend/**"
+      instructions: |
+        Review boundary contracts. Require each boundary to declare and validate its input before domain logic runs. Require contract violations and unknown values to return an explicit error. Do not accept silent coercion, default values, or dropped input.
+        Require a fix for the cause of a failed check. Accept a narrow exception with a stated reason. Reject broad exceptions. Keep an exception only where an external API forces it.
+        Review test call assertions. Require partial assertions for values with fields that the code under test does not control. Do not require an exact full-structure assertion unless the code controls the complete value.
+        Review names for clear domain meaning beyond any deterministic denylist. Accept short conventional names that the language community uses.
+        Do not review complexity limits, switch statements, lookup-map structure, formatting, or other rules that deterministic checks own. Review each decided convention even when it names one of these constructs.
+    - path: "{backend/**,frontend/src/**}"
+      instructions: |
+        Review only concerns that deterministic checks cannot enforce.
+        Review boundary contracts. Require each boundary to declare and validate external input before domain logic runs. Require contract violations and unknown values to fail with a clear error. Do not accept silent coercion, default values, or dropped input.
+        Review application code for specific and explicit implementations. Do not accept one general function for many use cases. Require a helper that only avoids repeated code to be deleted and the code written at each call site. Accept duplication in application code.
+        Require every generic type parameter to declare an explicit, meaningful constraint.
+        Require a fix for the cause of a failed check. Accept a narrow exception with a stated reason. Reject broad exceptions.
+        Review test request and response payloads. Require each test to build payloads from the concrete typed contracts at the call site and serialize them there with errors checked. Accept raw wire literals only in dedicated wire-contract tests.
+        Review test call assertions. Require a partial matcher when the code controls only part of a value. Do not require an exact full-structure assertion unless the code controls the complete value.
+        Review design intent and simplicity. Prefer construction that removes invalid states. Report unclear or needless abstractions.
+        Review names for clear domain meaning beyond any deterministic denylist.
+        Do not review complexity limits, switch statements, class syntax, lookup-map structure, formatting, or other rules that deterministic checks own. Review each decided convention even when it names one of these constructs.
+    - path: "frontend/src/**"
+      instructions: |
+        Review frontend server HTTP boundaries. Require code to build service URLs from request-scoped application bindings. Require server code to return client-safe errors. Reject client-facing messages that include backend response bodies, service URLs, schema issues, or dependency error text.
+    - path: "{backend/lint/**,frontend/oxlint-plugin-metadata-scrubber/**}"
+      instructions: |
+        Review custom lint rule messages. Require each message to be descriptive, actionable, and educational. Do not accept text that states how to silence or bypass the rule.
+    - path: "**/*.md"
+      instructions: |
+        Review Markdown for ASD-STE100 Simplified Technical English.
+        Require short sentences in active voice. Require one idea in each sentence. Prefer the simplest word that keeps the meaning. Require one consistent word for one concept. Keep technical names, identifiers, commands, and code exact.
+        Require general guides to describe general practices, not specific implementations. Accept factual references about architecture and known issues. Accept specific decided patterns in `frontend/docs/conventions.md` and `backend/docs/conventions.md` when two or more patterns are valid. In these convention files, require a reason for each choice. Verify that each identifier named in these convention files exists in the code. Reject versions, file inventories, and commands in these convention files. Require removal of conventions that lint rules enforce or that no longer match the project's choice. Keep command inventories in project manifests.
+        Review design intent, clarity, and simplicity. Do not report formatting that a deterministic check owns.
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/AGENTS.md"
+      - "docs/agent/**/*.md"
+      - "frontend/docs/agent/**/*.md"
+      - "frontend/docs/conventions.md"
+      - "backend/docs/conventions.md"

@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "description": "Documentation model and general practices for the repository."
+    },
+    {
+      "path": "docs/agent/code-design.md",
+      "description": "General practices for code design."
+    },
+    {
+      "path": "docs/agent/testing.md",
+      "description": "General practices for test scope, assertions, and failures."
+    },
+    {
+      "path": "docs/agent/workflow.md",
+      "description": "General practices for simplicity and task scope."
+    },
+    {
+      "path": "docs/agent/verification.md",
+      "description": "General practices for checks, evidence, and reports."
+    },
+    {
+      "path": "backend/AGENTS.md",
+      "description": "General backend practices for runtime limits and code design."
+    },
+    {
+      "path": "frontend/AGENTS.md",
+      "description": "General frontend practices for runtime limits and checks."
+    },
+    {
+      "path": "frontend/docs/agent/code-conventions.md",
+      "description": "General frontend practices for dependencies, resources, and checks."
+    },
+    {
+      "path": "frontend/docs/conventions.md",
+      "description": "Decided frontend patterns and their reasons."
+    },
+    {
+      "path": "backend/docs/conventions.md",
+      "description": "Decided backend patterns and their reasons."
+    }
+  ]
+}
