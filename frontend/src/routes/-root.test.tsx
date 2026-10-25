@@ -44,9 +44,7 @@ test("a production build starts browser analytics with the loaded configuration"
 
   renderComponent(<RootComponent />);
 
-  expect(
-    screen.getByRole("heading", { name: "Bedrock" }),
-  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Bedrock" })).toBeVisible();
   expect(init).toHaveBeenCalledExactlyOnceWith(config.apiKey, config.options);
 });
 
@@ -56,8 +54,6 @@ test("a development build renders the root without starting analytics", () => {
 
   renderComponent(<RootComponent />);
 
-  expect(
-    screen.getByRole("heading", { name: "Bedrock" }),
-  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Bedrock" })).toBeVisible();
   expect(init).not.toHaveBeenCalled();
 });

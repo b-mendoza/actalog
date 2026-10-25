@@ -32,12 +32,12 @@ import unicorn from "eslint-plugin-unicorn";
 import eslintPluginZod from "eslint-plugin-zod";
 import tseslint from "typescript-eslint";
 
+import { bedrockRules } from "./eslint-config/bedrock-rules.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./eslint-config/constants.ts";
 import { directiveCommentRules } from "./eslint-config/directive-comment-rules.ts";
 import { importRestrictionRules } from "./eslint-config/import-restriction-rules.ts";
 import { importXRules } from "./eslint-config/import-x-rules.ts";
 import { jsxA11yRules } from "./eslint-config/jsx-a11y-rules.ts";
-import { bedrockRules } from "./eslint-config/bedrock-rules.ts";
 import { reactRules } from "./eslint-config/react-rules.ts";
 import { regexpRules } from "./eslint-config/regexp-rules.ts";
 import { duplicateAndConflictRules } from "./eslint-config/rule-exceptions.ts";
