@@ -6,7 +6,7 @@
 Taskfile.yml
 coverage
 *.test
-metadata-scrubber
+bedrock
 tmp
 dist
 bin

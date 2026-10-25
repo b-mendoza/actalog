@@ -3,7 +3,7 @@
 version: "3.51.1"
 
 vars:
-  BINARY: metadata-scrubber
+  BINARY: bedrock
   GOLANGCI_LINT_CONFIG: .golangci.yml
   # Custom analyzers check application packages only. Add new application directories here.
   APPLICATION_PACKAGES: . ./internal/...
