@@ -22,7 +22,7 @@ import (
 const (
 	// postHogHost fixes all backend telemetry to US Cloud.
 	postHogHost     = "https://us.i.posthog.com"
-	serviceName     = "metadata-scrubber-backend"
+	serviceName     = "bedrock-backend"
 	exportTimeout   = 5 * time.Second
 	shutdownTimeout = 5 * time.Second
 )

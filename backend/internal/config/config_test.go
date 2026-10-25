@@ -20,7 +20,7 @@ const (
 	validR2AccountID         = "0123456789abcdef0123456789abcdef"
 	validR2AccessKeyID       = " synthetic-access-key-id "
 	validR2SecretAccessKey   = " synthetic-secret-access-key "
-	validR2Bucket            = "metadata-scrubber-test"
+	validR2Bucket            = "bedrock-test"
 	validPostHogProjectToken = "phc_synthetic_project_token" //nolint:gosec // This token is synthetic test input, not a credential.
 )
 

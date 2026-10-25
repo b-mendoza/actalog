@@ -1,4 +1,4 @@
-// Package handler implements the HTTP endpoints for the metadata scrubber API.
+// Package handler implements the HTTP endpoints for the bedrock API.
 package handler
 
 import (
