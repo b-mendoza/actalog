@@ -35,7 +35,7 @@ reviews:
     - path: "frontend/src/**"
       instructions: |
         Review frontend server HTTP boundaries. Require code to build service URLs from request-scoped application bindings. Require server code to return client-safe errors. Reject client-facing messages that include backend response bodies, service URLs, schema issues, or dependency error text.
-    - path: "{backend/lint/**,frontend/oxlint-plugin-metadata-scrubber/**}"
+    - path: "{backend/lint/**,frontend/oxlint-plugin-bedrock/**}"
       instructions: |
         Review custom lint rule messages. Require each message to be descriptive, actionable, and educational. Do not accept text that states how to silence or bypass the rule.
     - path: "**/*.md"
