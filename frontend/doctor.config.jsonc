@@ -1,0 +1,21 @@
+{
+  // Fail CI on warnings and errors.
+  "blocking": "warning",
+  // Skip the remote score API.
+  "noScore": true,
+  // Keep the dependency supply-chain scan out of this check.
+  "supplyChain": { "enabled": false },
+  "rules": {
+    // The project keeps pnpm's default release age and trust settings, and Renovate's default 3-day npm delay.
+    "react-doctor/require-pnpm-hardening": "off",
+  },
+  "ignore": {
+    // Ignore findings in generated output and in the Oxlint plugin, which is Node tooling, not React code.
+    "files": [
+      ".output/**",
+      "coverage/**",
+      "oxlint-plugin-metadata-scrubber/**",
+      "src/routeTree.gen.ts",
+    ],
+  },
+}

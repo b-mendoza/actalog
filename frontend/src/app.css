@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: light;
+}
+
+@utility content-visibility-auto {
+  content-visibility: auto;
+}
