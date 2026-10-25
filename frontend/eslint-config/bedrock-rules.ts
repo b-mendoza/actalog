@@ -10,19 +10,16 @@ export const bedrockRules = defineConfig({
   },
   rules: {
     [`${PLUGIN_NAMES.Bedrock}/no-classes`]: SEVERITY_LEVELS.Error,
-    [`${PLUGIN_NAMES.Bedrock}/no-expect-type-of`]:
-      SEVERITY_LEVELS.Error,
+    [`${PLUGIN_NAMES.Bedrock}/no-expect-type-of`]: SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.Bedrock}/no-hardcoded-backend-host`]:
       SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.Bedrock}/no-mutable-module-state-in-server-code`]:
       SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.Bedrock}/no-silent-test-prerequisite`]:
       SEVERITY_LEVELS.Error,
-    [`${PLUGIN_NAMES.Bedrock}/separate-type-imports`]:
-      SEVERITY_LEVELS.Error,
+    [`${PLUGIN_NAMES.Bedrock}/separate-type-imports`]: SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.Bedrock}/use-effect-in-custom-hook`]:
       SEVERITY_LEVELS.Error,
-    [`${PLUGIN_NAMES.Bedrock}/use-shared-render-helper`]:
-      SEVERITY_LEVELS.Error,
+    [`${PLUGIN_NAMES.Bedrock}/use-shared-render-helper`]: SEVERITY_LEVELS.Error,
   },
 });
