@@ -5,8 +5,8 @@ import (
 	"time"
 	"uuid"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/httpx"
+	"bedrock/internal/storage"
 )
 
 // Upload creates a private direct-upload grant for one generated logical file ID.

@@ -8,9 +8,9 @@ import (
 	"mime"
 	"net/http"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/httpx/header"
-	"metadata-scrubber/internal/httpx/mediatype"
+	"bedrock/internal/httpx"
+	"bedrock/internal/httpx/header"
+	"bedrock/internal/httpx/mediatype"
 )
 
 type reachabilityResponse struct {

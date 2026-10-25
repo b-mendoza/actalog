@@ -5,8 +5,8 @@ import (
 	"context"
 	"net/http"
 
-	"metadata-scrubber/internal/config"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/config"
+	"bedrock/internal/storage"
 )
 
 // Bindings is the set of validated, request-scoped application values.

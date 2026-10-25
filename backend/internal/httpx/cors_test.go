@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/httpx/header"
+	"bedrock/internal/httpx"
+	"bedrock/internal/httpx/header"
 )
 
 func requireCORSHeaders(t *testing.T, responseHeaders http.Header) {

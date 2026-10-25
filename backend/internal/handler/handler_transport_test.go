@@ -12,9 +12,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/httpx/header"
-	"metadata-scrubber/internal/httpx/mediatype"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/httpx/header"
+	"bedrock/internal/httpx/mediatype"
+	"bedrock/internal/storage"
 )
 
 func TestWorkflowConfigReturnsBackendOwnedFileSize(t *testing.T) {

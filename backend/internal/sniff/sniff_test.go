@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/sniff"
+	"bedrock/internal/sniff"
 )
 
 func TestIsPDFCandidateRecognizesCompleteOffsetZeroPrefix(t *testing.T) {

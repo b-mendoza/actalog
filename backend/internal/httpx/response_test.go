@@ -7,9 +7,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/httpx/header"
-	"metadata-scrubber/internal/httpx/mediatype"
+	"bedrock/internal/httpx"
+	"bedrock/internal/httpx/header"
+	"bedrock/internal/httpx/mediatype"
 )
 
 func TestWriteErrorWritesJSONErrorResponse(t *testing.T) {

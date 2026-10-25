@@ -4,8 +4,8 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
-	"metadata-scrubber/lint/noemptyinterface"
-	"metadata-scrubber/lint/nohiddentestsignal"
+	"bedrock/lint/noemptyinterface"
+	"bedrock/lint/nohiddentestsignal"
 )
 
 func main() {

@@ -3,7 +3,7 @@ package httpx
 import (
 	"net/http"
 
-	"metadata-scrubber/internal/httpx/header"
+	"bedrock/internal/httpx/header"
 )
 
 const (

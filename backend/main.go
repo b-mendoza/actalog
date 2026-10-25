@@ -14,12 +14,12 @@ import (
 
 	"go.opentelemetry.io/otel"
 
-	"metadata-scrubber/internal/bindings"
-	"metadata-scrubber/internal/config"
-	"metadata-scrubber/internal/handler"
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/storage"
-	"metadata-scrubber/internal/telemetry"
+	"bedrock/internal/bindings"
+	"bedrock/internal/config"
+	"bedrock/internal/handler"
+	"bedrock/internal/httpx"
+	"bedrock/internal/storage"
+	"bedrock/internal/telemetry"
 )
 
 const (

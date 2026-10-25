@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"time"
 
-	"metadata-scrubber/internal/scrub"
+	"bedrock/internal/scrub"
 )
 
 type (

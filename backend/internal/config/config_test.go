@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/config"
+	"bedrock/internal/config"
 )
 
 const (

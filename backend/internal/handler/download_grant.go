@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/httpx"
+	"bedrock/internal/storage"
 )
 
 // DownloadGrant creates a fresh grant for one exact sanitized source revision.

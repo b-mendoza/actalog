@@ -10,8 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/scrub"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/scrub"
+	"bedrock/internal/storage"
 )
 
 const (
