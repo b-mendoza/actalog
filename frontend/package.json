@@ -1,5 +1,5 @@
 {
-  "name": "metadata-scrubber",
+  "name": "bedrock",
   "private": true,
   "type": "module",
   "sideEffects": false,
