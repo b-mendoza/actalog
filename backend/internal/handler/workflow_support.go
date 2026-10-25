@@ -14,11 +14,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"metadata-scrubber/internal/bindings"
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/httpx/header"
-	"metadata-scrubber/internal/scrub"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/bindings"
+	"bedrock/internal/httpx"
+	"bedrock/internal/httpx/header"
+	"bedrock/internal/scrub"
+	"bedrock/internal/storage"
 )
 
 func validFileName(fileName string) bool {

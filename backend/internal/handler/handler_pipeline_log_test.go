@@ -13,11 +13,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/bindings"
-	"metadata-scrubber/internal/httpx/header"
-	"metadata-scrubber/internal/httpx/mediatype"
-	"metadata-scrubber/internal/scrub"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/bindings"
+	"bedrock/internal/httpx/header"
+	"bedrock/internal/httpx/mediatype"
+	"bedrock/internal/scrub"
+	"bedrock/internal/storage"
 )
 
 func TestPipelineLogsRecordRequiredSuccessFacts(t *testing.T) {

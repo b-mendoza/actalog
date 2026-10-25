@@ -11,7 +11,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
-	"metadata-scrubber/internal/config"
+	"bedrock/internal/config"
 )
 
 const (

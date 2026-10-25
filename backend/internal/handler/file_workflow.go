@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"metadata-scrubber/internal/bindings"
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/sniff"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/bindings"
+	"bedrock/internal/httpx"
+	"bedrock/internal/sniff"
+	"bedrock/internal/storage"
 )
 
 // Scrub cleans the exact reviewed source revision and returns its private download grant.

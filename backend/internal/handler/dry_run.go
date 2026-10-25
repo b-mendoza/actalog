@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/scrub"
-	"metadata-scrubber/internal/sniff"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/httpx"
+	"bedrock/internal/scrub"
+	"bedrock/internal/sniff"
+	"bedrock/internal/storage"
 )
 
 // DryRun inspects the current source revision while holding shared admission.

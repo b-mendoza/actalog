@@ -3,7 +3,7 @@ package handler
 import (
 	"net/http"
 
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/storage"
 )
 
 // WorkflowConfig returns the backend-owned limits for the small-JSON workflow.

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/storage"
 )
 
 func TestFakePresignedUploadPinsUploadContractAndRecordsSizeAndExpiry(t *testing.T) {

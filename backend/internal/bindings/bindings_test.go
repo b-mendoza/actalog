@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/bindings"
-	"metadata-scrubber/internal/config"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/bindings"
+	"bedrock/internal/config"
+	"bedrock/internal/storage"
 )
 
 func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *testing.T) {

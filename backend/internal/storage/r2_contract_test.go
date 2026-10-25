@@ -12,7 +12,7 @@ import (
 	"github.com/aws/smithy-go"
 	"github.com/stretchr/testify/require"
 
-	"metadata-scrubber/internal/config"
+	"bedrock/internal/config"
 )
 
 func TestR2RejectsInvalidInputsBeforeStorageRequests(t *testing.T) {

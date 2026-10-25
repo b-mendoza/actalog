@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	"metadata-scrubber/internal/httpx"
-	"metadata-scrubber/internal/storage"
+	"bedrock/internal/httpx"
+	"bedrock/internal/storage"
 )
 
 // DeleteFlow removes and verifies all private objects for one logical file.

@@ -1,4 +1,4 @@
-module metadata-scrubber
+module bedrock
 
 go 1.27.3
 

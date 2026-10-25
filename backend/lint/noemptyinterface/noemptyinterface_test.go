@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"metadata-scrubber/lint/noemptyinterface"
+	"bedrock/lint/noemptyinterface"
 )
 
 func TestAnalyzer(t *testing.T) {
