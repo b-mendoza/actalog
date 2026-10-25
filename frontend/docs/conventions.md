@@ -75,9 +75,9 @@ Report code that conflicts with a choice instead of copying that code.
 - Update `eslint-config/test-rules.ts` when adding a test category to `vitest.config.ts`. New test discovery needs matching lint coverage.
 - Keep React Doctor checks scoped to the full frontend with the configured exclusions. A changed-file scan can miss cross-file problems.
 - Put each new ESLint rule in the configuration module for its topic. This keeps unrelated policies separate.
-- Create custom rules with `defineRule` under `oxlint-plugin-metadata-scrubber/rules/`. Register them in `oxlint-plugin-metadata-scrubber/index.ts`. The plugin must expose each rule to its consumers.
-- Enable each new custom rule in `oxlint-plugin-metadata-scrubber/fixture.config.json` and `eslint-config/metadata-scrubber-rules.ts`. Fixture checks and application lint must both exercise the rule.
+- Create custom rules with `defineRule` under `oxlint-plugin-bedrock/rules/`. Register them in `oxlint-plugin-bedrock/index.ts`. The plugin must expose each rule to its consumers.
+- Enable each new custom rule in `oxlint-plugin-bedrock/fixture.config.json` and `eslint-config/bedrock-rules.ts`. Fixture checks and application lint must both exercise the rule.
 - Define diagnostic templates in `meta.messages`. Report with `messageId` and interpolation `data`. This keeps each diagnostic's wording in one place.
 - Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
-- Add positive and negative fixtures for each custom rule. Pin the exact count and ordered messages in `oxlint-plugin-metadata-scrubber/check-fixtures.ts`. This detects missing and extra reports.
+- Add positive and negative fixtures for each custom rule. Pin the exact count and ordered messages in `oxlint-plugin-bedrock/check-fixtures.ts`. This detects missing and extra reports.
 - Name the failing binding or source and the exact repair API or import path in each diagnostic. Include every repair step. Name each known bypass only to forbid it when it can preserve the violation. CLI output has no separate help channel.
