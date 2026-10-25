@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+
+FROM golang:1.27.3-alpine@sha256:b8c9b82affbbb82a020bbcf998dad2ba9516944ac7e883524642a481a9505e9c AS build
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod go mod download
+
+COPY . ./
+# CGO is disabled so the binary is fully static and can run on distroless static.
+# -ldflags "-s -w" strips the symbol table and debug info to shrink the binary.
+RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod \
+    --mount=type=cache,id=go-build,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /metadata-scrubber .
+
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS runtime
+WORKDIR /app
+# PORT is intentionally not pinned here: Vercel injects the port its router
+# forwards to, and the app defaults to 8080 (see internal/config) for local
+# docker-compose/pnpm runs.
+# pdfcpu resolves a config dir from $HOME; point it at the writable tmpfs so it
+# never tries to mkdir on the read-only rootfs.
+ENV HOME=/tmp
+
+COPY --from=build /metadata-scrubber ./metadata-scrubber
+
+EXPOSE 8080
+ENTRYPOINT ["./metadata-scrubber"]
