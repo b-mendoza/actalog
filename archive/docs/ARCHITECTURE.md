@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the MVP design and the identity model it grows into. It is a design, not an implementation: no language has been chosen (see [ROADMAP.md](ROADMAP.md#open-decisions)). Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
+This document describes the MVP design and the identity model it grows into. It is a design, not an implementation. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
 
 ## Design principles
 
