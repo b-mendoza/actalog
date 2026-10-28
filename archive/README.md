@@ -59,7 +59,7 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and small team
 
 ## Status
 
-For the MVP, we chose a Go backend in `cli/` and a TypeScript/React frontend with TanStack Start in `frontend/`. This stack choice can change. These directories still contain template code and do not yet implement Bedrock.
+For the MVP, we chose a Go backend in `cli/` and a TypeScript/React frontend with TanStack Start in `frontend/`. This stack choice can change. These services do not yet implement Bedrock features. See the [repository architecture](../docs/architecture.md) for the current state.
 
 ## Docs
 
