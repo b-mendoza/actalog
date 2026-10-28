@@ -32,6 +32,7 @@ pre-commit:
     - name: backend-format
       root: backend/
       glob: "**/*.go"
+      exclude: "**/testdata/**"
       run: go tool golangci-lint fmt --config .golangci.yml {staged_files}
       stage_fixed: true
 
