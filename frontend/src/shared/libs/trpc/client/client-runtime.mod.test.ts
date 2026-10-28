@@ -27,7 +27,7 @@ function setupClient() {
       hooks: { beforeRequest: [() => Response.json(healthResponse)] },
     }),
     posthogProjectToken: "phc_test_public_token",
-    workflowHttpClient: ky.create(),
+    telemetryHttpClient: ky.create(),
   });
   const fetchMock = vi
     .fn<typeof fetch>()

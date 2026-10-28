@@ -35,7 +35,7 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
       },
     }),
     posthogProjectToken: "phc_test_public_token",
-    workflowHttpClient: ky.create({
+    telemetryHttpClient: ky.create({
       baseUrl: new URL("https://backend.test/"),
     }),
   });

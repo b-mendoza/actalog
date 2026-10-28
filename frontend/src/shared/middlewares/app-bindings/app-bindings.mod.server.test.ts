@@ -62,7 +62,7 @@ test.each([
     sessionId: "session-a",
   },
 ])(
-  "workflow calls forward $name without other incoming headers",
+  "telemetry calls forward $name without other incoming headers",
   async ({ headers, distinctId, sessionId }) => {
     const request = new Request("https://frontend.test/api/trpc", {
       headers: {
@@ -87,8 +87,8 @@ test.each([
         context: undefined,
         handlerType: "router",
         next: async (): Promise<never> => {
-          const { workflowHttpClient } = getAppBindings();
-          await workflowHttpClient.get("/api/config");
+          const { telemetryHttpClient } = getAppBindings();
+          await telemetryHttpClient.get("/api/events");
           // Stop after the outbound request instead of creating a router context.
           throw completed;
         },
