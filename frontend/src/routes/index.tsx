@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
     return {
       meta: [
         {
-          title: "Home",
+          title: "Bedrock",
         },
       ],
     };
@@ -25,7 +25,8 @@ export const Route = createFileRoute("/")({
 function IndexRoute() {
   return (
     <>
-      <h1>Hello, world!</h1>
+      <h1>Bedrock</h1>
+      <p>The timeline UI is planned for Milestone 5.</p>
 
       <Suspense fallback={<div>Loading...</div>}>
         <Message />
