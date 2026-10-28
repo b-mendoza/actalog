@@ -1,6 +1,6 @@
 # Agent guide for `bedrock`
 
-`bedrock` is a web app that removes metadata from uploaded files. The monorepo has a Go HTTP backend service in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
+`bedrock` is a trust layer for AI agents with identity, permissions, pre-action snapshots, rollback, and a signed audit log. [archive/README.md](archive/README.md) and the `archive/docs/` files define the product intent and requirements. The Go service is in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
 
 ## Documentation model
 
