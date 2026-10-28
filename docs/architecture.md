@@ -11,6 +11,18 @@
 | `docs/`              | Cross-service documentation. General guides are under `docs/agent/`. Factual references include this file.                         |
 | `docker-compose.yml` | Runs the backend and frontend together for local development.                                                                      |
 
+## Worktree setup
+
+`scripts/setup-worktree.sh` installs frontend dependencies with `pnpm install --frozen-lockfile`. `pnpm` and `go` must be on PATH. The script also runs `go -C backend mod download`. This command downloads all modules in `backend/go.mod`, including the Go tools, into the Go module cache. Later Go commands can then run without network access, for example in an agent sandbox. Run the script from the repository root with `bash scripts/setup-worktree.sh`.
+
+The script finds the main checkout through the Git common directory. It copies `backend/.env` and `frontend/.env` from that checkout when the source files exist and the worktree lacks them. It does not print env file contents.
+
+The script then installs Git hooks with `go -C backend tool task hooks:install`. Git hooks live in the shared Git directory, so this step also updates the hooks for the main checkout and every other worktree. The step fails when `core.hooksPath` is set, because lefthook does not install hooks over that setting.
+
+Cursor reads `.cursor/worktrees.json`. On Unix it runs the setup script.
+
+T3 Code reads `t3.json`. New threads use a worktree. T3 Code does not run the scripts in `t3.json` directly. Import them from the "From t3.json" section of the project actions menu. After the import, T3 Code runs the setup script when it creates a worktree. It waits for the script to finish because `async` is `false`. T3 Code keeps its own copy of each imported script. Later changes to `t3.json` do not apply until you change that copy in T3 Code.
+
 ## Service integration
 
 - Clients send public application requests to the frontend. Frontend server code calls the backend over HTTP.
