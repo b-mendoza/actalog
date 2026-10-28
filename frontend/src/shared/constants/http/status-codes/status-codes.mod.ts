@@ -352,12 +352,6 @@ export const UPGRADE_REQUIRED_STATUS_CODE = 426;
 export const PRECONDITION_REQUIRED_STATUS_CODE = 428;
 
 /**
- * The user has sent too many requests in a given amount of time. Intended for
- * use with rate-limiting schemes.
- */
-export const TOO_MANY_REQUESTS_STATUS_CODE = 429;
-
-/**
  * The server is unwilling to process the request because either an individual
  * header field, or all the header fields collectively, are too large.
  * @public
@@ -396,12 +390,6 @@ export const NOT_IMPLEMENTED_STATUS_CODE = 501;
  * from the upstream server.
  */
 export const BAD_GATEWAY_STATUS_CODE = 502;
-
-/**
- * The server is currently unavailable (because it is overloaded or down for
- * maintenance). Generally, this is a temporary state.
- */
-export const SERVICE_UNAVAILABLE_STATUS_CODE = 503;
 
 /**
  * The server was acting as a gateway or proxy and did not receive a timely
