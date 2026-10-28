@@ -95,7 +95,7 @@ Also floated: enterprise pricing per agent seat or per protected action, plus a 
 
 | Decision | Status | Notes |
 |---|---|---|
-| **Implementation language** | Open | Not decided. Constraints: fast local CLI and proxy, solid SQL parsing, easy cross-platform distribution (macOS and Linux for the MVP). |
+| **Implementation language** | Decided (MVP) | Go for the backend/CLI side and TypeScript/React for the frontend. We chose this stack for the MVP. This choice can change. Constraints: fast local CLI and proxy, solid SQL parsing, easy distribution on macOS and Linux. |
 | **Hosting** | Open | Ideas on file: Cloudflare Durable Objects for per-session coordination, R2 for snapshots, Neon/Supabase branching for DBs. MVP is local-only, so this can wait until Phase 2. |
 | **Public product name** | Open | "Bedrock" is a private codename. It also collides with AWS Bedrock (AgentCore), so it should not ship as the public name. CLI and config names (`bedrock run`, `bedrock.yaml`) follow whatever is chosen. |
 | OSS boundary and license | Open | Research suggests an OSS core (local snapshots, policy, CLI) with paid hosted record, team policies and retention. |
