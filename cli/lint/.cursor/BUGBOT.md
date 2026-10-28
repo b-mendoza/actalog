@@ -1,4 +1,4 @@
-These rules apply to `backend/lint/**`.
+These rules apply to `cli/lint/**`.
 
 ## Custom lint rule messages
 

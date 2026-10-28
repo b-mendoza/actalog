@@ -5,7 +5,7 @@ These rules apply to the whole repository.
 - Keep this review advisory. Do not provide the only merge approval.
 - For factual references, the code is the source of truth. If a factual reference
   and the code disagree, follow the code and report the stale reference.
-- Read `frontend/docs/conventions.md` and `backend/docs/conventions.md` for each
+- Read `frontend/docs/conventions.md` and `cli/docs/conventions.md` for each
   service's decided conventions. Require new and changed code to follow its
   service's conventions. Report a mismatch instead of copying code that
   disagrees.
@@ -30,7 +30,7 @@ For `**/*.md`, report a violation of this section as a non-blocking bug.
   implementations.
 - Accept factual references about architecture and known issues.
 - Accept specific decided patterns in `frontend/docs/conventions.md` and
-  `backend/docs/conventions.md` when two or more patterns are valid.
+  `cli/docs/conventions.md` when two or more patterns are valid.
 - In these convention files, require a reason for each choice. Verify that each
   identifier named in these convention files exists in the code.
 - Reject versions, file inventories, and commands in these convention files.
@@ -45,7 +45,7 @@ For `**/*.md`, report a violation of this section as a non-blocking bug.
 ## Review context
 
 - [Repository guide](../AGENTS.md)
-- [Backend guide](../backend/AGENTS.md)
+- [Backend guide](../cli/AGENTS.md)
 - [Frontend guide](../frontend/AGENTS.md)
 - [Code design](../docs/agent/code-design.md)
 - [Testing principles](../docs/agent/testing.md)
@@ -53,4 +53,4 @@ For `**/*.md`, report a violation of this section as a non-blocking bug.
 - [Verification](../docs/agent/verification.md)
 - [Frontend design practices](../frontend/docs/agent/code-conventions.md)
 - [Decided frontend conventions](../frontend/docs/conventions.md)
-- [Decided backend conventions](../backend/docs/conventions.md)
+- [Decided backend conventions](../cli/docs/conventions.md)

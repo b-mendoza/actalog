@@ -21,12 +21,12 @@
     },
     {
       "name": "Lint backend",
-      "command": "go -C backend tool task lint",
+      "command": "go -C cli tool task lint",
       "icon": "lint"
     },
     {
       "name": "Test backend",
-      "command": "go -C backend tool task test",
+      "command": "go -C cli tool task test",
       "icon": "test"
     }
   ]

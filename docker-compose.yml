@@ -18,10 +18,10 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ./cli
       dockerfile: Dockerfile
       target: runtime
-    env_file: ./backend/.env
+    env_file: ./cli/.env
     ports:
       - "8080:8080"
     read_only: true

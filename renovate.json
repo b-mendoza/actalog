@@ -10,7 +10,7 @@
   },
   "packageRules": [
     {
-      "description": "backend/go.mod and backend/Dockerfile declare one Go toolchain version; CI and the container build fail when the two update separately",
+      "description": "cli/go.mod and cli/Dockerfile declare one Go toolchain version; CI and the container build fail when the two update separately",
       "groupName": "Go Docker image and go.mod",
       "matchManagers": ["dockerfile", "gomod"],
       "matchPackageNames": ["golang", "go"],

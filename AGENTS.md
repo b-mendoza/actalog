@@ -1,6 +1,6 @@
 # Agent guide for `bedrock`
 
-`bedrock` is a web app that removes metadata from uploaded files. The monorepo has a Go HTTP backend service in `backend/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
+`bedrock` is a web app that removes metadata from uploaded files. The monorepo has a Go HTTP backend service in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
 
 ## Documentation model
 
@@ -35,7 +35,7 @@ Review the user's instructions before you act. Treat them as a starting point fo
 
 ## Environment variables
 
-- Define each environment variable only in its service schema: the [frontend schema](frontend/src/shared/config/env/environment.mod.server.ts) or the [backend schema](backend/internal/config/config.go). Make the schema reject each missing or invalid value. Do not keep an inventory in a guide.
+- Define each environment variable only in its service schema: the [frontend schema](frontend/src/shared/config/env/environment.mod.server.ts) or the [backend schema](cli/internal/config/config.go). Make the schema reject each missing or invalid value. Do not keep an inventory in a guide.
 - Read the raw environment only in the frontend app-bindings middleware and the backend `config.Load()`. Pass validated values to other code through `getAppBindings()`, parameters, or request bindings.
 - Tests can set environment values to test the schema boundary.
 - Trust the validated values. Do not add later checks, defaults, or fallbacks.
@@ -64,7 +64,7 @@ Delegate after the first blocked fetch. Do not try other URLs, user agents, or s
 
 ## Open when relevant
 
-Follow the decided conventions for the service you change: [frontend](frontend/docs/conventions.md) and [backend](backend/docs/conventions.md).
+Follow the decided conventions for the service you change: [frontend](frontend/docs/conventions.md) and [backend](cli/docs/conventions.md).
 
 General guides:
 

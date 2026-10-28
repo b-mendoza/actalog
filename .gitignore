@@ -8,7 +8,7 @@ opencode.jsonc
 # Local environment files
 .env
 .env.*
-!backend/.env.example
+!cli/.env.example
 !frontend/.env.example
 
 # Agent run handoffs

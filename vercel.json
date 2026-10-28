@@ -15,7 +15,7 @@
     },
     "backend": {
       "entrypoint": "Dockerfile",
-      "root": "backend/",
+      "root": "cli/",
       "runtime": "container"
     }
   },

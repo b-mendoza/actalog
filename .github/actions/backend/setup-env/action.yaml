@@ -8,7 +8,7 @@ runs:
     - name: Setup Go
       uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
       with:
-        go-version-file: ./backend/go.mod
+        go-version-file: ./cli/go.mod
         # setup-go's built-in cache uses one key per go.sum. Parallel jobs then
         # race to save that key. The faster security job wins and stores a cache
         # that does not include the golangci-lint compile. Later lint jobs
@@ -32,12 +32,12 @@ runs:
         # github.job keeps lint, test, and security from writing the same key.
         # restore-keys let a cold job reuse another job's modules for the same
         # go.mod and go.sum. The post step saves this job's compile output.
-        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/go.mod', 'backend/go.sum') }}-${{ github.job }}
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ github.job }}
         restore-keys: |
-          go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/go.mod', 'backend/go.sum') }}-
+          go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
           go-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Download dependencies
       shell: bash
-      working-directory: ./backend
+      working-directory: ./cli
       run: go mod download
