@@ -5,7 +5,7 @@ on:
     paths:
       - .github/actions/backend/**
       - .github/workflows/backend-checks.yaml
-      - backend/**
+      - cli/**
 
   push:
     branches:
@@ -13,7 +13,7 @@ on:
     paths:
       - .github/actions/backend/**
       - .github/workflows/backend-checks.yaml
-      - backend/**
+      - cli/**
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
@@ -35,12 +35,12 @@ jobs:
         uses: $/.github/actions/backend/setup-env
 
       - name: Run golangci-lint
-        working-directory: ./backend
+        working-directory: ./cli
         run: go tool task lint:golangci
         background: true
 
       - name: Run custom analyzers
-        working-directory: ./backend
+        working-directory: ./cli
         run: go tool task lint:analyzers
         background: true
 
@@ -58,17 +58,17 @@ jobs:
         uses: $/.github/actions/backend/setup-env
 
       - name: Test
-        working-directory: ./backend
+        working-directory: ./cli
         run: go tool task test
         background: true
 
       - name: Verify modules
-        working-directory: ./backend
+        working-directory: ./cli
         run: go mod verify
         background: true
 
       - name: Check module files are tidy
-        working-directory: ./backend
+        working-directory: ./cli
         run: go mod tidy -diff
         background: true
 
@@ -102,5 +102,5 @@ jobs:
         uses: $/.github/actions/backend/setup-env
 
       - name: Run vulnerability scan
-        working-directory: ./backend
+        working-directory: ./cli
         run: go tool task security

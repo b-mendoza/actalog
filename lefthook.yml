@@ -2,7 +2,7 @@
 
 glob_matcher: doublestar
 # scripts/lefthook runs lefthook from the repository root. Git sets GIT_DIR in a
-# linked worktree, so `go -C backend tool lefthook` would use backend/ as the root.
+# linked worktree, so `go -C cli tool lefthook` would use cli/ as the root.
 lefthook: scripts/lefthook
 
 pre-commit:
@@ -30,18 +30,18 @@ pre-commit:
       run: pnpm run lint:types
 
     - name: backend-format
-      root: backend/
+      root: cli/
       glob: "**/*.go"
       exclude: "**/testdata/**"
       run: go tool golangci-lint fmt --config .golangci.yml {staged_files}
       stage_fixed: true
 
     - name: backend-lint
-      root: backend/
+      root: cli/
       run: go tool golangci-lint run --config .golangci.yml
 
     - name: backend-analyzers
-      root: backend/
+      root: cli/
       run: go run ./lint/cmd/analyzers . ./internal/...
 
 # Remove the trailer that Cursor adds to commit messages.

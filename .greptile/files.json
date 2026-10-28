@@ -21,7 +21,7 @@
       "description": "General practices for checks, evidence, and reports."
     },
     {
-      "path": "backend/AGENTS.md",
+      "path": "cli/AGENTS.md",
       "description": "General backend practices for runtime limits and code design."
     },
     {
@@ -37,7 +37,7 @@
       "description": "Decided frontend patterns and their reasons."
     },
     {
-      "path": "backend/docs/conventions.md",
+      "path": "cli/docs/conventions.md",
       "description": "Decided backend patterns and their reasons."
     }
   ]

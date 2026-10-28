@@ -1,4 +1,4 @@
-These rules apply to `backend/**`.
+These rules apply to `cli/**`.
 
 ## Boundary contracts
 
