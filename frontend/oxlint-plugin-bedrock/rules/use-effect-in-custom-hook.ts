@@ -188,9 +188,9 @@ export default defineRule({
     },
     messages: {
       effectOutsideCustomHook:
-        "React `{{ reference }}` is outside a named custom hook. Effects synchronize with external systems. Calculate derived values during render and handle user actions in event handlers. If external synchronization is necessary, put its setup and cleanup in a purpose-named hook such as `useUppyInstance`. Do not hide it in `useMount` or `useUnmount`. Read https://react.dev/learn/you-might-not-need-an-effect.",
+        "React `{{ reference }}` is outside a named custom hook. Effects synchronize with external systems. Calculate derived values during render and handle user actions in event handlers. If external synchronization is necessary, put its setup and cleanup in a purpose-named hook such as `useWindowResize`. Do not hide it in `useMount` or `useUnmount`. Read https://react.dev/learn/you-might-not-need-an-effect.",
       effectExtraction:
-        "Do not extract React `{{ reference }}`. Call it directly inside a named custom hook. Extraction hides the call owner. Effects synchronize with external systems. Calculate derived values during render and handle user actions in event handlers. If external synchronization is necessary, put its setup and cleanup in a purpose-named hook such as `useUppyInstance`. Do not hide it in `useMount` or `useUnmount`. Read https://react.dev/learn/you-might-not-need-an-effect.",
+        "Do not extract React `{{ reference }}`. Call it directly inside a named custom hook. Extraction hides the call owner. Effects synchronize with external systems. Calculate derived values during render and handle user actions in event handlers. If external synchronization is necessary, put its setup and cleanup in a purpose-named hook such as `useWindowResize`. Do not hide it in `useMount` or `useUnmount`. Read https://react.dev/learn/you-might-not-need-an-effect.",
     },
   },
   create(context) {
