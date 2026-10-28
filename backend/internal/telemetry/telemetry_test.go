@@ -32,7 +32,7 @@ func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {
 			distinctID: "browser-id",
 			sessionID:  "browser-session",
 			want: []posthog.Message{posthog.Capture{
-				Event:      "file scrubbed",
+				Event:      "test event",
 				DistinctId: "browser-id",
 				Properties: posthog.Properties{"$process_person_profile": false, "$session_id": "browser-session"},
 			}},
@@ -45,7 +45,7 @@ func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {
 			name:       "distinct ID only",
 			distinctID: "browser-id",
 			want: []posthog.Message{posthog.Capture{
-				Event:      "file scrubbed",
+				Event:      "test event",
 				DistinctId: "browser-id",
 				Properties: posthog.Properties{"$process_person_profile": false},
 			}},
@@ -56,7 +56,7 @@ func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {
 
 			client := &captureClient{}
 			events := NewRecorder(client, slog.New(slog.DiscardHandler))
-			request := httptest.NewRequest(http.MethodPost, "/api/files/scrub", http.NoBody)
+			request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 			if testCase.distinctID != "" {
 				request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.distinctID)
 			}
@@ -64,7 +64,7 @@ func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {
 				request.Header.Set("X-POSTHOG-SESSION-ID", testCase.sessionID)
 			}
 			bound := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
-				events(request.Context(), "file scrubbed")
+				events(request.Context(), "test event")
 			}))
 
 			bound.ServeHTTP(httptest.NewRecorder(), request)
@@ -79,10 +79,10 @@ func TestCaptureReportsQueueFailureOnlyToLocalLogger(t *testing.T) {
 	client := &captureClient{err: errors.New("queue full")}
 	var output bytes.Buffer
 	events := NewRecorder(client, slog.New(slog.NewJSONHandler(&output, nil)))
-	request := httptest.NewRequest(http.MethodPost, "/api/files/scrub", http.NoBody)
+	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
 	bound := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
-		events(request.Context(), "file scrubbed")
+		events(request.Context(), "test event")
 	}))
 
 	bound.ServeHTTP(httptest.NewRecorder(), request)
@@ -99,7 +99,7 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 	t.Cleanup(func() { assert.NoError(t, provider.Shutdown(context.Background())) })
 	var output bytes.Buffer
 	logger := slog.New(newLogHandler(slog.NewJSONHandler(&output, nil), client, provider))
-	request := httptest.NewRequest(http.MethodPost, "/api/files/scrub", http.NoBody)
+	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
 	request.Header.Set("X-POSTHOG-SESSION-ID", "browser-session")
 	bound := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {

@@ -11,8 +11,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"bedrock/internal/bindings"
-	"bedrock/internal/config"
-	"bedrock/internal/storage"
 )
 
 func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *testing.T) {
@@ -23,12 +21,10 @@ func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *te
 	const wantValue = "request-id"
 	eventsCalled := false
 	wantBindings := bindings.Bindings{
-		Env:     config.Config{Port: 3000},
-		Storage: storage.NewFake(),
 		Events: func(ctx context.Context, event string) {
 			eventsCalled = true
 			assert.Equal(t, wantValue, ctx.Value(key))
-			assert.Equal(t, "file scrubbed", event)
+			assert.Equal(t, "test event", event)
 		},
 	}
 
@@ -44,12 +40,10 @@ func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *te
 
 		gotBindings, ok := bindings.FromContext(r.Context())
 		assert.True(t, ok)
-		assert.Equal(t, wantBindings.Env, gotBindings.Env)
-		assert.Same(t, wantBindings.Storage, gotBindings.Storage)
 		assert.Equal(t, "anonymous-browser-id", gotBindings.PostHogDistinctID)
 		assert.Equal(t, "anonymous-session-id", gotBindings.PostHogSessionID)
 		assert.NotNil(t, gotBindings.Events)
-		gotBindings.Events(r.Context(), "file scrubbed")
+		gotBindings.Events(r.Context(), "test event")
 	}))
 
 	handler.ServeHTTP(httptest.NewRecorder(), request)
@@ -77,14 +71,14 @@ func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			request := httptest.NewRequest(http.MethodPost, "/api/uploads", http.NoBody)
+			request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 			request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.value)
 			request.Header.Set("X-POSTHOG-SESSION-ID", testCase.value)
 			handler := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				got, ok := bindings.FromContext(r.Context())
 				assert.True(t, ok)
 				assert.NotNil(t, got.Events)
-				got.Events(r.Context(), "file scrubbed")
+				got.Events(r.Context(), "test event")
 				assert.Equal(t, testCase.want, got.PostHogDistinctID)
 				assert.Equal(t, testCase.want, got.PostHogSessionID)
 				w.WriteHeader(http.StatusCreated)

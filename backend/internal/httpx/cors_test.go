@@ -29,7 +29,7 @@ func TestCORSHandlesPreflightWithoutDelegating(t *testing.T) {
 	}))
 
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodOptions, "/api/scrub", http.NoBody)
+	request := httptest.NewRequest(http.MethodOptions, "/api/health", http.NoBody)
 
 	handler.ServeHTTP(recorder, request)
 
@@ -49,7 +49,7 @@ func TestCORSAddsHeadersAndDelegatesNonPreflightRequests(t *testing.T) {
 	}))
 
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, "/api/scrub", http.NoBody)
+	request := httptest.NewRequest(http.MethodPost, "/api/health", http.NoBody)
 
 	handler.ServeHTTP(recorder, request)
 

@@ -4,15 +4,10 @@ package bindings
 import (
 	"context"
 	"net/http"
-
-	"bedrock/internal/config"
-	"bedrock/internal/storage"
 )
 
 // Bindings is the set of validated, request-scoped application values.
 type Bindings struct {
-	Env               config.Config
-	Storage           storage.Storage
 	PostHogDistinctID string
 	PostHogSessionID  string
 	Events            func(ctx context.Context, event string)
@@ -29,7 +24,7 @@ func Inject(bindings Bindings) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			requestBindings := bindings
-			// Invalid or absent analytics headers must never fail a workflow request.
+			// Invalid or absent analytics headers must never fail a request.
 			requestBindings.PostHogDistinctID = analyticsHeader(r.Header.Get("X-POSTHOG-DISTINCT-ID"))
 			requestBindings.PostHogSessionID = analyticsHeader(r.Header.Get("X-POSTHOG-SESSION-ID"))
 			ctx := context.WithValue(r.Context(), contextKey{}, requestBindings)

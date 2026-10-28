@@ -18,7 +18,6 @@ import (
 	"bedrock/internal/config"
 	"bedrock/internal/handler"
 	"bedrock/internal/httpx"
-	"bedrock/internal/storage"
 	"bedrock/internal/telemetry"
 )
 
@@ -56,7 +55,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		logger.Error("bedrock stopped", "error", err)
 		return err
 	}
-	server := newServer(cfg, storage.NewR2(cfg), runtime.Logger, runtime.Events)
+	server := newServer(cfg, runtime.Logger, runtime.Events)
 	err = runHTTPServer(ctx, server, runtime.Logger)
 	if err != nil {
 		runtime.Logger.Error("bedrock stopped", "error", err)
@@ -94,24 +93,16 @@ func serveHTTPServer(server *http.Server, logger *slog.Logger, serverErr chan er
 	serverErr <- err
 }
 
-func newServer(cfg config.Config, objectStorage storage.Storage, logger *slog.Logger, events func(ctx context.Context, event string)) *http.Server {
+func newServer(cfg config.Config, logger *slog.Logger, events func(ctx context.Context, event string)) *http.Server {
 	mux := http.NewServeMux()
-	workflow := handler.New(logger)
+	health := handler.New(logger)
 
-	mux.HandleFunc("GET /api/health", workflow.Reachability)
-	mux.HandleFunc("GET /api/files/config", workflow.WorkflowConfig)
-	mux.HandleFunc("POST /api/uploads", workflow.Upload)
-	mux.HandleFunc("POST /api/files/dry-run", workflow.DryRun)
-	mux.HandleFunc("POST /api/files/scrub", workflow.Scrub)
-	mux.HandleFunc("POST /api/files/download-grant", workflow.DownloadGrant)
-	mux.HandleFunc("POST /api/files/delete", workflow.DeleteFlow)
+	mux.HandleFunc("GET /api/health", health.Reachability)
 
 	return &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
 		Handler: bindings.Inject(bindings.Bindings{
-			Env:     cfg,
-			Storage: objectStorage,
-			Events:  events,
+			Events: events,
 		})(httpx.RequestLogger(logger)(httpx.CORS(mux))),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
