@@ -43,7 +43,6 @@ Report code that conflicts with a choice instead of copying that code.
 
 - Use Zod for validation in application code and tools. One validation library keeps schema behavior consistent.
 - Treat dependency and tool output as `unknown` before validating it with Zod. A type annotation alone does not check external data.
-- Read the maximum source size from the backend at runtime. Do not add a frontend upper-limit constant or `.max()` check. The backend owns that limit.
 - Reject padding before `.trim()` for exact contract strings. Accepted strings must keep their original value.
 
 ## Tests
@@ -57,7 +56,6 @@ Report code that conflicts with a choice instead of copying that code.
 
 ## Components and functions
 
-- Remount `FileUploader` when `createUpload` or `maxFileSizeBytes` changes. Its Effect captures those values on mount.
 - Name Effect hooks for their synchronization purpose, not mount timing. The hook-name check cannot prove that the name describes the work.
 - Call a named function instead of an immediately invoked function. Keep anonymous callbacks inline when passing or storing them. This gives each immediate call a name without moving callbacks away from their use.
 
