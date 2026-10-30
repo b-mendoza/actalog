@@ -1,0 +1,29 @@
+# Product decisions
+
+This file lists decisions that apply to all product text. Update it when a decision changes.
+
+## Focus (Oct 29 and 30, 2026)
+
+- Bedrock leads with undo and a signed record. Identity and access are later stages.
+- Bedrock does not prevent payments. Stripe, Visa and Mastercard already do. Bedrock records what an agent did and helps recover where prevention is not possible.
+- Do not write "nobody does undo". Name Rubrik and the open source tools.
+
+## Text rules
+
+- Pitch and application text describes what Bedrock does and what Bedrock builds.
+- Do not write that Bedrock has no code. Do not write that undo works before it works.
+- Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
+- Sign outreach with "Bryan" only. Write "teams", not "small teams".
+
+## Validation plan
+
+- Interview 10 teams. Ask what the agent may do without asking, what it may not do, and what happened the last time it failed.
+- Go: at least 3 of 10 had a real incident in the last 30 days and fixed it by hand. At least 2 name a price or accept to be design partners.
+- Kill or pivot: fewer than 3 of 10 had an incident, or most say existing approvals or limits are enough.
+- Extra question: did the incident happen although an approval or permission existed? Need at least 3 of 10 where no prior control existed or it was bypassed.
+- Contact goal: 20 to 100 people, starting with 5. Stop rule: on Wed Nov 4, 0 conversations and fewer than 5 messages sent.
+
+## Open questions
+
+- Which surfaces let Bedrock capture the state before an action without blocking the action?
+- Which single segment does Bedrock serve first?
