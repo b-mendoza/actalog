@@ -2,9 +2,9 @@
 
 > Codename. The public product name is not decided yet (see [docs/ROADMAP.md](docs/ROADMAP.md#open-decisions)).
 
-**Identity, permissions, undo and audit for every action an AI agent takes.**
+**Undo for AI agent actions, with a signed record of what happened.**
 
-Bedrock is the trust layer for the agent era: the system that answers four questions for every agent action. Who is this agent? What is it allowed to do right now? What exactly did it do? How do I take it back?
+Bedrock records what an agent did and helps you recover when a risky action goes wrong. It takes a snapshot before the action and reverses the action in one command where the target allows it. It holds actions that cannot be undone for approval.
 
 Positioning line: _Firewalls say no. We say "go ahead, it's reversible," and prove what happened._
 
