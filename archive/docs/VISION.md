@@ -52,6 +52,8 @@ The order matters. Competing on identity alone on day one means fighting bundled
 
 ## Who it is for, in order
 
+Segments are hypotheses. The interview plan chooses one.
+
 | Segment | Pain | Role |
 |---|---|---|
 | Solo devs and side projects on Claude Code, Codex, Cursor | Lost files, git history, local DBs | Funnel and community. Small spend ($0 to $15/mo). |
@@ -87,6 +89,8 @@ Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived token
 | Agent identity | Agent Passport | Who the agent is, no action control |
 | Platform containment | Microsoft Execution Containers (MXC) | Windows-only, local only |
 | Backups | DB snapshots, Time Machine, git | Not tied to agent actions, coarse restores, and in the Apr 26 incident the backups were deleted too |
+| Enterprise undo | **Rubrik Agent Cloud** (Agent Rewind, Claude Code and Cowork, GA Jun 9, 2026) | Sells through large integrators. Source: https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code |
+| Policy for coding agents | **Keycard for Coding Agents** (Mar 19, 2026) | Checks each tool call against a policy and asks a human before a destructive action. Documentation shows no rollback. Source: https://docs.keycard.ai/guides/control-tool-calls/ |
 
 ### Why they fall short
 
@@ -94,7 +98,7 @@ Most incumbents prevent actions and log them. Rubrik reverses actions for enterp
 
 ## Risks we take seriously
 
-- **Harness vendors add built-in checkpoints** (Anthropic, OpenAI, Cursor). Answer: cover external systems across vendors, which no single harness will own.
+- **Harness vendors already ship checkpoints** (Claude Code /rewind, Cursor checkpoints). This claim is unverified today. Answer: cover external systems across vendors, which no single harness will own.
 - **Platforms bundle identity for free** (AWS AgentCore, Microsoft Agent 365). Answer: lead with what they do not ship, and stay cross-vendor.
 - **Tilde.run expands outward** from its sandbox.
 - **Some actions cannot be undone.** Payments, sent messages, external API side effects. We say so plainly and hold them for approval.
