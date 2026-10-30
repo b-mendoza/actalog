@@ -1,4 +1,4 @@
-# Vision: the Okta of the agent era
+# Vision: undo first, identity later
 
 ## The thesis
 
@@ -11,9 +11,7 @@ The agent era needs the same thing, and the incumbents are not building it. Agen
 3. **What did it actually do?** A signed record the customer owns and can carry between vendors.
 4. **How do I take it back?** Reversal of the action itself, not just revocation of the token.
 
-Today's IdPs handle the first question and part of the second. Nobody handles the third portably, and nobody handles the fourth at all. Bedrock is built to own all four, and to become the identity and access platform for agents in its own right, not a feature that sits behind someone else's directory.
-
-We are not building an add-on to Okta, Entra or AgentCore. We are building what replaces them for agents.
+Today's IdPs handle the first question and part of the second. Bedrock starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. Identity and access come later, from a position where Bedrock already records every action. Bedrock does not compete with Okta, Entra or AgentCore today.
 
 ## Why now
 
@@ -92,7 +90,7 @@ Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived token
 
 ### Why they fall short
 
-Every incumbent stops at allow/deny plus logging, inside its own ecosystem, priced per human. Every point tool covers one of the four pieces. Bedrock combines all of them (identity, scoped permission, reversal, signed proof) across vendors, and is priced for developers first.
+Most incumbents prevent actions and log them. Rubrik reverses actions for enterprises. Bedrock aims at a readable, cross-vendor record with the state before each action. This claim is a hypothesis until the interviews confirm it.
 
 ## Risks we take seriously
 
