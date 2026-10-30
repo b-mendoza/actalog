@@ -44,7 +44,7 @@ Actions that cannot be undone (payments, sent messages, external side effects) a
 
 ## MVP scope
 
-Target: buildable solo in about 4 to 6 weeks, aimed at developers and small teams.
+Target: buildable solo in about 4 to 6 weeks, aimed at developers and teams that run coding agents.
 
 **In**
 
@@ -58,12 +58,9 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and small team
 
 **Wedge demo:** replay the "agent deleted prod DB" scenario and roll it back in one command.
 
-## Status
-
-For the MVP, we chose a Go backend in `cli/` and a TypeScript/React frontend with TanStack Start in `frontend/`. This stack choice can change. These services do not yet implement Bedrock features. See the [repository architecture](../docs/architecture.md) for the current state.
-
 ## Docs
 
 - [docs/VISION.md](docs/VISION.md): the Okta-for-agents thesis, why now, how the wedge grows into full agent identity and access management, competitive landscape
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): interception, snapshots, policy, rollback, signed audit log, agent identity model
 - [docs/ROADMAP.md](docs/ROADMAP.md): MVP milestones, the path to identity and access features, open decisions
+- [../docs/architecture.md](../docs/architecture.md): the current code
