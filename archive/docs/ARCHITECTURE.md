@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the MVP design and the identity model it grows into. It is a design, not an implementation. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
+This document describes the design that Bedrock follows. Identity is a later stage. [../../docs/architecture.md](../../docs/architecture.md) describes the current code. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
 
 ## Design principles
 
@@ -109,7 +109,7 @@ Snapshots and metadata for the hosted tier are planned for R2. Large data stays 
 
 ### What cannot be snapshotted
 
-Payments, sent messages (Slack, email) and arbitrary external API side effects cannot be reversed. Bedrock classifies them as irreversible and routes them to `require-approval`. They are out of MVP scope as interception targets, and the documentation never describes them as rollback-able.
+Payments, sent messages (Slack, email) and arbitrary external API side effects cannot be reversed. Bedrock classifies them as irreversible and routes them to `require-approval`. They are out of MVP scope as interception targets, and the documentation never describes them as rollback-able. Payment rails such as Stripe Link already ask the customer before a payment (https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online). Bedrock does not compete with this check.
 
 ## 3. Policy
 
