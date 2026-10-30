@@ -5,7 +5,8 @@ Big vision, concrete first steps. The MVP is scoped to be built solo in about 4 
 ## Phase 0: Founding docs (now)
 
 - [x] README, vision, architecture, roadmap
-- [ ] Resolve the blocking open decisions below (language first)
+- [x] Implementation language (Go and TypeScript)
+- [ ] Gate 0: 10 interviews before more build work (see [docs/product-decisions.md](../../docs/product-decisions.md))
 
 ## Phase 1: MVP (about 4 to 6 weeks, solo)
 
@@ -53,7 +54,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 - Log verification detects any altered, removed or reordered entry
 - Irreversible actions are held for approval, never claimed as rollback-able
 
-## Phase 2: Developers and small teams
+## Phase 2: Developers and teams
 
 - Hosted timeline, Postgres/S3 snapshots, 30-day retention, multiple machines (Pro)
 - Shared team policies, approval routing (Slack/mobile), signed audit export, 1-year retention (Team)
@@ -97,14 +98,14 @@ Also floated: enterprise pricing per agent seat or per protected action, plus a 
 |---|---|---|
 | **Implementation language** | Decided (MVP) | Go for the backend/CLI side and TypeScript/React for the frontend. We chose this stack for the MVP. This choice can change. Constraints: fast local CLI and proxy, solid SQL parsing, easy distribution on macOS and Linux. |
 | **Hosting** | Open | Ideas on file: Cloudflare Durable Objects for per-session coordination, R2 for snapshots, Neon/Supabase branching for DBs. MVP is local-only, so this can wait until Phase 2. |
-| **Public product name** | Open | "Bedrock" is a private codename. It also collides with AWS Bedrock (AgentCore), so it should not ship as the public name. CLI and config names (`bedrock run`, `bedrock.yaml`) follow whatever is chosen. |
+| **Public product name** | Open | "Bedrock" is a private codename. It also collides with AWS Bedrock (AgentCore), so it should not ship as the public name. Amazon Bedrock AgentCore payments (Aug 18, 2026, per Startup Lab) is a second collision. That second collision is unverified. CLI and config names (`bedrock run`, `bedrock.yaml`) follow whatever is chosen. |
 | OSS boundary and license | Open | Research suggests an OSS core (local snapshots, policy, CLI) with paid hosted record, team policies and retention. |
 | Log format | Open | Whether to publish it as an open spec from day one or after the MVP stabilizes. |
 | First paying segment | Leaning | Startups with 2 to 50 engineers giving agents cloud and DB credentials. |
 
 ## Risks to watch
 
-- Harness vendors shipping built-in checkpoints
+- Harness vendors already ship checkpoints. Rubrik sells agent undo to enterprises.
 - Platforms bundling agent identity for free (AWS AgentCore, Microsoft Agent 365)
 - Tilde.run expanding beyond its sandbox
 - Standards churn (IETF delegation drafts, MCP auth changes)
