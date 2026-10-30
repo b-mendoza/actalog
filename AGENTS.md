@@ -1,6 +1,6 @@
 # Agent guide for Actalog
 
-Actalog is a trust layer for AI agents with identity, permissions, pre-action snapshots, rollback, and a signed audit log. [archive/README.md](archive/README.md) and the `archive/docs/` files define the product intent and requirements. The Go service is in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
+Actalog is an undo layer for AI agents. It takes a snapshot before a risky action, records the action in a signed log, and reverses the action on request. Identity and permissions are later stages. The decisions in [docs/product-decisions.md](docs/product-decisions.md) apply to all product text. [archive/README.md](archive/README.md) and the `archive/docs/` files define the product intent and requirements. The Go service is in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
 
 ## Documentation model
 
