@@ -1,0 +1,18 @@
+import type { KyInstance } from "ky";
+import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+
+export function request(signal: AbortSignal, id: string) {
+  const bindings = readBindings();
+  const { telemetryHttpClient: client } = bindings;
+  client.get("/api/health", { signal });
+  client.post(`/api/uploads/${id}`, { signal });
+  client.patch("/", { signal });
+}
+export function unrelated(
+  client: KyInstance,
+  readBindings: () => { httpClient: KyInstance },
+  path: string,
+) {
+  client.get(path);
+  readBindings().httpClient.get(path);
+}
