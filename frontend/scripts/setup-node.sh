@@ -1,38 +1,17 @@
 #!/usr/bin/env bash
-# Bootstrap Node tooling and run the project smoke test suite.
+# Install the pnpm and Node.js versions that package.json declares, then install dependencies.
 set -euo pipefail
 
-# Resolve the frontend root from this script location so it can be run from anywhere.
-FRONTEND_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "${FRONTEND_ROOT}"
+cd "$(dirname "$0")/.."
 
-# Ensure fnm's install directory is on PATH (idempotent – avoids duplicate entries).
-FNM_PATH="${FNM_PATH:-$HOME/.local/share/fnm}"
-if [[ ":${PATH}:" != *":${FNM_PATH}:"* ]]; then
-    export PATH="${FNM_PATH}:${PATH}"
+# The standalone pnpm binary does not need Node.js. pnpm then installs the
+# pnpm and Node.js versions that package.json declares.
+export PNPM_HOME="${PNPM_HOME:-${HOME}/.local/share/pnpm}"
+export PATH="${PNPM_HOME}/bin:${PATH}"
+
+# pnpm 12 supports the devEngines pin and the lockfile boot document.
+if [[ ! "$(pnpm --version 2>/dev/null)" =~ ^([0-9]+)\. ]] || ((BASH_REMATCH[1] < 12)); then
+  curl -fsSL https://get.pnpm.io/install.sh | sh -
 fi
-
-# Install fnm (Fast Node Manager) if not already available.
-if ! command -v fnm &>/dev/null; then
-    curl -fsSL https://fnm.vercel.app/install | bash -s -- --skip-shell
-fi
-
-# Activate fnm's Node version management for this session.
-eval "$(fnm env --shell bash)"
-
-# Install and use the Node.js version required by this project (.nvmrc).
-fnm use --install-if-missing
-
-corepack enable pnpm
-corepack install
 
 pnpm install --frozen-lockfile
-
-# Run smoke tests: lint, autofix, tests, coverage, and production build.
-pnpm run lint
-pnpm run fix
-pnpm run test
-pnpm run test:coverage
-pnpm run build
-
-echo "Setup complete and smoke tests passed."

@@ -4,9 +4,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-# A PATH pnpm can be a Corepack shim; a prompt would block non-interactive setup.
-export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-pnpm --dir frontend install --frozen-lockfile
+frontend/scripts/setup-node.sh
 
 # Fill the shared Go module cache so later Go commands work without network access.
 go -C cli mod download
