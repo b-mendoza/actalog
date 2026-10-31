@@ -32,7 +32,8 @@ The frontend is frozen until Milestone 5. The index route shows a Bedrock placeh
 - Developers group feature code by domain under `src/domains/<domain>/`. The remaining domain is `products`, which contains the backend health probe.
 - Developers keep cross-domain code under `src/shared/`. It contains `config`, `constants`, `libs` for tRPC and Ky, `middlewares`, and `utils`.
 - TanStack Router reads file-based routes from `src/routes/`. Developers keep API routes under `src/routes/api/`.
-- Developers keep test setup and shared render helpers under `src/tests/`. The render helpers are in `src/tests/utils/renderers/`.
+- Developers keep test setup under `src/tests/` and shared test helpers under `src/tests/utils/`. The render helpers are in `src/tests/utils/renderers/`.
+- `e2e/` contains only the Playwright tests.
 - Module files use `.mod.ts` or `.mod.tsx`. Server-only modules use `.mod.server.ts`.
 - Source tests use `.test.ts` or `.test.tsx` and sit next to the code they test.
 - `tsconfig.app.json` maps the `#/` import alias to `src/`.
@@ -72,9 +73,9 @@ The frontend is frozen until Milestone 5. The index route shows a Bedrock placeh
 
 ## Tooling
 
-- [package.json](../package.json) defines the available commands and scripts.
-- lefthook.yml at the repository root defines the Git hook jobs. The [backend architecture reference](../../cli/docs/architecture.md#tooling-layout) describes hook installation.
-- `scripts/setup-node.sh` installs the pinned Node.js runtime and pnpm. It installs dependencies, then runs lint, fixes, tests, coverage, and a production build.
+- [package.json](../package.json) defines the available commands and scripts. It pins Node.js in `engines` and `devEngines.runtime`. It pins `pnpm` in `devEngines.packageManager`.
+- See [Git hooks](../../docs/architecture.md#git-hooks).
+- `scripts/setup-node.sh` runs the standalone `pnpm` installer when `pnpm` on PATH is missing, has an invalid version, or has a major version below 12. `pnpm` then installs the pinned `pnpm` and Node.js versions from `package.json`. The script installs dependencies with `pnpm install --frozen-lockfile`.
 - `scripts/hard-clean.ts` and `scripts/soft-clean.ts` import only Node built-ins. They can run without installed dependencies.
 - The lint checks cover ESLint rules, React Doctor findings, unused code, formatting, Oxlint rules, and TypeScript types. Knip checks unused files, dependencies, and exports. oxfmt checks formatting.
 - React Doctor scans the frontend. Its configured ignores include generated output and the Oxlint plugin. It runs without interactive input. React Doctor telemetry, scoring, and the supply-chain scan are off. Warnings and errors fail the check. These settings do not disable application telemetry.
@@ -84,9 +85,16 @@ The frontend is frozen until Milestone 5. The index route shows a Bedrock placeh
 ## Testing status
 
 - `vitest.config.ts` runs `src/**/*.server.test.ts` in the `server` project with Node and no setup file. It runs the other `src/**/*.test.{ts,tsx}` files in the `client` project with happy-dom and `src/tests/setup-test-environment.ts`.
+- Vitest server tests use per-file `setupServer` from `msw/node` for backend contracts, status mapping, headers, and caller cancellation. Each server uses `onUnhandledFrame: "error"` and resets handlers after each test.
+- Direct fetch fakes remain for fake-timer checks, exact injected errors, and browser tRPC adapter tests. The health failure test keeps a Ky hook to check cause identity.
 - Health procedure tests check the outbound route and safe failure mapping.
 - Browser tRPC tests use the root router and check current PostHog IDs on repeated requests. They check that an uninitialized SDK sends neither header.
 - App binding tests check invalid tokens, forwarding of either or both PostHog IDs, exclusion of other incoming headers, and health calls without those IDs.
 - Root route tests check browser analytics initialization in production and its exclusion in development builds.
 - Browser configuration tests check the public token and analytics options from request-scoped bindings.
 - Health transport tests check the 3000 ms attempt timeout, no retry after that timeout, and the one-retry limit for status `502`. They do not test the 5000 ms total timeout or either 250 ms cap.
+- `playwright.config.ts` uses Playwright's default Chromium browser and the list and HTML reporters. The HTML reporter writes to `playwright-report/` and never opens the report on its own. The `test:e2e:report` script opens the report.
+- The suite requires both real services at the Docker Compose ports and starts no services.
+- The suite uses the frontend at `http://localhost:3000`. It has no global setup. A stopped frontend or backend service causes the test to fail.
+- The frontend server calls the real backend through `BACKEND_URL`.
+- The home-page test checks the title `Bedrock`, the heading `Bedrock`, and the visible text `reachable`.

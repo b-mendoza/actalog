@@ -14,15 +14,23 @@
 
 ## Worktree setup
 
-`scripts/setup-worktree.sh` installs frontend dependencies from the lockfile. It downloads the modules and Go tools declared by `cli/go.mod`. It requires `pnpm` and `go` on PATH.
+`scripts/setup-worktree.sh` runs `frontend/scripts/setup-node.sh`. The frontend script runs the standalone `pnpm` installer when `pnpm` on PATH is missing, has an invalid version, or has a major version below 12. `pnpm` then reads `frontend/package.json` and installs the pinned `pnpm` and Node.js versions. The frontend script installs dependencies with `pnpm install --frozen-lockfile`. `go` must be on PATH. The script also runs `go -C cli mod download`. This command downloads all modules in `cli/go.mod`, including the Go tools, into the Go module cache. Later Go commands can then run without network access, for example in an agent sandbox. Run the script from the repository root with `bash scripts/setup-worktree.sh`.
 
 The script finds the main checkout through the Git common directory. It copies `cli/.env` and `frontend/.env` from that checkout when the source file exists and the worktree lacks it. It does not print the file contents. It does not copy the main checkout's old Go-service environment file after the directory rename.
 
-The script then installs Git hooks through the Go module. Git hooks use the shared Git directory. This step also changes the hooks for the main checkout and other worktrees. Hook installation fails when `core.hooksPath` is set.
+The script then installs Git hooks with `go -C cli tool task hooks:install`. Git hooks live in the shared Git directory, so this step also updates the hooks for the main checkout and every other worktree. The step fails for a non-default local `core.hooksPath` or any global `core.hooksPath`.
 
 Cursor reads `.cursor/worktrees.json`. On Unix it runs the setup script.
 
 `t3.json` declares worktree mode and the setup action. T3 Code keeps a separate copy of imported actions. Changes to `t3.json` need a matching update to those imported actions.
+
+## Git hooks
+
+`lefthook.yml` defines the Git hook jobs. `cli/go.mod` owns lefthook as a Go tool. Git hooks run `scripts/lefthook` from the repository root. The script builds lefthook with `go -C cli tool -n lefthook` and runs it from that root. It exits 1 when `go` fails.
+
+The pre-push job rejects merge commits that the push would add. It excludes history that the destination remote already has through its advertised tips and, for a named remote, its remote-tracking refs. It allows tags and branch deletions.
+
+`scripts/test-reject-merge-commits.sh` tests the hook with pushes to temporary bare repositories. No CI job or Task runs it.
 
 ## Service integration
 

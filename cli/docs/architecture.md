@@ -22,7 +22,7 @@ The backend is a Go HTTP service with one health route.
 | `lint/noemptyinterface` | Reports `any`, literal empty interfaces, and named types or aliases that resolve to empty interfaces in application code. |
 | `lint/cmd/analyzers` | Runs both analyzers on the service root and all packages under `internal/`. |
 
-Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` pins the required Go version.
+Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` pins the required Go version. See [Git hooks](../../docs/architecture.md#git-hooks).
 
 ## HTTP API
 
