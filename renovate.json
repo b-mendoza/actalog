@@ -3,7 +3,8 @@
   "extends": [
     ":automergeMinor",
     "config:best-practices",
-    ":pinAllExceptPeerDependencies"
+    ":pinAllExceptPeerDependencies",
+    "group:pnpm"
   ],
   "lockFileMaintenance": {
     "enabled": true
@@ -28,6 +29,12 @@
       "description": "By default Renovate only runs `go get`, which can leave go.sum without full-content checksums for shared transitive deps needed by go.mod `tool` directives. Run `go mod tidy` so non-major gomod PRs ship a consistent module graph (Renovate skips tidy on major updates unless gomodUpdateImportPaths is also enabled).",
       "matchManagers": ["gomod"],
       "postUpdateOptions": ["gomodTidy"]
+    },
+    {
+      "description": "Wait for the Dockerfile pnpm image too; the npm side waits 3 days but Docker images don't",
+      "matchPackageNames": ["pnpm", "ghcr.io/pnpm/pnpm"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumGroupSize": 2
     }
   ],
   "rebaseWhen": "conflicted",
