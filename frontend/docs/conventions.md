@@ -6,76 +6,682 @@ Report code that conflicts with a choice instead of copying that code.
 
 ## Imports
 
-- Use `#/` for imports from `src/`. The alias does not depend on the caller's directory.
-- Review module initialization before removing the last runtime import. Keep a side-effect import when initialization is required. Type-only imports do not execute the module.
+Import from `src/` with `#/`. The alias does not depend on the caller's directory.
+
+```ts
+import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+```
+
+Do not use a relative path into `src/`:
+
+```ts
+import { getAppBindings } from "../../shared/middlewares/app-bindings/app-bindings.mod";
+```
 
 ## Server code
 
-- Keep the frontend server a thin proxy to the Go backend. Send small JSON contracts through tRPC procedures, not file bytes. Concurrent file buffers multiply memory use.
-- Use TanStack Start route handlers and server functions for small operations. Another server framework would add a second request-handling model.
-- Keep each backend call explicit in its procedure instead of adding a shared transport wrapper. Each operation owns its request contract and failure mapping.
-- Create server clients in `appBindingsMiddleware` for each request. Read them with `getAppBindings()`. A module-level `const` client can share state between requests.
-- Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`. This prevents a browser from executing the server implementation.
-- Pass the request's `AbortSignal` to each backend HTTP call. Cancellation must stop backend work.
-- Use relative paths for bound Ky calls. App bindings supply the base URL.
-- Change a bound client's timeout or retry policy only for a use case that needs it. Set the change on that request so other operations keep their policy.
-- Preserve attempt timeouts, total timeouts, retry counts, retry delay caps, and accepted URL protocols when replacing Ky or Zod. A replacement must not run longer or accept new protocols.
+Keep the frontend server a small proxy to the Go backend.
+Use TanStack Start route handlers and server functions for small operations.
+
+Write each backend call in its own procedure. That procedure owns the request contract and how failures become errors.
+
+```ts
+getMessage: publicProcedure.query(async ({ signal }) => {
+  const { httpClient } = getAppBindings();
+  const responseResult = await ResultAsync.fromPromise(
+    httpClient
+      .get("/api/health", {
+        signal: signal ?? null,
+      })
+      .json(messageResponseSchema),
+    (cause: unknown) =>
+      new TRPCError({
+        cause,
+        code: "BAD_GATEWAY",
+        message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+      }),
+  );
+  if (responseResult.isErr()) {
+    throw responseResult.error;
+  }
+  return responseResult.value;
+}),
+```
+
+Do not add a shared transport wrapper that many procedures call:
+
+```ts
+const requestBackend = <T>(path: string, schema: z.ZodType<T>) =>
+  httpClient.get(path).json(schema);
+
+getMessage: publicProcedure.query(() =>
+  requestBackend("/api/health", messageResponseSchema),
+),
+```
+
+Create server clients in `appBindingsMiddleware` for each request. Read them with `getAppBindings()`.
+
+```ts
+export const appBindingsMiddleware = createMiddleware({
+  type: "request",
+}).server(async (options) => {
+  const safeEnvironmentVariables = environmentSchema.parse(process.env);
+  const httpClient = createHttpClient(safeEnvironmentVariables.BACKEND_URL);
+  const telemetryHttpClient = createTelemetryHttpClient(
+    safeEnvironmentVariables.BACKEND_URL,
+    options.request.headers,
+  );
+
+  return AppBindingsStore.run(
+    {
+      httpClient,
+      posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
+      telemetryHttpClient,
+    },
+    options.next,
+  );
+});
+```
+
+Do not store a client in a module-level `const`. That client can share state between requests.
+
+```ts
+const telemetryHttpClient = createTelemetryHttpClient(backendUrl);
+```
+
+Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`.
+This prevents a browser from executing the server implementation.
+
+```ts
+export const getAppBindings = createServerOnlyFn(() => {
+  const store = AppBindingsStore.getStore();
+  invariant(store != null, "Failed to retrieve app bindings store");
+  return store;
+});
+```
+
+Pass the request `AbortSignal` to each backend HTTP call. Use a relative path after app bindings set the base URL.
+
+```ts
+httpClient.get("/api/health", { signal: signal ?? null });
+```
+
+Do not rebuild the backend origin in the procedure:
+
+```ts
+httpClient.get(`${backendUrl}/api/health`, { signal });
+```
+
+Change timeout or retry policy only for the use case that needs it. Set the change on that request.
+
+```ts
+telemetryHttpClient.get("/api/events", {
+  signal: signal ?? null,
+  timeout: 20_000,
+  totalTimeout: 20_000,
+});
+```
+
+Do not change the shared client factory for one operation:
+
+```ts
+return ky.create({
+  baseUrl,
+  retry: 0,
+  timeout: 20_000,
+  totalTimeout: 20_000,
+});
+```
+
+Keep these limits when you replace Ky or Zod. A replacement must not run longer or accept new protocols.
+
+```ts
+ky.create({
+  baseUrl,
+  retry: {
+    backoffLimit: 250,
+    limit: 1,
+    maxRetryAfter: 250,
+    retryOnTimeout: false,
+  },
+  timeout: 3000,
+  totalTimeout: 5000,
+});
+
+ky.create({
+  baseUrl,
+  retry: 0,
+  timeout: 10_000,
+  totalTimeout: 10_000,
+});
+
+z.url({ protocol: /^https?$/v });
+```
 
 ## Errors and asynchronous code
 
-- Keep `neverthrow` in non-test `.server` modules under `src/` and in `scripts/`. Use `async`/`await` in other source files and in tests. This keeps the result library out of browser code.
-- Use `async`/`await` without the result library in `scripts/hard-clean.ts` and `scripts/soft-clean.ts`. These scripts must run without installed dependencies.
-- Use `ResultAsync.fromPromise` when a server handler intentionally maps a dependency failure. Map the failure at the operation, not around the whole handler. This keeps unrelated programming errors out of that mapping.
-- Follow the `getMessage` failure pattern in `src/domains/products/products-router.mod.server.ts`. Await the `ResultAsync`, check `isErr()`, and throw its error at the route or tRPC boundary before returning its value. Explicit checks keep the failure path visible.
-- Leave schema validation with tRPC `.input()` and Ky `.json()` when those APIs own the call. Let direct boundary `.parse()` calls throw unless the handler intentionally maps their failure. A second wrapper would add another failure owner.
-- Review discarded synchronous `Result` values and awaited `ResultAsync` values whose inner result is ignored. Thenable lint checks do not prove that the code handles the result.
+Keep `neverthrow` in non-test `.server` modules under `src/` and in `scripts/`.
+Use `async`/`await` in other source files and in tests.
+This keeps `neverthrow` out of browser code.
+
+```ts
+import { ResultAsync } from "neverthrow";
+
+const backendHealthStatusResult = await ResultAsync.fromPromise(
+  httpClient
+    .get("/api/health", { signal: signal ?? null })
+    .json(messageResponseSchema),
+  (cause: unknown) =>
+    new TRPCError({
+      cause,
+      code: "BAD_GATEWAY",
+      message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+    }),
+);
+```
+
+```tsx
+const messageQuery = useSuspenseQuery(trpc.products.getMessage.queryOptions());
+```
+
+Do not import `neverthrow` in a route, component, or test.
+
+```tsx
+import { ResultAsync } from "neverthrow";
+
+const messageQuery = useSuspenseQuery(trpc.products.getMessage.queryOptions());
+```
+
+`scripts/hard-clean.ts` and `scripts/soft-clean.ts` must run without installed dependencies. Use Node built-ins only.
+
+```ts
+import { rm } from "node:fs/promises";
+
+await Promise.all(
+  PATHS.map(async (path) =>
+    rm(path, {
+      force: true,
+      recursive: true,
+    }),
+  ),
+);
+```
+
+Map one dependency failure with `ResultAsync.fromPromise`. Await the result, check `isErr()`, and throw at the tRPC boundary.
+
+```ts
+const backendHealthStatusResult = await ResultAsync.fromPromise(
+  httpClient
+    .get("/api/health", {
+      signal: signal ?? null,
+    })
+    .json(messageResponseSchema),
+  (cause: unknown) =>
+    new TRPCError({
+      cause,
+      code: "BAD_GATEWAY",
+      message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+    }),
+);
+
+if (backendHealthStatusResult.isErr()) {
+  throw backendHealthStatusResult.error;
+}
+
+return backendHealthStatusResult.value;
+```
+
+Do not wrap the whole handler in `try`/`catch`. That map would also catch programming errors.
+
+```ts
+try {
+  return await httpClient
+    .get("/api/health", {
+      signal: signal ?? null,
+    })
+    .json(messageResponseSchema);
+} catch (cause) {
+  throw new TRPCError({
+    cause,
+    code: "BAD_GATEWAY",
+    message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+  });
+}
+```
+
+Use `safeParse` when you check a value without throwing. Then branch on `success`.
+
+```ts
+if (
+  cause instanceof HTTPError &&
+  contracts.backendErrorResponseSchema.safeParse(cause.data).success
+) {
+  code = backendStatusCodes[cause.response.status] ?? "BAD_GATEWAY";
+}
+```
+
+Leave schema checks with tRPC `.input()` and Ky `.json()` when those APIs handle the call.
+
+```ts
+publicProcedure.query(async ({ signal }) => {
+  const responseResult = await ResultAsync.fromPromise(
+    httpClient
+      .get("/api/health", { signal: signal ?? null })
+      .json(messageResponseSchema),
+    (cause: unknown) =>
+      new TRPCError({
+        cause,
+        code: "BAD_GATEWAY",
+        message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+      }),
+  );
+```
+
+Do not parse the same success body again after Ky returns:
+
+```ts
+const raw = await httpClient.get("/api/health").json();
+return messageResponseSchema.parse(raw);
+```
+
+Let a direct `.parse()` at a boundary throw unless the handler maps that failure.
+Handle every `Result` and awaited `ResultAsync`. Thenable lint checks do not prove that the code reads the inner result.
+
+```ts
+const responseResult = await ResultAsync.fromPromise(/* ... */);
+if (responseResult.isErr()) {
+  throw responseResult.error;
+}
+return responseResult.value;
+```
+
+Do not ignore the inner result:
+
+```ts
+await ResultAsync.fromPromise(/* ... */);
+```
 
 ## Route data
 
-- Treat loader data as optional unless the page cannot render without it. Await only required data. Optional requests must not block navigation.
-- Await `queryClient.query` with `staleTime: "static"` for required cached query data. Let a rejection reach the router's error handling. Cached data can then satisfy the loader without another fetch.
-- Start optional queries with `void queryClient.query(trpc.products.getMessage.queryOptions()).catch(() => null)`, as the index route does. Keep the loader synchronous. Do not await or return that promise. The catch prevents an unhandled rejection. The consumer reads the cache.
-- Put each `useSuspenseQuery` consumer under an ancestor `Suspense` with a `fallback`. Put query loading UI there instead of loading flags or nullable-data branches in the consumer. The rest of the page can render while optional data loads.
-- Review the actual parent Suspense and error boundaries, data needs, and retry behavior. Include parents in other files. Add a loader only when the route needs one. Import rules cannot check these relationships.
-- Read `trpc` from `Route.useRouteContext()` in route components. Read `trpc` and `queryClient` from loader context in loaders. Pass clients as props only during `TRPCProvider` setup. This keeps consumers on the shared clients and cache.
+Treat every piece of route data as optional. Optional data can prefetch in the `loader`. The route can render before the query finishes. TanStack Query calls this prefetching: fill the cache ahead of time and do not wait for the result. See [Prefetching & Router Integration](https://tanstack.com/query/latest/docs/framework/react/guides/prefetching).
+Start each query in the `loader` without waiting. Do not return that promise. The `.catch` stops a promise error that no other code handles.
+
+```ts
+export const Route = createFileRoute("/")({
+  component: IndexRoute,
+  loader({ context }) {
+    const { queryClient, trpc } = context;
+
+    void queryClient
+      .query(trpc.products.getMessage.queryOptions())
+      .catch(() => null);
+  },
+});
+```
+
+Do not `await` the query in the `loader`. The user cannot move to another route until every waiting request finishes.
+
+```ts
+await queryClient.query(trpc.products.getMessage.queryOptions());
+```
+
+Read query data with `useSuspenseQuery` only.
+Put the fetch in a child component. Wrap that child in a `Suspense` boundary. Put the loading UI in the `fallback`.
+The route then shows a static shell first. The shell is the page content that does not wait for the query. The user can use the page while data loads. If the route waits for the query, LCP, INP, and CLS can get worse. Those three names are Core Web Vitals.
+
+```tsx
+function IndexRoute() {
+  return (
+    <>
+      <h1>Bedrock</h1>
+
+      <Suspense fallback={<div>Loading...</div>}>
+        <Message />
+      </Suspense>
+    </>
+  );
+}
+
+const Message = () => {
+  const { trpc } = Route.useRouteContext();
+  const messageQuery = useSuspenseQuery(
+    trpc.products.getMessage.queryOptions(),
+  );
+
+  return <div>{messageQuery.data.status}</div>;
+};
+```
+
+Read parent `Suspense` and error boundaries, including parents in other files, before you add a loader. Import rules cannot check those relationships.
+
+Do not mark route data as required. The operator decides that.
+An agent may await a first fetch only when a later fetch needs that result. Keep the later fetches optional. `firstQueryOptions` and `laterQueryOptions` are placeholders. This app has no such queries today.
+
+```ts
+async loader({ context }) {
+  const { queryClient } = context;
+  const required = await queryClient.ensureQueryData(firstQueryOptions);
+
+  void queryClient
+    .query(laterQueryOptions(required))
+    .catch(() => null);
+}
+```
+
+Read `trpc` and `queryClient` from loader context in a `loader`.
+In a route file, the route component and any regular component in that file read both clients from `Route.useRouteContext()`.
+This keeps consumers on the shared clients and cache.
+
+```tsx
+const Message = () => {
+  const { trpc, queryClient } = Route.useRouteContext();
+  const messageQuery = useSuspenseQuery(
+    trpc.products.getMessage.queryOptions(),
+  );
+
+  return <div>{messageQuery.data.status}</div>;
+};
+```
+
+Do not import `trpcContext` in a route file.
+
+```tsx
+import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";
+
+const Message = () => {
+  const trpc = trpcContext.useTRPC();
+```
+
+When a component lives in its own file, import `trpcContext` and `useQueryClient`.
+These hooks read the same clients and cache.
+
+```tsx
+import { useQueryClient } from "@tanstack/react-query";
+
+import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";
+
+const Example = () => {
+  const queryClient = useQueryClient();
+  const trpc = trpcContext.useTRPC();
+
+  const onClick = () => {
+    void queryClient.invalidateQueries(trpc.products.getMessage.queryOptions());
+  };
+
+  return <button onClick={onClick}>Invalidate</button>;
+};
+```
+
+Pass `trpc` and `queryClient` as props only during `TRPCProvider` setup.
+
+```tsx
+<trpcContext.TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
+  {children}
+</trpcContext.TRPCProvider>
+```
+
+Do not pass these clients to child components.
+
+```tsx
+<Message trpc={trpc} queryClient={queryClient} />
+```
 
 ## Contracts
 
-- Use Zod for validation in application code and tools. One validation library keeps schema behavior consistent.
-- Treat dependency and tool output as `unknown` before validating it with Zod. A type annotation alone does not check external data.
-- Reject padding before `.trim()` for exact contract strings. Accepted strings must keep their original value.
+Use Zod for validation in application code and tools.
+Treat dependency and tool output as `unknown` until a schema checks it. A type name does not check external data.
+
+```ts
+const safeEnvironmentVariables = environmentSchema.parse(process.env);
+
+const health = await httpClient
+  .get("/api/health", { signal: signal ?? null })
+  .json(messageResponseSchema);
+```
+
+Do not trust a type name or a cast:
+
+```ts
+type MessageResponse = { status: string };
+
+const health = (await response.json()) as MessageResponse;
+return health.status;
+```
+
+Export a schema-derived type when later code needs the checked shape.
+
+```ts
+export type MessageResponse = z.output<typeof messageResponseSchema>;
+```
+
+Do not invent a parallel type that the schema does not check.
+
+```ts
+type MessageResponse = { status: string };
+```
+
+Reject padding before `.trim()` for exact contract strings. Accepted strings must keep their original value.
+
+```ts
+const exactTokenSchema = z
+  .string()
+  .refine((value) => value === value.trim(), {
+    error: "The token must not start or end with whitespace.",
+  })
+  .trim();
+```
+
+Do not trim first and accept padded strings:
+
+```ts
+const exactTokenSchema = z.string().trim().min(1);
+```
 
 ## Tests
 
-- Export a schema-derived type beside its schema when tests need it. Tests then use the production contract.
-- Call tRPC procedures through `createCallerFactory` with the real router type. Reflection would lose the typed input and output checks.
-- Read or clone request bodies inside the fetch mock. Ky can consume the body before a later assertion reads it.
-- Capture a rejected error, then narrow it once with `expect.assert` before unconditional assertions. Apply this pattern in test helpers too. Conditional-expect lint does not check every helper.
-- Use `expect.assert` when a prerequisite assertion must narrow a TypeScript type. A Boolean matcher does not supply that narrowing.
-- Keep Vitest's failure for empty test discovery enabled. A suite with no tests must not pass.
+Export a schema-derived type beside its schema when tests need it.
+
+```ts
+export const backendErrorResponseSchema = z.object({
+  error: z.string().trim().nonempty(),
+});
+
+export type BackendErrorResponse = z.output<typeof backendErrorResponseSchema>;
+```
+
+```ts
+const response: BackendErrorResponse = {
+  error: "processing capacity temporarily unavailable",
+};
+```
+
+Do not write a parallel test-only type:
+
+```ts
+type BackendErrorResponse = { error: string };
+```
+
+Call tRPC procedures through `createCallerFactory` with the real router type.
+
+```ts
+const createAppCaller = createCallerFactory(appRouter);
+
+const caller = createAppCaller(createTRPCRequestContext(request), {
+  signal: request.signal,
+}).products;
+
+const health = await caller.getMessage();
+```
+
+Do not call a procedure through a string path that drops router inference.
+
+```ts
+await caller.query("products.getMessage");
+```
+
+Use MSW at network boundaries in unit tests. Keep request construction and response handling in the test.
+Set `onUnhandledFrame` to `"error"` and reset handlers after each test.
+
+```ts
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+});
+
+afterEach(() => {
+  server.resetHandlers();
+});
+
+afterAll(() => {
+  server.close();
+});
+```
+
+Read or clone the request body inside the MSW handler. Ky can consume the body before a later assertion reads it.
+
+```ts
+const backendBodies: unknown[] = [];
+const handler = vi.fn<HttpResponseResolver>(
+  async ({ request: backendRequest }) => {
+    backendBodies.push(await backendRequest.json());
+    return HttpResponse.json(response);
+  },
+);
+server.use(http.get("https://backend.test/api/events", handler));
+
+const { telemetryHttpClient } = getAppBindings();
+await telemetryHttpClient.get("/api/events");
+
+expect(handler).toHaveBeenCalledOnce();
+```
+
+Do not read `handlerInfo.request.json()` after Ky has already consumed the body.
+
+Keep a direct fetch fake only when MSW cannot keep the behavior, such as an exact injected error or a timeout that stays the same.
+
+```ts
+const transportFailure = new Error("provider-credential-sentinel");
+const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(transportFailure);
+vi.stubGlobal("fetch", fetchMock);
+```
+
+Do not use MSW to replace a running service in end-to-end tests.
+
+Capture a rejected error, then narrow it once with `expect.assert` before assertions that always run. Apply this in test helpers too.
+
+```ts
+let failure: unknown = null;
+try {
+  await caller.getMessage();
+} catch (error) {
+  failure = error;
+}
+
+expect.assert(failure instanceof TRPCError);
+expect(failure.code).toBe("BAD_GATEWAY");
+expect(failure.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
+```
+
+Do not use a Boolean matcher when you need TypeScript narrowing on the same value.
+
+```ts
+expect(failure instanceof TRPCError).toBe(true);
+expect(failure.code).toBe("BAD_GATEWAY");
+```
+
+Run end-to-end tests against the real frontend and backend services. Start both services before the suite. The suite starts no services and uses no mocks.
+
+```ts
+export default defineConfig({
+  testDir: "./e2e",
+  use: {
+    baseURL: "http://localhost:3000",
+  },
+});
+```
 
 ## Components and functions
 
-- Name Effect hooks for their synchronization purpose, not mount timing. The hook-name check cannot prove that the name describes the work.
-- Call a named function instead of an immediately invoked function. Keep anonymous callbacks inline when passing or storing them. This gives each immediate call a name without moving callbacks away from their use.
+Name Effect hooks for the work they keep in sync, not for mount timing.
+
+```ts
+const useWindowResize = () => {
+  useEffect(() => {
+    const onResize = () => {
+      setWidth(window.innerWidth);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+};
+```
+
+Do not name the hook for mount timing.
+
+```ts
+const useMount = (callback: () => void) => {
+  useEffect(callback, []);
+};
+```
+
+Call a named function instead of an immediately invoked function. Keep anonymous callbacks inline when you pass or store them.
+
+```ts
+const loadInitialMessage = () => {
+  void queryClient.query(trpc.products.getMessage.queryOptions());
+};
+
+loadInitialMessage();
+```
+
+```ts
+void queryClient
+  .query(trpc.products.getMessage.queryOptions())
+  .catch(() => null);
+```
+
+Do not wrap a one-off call in an immediately invoked function.
+
+```ts
+(() => {
+  void queryClient.query(trpc.products.getMessage.queryOptions());
+})();
+```
 
 ## File names
 
-- Name source modules `*.mod.ts`, or `*.mod.tsx` when they contain JSX. This distinguishes modules from route entry points.
-- Name server-only modules `*.mod.server.ts`. The server suffix keeps them out of browser bundles.
-- Name tests `*.test.ts` or `*.test.tsx`. Use `*.server.test.ts` for server tests so Vitest runs them in Node instead of a DOM environment.
-- Put each test beside its module. Keep `src/tests/` for setup and shared helpers. This keeps behavior tests beside the code they check.
-- Regenerate `src/routeTree.gen.ts` after route changes instead of editing it. The route generator replaces manual changes.
+Name source modules `*.mod.ts`, or `*.mod.tsx` when they contain JSX. This distinguishes modules from route entry points.
+Name server-only modules `*.mod.server.ts`. The server suffix keeps them out of browser bundles.
+Name tests `*.test.ts` or `*.test.tsx`. Use `*.server.test.ts` for server tests so Vitest runs them in Node instead of a DOM environment.
+Put each test beside its module. Keep `src/tests/` for setup and shared helpers. This keeps behavior tests beside the code they check.
+
+```
+src/domains/products/products-router.mod.server.ts
+src/domains/products/products-router.mod.server.test.ts
+src/routes/index.tsx
+src/tests/setup-test-environment.ts
+src/tests/utils/renderers/renderers.mod.ts
+```
+
+Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
 
 ## Lint rules and checks
 
-- Leave `.oxlintrc.json` unchanged. The user owns its activation updates; agent rule changes belong in the ESLint configuration.
-- Update `eslint-config/test-rules.ts` when adding a test category to `vitest.config.ts`. New test discovery needs matching lint coverage.
-- Keep React Doctor checks scoped to the full frontend with the configured exclusions. A changed-file scan can miss cross-file problems.
-- Put each new ESLint rule in the configuration module for its topic. This keeps unrelated policies separate.
-- Create custom rules with `defineRule` under `oxlint-plugin-bedrock/rules/`. Register them in `oxlint-plugin-bedrock/index.ts`. The plugin must expose each rule to its consumers.
-- Enable each new custom rule in `oxlint-plugin-bedrock/fixture.config.json` and `eslint-config/bedrock-rules.ts`. Fixture checks and application lint must both exercise the rule.
-- Define diagnostic templates in `meta.messages`. Report with `messageId` and interpolation `data`. This keeps each diagnostic's wording in one place.
-- Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
-- Add positive and negative fixtures for each custom rule. Pin the exact count and ordered messages in `oxlint-plugin-bedrock/check-fixtures.ts`. This detects missing and extra reports.
-- Name the failing binding or source and the exact repair API or import path in each diagnostic. Include every repair step. Name each known bypass only to forbid it when it can preserve the violation. CLI output has no separate help channel.
+Leave `.oxlintrc.json` unchanged. The user owns rule activation in Oxlint. Put agent rule changes in the ESLint configuration.
+
+When you add a Vitest discovery pattern, check that the ESLint test patterns cover it. Add a pattern only when the existing patterns do not cover it.
+
+Keep React Doctor checks on the full frontend with the configured ignored paths. A changed-file scan can miss relationships between files.
+
+Put each new ESLint rule in the configuration module for its topic. This keeps related policy together.
+
+Register custom rules in `oxlint-plugin-bedrock/index.ts`. Enable them in `fixture.config.json` and `eslint-config/bedrock-rules.ts`. These entries give the fixture check and ESLint the same rules.
+
+Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
+
+Add a positive fixture and a negative fixture for each custom rule. Keep the exact count and ordered messages in `oxlint-plugin-bedrock/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
+
+Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
