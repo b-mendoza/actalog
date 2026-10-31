@@ -1,6 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { TRPCClient } from "@trpc/client";
-import type { inferRouterOutputs } from "@trpc/server";
 
 import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";
 import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
@@ -19,5 +18,3 @@ export const TRPCProvider = (props: TRPCProviderProps) => {
     </trpcContext.TRPCProvider>
   );
 };
-
-export type RouterOutputs = inferRouterOutputs<AppRouter>;
