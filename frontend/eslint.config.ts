@@ -99,7 +99,6 @@ export default defineConfig(
   ...regexpRules,
   ...noUnsanitizedConfigs,
   ...tailwindcssRules,
-  ...sourceRules,
   ...reactRules,
   {
     // The Oxlint bridge turns off ESLint rules that map to native Oxlint rules.
@@ -155,7 +154,6 @@ export default defineConfig(
 
       ...typescriptRules,
       "arrow-body-style": SEVERITY_LEVELS.Off,
-      ...importRestrictionRules,
       ...syntaxRules,
       "react-hooks/exhaustive-deps": SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.SonarJS}/cognitive-complexity`]: [
@@ -182,12 +180,14 @@ export default defineConfig(
       ],
     },
   },
+  // Keep other scoped rules before the bridge to avoid duplicate Oxlint reports.
+  ...sourceRules,
   ...toolingRules,
   ...testRules,
   /**
-   * This final oxlint entry turns off ESLint rules that the bridge
+   * This Oxlint entry turns off ESLint rules that the bridge
    * maps to enabled Oxlint rules.
-   * All eight custom rules still run in both tools.
+   * The bridge leaves bedrock rules enabled in ESLint.
    */
   ...oxlintConfigs,
   {
@@ -211,6 +211,8 @@ export default defineConfig(
       [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: [SEVERITY_LEVELS.Error],
     },
   },
+  // Native Oxlint lacks the full import policy. Extend the base after the bridge.
+  ...importRestrictionRules,
   globalIgnores([
     ".output/",
     "coverage/",
