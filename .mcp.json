@@ -1,8 +1,13 @@
 {
   "mcpServers": {
     "chrome-devtools": {
-      "args": ["-y", "chrome-devtools-mcp@latest"],
-      "command": "npx"
+      "args": [
+        "dlx",
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--no-usage-statistics"
+      ],
+      "command": "pnpm"
     },
     "cloudflare-api": {
       "type": "http",
