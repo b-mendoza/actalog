@@ -23,11 +23,11 @@ This file lists decisions that apply to all product text. Update it when a decis
 
 - Interview 10 teams. Ask what the agent may do without asking, what it may not do, and what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
-- Extra question: did the incident happen although an approval or permission existed? Count teams with an incident where no prior approval or permission existed, or the agent bypassed it.
-- Go: choose this outcome only if all three conditions hold and no Kill or pivot condition holds. At least 3 of 10 teams had a qualifying incident. At least 2 of 10 name a price or accept to be design partners. At least 3 of 10 had an incident where no prior approval or permission existed, or the agent bypassed it.
+- Extra questions: did an approval or permission control apply to the action? If yes, did the agent follow the control or bypass it? Count a team when one of its qualifying incidents had no control or a bypassed control. Do not count an incident where the agent followed the control.
+- Go: choose this outcome only if all three conditions hold and no Kill or pivot condition holds. At least 3 of 10 teams had a qualifying incident. At least 2 of 10 name a price or accept to be design partners. At least 3 of 10 had a qualifying incident with no control or a bypassed control.
 - Kill or pivot: fewer than 3 of 10 teams had a qualifying incident, or most teams say existing approvals or limits are enough.
 - Continue: choose this outcome for any other result. Interview 5 more teams. Then decide again for all 15 teams.
-- After 15 interviews, check all three conditions. At least 5 of 15 teams had a qualifying incident. At least 3 of 15 name a price or accept to be design partners. At least 5 of 15 had an incident where no prior approval or permission existed, or the agent bypassed it. Choose Kill or pivot if any condition fails or most teams say existing approvals or limits are enough. Otherwise, choose Go. Do not choose Continue again.
+- After 15 interviews, check all three conditions. At least 5 of 15 teams had a qualifying incident. At least 3 of 15 name a price or accept to be design partners. At least 5 of 15 had a qualifying incident with no control or a bypassed control. Choose Kill or pivot if any condition fails or most teams say existing approvals or limits are enough. Otherwise, choose Go. Do not choose Continue again.
 - Contact goal: 20 to 100 people, starting with 5. Stop rule: on Wed Nov 4, 0 conversations and fewer than 5 messages sent.
 
 ## Open questions
