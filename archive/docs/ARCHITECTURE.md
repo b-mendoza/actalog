@@ -109,7 +109,7 @@ Snapshots and metadata for the hosted tier are planned for R2. Large data stays 
 
 ### What cannot be snapshotted
 
-Payments, sent messages (Slack, email) and arbitrary external API side effects cannot be reversed. Bedrock classifies them as irreversible and routes them to `require-approval`. They are out of MVP scope as interception targets, and the documentation never describes them as rollback-able. Payment rails such as Stripe Link already ask the customer before a payment (https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online). Bedrock does not compete with this check.
+Payments, sent messages (Slack, email) and arbitrary external API side effects cannot be reversed. Bedrock classifies them as irreversible and routes them to `require-approval`. They are out of MVP scope as interception targets, and the documentation never describes them as rollback-able. Stripe Link Agent Wallet asks the customer to approve a spend request (https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online). Bedrock does not depend on that check alone. It holds the payment for approval and builds its own payment controls.
 
 ## 3. Policy
 
