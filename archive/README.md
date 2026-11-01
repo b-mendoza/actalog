@@ -30,7 +30,7 @@ The usual answers do not hold up:
 
 Bedrock becomes the identity and access layer for agents, the way Okta became it for people. Not a plugin that sits behind an IdP: the system of record for agent identity, agent permissions and agent actions.
 
-We get there through a wedge developers adopt on day one. Reversibility makes broad access safe. Once every action flows through Bedrock with a signed identity attached, Bedrock already holds the identity, the policy and the audit trail. That is an IdP for agents. Full thesis in [docs/VISION.md](docs/VISION.md).
+Undo and a signed record lead the pitch. Reversibility makes broad access safe. The identity and access layer is part of the current scope. It will be open source. The build order starts with undo. Full thesis in [docs/VISION.md](docs/VISION.md).
 
 ## How it works at a glance
 
