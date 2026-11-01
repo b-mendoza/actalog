@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the design that Bedrock follows. Identity is a later stage. [../../docs/architecture.md](../../docs/architecture.md) describes the current code. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
+This document describes the design that Bedrock follows. The identity and access layer is part of the current scope. It will be open source. [../../docs/architecture.md](../../docs/architecture.md) describes the current code. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
 
 ## Design principles
 
@@ -200,7 +200,7 @@ In the MVP the log is local. The hosted tier adds retention, team access and sig
 
 ## 6. Agent identity model
 
-The MVP identity is deliberately small. It is the seed of the platform.
+The MVP starts with session identity. The full identity and access layer is part of the current scope. The growth path below describes build order.
 
 ### MVP: session identity
 
