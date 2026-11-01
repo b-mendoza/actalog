@@ -52,7 +52,7 @@ The order matters. Competing on identity alone on day one means fighting bundled
 
 ## Who it is for, in order
 
-Segments are hypotheses. The interview plan chooses one.
+Segments are hypotheses. The validation plan in [docs/product-decisions.md](../../docs/product-decisions.md#validation-plan) chooses one.
 
 | Segment | Pain | Role |
 |---|---|---|

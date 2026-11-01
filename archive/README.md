@@ -24,7 +24,7 @@ The usual answers do not hold up:
 - **Undo exists for enterprises.** Rubrik Agent Cloud for Claude Code and Cowork (Jun 9, 2026) includes Agent Rewind and one-click repository recovery. It sells through large integrators. Source: https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code
 - **Open source and source-available undo tools exist.** [moholo-founder/agent-rewind](https://github.com/moholo-founder/agent-rewind) is an MCP interception proxy under Business Source License 1.1. Larger organizations need a commercial license. [PHclaw/agent-rewind](https://github.com/PHclaw/agent-rewind) has an MIT license label. It is a git snapshot CLI, not an MCP proxy. Other examples are belay-mcp, chronomcp and agentsgate. Their adoption is unverified. We listed these three tools on Oct 29, 2026 and have not checked them again.
 - **Point tools cover one piece each.** Sandboxes protect the host, not the prod database. MCP firewalls block but cannot undo. Credential brokers hide secrets but cannot recover from a legitimate credential doing damage. Signed-log tools record but cannot reverse.
-- Bedrock targets one gap: a single readable record with the state before each action, for teams that Rubrik does not serve. This gap is a hypothesis. The interview plan in [docs/product-decisions.md](../docs/product-decisions.md) tests it.
+- Bedrock targets one gap: a single readable record with the state before each action, for teams that Rubrik does not serve. This gap is a hypothesis. The validation plan in [docs/product-decisions.md](../docs/product-decisions.md#validation-plan) tests it.
 
 ## The vision
 
