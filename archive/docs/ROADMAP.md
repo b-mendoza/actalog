@@ -1,6 +1,6 @@
 # Roadmap
 
-Big vision, concrete first steps. The MVP is scoped to be built solo in about 4 to 6 weeks. Everything after it is the path from the undo and audit wedge to full identity and access management for agents.
+Big vision, concrete first steps. The MVP is scoped to be built solo in about 4 to 6 weeks. Undo and a signed record lead the pitch. The identity and access layer is part of the current scope. It will be open source. The phases below describe build order within this scope.
 
 ## Phase 0: Founding docs (now)
 
