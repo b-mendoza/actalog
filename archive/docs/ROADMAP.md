@@ -6,7 +6,7 @@ Big vision, concrete first steps. The MVP is scoped to be built solo in about 4 
 
 - [x] README, vision, architecture, roadmap
 - [x] Implementation language (Go and TypeScript)
-- [ ] Gate 0: 10 interviews before more build work (see [docs/product-decisions.md](../../docs/product-decisions.md))
+- [ ] Gate 0: 10 to 15 interviews before more build work (see [docs/product-decisions.md](../../docs/product-decisions.md))
 
 ## Phase 1: MVP (about 4 to 6 weeks, solo)
 
