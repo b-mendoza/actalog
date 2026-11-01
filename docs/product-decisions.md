@@ -17,6 +17,7 @@ This file lists decisions that apply to all product text. Update it when a decis
 - Do not write that Bedrock has no code. Do not write that undo works before it works.
 - Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
 - Sign outreach with "Bryan" only. Write "teams", not "small teams".
+- Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
 
 ## Validation plan
 
