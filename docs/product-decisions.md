@@ -9,7 +9,7 @@ This file lists decisions that apply to all product text. Update it when a decis
 - Bedrock holds payments and other irreversible actions for approval. Bedrock also builds controls that are specific to payments.
 - Payment providers have their own checks. Bedrock does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
 - Bedrock builds a sandbox where an agent can run destructive or irreversible tasks in a safe and controlled way. For these tasks, prevention is better than recovery.
-- Do not write "nobody does undo". Name Rubrik and the open source tools.
+- Do not write "nobody does undo". Name Rubrik and the open source and source-available tools.
 
 ## Text rules
 
