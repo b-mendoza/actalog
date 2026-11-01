@@ -11,7 +11,7 @@ vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    Outlet: memo(() => <h1>Bedrock</h1>),
+    Outlet: memo(() => <h1>Actalog</h1>),
   };
 });
 
@@ -43,7 +43,7 @@ test("a production build starts browser analytics with the loaded configuration"
 
   renderComponent(<RootComponent />);
 
-  expect(screen.getByRole("heading", { name: "Bedrock" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
   expect(init).toHaveBeenCalledExactlyOnceWith(config.apiKey, config.options);
 });
 
@@ -53,6 +53,6 @@ test("a development build renders the root without starting analytics", () => {
 
   renderComponent(<RootComponent />);
 
-  expect(screen.getByRole("heading", { name: "Bedrock" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
   expect(init).not.toHaveBeenCalled();
 });
