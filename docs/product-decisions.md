@@ -5,7 +5,9 @@ This file lists decisions that apply to all product text. Update it when a decis
 ## Focus (Oct 29 and 30, 2026)
 
 - Bedrock leads with undo and a signed record. Identity and access are later stages.
-- Bedrock does not prevent payments. Stripe, Visa and Mastercard already do. Bedrock records what an agent did and helps recover where prevention is not possible.
+- Bedrock is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
+- Bedrock holds payments and other irreversible actions for approval. Bedrock also builds controls that are specific to payments.
+- Payment providers have their own checks. Bedrock does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
 - Do not write "nobody does undo". Name Rubrik and the open source tools.
 
 ## Text rules
