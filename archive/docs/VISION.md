@@ -104,5 +104,5 @@ Most incumbents prevent actions and log them. Rubrik reverses actions for enterp
 - **Some actions cannot be undone.** Payments, sent messages, external API side effects. We say so plainly and hold them for approval.
 - **Snapshot storage cost** on large data. Use the target's own branching or versioning, not copies.
 - **Standards move.** IETF delegation drafts and MCP auth changes can invalidate early designs. Build on the drafts, stay flexible.
-- **Enterprise needs SOC 2, SSO and sales cycles.** Start with developers and small teams.
+- **Enterprise needs SOC 2, SSO and sales cycles.** Start with developers and teams.
 - **Developers expect near-free.** Charge for the hosted record, team policies and retention, not the core.
