@@ -1,4 +1,4 @@
-# Bedrock frontend
+# Actalog frontend
 
 The frontend is frozen until Milestone 5, when work on the timeline UI starts.
 

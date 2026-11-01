@@ -6,7 +6,7 @@
 
 Developers build the frontend with [TanStack Start](https://tanstack.com/start) through `@tanstack/react-start`. They keep file-based routes under `src/routes/`. They mount tRPC at `src/routes/api/trpc.$.ts`.
 
-The frontend is frozen until Milestone 5. The index route shows a Bedrock placeholder and the backend health status. Its optional health query does not block navigation. A `Suspense` boundary shows the loading state.
+The frontend is frozen until Milestone 5. The index route shows an Actalog placeholder and the backend health status. Its optional health query does not block navigation. A `Suspense` boundary shows the loading state.
 
 ## Browser analytics
 
@@ -97,4 +97,4 @@ The frontend is frozen until Milestone 5. The index route shows a Bedrock placeh
 - The suite requires both real services at the Docker Compose ports and starts no services.
 - The suite uses the frontend at `http://localhost:3000`. It has no global setup. A stopped frontend or backend service causes the test to fail.
 - The frontend server calls the real backend through `BACKEND_URL`.
-- The home-page test checks the title `Bedrock`, the heading `Bedrock`, and the visible text `reachable`.
+- The home-page test checks the title `Actalog`, the heading `Actalog`, and the visible text `reachable`.

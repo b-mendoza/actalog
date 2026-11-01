@@ -36,7 +36,7 @@ The pre-push job rejects merge commits that the push would add. It excludes hist
 
 The Go service registers `GET /api/health`. It returns HTTP `200`, a JSON content type, and `{"status":"reachable"}` with a final newline. This response checks HTTP reachability. It does not check external services. The server retains request logging, CORS, PostHog events and exceptions, and OpenTelemetry log export.
 
-The frontend index route shows a Bedrock placeholder and the health status. It starts an optional query without blocking navigation. A `Suspense` boundary shows the loading state.
+The frontend index route shows an Actalog placeholder and the health status. It starts an optional query without blocking navigation. A `Suspense` boundary shows the loading state.
 
 The root tRPC router registers only `products`. Its `getMessage` procedure calls `/api/health` through the request-scoped `httpClient`. The procedure passes the request signal and validates the response with Zod. It maps an outbound failure to a safe `BAD_GATEWAY` error.
 

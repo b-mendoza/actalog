@@ -333,7 +333,7 @@ The route then shows a static shell first. The shell is the page content that do
 function IndexRoute() {
   return (
     <>
-      <h1>Bedrock</h1>
+      <h1>Actalog</h1>
 
       <Suspense fallback={<div>Loading...</div>}>
         <Message />
