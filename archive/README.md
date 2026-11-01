@@ -4,7 +4,7 @@
 
 **Undo for AI agent actions, with a signed record of what happened.**
 
-Bedrock records what an agent did and helps you recover when a risky action goes wrong. It takes a snapshot before the action and reverses the action in one command where the target allows it. It holds actions that cannot be undone for approval.
+Bedrock records what an agent did. It helps you recover when a risky action goes wrong. It takes a snapshot before the action. It reverses the action in one command where the target allows it. It holds actions that cannot be undone for approval.
 
 Positioning line: _Firewalls say no. We say "go ahead, it's reversible," and prove what happened._
 
