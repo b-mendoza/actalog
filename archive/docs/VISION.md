@@ -1,4 +1,4 @@
-# Vision: undo first, identity later
+# Vision: undo and a signed record for agents
 
 ## The thesis
 
@@ -11,7 +11,7 @@ The agent era needs the same thing, and the incumbents are not building it. Agen
 3. **What did it actually do?** A signed record the customer owns and can carry between vendors.
 4. **How do I take it back?** Reversal of the action itself, not just revocation of the token.
 
-Today's IdPs handle the first question and part of the second. Bedrock starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. Identity and access come later, from a position where Bedrock already records every action. Bedrock does not compete with Okta, Entra or AgentCore today.
+Today's IdPs handle the first question and part of the second. Bedrock starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. The identity and access layer is part of the current scope. It will be open source.
 
 ## Why now
 
@@ -21,9 +21,9 @@ Today's IdPs handle the first question and part of the second. Bedrock starts wi
 - **The standards are still open.** Delegation chains across agents are IETF drafts (Attenuating Agent Tokens, OAuth Actor Chain). The 2026-07-28 MCP spec deprecated Dynamic Client Registration in favor of Client ID Metadata Documents. The rules of agent identity are being written now, which is when a new platform can win.
 - **The incumbents are locked to their own ecosystems.** Each identity is native to one place: Entra blueprints (M365), Google SPIFFE identities (Agent Engine), AWS workload identity (AgentCore), Okta Universal Directory. Nothing lets a developer's agent carry one identity across Claude Code, Codex, AWS and SaaS APIs.
 
-## How the wedge grows into the platform
+## Build order
 
-Reversibility is the door. Identity and access is the house.
+Undo and a signed record lead the pitch. The stages below describe build order within the current scope.
 
 ### Stage 1: Undo and audit (the wedge)
 
@@ -48,7 +48,7 @@ Bedrock becomes where permissions are defined and enforced:
 
 Teams run agent identity, policy, approvals and audit in Bedrock. Platforms that host agents embed it through an API. At that point Bedrock is the IdP for agents, and the signed action record is the proof every auditor, insurer and customer asks for.
 
-The order matters. Competing on identity alone on day one means fighting bundled, free offerings (AWS gives AgentCore Identity away inside its runtime; Microsoft bundles Agent 365 into E7). Starting with what nobody ships, then expanding into identity from a position where we already sit in the path of every action, is how a new IdP gets built.
+The order matters. Competing on identity alone on day one means fighting bundled, free offerings (AWS gives AgentCore Identity away inside its runtime; Microsoft bundles Agent 365 into E7). This order does not move the identity and access layer out of the current scope.
 
 ## Who it is for, in order
 
