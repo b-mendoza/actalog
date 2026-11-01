@@ -89,7 +89,7 @@ Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived token
 | Agent identity | Agent Passport | Who the agent is, no action control |
 | Platform containment | Microsoft Execution Containers (MXC) | Windows-only, local only |
 | Backups | DB snapshots, Time Machine, git | Not tied to agent actions, coarse restores, and in the Apr 26 incident the backups were deleted too |
-| Enterprise undo | **Rubrik Agent Cloud** (Agent Rewind, Claude Code and Cowork, GA Jun 9, 2026) | Sells through large integrators. Source: https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code |
+| Enterprise undo | **Rubrik Agent Cloud** (Agent Rewind, Claude Code and Cowork, announced Jun 9, 2026) | Sells through large integrators. Source: https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code |
 | Policy for coding agents | **Keycard for Coding Agents** (Mar 19, 2026) | Checks each tool call against a policy. It uses step-up authorization when an action crosses a policy threshold. The sources we checked show no rollback. Source: https://www.keycard.ai/blog/announcing-keycard-for-coding-agents/ |
 
 ### Why they fall short
