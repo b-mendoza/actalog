@@ -1,4 +1,4 @@
-// Package handler implements the HTTP endpoints for the bedrock API.
+// Package handler implements the HTTP endpoints for the Actalog API.
 package handler
 
 import (

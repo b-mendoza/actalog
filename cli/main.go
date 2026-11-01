@@ -1,4 +1,4 @@
-// Package main serves the bedrock HTTP API.
+// Package main serves the Actalog HTTP API.
 package main
 
 import (
@@ -42,7 +42,7 @@ func main() {
 func run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Error("bedrock stopped", "error", err)
+		logger.Error("actalog stopped", "error", err)
 		return err
 	}
 
@@ -52,13 +52,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}))
 	runtime, err := telemetry.New(ctx, cfg.PostHogProjectToken, logger)
 	if err != nil {
-		logger.Error("bedrock stopped", "error", err)
+		logger.Error("actalog stopped", "error", err)
 		return err
 	}
 	server := newServer(cfg, runtime.Logger, runtime.Events)
 	err = runHTTPServer(ctx, server, runtime.Logger)
 	if err != nil {
-		runtime.Logger.Error("bedrock stopped", "error", err)
+		runtime.Logger.Error("actalog stopped", "error", err)
 	}
 	shutdownErr := runtime.Shutdown()
 	if shutdownErr != nil {
@@ -85,7 +85,7 @@ func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger
 }
 
 func serveHTTPServer(server *http.Server, logger *slog.Logger, serverErr chan error) {
-	logger.Info("bedrock listening", "addr", server.Addr)
+	logger.Info("actalog listening", "addr", server.Addr)
 	err := server.ListenAndServe()
 	if errors.Is(err, http.ErrServerClosed) {
 		err = nil
