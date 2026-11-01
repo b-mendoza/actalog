@@ -20,7 +20,7 @@ Coding and ops agents (Claude Code, Codex, Cursor) now touch files, git, databas
 The usual answers do not hold up:
 
 - **Approval prompts fail.** Across 40k game runs, players missed 1 in 3 threats while approving agent commands (scalex data).
-- **Identity and policy vendors mostly prevent.** Keycard for Coding Agents (Mar 19, 2026) checks each tool call against a policy and asks a human before a destructive action. Its documentation shows no rollback. Source: https://docs.keycard.ai/guides/control-tool-calls/
+- **Identity and policy vendors mostly prevent.** Keycard for Coding Agents (Mar 19, 2026) checks each tool call against a policy. It uses step-up authorization when an action crosses a policy threshold. The sources we checked show no rollback. Source: https://www.keycard.ai/blog/announcing-keycard-for-coding-agents/
 - **Undo exists for enterprises.** Rubrik Agent Cloud for Claude Code and Cowork (Jun 9, 2026) includes Agent Rewind and one-click repository recovery. It sells through large integrators. Source: https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code
 - **Open source undo proxies exist.** Examples: belay-mcp, chronomcp, agent-rewind, agentsgate. Their adoption is unverified. They were listed on Oct 29, 2026 and not checked again.
 - **Point tools cover one piece each.** Sandboxes protect the host, not the prod database. MCP firewalls block but cannot undo. Credential brokers hide secrets but cannot recover from a legitimate credential doing damage. Signed-log tools record but cannot reverse.
