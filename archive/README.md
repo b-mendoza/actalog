@@ -60,7 +60,7 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and teams that
 
 ## Docs
 
-- [docs/VISION.md](docs/VISION.md): the Okta-for-agents thesis, why now, how the wedge grows into full agent identity and access management, competitive landscape
+- [docs/VISION.md](docs/VISION.md): the Okta-for-agents thesis, why now, build order for undo and the identity and access layer, competitive landscape
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): interception, snapshots, policy, rollback, signed audit log, agent identity model
-- [docs/ROADMAP.md](docs/ROADMAP.md): MVP milestones, the path to identity and access features, open decisions
+- [docs/ROADMAP.md](docs/ROADMAP.md): MVP milestones, build order for the identity and access layer, open decisions
 - [../docs/architecture.md](../docs/architecture.md): the current code
