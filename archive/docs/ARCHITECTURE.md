@@ -24,7 +24,7 @@ flowchart LR
         ID["Session identity: keypair + claims"]
         POL["Policy engine: bedrock.yaml"]
         SNAP["Snapshot manager"]
-        LOG["Hash-chained signed log"]
+        LOG["Hash-chained signed record"]
         RB["Rollback engine"]
     end
 
@@ -169,7 +169,7 @@ sequenceDiagram
     participant Policy
     participant Snap as Snapshot manager
     participant DB as Postgres (Neon/Supabase)
-    participant Log as Signed log
+    participant Log as Signed record
     Agent->>Proxy: DROP TABLE users
     Proxy->>Policy: evaluate(action, identity)
     Policy-->>Proxy: snapshot-then-allow
