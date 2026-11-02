@@ -37,7 +37,7 @@ Undo and a signed record lead the pitch. Reversibility makes broad access safe. 
 1. **Intercept.** An MCP proxy and a CLI shim (`bedrock run -- claude ...`) sit between the agent and the world and see every tool call and shell command.
 2. **Decide.** A policy file (`bedrock.yaml`) maps each action to `allow`, `snapshot-then-allow` or `require-approval`, with safe defaults.
 3. **Snapshot.** Before a risky action runs, Bedrock snapshots the target: local files and git, Postgres (via Neon/Supabase branching), S3/R2 (via enforced versioning).
-4. **Record.** Every action is appended to a hash-chained log, signed with a per-session key bound to the agent ID, model, harness and the human who started the session.
+4. **Record.** Every action is appended to a hash-chained record, signed with a per-session key bound to the agent ID, model, harness and the human who started the session.
 5. **Roll back.** A per-session timeline shows each action with a diff. `bedrock rollback <id>` reverts it.
 
 Actions that cannot be undone (payments, sent messages, external side effects) are never "rolled back." They are held for approval. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -52,7 +52,7 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and teams that
 - Pre-action snapshots for local filesystem and git (including `.git` protection), Postgres on Neon/Supabase, and S3/R2
 - `bedrock.yaml` policy with safe defaults
 - Timeline UI plus `bedrock rollback <id>`
-- Hash-chained, signed per-session action log
+- Hash-chained, signed per-session action record
 
 **Out for now:** Slack/email "unsend" (held for approval instead), arbitrary SaaS APIs, enterprise SSO, hosted multi-tenant, Windows.
 
@@ -61,6 +61,6 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and teams that
 ## Docs
 
 - [docs/VISION.md](docs/VISION.md): the Okta-for-agents thesis, why now, build order for undo and the identity and access layer, competitive landscape
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): interception, snapshots, policy, rollback, signed audit log, agent identity model
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): interception, snapshots, policy, rollback, signed record, agent identity model
 - [docs/ROADMAP.md](docs/ROADMAP.md): MVP milestones, build order for the identity and access layer, open decisions
 - [../docs/architecture.md](../docs/architecture.md): the current code
