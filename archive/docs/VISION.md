@@ -27,7 +27,7 @@ Undo and a signed record lead the pitch. The stages below describe build order w
 
 ### Stage 1: Undo and audit (the wedge)
 
-Developers adopt Bedrock because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and recorded in a signed log. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
+Developers adopt Bedrock because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and kept in a signed record. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
 
 What Bedrock holds at the end of stage 1: every agent action, each tied to a per-session identity (agent ID, model, harness, initiating human).
 
