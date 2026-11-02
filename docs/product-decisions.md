@@ -23,7 +23,7 @@ This file lists decisions that apply to all product text. Update it when a decis
 
 ## Validation plan
 
-- Interview 10 teams. Ask what the agent may do without asking, what it may not do, and what happened the last time it failed.
+- Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
 - Extra questions: did an approval or permission control apply to the action? If yes, did the agent follow the control or bypass it? Count a team when one of its qualifying incidents had no control or a bypassed control. Do not count an incident where the agent followed the control.
 - Go: choose this outcome only if all three conditions hold and no Kill or pivot condition holds. At least 3 of 10 teams had a qualifying incident. At least 2 of 10 name a price or accept to be design partners. At least 3 of 10 had a qualifying incident with no control or a bypassed control.
