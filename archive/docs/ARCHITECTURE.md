@@ -64,7 +64,7 @@ Bedrock runs as an MCP server that fronts the real MCP servers an agent is confi
 1. Classifies the call (target system, operation, resource, destructive or not).
 2. Evaluates it against the policy.
 3. Snapshots, executes, queues for approval, or denies.
-4. Appends the result to the session log.
+4. Appends the result to the session record.
 5. Forwards the response to the agent.
 
 Integrations: Cursor (MCP), Claude Code (MCP plus hooks), Codex CLI.
@@ -78,11 +78,11 @@ Integrations: Cursor (MCP), Claude Code (MCP plus hooks), Codex CLI.
 - Wraps the shell environment so commands like `rm`, `git`, `psql` and cloud CLIs pass through policy evaluation.
 - Injects the MCP proxy configuration.
 
-Both entry points feed the same policy engine, snapshot manager and log, so a destructive SQL statement is treated the same whether it arrives as an MCP tool call or a `psql` command.
+Both entry points feed the same policy engine, snapshot manager and record, so a destructive SQL statement is treated the same whether it arrives as an MCP tool call or a `psql` command.
 
 ## 2. Pre-action snapshots
 
-Snapshots are taken immediately before the action, scoped to what the action touches, and referenced by ID in the log entry.
+Snapshots are taken immediately before the action, scoped to what the action touches, and referenced by ID in the record entry.
 
 ### Local filesystem and git
 
@@ -117,8 +117,8 @@ Policy lives in `bedrock.yaml` in the project or user config. Each rule matches 
 
 | Outcome | Meaning |
 |---|---|
-| `allow` | Run it, log it. |
-| `snapshot-then-allow` | Snapshot the target, run it, log it with the snapshot ID. |
+| `allow` | Run it, record it. |
+| `snapshot-then-allow` | Snapshot the target, run it, record it with the snapshot ID. |
 | `require-approval` | Hold it until a human approves. Used for irreversible actions and sensitive scopes. |
 
 Rules can also deny outright. Policy scopes access to the task: this repo, this DB branch, no prod.
@@ -159,7 +159,7 @@ Because reversible actions run without a prompt, humans see far fewer approval r
 
 - **Timeline UI:** a per-session list of every action, showing the identity claims, the policy outcome, a diff where applicable, and the snapshot reference. Each reversible action has a revert button.
 - **CLI:** `bedrock rollback <id>` reverts a single action. Rolling back a range (everything after action N) is a natural extension.
-- Rollback is itself an action: it is evaluated, executed and appended to the log, so the record shows both the original action and its reversal.
+- Rollback is itself an action: it is evaluated, executed and appended to the record, so the record shows both the original action and its reversal.
 - If a later action depends on the one being reverted, the rollback engine reports the conflict instead of silently clobbering newer state.
 
 ```mermaid
@@ -188,15 +188,15 @@ This sequence is the wedge demo: replay the "agent deleted prod DB" scenario and
 
 ## 5. Signed record
 
-Each session has its own append-only log.
+Each session has its own append-only record.
 
 - **Per-session keypair** generated when the session starts.
 - **Session header** binds the public key to the identity claims: agent ID, model, harness, initiating human, start time.
 - **Entries** contain the action, its classification, the policy outcome, the snapshot reference, the result, a timestamp, and the hash of the previous entry.
 - **Signature** over each entry with the session key.
-- Altering, removing or reordering any entry breaks the hash chain, and the break is detectable by anyone holding the log and the public key.
+- Altering, removing or reordering any entry breaks the hash chain, and the break is detectable by anyone holding the record and the public key.
 
-In the MVP the record is local. The hosted tier adds retention, team access and signed audit export. The log format is intended to be open, so any harness can write it and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
+In the MVP the record is local. The hosted tier adds retention, team access and signed audit export. The record format is intended to be open, so any harness can write it and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
 
 ## 6. Agent identity model
 
@@ -213,7 +213,7 @@ The MVP starts with session identity. The full identity and access layer is part
 | `session_key` | Public key for the per-session keypair |
 | `scope` | The policy and resources this session is allowed to touch |
 
-Every log entry and every snapshot traces back to these claims.
+Every record entry and every snapshot traces back to these claims.
 
 ### Growth path
 
@@ -226,10 +226,10 @@ Every log entry and every snapshot traces back to these claims.
 
 ## 7. Deployment shape
 
-- **MVP: local.** CLI, proxy, policy, snapshots and log run on the developer's machine. Postgres and S3/R2 snapshots use the provider's own APIs.
+- **MVP: local.** CLI, proxy, policy, snapshots and the record stay on the developer's machine. Postgres and S3/R2 snapshots use the provider's own APIs.
 - **Hosted tier (later):** infrastructure ideas on file, not final decisions:
   - Cloudflare Durable Objects for per-session coordination
-  - R2 for snapshot storage and log retention
+  - R2 for snapshot storage and record retention
   - Neon/Supabase branching for database snapshots
 
 Hosting is an open decision in [ROADMAP.md](ROADMAP.md#open-decisions).

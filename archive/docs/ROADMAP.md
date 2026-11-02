@@ -18,7 +18,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 - Per-session keypair and identity claims (agent ID, model, harness, initiator)
 - MCP proxy forwarding tool calls for Cursor and Claude Code
 - Claude Code hooks for shell commands
-- Every intercepted action written to a local log (unsigned is fine at this point)
+- Every intercepted action written to a local record (unsigned is fine at this point)
 
 ### Milestone 2: Policy engine (week 2)
 
@@ -51,7 +51,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 - Works under Claude Code, Codex CLI and Cursor
 - Reverses filesystem, git, Postgres (Neon/Supabase) and S3/R2 destructive actions
-- Log verification detects any altered, removed or reordered entry
+- Record verification detects any altered, removed or reordered entry
 - Irreversible actions are held for approval, never claimed as rollback-able
 
 ## Phase 2: Developers and teams
@@ -59,7 +59,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 - Hosted timeline, Postgres/S3 snapshots, 30-day retention, multiple machines (Pro)
 - Shared team policies, approval routing (Slack/mobile), signed audit export, 1-year retention (Team)
 - 10 design partners on one stack (Claude Code plus git plus Postgres) to start
-- Open, documented log format so other harnesses can write it
+- Open, documented record format so other harnesses can write it
 
 ## Phase 3: Agent identity
 
@@ -100,7 +100,7 @@ Also floated: enterprise pricing per agent seat or per protected action, plus a 
 | **Hosting** | Open | Ideas on file: Cloudflare Durable Objects for per-session coordination, R2 for snapshots, Neon/Supabase branching for DBs. MVP is local-only, so this can wait until Phase 2. |
 | **Public product name** | Open | "Bedrock" is a private codename. It also collides with AWS Bedrock (AgentCore), so it should not ship as the public name. Amazon Bedrock AgentCore payments (Aug 18, 2026, per Startup Lab) is a second collision. That second collision is unverified. CLI and config names (`bedrock run`, `bedrock.yaml`) follow whatever is chosen. |
 | OSS boundary and license | Open | The identity and access layer will be open source. The license and remaining OSS boundary are not decided. Research suggests an OSS core (local snapshots, policy, CLI) with paid hosted record, team policies and retention. |
-| Log format | Open | Whether to publish it as an open spec from day one or after the MVP stabilizes. |
+| Record format | Open | Whether to publish it as an open spec from day one or after the MVP stabilizes. |
 | First paying segment | Leaning | Startups with 2 to 50 engineers giving agents cloud and DB credentials. |
 
 ## Risks to watch
