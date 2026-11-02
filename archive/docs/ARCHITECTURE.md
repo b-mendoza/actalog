@@ -7,7 +7,7 @@ This document describes the design that Bedrock follows. The identity and access
 1. **Reversible by default.** If an action can be snapshotted, snapshot it and let it run. Prompt a human only for actions that cannot be undone.
 2. **Use the target's own versioning.** Neon/Supabase branches, S3/R2 object versions, git objects and copy-on-write files. Never bulk-copy data we do not need to.
 3. **Every action has an owner.** No action is recorded without the agent ID, model, harness and initiating human attached.
-4. **Tamper-evident, customer-owned record.** The log is hash-chained and signed, and it belongs to the customer, not to any one vendor's console.
+4. **Tamper-evident, customer-owned record.** The record is hash-chained and signed, and it belongs to the customer, not to any one vendor's console.
 5. **Cross-vendor.** Work the same way under Claude Code, Codex and Cursor, and against systems none of them own.
 6. **Honest about limits.** Irreversible actions are held for approval, never presented as rollback-able.
 
@@ -186,7 +186,7 @@ sequenceDiagram
 
 This sequence is the wedge demo: replay the "agent deleted prod DB" scenario and reverse it in one command.
 
-## 5. Signed audit log
+## 5. Signed record
 
 Each session has its own append-only log.
 
@@ -196,7 +196,7 @@ Each session has its own append-only log.
 - **Signature** over each entry with the session key.
 - Altering, removing or reordering any entry breaks the hash chain, and the break is detectable by anyone holding the log and the public key.
 
-In the MVP the log is local. The hosted tier adds retention, team access and signed audit export. The log format is intended to be open, so any harness can write it and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
+In the MVP the record is local. The hosted tier adds retention, team access and signed audit export. The log format is intended to be open, so any harness can write it and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
 
 ## 6. Agent identity model
 
