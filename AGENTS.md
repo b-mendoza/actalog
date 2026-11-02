@@ -1,6 +1,6 @@
 # Agent guide for Actalog
 
-Actalog is an undo layer for AI agents. It takes a snapshot before a risky action. It records the action in a signed log. It reverses the action on request. The identity and access layer is part of the current scope. It will be open source. The decisions in [docs/product-decisions.md](docs/product-decisions.md) apply to all product text. [archive/README.md](archive/README.md) and the `archive/docs/` files define the product intent and requirements. The Go service is in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
+Actalog is an undo layer for AI agents. It takes a snapshot before a risky action. It keeps a signed record of the action. It reverses the action on request. The identity and access layer is part of the current scope. It will be open source. The decisions in [docs/product-decisions.md](docs/product-decisions.md) apply to all product text. [archive/README.md](archive/README.md) and the `archive/docs/` files define the product intent and requirements. The Go service is in `cli/`. The monorepo has a TypeScript/React frontend service in `frontend/`. The frontend service uses TanStack Start and Vite. `pnpm` is the frontend package manager.
 
 ## Documentation model
 
