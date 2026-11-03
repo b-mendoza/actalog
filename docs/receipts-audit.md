@@ -2,7 +2,7 @@
 
 > **Design.** This file records the planned receipt and audit checks. We will build them with the signed log.
 
-A receipt is one signed log entry. The architecture design describes a hash-chained signed log. See [Signed log](../archive/docs/ARCHITECTURE.md#5-signed-log). A receipt sink can copy a receipt to another store. See [Extensions and plugins](extensions.md#receipt-sinks).
+A receipt is one signed log entry. The architecture design describes a hash-chained signed log. See [Signed log](../archive/docs/ARCHITECTURE.md#5-signed-log). A receipt sink can copy a receipt to another store. See [Extensions](extensions.md#receipt-sinks).
 
 ## What a signed receipt proves
 
