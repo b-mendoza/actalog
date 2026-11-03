@@ -132,7 +132,8 @@ A chain also adds cost and delay. It leaks metadata to a public network. It conf
 
 - The signature wrapper can be JSON Web Signature or raw Ed25519. No decision yet.
 - The checkpoint interval is open.
-- The default witness operator is open. A customer-run witness is planned.
+- Bedrock may not need an external checkpoint. That decision is open.
+- The default witness operator is open. A customer-run witness is under evaluation.
 - The mismatch report can be public, customer-only, or both.
 - A published checkpoint can leak metadata. The redaction rule for a receipt that later must be hidden is open.
 - Target logs can be missing or truncated. The retry and fail rule for that case is open.
