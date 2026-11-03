@@ -152,3 +152,37 @@ jobs:
           BACKEND_URL: http://127.0.0.1:8080
           CI: true
           SITE_URL: https://actalog.com
+
+  landing-e2e-analytics:
+    name: Run landing Playwright with a stubbed PostHog token
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the landing with a dummy PostHog token
+        run: pnpm run build
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          POSTHOG_CAPTURE_NON_PRODUCTION: "true"
+          POSTHOG_DEBUG: "true"
+          POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
+
+      - name: Run the analytics Playwright suite
+        run: pnpm run test:e2e:analytics
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          CI: true
+          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          POSTHOG_CAPTURE_NON_PRODUCTION: "true"
+          POSTHOG_DEBUG: "true"
+          POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
