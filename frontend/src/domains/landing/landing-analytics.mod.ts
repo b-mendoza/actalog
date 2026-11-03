@@ -39,8 +39,8 @@ export type LandingFaqId =
   | "fix_after"
   | "one_person"
   | "other_tools"
+  | "setup"
   | "watch_agent"
-  | "where_data"
   | "wrong_send";
 export type LandingOutboundId =
   | "claude_checkpoints"

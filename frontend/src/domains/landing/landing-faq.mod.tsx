@@ -26,7 +26,8 @@ export function LandingFaq() {
             Do I have to watch the agent?
           </summary>
           <p className="mt-3 text-base leading-[1.625]">
-            No. We are not building a watcher&apos;s seat. The point is that you
+            No. We are not building a watcher&apos;s seat. Actalog builds the
+            practice world, the checks, and the locked record for that job. You
             trust the agent enough to let it finish.
           </p>
         </details>
@@ -39,7 +40,8 @@ export function LandingFaq() {
           </summary>
           <p className="mt-3 text-base leading-[1.625]">
             No. An approve click on every payment or send means the agent does
-            not own the job. We want the agent to finish the task.
+            not own the job. The checks are built for that job. We want the
+            agent to finish the task.
           </p>
         </details>
         <details
@@ -51,8 +53,8 @@ export function LandingFaq() {
           </summary>
           <p className="mt-3 text-base leading-[1.625]">
             A real send cannot be unsent. The plan is a practice send first, in
-            a world as real as yours. If a real send still goes out, we write
-            down that it happened.
+            a world as real as yours. If a real send still goes out, the locked
+            record shows that it happened, and why.
           </p>
         </details>
         <details
@@ -65,19 +67,22 @@ export function LandingFaq() {
           <p className="mt-3 text-base leading-[1.625]">
             A paid bill, a sent email, or a deleted folder is often already
             done. Catching the mistake in practice costs less than cleaning it
-            up later.
+            up later. Take-back and the locked record are the net when practice
+            is not enough.
           </p>
         </details>
         <details
           className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-4"
-          data-landing-faq="where_data"
+          data-landing-faq="setup"
         >
           <summary className="landing-focusable min-h-6 cursor-pointer list-outside font-medium">
-            Where does my data go?
+            Do I have to set this up?
           </summary>
           <p className="mt-3 text-base leading-[1.625]">
-            The plan is a practice copy on your computer. See the section on
-            where your data goes.
+            No. Actalog builds the practice world, the checks, and the locked
+            record for that agent and that task. You do not write rules. The
+            plan is to keep that practice copy on your computer. See the section
+            on where your data goes.
           </p>
         </details>
         <details
@@ -120,9 +125,10 @@ export function LandingFaq() {
             >
               Rubrik Agent Cloud for Claude Code and Cowork
             </a>
-            . It is aimed at large companies. Our idea: a practice world for
-            people who let an agent pay, send, or delete, without a person
-            watching or approving each step.
+            . It is aimed at large companies. Our idea: Actalog builds a
+            practice world, the checks, and the locked record for that agent and
+            that job. Then take-back if something still goes wrong. Nobody
+            watches. Nobody clicks approve.
           </p>
         </details>
       </div>

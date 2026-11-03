@@ -85,8 +85,8 @@ const LANDING_FAQ_IDS: readonly LandingFaqId[] = [
   "fix_after",
   "one_person",
   "other_tools",
+  "setup",
   "watch_agent",
-  "where_data",
   "wrong_send",
 ];
 
