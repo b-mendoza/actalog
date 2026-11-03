@@ -13,7 +13,9 @@ export function LandingHowItWorks() {
         How we earn that trust
       </h2>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        This is the plan. It is not built yet.
+        This is the plan. It is not built yet. Actalog builds a new net for each
+        agent and each job. The net changes when the job changes. You do not
+        write rules.
       </p>
       <ol className="mt-8 grid gap-6 md:grid-cols-3">
         <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -21,12 +23,12 @@ export function LandingHowItWorks() {
             1
           </p>
           <h3 className="mt-3 text-[length:1.25rem] leading-[1.33] font-semibold wrap-anywhere md:text-[length:1.5rem]">
-            A world as real as yours
+            Built for this job
           </h3>
           <p className="mt-3 text-base leading-[1.625]">
-            We are building a practice copy of your bills, inbox, files, and
-            bookings. Close enough to real life that a practice run means
-            something.
+            Actalog builds a practice world, the checks, and the locked record
+            for that agent and that task. Bills, inbox, files, bookings. The net
+            changes when the job changes. You do not set it up.
           </p>
         </li>
         <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -37,8 +39,9 @@ export function LandingHowItWorks() {
             The agent owns the step
           </h3>
           <p className="mt-3 text-base leading-[1.625]">
-            The agent pays, sends, or deletes in that practice world. Nobody
-            watches. Nobody clicks approve. You let the agent finish.
+            The agent pays, sends, or deletes in that practice world. The checks
+            look at what it does and why. Nobody watches. Nobody clicks approve.
+            You let the agent finish.
           </p>
         </li>
         <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -46,18 +49,19 @@ export function LandingHowItWorks() {
             3
           </p>
           <h3 className="mt-3 text-[length:1.25rem] leading-[1.33] font-semibold wrap-anywhere md:text-[length:1.5rem]">
-            Stop it first
+            Then the safety net
           </h3>
           <p className="mt-3 text-base leading-[1.625]">
             Catching a bad payment in practice costs less than fighting a real
-            one. If a real action still goes wrong, we help you get back what we
-            can.
+            one. If it still goes wrong, we take it back where we can. A locked
+            record shows why and how the error happened. That record is built
+            for this job too.
           </p>
         </li>
       </ol>
       <p className="mt-8 max-w-[68ch] text-base leading-[1.625]">
-        A real email, payment, or order cannot be taken back. Those would be
-        written down so you know they happened.
+        A real email, payment, or order cannot be taken back. The locked record
+        still shows that they happened, and why.
       </p>
     </section>
   );
