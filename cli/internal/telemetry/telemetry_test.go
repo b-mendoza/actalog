@@ -1,8 +1,10 @@
 package telemetry
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -13,6 +15,7 @@ import (
 	"github.com/posthog/posthog-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	otellog "go.opentelemetry.io/otel/log"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 
 	"actalog/internal/bindings"
@@ -87,7 +90,19 @@ func TestCaptureReportsQueueFailureOnlyToLocalLogger(t *testing.T) {
 
 	bound.ServeHTTP(httptest.NewRecorder(), request)
 
-	require.Contains(t, output.String(), "could not enqueue PostHog event")
+	type logRecord struct {
+		Message string `json:"msg"`
+		Level   string `json:"level"`
+	}
+	var records []logRecord
+	scanner := bufio.NewScanner(bytes.NewReader(output.Bytes()))
+	for scanner.Scan() {
+		var record logRecord
+		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		records = append(records, record)
+	}
+	require.NoError(t, scanner.Err())
+	require.Equal(t, []logRecord{{Message: "could not enqueue PostHog event", Level: "WARN"}}, records)
 	require.NotContains(t, output.String(), "browser-id")
 }
 
@@ -112,18 +127,46 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 	bound.ServeHTTP(httptest.NewRecorder(), request)
 	logger.Error("process error")
 
-	require.NotContains(t, output.String(), "debug record")
-	require.Equal(t, 4, bytes.Count(output.Bytes(), []byte("\n")))
-	require.Len(t, exporter.records, 5)
-	require.Len(t, client.messages, 2)
-	exception, ok := client.messages[0].(posthog.Exception)
-	require.True(t, ok)
-	require.Equal(t, "browser-id", exception.DistinctId)
-	require.Equal(t, posthog.Properties{"$process_person_profile": false, "$session_id": "browser-session"}, exception.Properties)
-	anonymousException, ok := client.messages[1].(posthog.Exception)
-	require.True(t, ok)
-	require.Equal(t, "actalog-backend", anonymousException.DistinctId)
-	require.Equal(t, posthog.Properties{"$process_person_profile": false}, anonymousException.Properties)
+	type logRecord struct {
+		Message string `json:"msg"`
+		Level   string `json:"level"`
+	}
+	var records []logRecord
+	scanner := bufio.NewScanner(bytes.NewReader(output.Bytes()))
+	for scanner.Scan() {
+		var record logRecord
+		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		records = append(records, record)
+	}
+	require.NoError(t, scanner.Err())
+	require.Equal(t, []logRecord{
+		{Message: "info record", Level: "INFO"},
+		{Message: "warning record", Level: "WARN"},
+		{Message: "error record", Level: "ERROR"},
+		{Message: "process error", Level: "ERROR"},
+	}, records)
+	require.Equal(t, []exportedLogRecord{
+		{Body: "debug record", Severity: otellog.SeverityDebug},
+		{Body: "info record", Severity: otellog.SeverityInfo},
+		{Body: "warning record", Severity: otellog.SeverityWarn},
+		{Body: "error record", Severity: otellog.SeverityError},
+		{Body: "process error", Severity: otellog.SeverityError},
+	}, exporter.records)
+
+	type exceptionRecord struct {
+		DistinctID string
+		Properties posthog.Properties
+	}
+	var exceptions []exceptionRecord
+	for _, message := range client.messages {
+		exception, ok := message.(posthog.Exception)
+		require.True(t, ok)
+		exceptions = append(exceptions, exceptionRecord{DistinctID: exception.DistinctId, Properties: exception.Properties})
+	}
+	require.Equal(t, []exceptionRecord{
+		{DistinctID: "browser-id", Properties: posthog.Properties{"$process_person_profile": false, "$session_id": "browser-session"}},
+		{DistinctID: "actalog-backend", Properties: posthog.Properties{"$process_person_profile": false}},
+	}, exceptions)
 }
 
 func TestConfiguredTokenCreatesBothClientsAndClosesEmptyQueues(t *testing.T) {
@@ -183,12 +226,20 @@ func (client *captureClient) Enqueue(message posthog.Message) error {
 	return client.err
 }
 
+type exportedLogRecord struct {
+	Body     string
+	Severity otellog.Severity
+}
+
 type recordExporter struct {
-	records []sdklog.Record
+	records []exportedLogRecord
 }
 
 func (exporter *recordExporter) Export(_ context.Context, records []sdklog.Record) error {
-	exporter.records = append(exporter.records, records...)
+	for index := range records {
+		record := &records[index]
+		exporter.records = append(exporter.records, exportedLogRecord{Body: record.Body().AsString(), Severity: record.Severity()})
+	}
 	return nil
 }
 

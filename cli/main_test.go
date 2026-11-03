@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -43,9 +45,24 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 	require.True(t, bytes.Equal([]byte("{\"status\":\"reachable\"}\n"), recorder.Body.Bytes()),
 		"health response must match the exact wire bytes, including the final newline")
 
-	require.Contains(t, logs.String(), `"msg":"request completed"`)
-	require.Contains(t, logs.String(), `"path":"/api/health"`)
-	require.Contains(t, logs.String(), `"status":200`)
+	type serverLogRecord struct {
+		Message string `json:"msg"`
+		Path    string `json:"path"`
+		Status  int    `json:"status"`
+	}
+
+	var records []serverLogRecord
+	scanner := bufio.NewScanner(bytes.NewReader(logs.Bytes()))
+	for scanner.Scan() {
+		var record serverLogRecord
+		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		records = append(records, record)
+	}
+	require.NoError(t, scanner.Err())
+	require.Equal(t, []serverLogRecord{
+		{Message: "request started", Path: "/api/health"},
+		{Message: "request completed", Path: "/api/health", Status: http.StatusOK},
+	}, records)
 }
 
 func TestNewServerHandlesCORSPreflight(t *testing.T) {
@@ -73,14 +90,20 @@ func TestRequestErrorLogsReceiveValidatedAnalyticsBindings(t *testing.T) {
 		server.Handler.ServeHTTP(&panicResponseWriter{ResponseRecorder: httptest.NewRecorder()}, request)
 	})
 
-	require.Len(t, logs.errorBindings, 1)
-	require.Equal(t, "browser-id", logs.errorBindings[0].PostHogDistinctID)
-	require.Equal(t, "browser-session", logs.errorBindings[0].PostHogSessionID)
+	require.Equal(t, []requestErrorLogRecord{
+		{Message: "request completed", DistinctID: "browser-id", SessionID: "browser-session"},
+	}, logs.records)
+}
+
+type requestErrorLogRecord struct {
+	Message    string
+	DistinctID string
+	SessionID  string
 }
 
 type contextLogHandler struct {
 	slog.Handler
-	errorBindings []bindings.Bindings
+	records []requestErrorLogRecord
 }
 
 func (*contextLogHandler) Enabled(context.Context, slog.Level) bool { return true }
@@ -88,7 +111,11 @@ func (*contextLogHandler) Enabled(context.Context, slog.Level) bool { return tru
 func (observer *contextLogHandler) Handle(ctx context.Context, record slog.Record) error {
 	if record.Level >= slog.LevelError {
 		requestBindings, _ := bindings.FromContext(ctx)
-		observer.errorBindings = append(observer.errorBindings, requestBindings)
+		observer.records = append(observer.records, requestErrorLogRecord{
+			Message:    record.Message,
+			DistinctID: requestBindings.PostHogDistinctID,
+			SessionID:  requestBindings.PostHogSessionID,
+		})
 	}
 	return nil
 }
@@ -108,7 +135,24 @@ func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 
 	server.Handler.ServeHTTP(writer, request)
 
-	require.Contains(t, logs.String(), `"level":"ERROR","msg":"could not write JSON response","error":"`+responseWriteErr.Error()+`"`)
+	type writeFailureLogRecord struct {
+		Level   string `json:"level"`
+		Message string `json:"msg"`
+		Error   string `json:"error"`
+	}
+	var records []writeFailureLogRecord
+	scanner := bufio.NewScanner(bytes.NewReader(logs.Bytes()))
+	for scanner.Scan() {
+		var record writeFailureLogRecord
+		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		records = append(records, record)
+	}
+	require.NoError(t, scanner.Err())
+	require.Equal(t, []writeFailureLogRecord{
+		{Level: "INFO", Message: "request started"},
+		{Level: "ERROR", Message: "could not write JSON response", Error: responseWriteErr.Error()},
+		{Level: "INFO", Message: "request completed"},
+	}, records)
 }
 
 type failingResponseWriter struct {
