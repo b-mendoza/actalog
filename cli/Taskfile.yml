@@ -8,6 +8,11 @@ tasks:
     cmds:
       - bash scripts/demo-git-undo.sh
 
+  demo:postgres:
+    desc: Show local Postgres snapshot and rollback with synthetic data
+    cmds:
+      - bash scripts/demo-postgres-undo.sh
+
   build:
     desc: Compile the project into a binary
     cmds:
