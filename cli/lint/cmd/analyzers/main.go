@@ -12,6 +12,7 @@ import (
 	"actalog/lint/nolocalfunclit"
 	"actalog/lint/nonillogger"
 	"actalog/lint/nopanicvalue"
+	"actalog/lint/nopartialrecordassert"
 	"actalog/lint/notestpackagevar"
 	"actalog/lint/nourltext"
 )
@@ -26,6 +27,7 @@ func main() {
 		nolocalfunclit.Analyzer,
 		nonillogger.Analyzer,
 		nopanicvalue.Analyzer,
+		nopartialrecordassert.Analyzer,
 		notestpackagevar.Analyzer,
 		nourltext.Analyzer,
 	)

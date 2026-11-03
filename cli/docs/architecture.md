@@ -15,6 +15,8 @@ The backend is a Go HTTP service with one health route. `main.go` defines the ro
 
 ## Tooling layout
 
+Each `lint/` package except `lint/cmd/analyzers` provides one Go analyzer.
+
 | Package | Responsibility |
 | --- | --- |
 | `lint/httpclienttimeout` | Reports production HTTP clients without an overall timeout. |
@@ -25,9 +27,10 @@ The backend is a Go HTTP service with one health route. `main.go` defines the ro
 | `lint/nolocalfunclit` | Reports function literals stored in plain variables. |
 | `lint/nonillogger` | Reports nil checks on `*slog.Logger` values. |
 | `lint/nopanicvalue` | Reports uses of recovered panic values except nil comparisons and repeated panics. |
+| `lint/nopartialrecordassert` | Reports testify `Contains` and `NotContains` checks on slices or arrays of structs in Go test files. |
 | `lint/notestpackagevar` | Reports test code that writes package variables. |
 | `lint/nourltext` | Reports HTTP URLs built by joining text. |
-| `lint/cmd/analyzers` | Runs all ten analyzers on the service root and all packages under `internal/`. Its test runs each analyzer against its own test data. |
+| `lint/cmd/analyzers` | Runs all eleven analyzers on the service root and all packages under `internal/`. Its test runs each analyzer against its own test data. |
 
 Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` pins the required Go version. See [Git hooks](../../docs/architecture.md#git-hooks).
 

@@ -16,6 +16,7 @@ import (
 	"actalog/lint/nolocalfunclit"
 	"actalog/lint/nonillogger"
 	"actalog/lint/nopanicvalue"
+	"actalog/lint/nopartialrecordassert"
 	"actalog/lint/notestpackagevar"
 	"actalog/lint/nourltext"
 )
@@ -58,6 +59,10 @@ func TestAnalyzers(t *testing.T) {
 		{
 			analyzer: nopanicvalue.Analyzer,
 			patterns: []string{"nopanicvalue", "nopanicvaluenegative"},
+		},
+		{
+			analyzer: nopartialrecordassert.Analyzer,
+			patterns: []string{"nopartialrecordassert", "nopartialrecordassertnegative"},
 		},
 		{
 			analyzer: notestpackagevar.Analyzer,
