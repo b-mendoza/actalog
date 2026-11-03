@@ -55,7 +55,7 @@ test("public labels name Actalog and keep one primary CTA", () => {
   expect(FOUNDER_LINKEDIN_HREF).toBe("https://linkedin.com/in/bemendoza");
   expect(PRIMARY_CTA_LABEL).not.toContain("Bedrock");
   expect(HERO_HEADING).not.toContain("Bedrock");
-  expect(COVERAGE_NAV_LABEL).toBe("Coverage");
+  expect(COVERAGE_NAV_LABEL).toBe("What we cover");
   expect(COVERAGE_NAV_LABEL).not.toContain("Bedrock");
 });
 

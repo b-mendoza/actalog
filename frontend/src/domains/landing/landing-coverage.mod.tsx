@@ -13,16 +13,16 @@ export function LandingCoverage() {
         className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="coverage-heading"
       >
-        What Actalog can and can&apos;t undo
+        The agent should own all of this
       </h2>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        These rows are the planned matrix. First release scope is in design.
+        These rows are the plan. First release is in design.
       </p>
       <LandingScrollRegion label={COVERAGE_REGION_LABEL}>
         <table className="w-full min-w-[480px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
           <caption className="sr-only">
-            Planned coverage for files, database rows, git state, and outside
-            effects
+            Planned coverage for paying, sending, deleting, booking, and a
+            coding start
           </caption>
           <thead>
             <tr className="border-actalog-divider border-b">
@@ -37,40 +37,51 @@ export function LandingCoverage() {
           <tbody>
             <tr className="border-actalog-divider border-b">
               <th className="p-3 align-top font-medium" scope="row">
-                Local files in the project
+                Paying a bill or placing an order
               </th>
-              <td className="p-3 align-top">Planned</td>
+              <td className="p-3 align-top">
+                Practice run first. A real payment cannot be taken back.
+              </td>
             </tr>
             <tr className="border-actalog-divider border-b">
               <th className="p-3 align-top font-medium" scope="row">
-                Local database rows
+                Sending a message
               </th>
-              <td className="p-3 align-top">Planned</td>
+              <td className="p-3 align-top">
+                Practice run first. A real send cannot be unsent.
+              </td>
             </tr>
             <tr className="border-actalog-divider border-b">
               <th className="p-3 align-top font-medium" scope="row">
-                Git state
+                Deleting files
               </th>
-              <td className="p-3 align-top">Planned</td>
+              <td className="p-3 align-top">
+                Practice run first. We help you recover what we can.
+              </td>
+            </tr>
+            <tr className="border-actalog-divider border-b">
+              <th className="p-3 align-top font-medium" scope="row">
+                Booking a place or a ticket
+              </th>
+              <td className="p-3 align-top">Practice run first.</td>
             </tr>
             <tr>
               <th className="p-3 align-top font-medium" scope="row">
-                Sent emails, payments, calls to external APIs
+                Coding work
               </th>
-              <td className="p-3 align-top">Logged, not undone</td>
+              <td className="p-3 align-top">
+                A starting point only. Not the whole product.
+              </td>
             </tr>
           </tbody>
         </table>
       </LandingScrollRegion>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        The first supported database is not decided yet.
-      </p>
-      <p className="mt-3 max-w-[68ch] text-base leading-[1.625]">
-        If an action cannot be reversed, the plan is to record it so you know
-        what happened.
+        If an action cannot be reversed, the plan is to write it down so you
+        know it happened.
       </p>
       <p className="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
-        <time dateTime="2026-11-01">Last updated 1 November 2026</time>.
+        <time dateTime="2026-11-03">Last updated 3 November 2026</time>.
       </p>
     </section>
   );
