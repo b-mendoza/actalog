@@ -61,6 +61,8 @@ export const appBindingsMiddleware = createMiddleware({
   return AppBindingsStore.run(
     {
       httpClient,
+      posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
+      posthogHost: safeEnvironmentVariables.POSTHOG_HOST,
       posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
       telemetryHttpClient,
     },
@@ -546,13 +548,13 @@ expect(failure.code).toBe("BAD_GATEWAY");
 expect(failure.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
 ```
 
-Run end-to-end tests against the real frontend and backend services. Start both services before the suite. The suite starts no services and uses no mocks.
+Run end-to-end tests against the real frontend. Start the landing preview before the suite. The suite starts no services and uses no network mocks.
 
 ```ts
 export default defineConfig({
   testDir: "./e2e",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://127.0.0.1:3000",
   },
 });
 ```
