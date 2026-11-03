@@ -186,3 +186,48 @@ jobs:
       - name: Print the landing preview log
         if: failure()
         run: cat "$RUNNER_TEMP/preview-3002.log"
+
+  landing-e2e-analytics:
+    name: Run landing Playwright with a stubbed PostHog token
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the landing with a dummy PostHog token
+        run: pnpm run build
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          POSTHOG_CAPTURE_NON_PRODUCTION: "true"
+          POSTHOG_DEBUG: "true"
+          POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
+
+      # Playwright does not start servers. Start the preview first.
+      - name: Start the landing preview
+        run: |
+          pnpm exec vite preview --host 127.0.0.1 --port 3003 --strictPort > "$RUNNER_TEMP/preview-3003.log" 2>&1 &
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          POSTHOG_CAPTURE_NON_PRODUCTION: "true"
+          POSTHOG_DEBUG: "true"
+          POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
+
+      - name: Wait for the landing preview
+        run: curl --fail --silent --show-error --retry 60 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3003
+
+      - name: Run the analytics Playwright suite
+        run: pnpm run test:e2e:analytics
+
+      - name: Print the landing preview log
+        if: failure()
+        run: cat "$RUNNER_TEMP/preview-3003.log"
