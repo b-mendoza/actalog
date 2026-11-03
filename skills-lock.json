@@ -155,7 +155,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/rewriting-code-strictly/SKILL.md",
-      "computedHash": "3862199e9d6832c0007c2f3c2c4bc7688033643c014bf439a8e50c4339ec1453"
+      "computedHash": "f1ae0d68a3a6da35b175088d2bb5f1ce7f85460447d04e03c4dfbeb43134e448"
     },
     "stop-slop": {
       "source": "hardikpandya/stop-slop",
