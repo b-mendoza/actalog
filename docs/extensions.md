@@ -6,9 +6,16 @@ The identity and permissions layer is part of the current scope. The build order
 
 ## Why extensions
 
-The identity and permissions layer will be open source from its first commit. Other people will add extensions on that layer.
+Extensions let Bedrock add identity providers, permission policies, action types, target adapters, and receipt sinks as separate versioned packages. Each package adds a feature without a change to the host.
 
-An extension is a versioned package that implements one extension point.
+An extension is a versioned package that implements one extension point. The host will load each extension when a session starts.
+
+Bedrock builds all extensions. People outside Bedrock do not write extensions.
+
+The source boundary follows [product decisions](product-decisions.md):
+
+- Open source from the first commit: the identity and permissions layer, the signed log specification, and the verifier.
+- Closed source: undo, the extensions and their interface contract, the integrations that Bedrock builds, and the engine that runs and manages them.
 
 ## Extension points
 
@@ -131,7 +138,7 @@ The host will write each of these outcomes to the signed log.
 
 **Signed receipts.** The host will append a signed log entry for each extension load, each capability grant, each `evaluate` decision, and each adapter or sink call. The entry will name the extension `name`, `version`, and `host_api`.
 
-**Review.** We will review the source, the manifest, and the requested capabilities before we list an extension. A local unsigned package will load only when the operator sets an explicit flag.
+**Release review.** Bedrock will review the source, the manifest, and the requested capabilities of each extension before it signs a release.
 
 ## Design example: manifest
 
@@ -181,6 +188,5 @@ A payment extension may add a target adapter for a provider. It may add a receip
 
 - The public product name must change. The Bedrock codename collides with AWS Bedrock. See [the roadmap](../archive/docs/ROADMAP.md#open-decisions).
 - The host may load a Go module or a WebAssembly module. That language choice is open.
-- The host must isolate an untrusted extension. The sandbox design is open.
-- The first catalog can be hosted, local-only, or both.
+- The isolation between the host and an extension is open.
 - Two policy extensions can match one action. The precedence rule is open.
