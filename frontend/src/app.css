@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./domains/landing/landing-tokens.css";
 
 @plugin "daisyui" {
   themes: light;
