@@ -4,10 +4,29 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
+	"bedrock/lint/httpclienttimeout"
+	"bedrock/lint/nodeferfunclit"
 	"bedrock/lint/noemptyinterface"
+	"bedrock/lint/noerrortextresponse"
 	"bedrock/lint/nohiddentestsignal"
+	"bedrock/lint/nolocalfunclit"
+	"bedrock/lint/nonillogger"
+	"bedrock/lint/nopanicvalue"
+	"bedrock/lint/notestpackagevar"
+	"bedrock/lint/nourltext"
 )
 
 func main() {
-	multichecker.Main(noemptyinterface.Analyzer, nohiddentestsignal.Analyzer)
+	multichecker.Main(
+		httpclienttimeout.Analyzer,
+		nodeferfunclit.Analyzer,
+		noemptyinterface.Analyzer,
+		noerrortextresponse.Analyzer,
+		nohiddentestsignal.Analyzer,
+		nolocalfunclit.Analyzer,
+		nonillogger.Analyzer,
+		nopanicvalue.Analyzer,
+		notestpackagevar.Analyzer,
+		nourltext.Analyzer,
+	)
 }
