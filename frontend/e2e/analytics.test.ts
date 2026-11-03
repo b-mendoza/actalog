@@ -19,7 +19,7 @@ test("a debug token attempts $web_vitals without writing to PostHog Cloud", asyn
 
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Undo for your AI agents." }),
+    page.getByRole("heading", { name: "Let your agent own the real work." }),
   ).toBeVisible();
 
   await expect

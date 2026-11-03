@@ -21,8 +21,8 @@ const NARROW_VIEWPORT_WIDTH = 320;
 const PHONE_VIEWPORT_WIDTH = 390;
 const NARROW_VIEWPORT_HEIGHT = 640;
 const LANDING_TABLE_REGION_COUNT = 2;
-const HERO_HEADING_PATTERN = /Undo for your AI agents\./v;
-const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
+const HERO_HEADING_PATTERN = /Let your agent own the real work\./v;
+const FRAMEWORK_FIELD_NAME = "Which AI do you use? (required)";
 
 test("the landing has no detectable WCAG A or AA violations in light", async ({
   page,
@@ -116,7 +116,7 @@ test("an open FAQ item has no detectable WCAG A or AA violations", async ({
 }) => {
   await page.goto("/");
   await waitForLandingTables(page);
-  const faqItem = page.locator("[data-landing-faq='framework_checkpoints']");
+  const faqItem = page.locator("[data-landing-faq='watch_agent']");
   await faqItem.locator("summary").click();
   await expect(faqItem).toHaveJSProperty("open", true);
   await expectNoAxeViolations(page, "#faq");
@@ -129,7 +129,7 @@ test("the Record panel has no detectable WCAG A or AA violations", async ({
   const recordTab = page.getByRole("button", { name: RECORD_TAB_LABEL });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("run_7f3a")).toBeVisible();
+  await expect(page.getByText("Paid the electric bill")).toBeVisible();
   await expectNoAxeViolations(page, "figure");
 });
 

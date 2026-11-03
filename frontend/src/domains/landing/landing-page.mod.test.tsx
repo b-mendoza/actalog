@@ -19,11 +19,8 @@ const PRIMARY_CTA_LINK_COUNT = 2;
 const SECONDARY_CTA_LINK_COUNT = 2;
 const UNAVAILABLE_PRIMARY_CTA_LINK_COUNT = 3;
 const IN_DESIGN_MAX_COUNT = 3;
-const SMALL_TEAMS_SHIP_MAX_COUNT = 2;
 const EMPTY_COUNT = 0;
 const IN_DESIGN_PATTERN = /in design/giv;
-const SMALL_TEAMS_SHIP_PATTERN =
-  /small teams that ship AI coding agents with write access/gv;
 
 test("the landing page names Actalog once and keeps one primary CTA", () => {
   const { container } = renderComponent(
@@ -44,18 +41,20 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   ).toHaveLength(SECONDARY_CTA_LINK_COUNT);
   expect(screen.getByText(HERO_STATUS)).toBeVisible();
   expect(
-    screen.getByRole("heading", { name: "You may already have part of this" }),
+    screen.getByRole("heading", { name: "Watching is not a plan" }),
   ).toBeVisible();
-  expect(screen.getByRole("form", { name: "Help shape it" })).toBeVisible();
+  expect(
+    screen.getByRole("form", { name: "Help us build this" }),
+  ).toBeVisible();
   expect(screen.getByRole("link", { name: FOUNDER_X_LABEL })).toBeVisible();
   expect(
     screen.getByRole("link", { name: FOUNDER_LINKEDIN_LABEL }),
   ).toBeVisible();
   expect(container).toHaveTextContent(PRODUCT_NAME);
   expect(container).toHaveTextContent(FOUNDER_NAME);
-  expect(container).toHaveTextContent("small teams");
   expect(container).toHaveTextContent("early stage");
   expect(container).not.toHaveTextContent("early alpha");
+  expect(container).not.toHaveTextContent("small teams");
   expect(container).not.toHaveTextContent("Bedrock");
   expect(container).not.toHaveTextContent("not confirmed");
   expect(container).not.toHaveTextContent("reviewers can check");
@@ -66,13 +65,12 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   expect(container).not.toHaveTextContent("1,204 rows");
   expect(container).not.toHaveTextContent("install the current build");
   expect(container).not.toHaveTextContent("This preview cannot store");
+  expect(container).not.toHaveTextContent("watch your agents");
+  expect(container).not.toHaveTextContent("human in the loop");
   const pageText = container.textContent;
   expect(pageText.match(IN_DESIGN_PATTERN) ?? []).toHaveLength(
     IN_DESIGN_MAX_COUNT,
   );
-  expect(
-    (pageText.match(SMALL_TEAMS_SHIP_PATTERN) ?? []).length,
-  ).toBeLessThanOrEqual(SMALL_TEAMS_SHIP_MAX_COUNT);
 });
 
 test("the landing hides forms when the list sink is off", () => {
@@ -84,7 +82,7 @@ test("the landing hides forms when the list sink is off", () => {
     />,
   );
 
-  expect(screen.queryByRole("form", { name: "Help shape it" })).toBeNull();
+  expect(screen.queryByRole("form", { name: "Help us build this" })).toBeNull();
   expect(
     screen.getAllByText(
       "Early access is not open yet. Reach us on X or LinkedIn.",

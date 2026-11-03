@@ -35,13 +35,13 @@ export type LandingSectionId =
 export type LandingCtaId = "primary_design_partner" | "secondary_waitlist";
 export type LandingCtaLocation = "design_partner" | "header" | "hero";
 export type LandingFaqId =
-  | "agent_overhead"
-  | "framework_checkpoints"
-  | "git_enough"
+  | "approve_each"
+  | "fix_after"
   | "one_person"
   | "other_tools"
-  | "sent_email"
-  | "snapshot_location";
+  | "setup"
+  | "watch_agent"
+  | "wrong_send";
 export type LandingOutboundId =
   | "claude_checkpoints"
   | "founder_linkedin"

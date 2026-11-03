@@ -186,7 +186,7 @@ function WaitlistAvailableForm(
           id="waitlist-email"
           readOnly={isStored}
           name="email"
-          placeholder="name@company.com"
+          placeholder="name@email.com"
           type="email"
         />
         <p
@@ -227,14 +227,14 @@ function WaitlistAvailableForm(
           readOnly={isStored}
           list="waitlist-frameworks"
           name="framework"
-          placeholder="Claude Code, Cursor, Codex"
+          placeholder="ChatGPT, Claude, Gemini"
           type="text"
         />
         <datalist id="waitlist-frameworks">
-          <option value="Claude Code">Claude Code</option>
-          <option value="Cursor">Cursor</option>
-          <option value="Codex">Codex</option>
-          <option value="LangGraph">LangGraph</option>
+          <option value="ChatGPT">ChatGPT</option>
+          <option value="Claude">Claude</option>
+          <option value="Gemini">Gemini</option>
+          <option value="Copilot">Copilot</option>
         </datalist>
       </div>
       <button

@@ -1,40 +1,39 @@
 export const PRODUCT_NAME = "Actalog";
-export const PRIMARY_CTA_LABEL = "Talk about your last incident";
-export const PRIMARY_CTA_X_LABEL = "Talk about your last incident on X";
+export const PRIMARY_CTA_LABEL = "I want my agent to own it";
+export const PRIMARY_CTA_X_LABEL = "Tell us on X you want this";
 export const SECONDARY_CTA_LABEL = "Join the waitlist";
 export const WAITLIST_SUBMIT_LABEL = "Tell me when it is ready";
 export const SKIP_TO_CONTENT_LABEL = "Skip to content";
 export const PRIMARY_NAV_LABEL = "Primary";
 export const HOME_LINK_LABEL = "Actalog home";
 export const THEME_LABEL = "Dark mode";
-export const HERO_HEADING = "Undo for your AI agents.";
+export const HERO_HEADING = "Let your agent own the real work.";
 export const HERO_LEAD =
-  "We're building undo for the AI coding agents small teams already run: snapshot before a risky action, roll it back when it goes wrong, and keep a record of what happened.";
+  "We're building a practice world as real as yours for each agent and each job. Actalog builds that world, the checks, and the locked record on its own. It changes when the job changes. The agent pays the bill there. Sends the message there. Deletes the files there. Nobody writes rules. Nobody watches. Nobody clicks approve. Trust first. Then let it finish. If it still goes wrong, we take it back where we can and keep a locked record of why.";
 export const HERO_STATUS =
-  "Early stage: the undo layer is in design. We are looking for design partners.";
+  "Early stage. The practice world is in design. We are looking for people who already let an agent act for them.";
 export const FOOTER_STATUS = "Actalog is early stage.";
-export const PAGE_UPDATED_LABEL = "Last updated 1 November 2026";
-export const PAGE_UPDATED_DATETIME = "2026-11-01";
-export const COVERAGE_LINK_LABEL = "Read what it cannot undo";
-export const COVERAGE_NAV_LABEL = "Coverage";
+export const PAGE_UPDATED_LABEL = "Last updated 3 November 2026";
+export const PAGE_UPDATED_DATETIME = "2026-11-03";
+export const COVERAGE_LINK_LABEL = "Read what we cannot take back";
+export const COVERAGE_NAV_LABEL = "What we cover";
 export const HOW_IT_WORKS_NAV_LABEL = "How it works";
 export const MAIN_ELEMENT_ID = "main";
 export const MAIN_TAB_INDEX = -1;
 export const TABLE_TAB_INDEX = 0;
-export const WAITLIST_HEADING = "Get notified when it works with your stack";
-export const DESIGN_PARTNER_HEADING = "Help shape it";
+export const WAITLIST_HEADING = "Be first when the agent can own it";
+export const DESIGN_PARTNER_HEADING = "Help us build this";
 export const EMAIL_FIELD_LABEL = "Email (required)";
-export const FRAMEWORK_FIELD_LABEL = "Which agent or framework do you use?";
-export const FRAMEWORK_FIELD_OPTIONAL_LABEL =
-  "Which agent or framework do you use? (optional)";
+export const FRAMEWORK_FIELD_REQUIRED_LABEL = "Which AI do you use? (required)";
+export const FRAMEWORK_FIELD_OPTIONAL_LABEL = "Which AI do you use? (optional)";
 export const LAST_INCIDENT_FIELD_LABEL =
-  "What was the last agent mistake that cost you time? (required)";
+  "What did an agent do that you wish it had not? (required)";
 export const WAITLIST_PRIVACY_NOTICE =
-  "Early access list. We store your email and stack name only to tell you when Actalog is ready for that stack. We do not sell this. We keep it until you ask us to delete it.";
+  "Early access list. We store your email and which AI you use only to tell you when Actalog is ready. We do not sell this. We keep it until you ask us to delete it.";
 export const DESIGN_PARTNER_OFFER =
-  "A 30-minute conversation about your last agent incident. No cost. Early access when a build exists.";
+  "A 30-minute talk about the last time an agent acted for you. No cost. First in line when a build exists.";
 export const DESIGN_PARTNER_PRIVACY_NOTICE =
-  "We store your email, stack, and the incident you describe only to run the design-partner program. We do not sell this. We keep it until you ask us to delete it.";
+  "We store your email, which AI you use, and what went wrong only to run this conversation. We do not sell this. We keep it until you ask us to delete it.";
 const PRIVACY_REMOVAL_SOCIAL = "Write to us on X or LinkedIn to be removed.";
 export const EARLY_ACCESS_STORED_STATUS =
   "Thanks. We stored this on the early access list.";
@@ -45,22 +44,21 @@ export const EARLY_ACCESS_SAVE_FAILED_STATUS =
 export const EARLY_ACCESS_SUBMITTING_STATUS = "Sending…";
 export const HONEYPOT_FIELD_LABEL = "Company website";
 export const HONEYPOT_FIELD_NAME = "company_website";
-export const WAITLIST_EMAIL_HINT = "Work email is fine.";
+export const WAITLIST_EMAIL_HINT = "Any email is fine.";
 export const DESIGN_PARTNER_EMAIL_HINT =
-  "We use this only to run the design-partner program.";
+  "We use this only to talk with you about the product.";
 export const EMAIL_EMPTY_ERROR = "Enter an email address.";
 export const EMAIL_INVALID_ERROR =
-  "That email looks off. Check it and try again. Example: name@company.com";
-export const FRAMEWORK_EMPTY_ERROR = "Say which agent or framework you use.";
+  "That email looks off. Check it and try again. Example: name@email.com";
+export const FRAMEWORK_EMPTY_ERROR = "Say which AI you use.";
 export const LAST_INCIDENT_EMPTY_ERROR =
-  "Describe the last agent mistake that cost you time.";
-export const TERMINAL_CAPTION = "Illustrative mock, not real output.";
-export const UNDO_COMMAND_CAPTION = "Illustrative, name not final";
-export const SECURITY_NAV_LABEL = "Snapshot storage and limits";
-export const TERMINAL_TAB_LABEL = "Terminal";
-export const RECORD_TAB_LABEL = "Record";
-export const COMPARISON_REGION_LABEL = "Honest comparison";
-export const COVERAGE_REGION_LABEL = "Coverage matrix";
+  "Describe what the agent did that you wish it had not.";
+export const TERMINAL_CAPTION = "A made-up example, not a real run.";
+export const SECURITY_NAV_LABEL = "Where your data goes";
+export const TERMINAL_TAB_LABEL = "Practice run";
+export const RECORD_TAB_LABEL = "What happened";
+export const COMPARISON_REGION_LABEL = "What people do today";
+export const COVERAGE_REGION_LABEL = "What the agent should own";
 export const FOUNDER_NAME = "Bryan Mendoza";
 export const FOUNDER_X_HREF = "https://x.com/beMendoza_";
 export const FOUNDER_LINKEDIN_HREF = "https://linkedin.com/in/bemendoza";

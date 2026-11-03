@@ -8,7 +8,7 @@ The public home route renders an Actalog landing page. The public brand is Actal
 
 The index route renders static landing sections. The build prerenders `/`. The page does not load the backend health query. The landing client does not load tRPC, TanStack Query, or Zod.
 
-The page has one primary call to action. When `CONTACT_URL` is set, that control uses it. When it is empty, the control goes to https://x.com/beMendoza_ with the label **Talk about your last incident on X**. The hero has one waitlist link. One status line says the product is early stage and in design.
+The page has one primary call to action. When `CONTACT_URL` is set, that control uses the label **I want my agent to own it**. When it is empty, the control goes to https://x.com/beMendoza_ with the label **Tell us on X you want this**. The hero has one waitlist link. One status line says the product is early stage and in design.
 
 When `EARLY_ACCESS_ENDPOINT` is set, both forms stay on the page. They validate locally and on the server. They post to that sink. After a stored row, the submit stays `aria-disabled` and the fields stay `readOnly`. When the sink is empty, the forms are hidden. The page says early access is not open yet and points to X or LinkedIn. It fires `form_unavailable` only when a visitor clicks that unavailable CTA. It does not pretend to accept.
 
@@ -16,7 +16,7 @@ Privacy text states what is stored and that we keep it until the visitor asks us
 
 The founder block is the name Bryan Mendoza and links to X and LinkedIn.
 
-The comparison table and coverage matrix use honest wording. They do not claim that nobody else can undo agent actions. Rubrik announced Agent Rewind on 12 August 2025. Rubrik Agent Cloud for Claude Code and Cowork launched on 9 June 2026, with Agent Rewind as a capability. Keycard is identity and permissions. They date the review as 1 November 2026.
+The comparison table and coverage matrix use honest wording. They do not claim that nobody else can undo agent actions. Rubrik announced Agent Rewind on 12 August 2025. Rubrik Agent Cloud for Claude Code and Cowork launched on 9 June 2026, with Agent Rewind as a capability. They date the review as 3 November 2026. The Actalog row names a practice world, checks, and a locked record built for that agent and that job.
 
 The theme follows `prefers-color-scheme`. A toggle stores the choice in `localStorage`. The accessible name of the toggle is **Dark mode**. `aria-pressed` is true in dark. The terminal block always uses dark tokens. In forced-colors, terminal tokens use system colors so text and background stay paired.
 
@@ -83,12 +83,12 @@ Cumulative Layout Shift is 0 on desktop and mobile. `layout-shift-elements` is e
 
 The first JavaScript budget is unique `/assets/*.js` files referenced from the prerendered `index.html`. The check uses Node `gzipSync` and `brotliCompressSync`. It prints each file, the gzip and brotli totals, and the remaining gzip margin. It warns at 125,000 gzip bytes. It fails at 130,000 gzip bytes. Vite's displayed kB line is a different compressor. Do not mix it with this check.
 
-The latest local production build is 129,761 gzip bytes and 111,620 brotli bytes. Remaining margin is 239 gzip bytes. PostHog is not in that first sum. It loads after idle time.
+The latest local production build is 129,239 gzip bytes and 111,390 brotli bytes. Remaining margin is 761 gzip bytes. PostHog is not in that first sum. It loads after idle time.
 
 ## Known gaps
 
 - The first JavaScript budget is 130 KB gzip. The measured number is in the section above.
-- Snapshot location, signing, retention, CLI commands, license, and coverage rows are design intent. They are not shipped facts.
+- Practice-world location, signing, retention, CLI commands, license, and coverage rows are design intent. They are not shipped facts.
 - There is no public benchmark script and no threat-model document.
 - The founder block keeps name and profile links. It omits an unapproved bio.
 - The host is a placeholder. Search Console and a real domain are not set.
@@ -97,12 +97,12 @@ The latest local production build is 129,761 gzip bytes and 111,620 brotli bytes
 
 1. What is the exact CLI command, and does a quickstart exist?
 2. Is the project open source, and what is the license?
-3. What can the product restore today: files, database rows, git state?
-4. Where do snapshots live? What encrypts them? Who holds the signing key? What is the default retention?
-5. What does **signed record** mean in the shipped design?
+3. What can the product take back today: files, database rows, git state?
+4. Where do practice copies live? What encrypts them? Who holds the signing key? What is the default retention?
+5. What does **locked record** mean in the shipped design?
 6. Does a demo video exist, uncut?
 7. What founder bio wording is approved?
-8. Do the Rubrik and Keycard one-line descriptions still match their live sites?
+8. Do the Rubrik one-line descriptions still match their live sites?
 9. Are the coverage matrix rows accurate for the first release?
 10. What is the real canonical host?
 11. Who owns hosting, Search Console, and the Open Graph image once a domain exists?

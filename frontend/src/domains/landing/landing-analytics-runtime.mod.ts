@@ -81,13 +81,13 @@ const LANDING_OUTBOUND_LOCATIONS: readonly LandingOutboundLocation[] = [
   "waitlist",
 ];
 const LANDING_FAQ_IDS: readonly LandingFaqId[] = [
-  "agent_overhead",
-  "framework_checkpoints",
-  "git_enough",
+  "approve_each",
+  "fix_after",
   "one_person",
   "other_tools",
-  "sent_email",
-  "snapshot_location",
+  "setup",
+  "watch_agent",
+  "wrong_send",
 ];
 
 export function LandingAnalyticsRuntime() {

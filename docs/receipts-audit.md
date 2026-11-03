@@ -6,7 +6,7 @@ A receipt is one signed log entry. The architecture design describes a hash-chai
 
 ## What a signed receipt proves
 
-Each receipt will carry the action, the identity claims, the policy outcome, a timestamp, the hash of the previous receipt, and a signature from the session key.
+Each receipt will carry the action, the identity claims, the generated outcome, a timestamp, the hash of the previous receipt, and a signature from the session key.
 
 A holder can detect an edit, a reorder, or a removal inside the chain. Without a checkpoint held outside the writer, a holder cannot detect a cut at the end, or a full rewrite that the writer signs again. Changing one receipt breaks the hash chain. The holder can see the break.
 

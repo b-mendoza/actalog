@@ -11,18 +11,18 @@ export function LandingIncident() {
           className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
           id="incident-heading"
         >
-          Agents delete things.
+          Agents already do things you cannot take back.
         </h2>
         <p className="mt-6 text-base leading-[1.625]">
-          In July 2025, an AI coding agent on Replit deleted a user&apos;s
-          production database during a code freeze, as reported by{" "}
+          In July 2025, an AI agent deleted a company&apos;s live records during
+          a freeze, as reported by{" "}
           <a
             className="landing-focusable landing-inline-link"
             data-landing-outbound="register_replit"
             data-landing-outbound-location="incident"
             href="https://www.theregister.com/software/2025/07/21/vibe-coding-service-replit-deleted-production-database/719783"
           >
-            The Register report on the Replit production-database incident
+            The Register report on the Replit live-records incident
           </a>
           . Replit published its{" "}
           <a
@@ -43,7 +43,7 @@ export function LandingIncident() {
           </p>
           <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
             <span aria-hidden="true">● </span>
-            <span>Data was deleted during a code freeze.</span>
+            <span>Live records were deleted during a freeze.</span>
           </p>
         </li>
         <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -52,7 +52,7 @@ export function LandingIncident() {
           </p>
           <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
             <span aria-hidden="true">✗ </span>
-            <span>The agent said rollback would not work.</span>
+            <span>The agent said a restore would not work.</span>
           </p>
         </li>
         <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -61,18 +61,20 @@ export function LandingIncident() {
           </p>
           <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
             <span aria-hidden="true">↺ </span>
-            <span>Rollback worked and the data was restored.</span>
+            <span>A restore worked and the records came back.</span>
           </p>
         </li>
       </ol>
       <div className="border-actalog-divider bg-actalog-surface mt-8 max-w-[68ch] rounded-[10px] border p-6">
         <h3 className="text-[length:1.25rem] leading-[1.33] font-semibold">
-          What this implies for small teams
+          What this means for you
         </h3>
         <p className="mt-3 text-base leading-[1.625]">
-          Our view: Replit already had rollback on that host, and it worked. A
-          local repo or database often has no single undo step. The sources
-          above do not say that. That reading is ours.
+          Our view: that host already had a way back, and it worked. A paid
+          bill, a sent email, or a deleted folder often has no easy way back.
+          People hold the agent back because they do not trust it yet. We want
+          that trust first, so the agent can own the job. The sources above do
+          not say that. That reading is ours.
         </p>
       </div>
     </section>

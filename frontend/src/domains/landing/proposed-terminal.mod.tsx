@@ -10,9 +10,9 @@ import {
 const PRE_TAB_INDEX = 0;
 const TERMINAL_PANEL = "terminal";
 const RECORD_PANEL = "record";
-const TERMINAL_WALKTHROUGH_CAPTION =
-  "Walkthrough of the planned wrap, snapshot, and undo.";
-const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned record.";
+const TERMINAL_WALKTHROUGH_CAPTION = "A walk-through of a practice run.";
+const RECORD_WALKTHROUGH_CAPTION =
+  "A walk-through of what would be written down.";
 
 export function ProposedTerminal() {
   const [panel, setPanel] = useState(TERMINAL_PANEL);
@@ -93,18 +93,14 @@ function showTerminalPanel(
 function TerminalPanelCode() {
   return (
     <code>
-      <span className="text-terminal-muted">$ actalog run -- claude</span>
-      {"\n"}
-      <span className="text-terminal-snapshot">● snapshot</span>
-      {"  snap_01  before a risky write\n"}
-      <span className="text-terminal-error">✗ agent</span>
-      {"     a write that should be undone\n"}
-      <span className="text-terminal-muted">$ actalog undo snap_01</span>
-      {"\n"}
-      <span className="text-terminal-accent">↺ rollback</span>
-      {"  snap_01\n"}
-      <span className="text-terminal-muted">· record</span>
-      {"    illustrative mock"}
+      <span className="text-terminal-muted">Built for this bill</span>
+      {"\nLooks like your bills, inbox, and files\n"}
+      <span className="text-terminal-snapshot">● agent</span>
+      {"     pays the electric bill\n"}
+      <span className="text-terminal-accent">↺ result</span>
+      {"    looks right\n"}
+      <span className="text-terminal-muted">Then it can do that for real</span>
+      {"\nNobody watched. Nobody clicked approve."}
     </code>
   );
 }
@@ -112,9 +108,9 @@ function TerminalPanelCode() {
 function RecordPanelCode() {
   return (
     <code>
-      <span className="text-terminal-signed">run_7f3a</span>
+      <span className="text-terminal-signed">What the agent tried</span>
       {
-        "\naction   a risky write\nresult   illustrative mock\nrecord   illustrative mock"
+        "\nPaid the electric bill\n\nWhat happened\nLooked right. Made-up example."
       }
     </code>
   );

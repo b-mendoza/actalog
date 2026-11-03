@@ -4,11 +4,12 @@ import {
   readPublicPageUrl,
 } from "#/domains/landing/site-url.mod";
 
-export const LANDING_DOCUMENT_TITLE = "Actalog: undo for AI agents";
+export const LANDING_DOCUMENT_TITLE =
+  "Actalog: let your agent own the real work";
 const LANDING_META_DESCRIPTION =
-  "We're building undo for the AI coding agents small teams already run. Early stage. Built by one developer.";
+  "We're building a practice world for each agent and each job, so you can let it pay, send, delete, and book. Early stage. Built by one person.";
 const LANDING_OG_IMAGE_PATH = "/og.png";
-const LANDING_OG_IMAGE_ALT = "Actalog: undo for AI agents";
+const LANDING_OG_IMAGE_ALT = "Actalog: let your agent own the real work";
 const LANDING_OG_IMAGE_WIDTH = 1200;
 const LANDING_OG_IMAGE_HEIGHT = 630;
 const LANDING_LOGO_PATH = "/logo192.png";

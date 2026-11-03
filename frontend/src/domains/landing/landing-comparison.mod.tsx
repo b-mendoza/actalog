@@ -1,11 +1,6 @@
 import { COMPARISON_REGION_LABEL } from "#/domains/landing/landing-labels.mod";
 import { LandingScrollRegion } from "#/domains/landing/landing-scroll-region.mod";
 
-const CLAUDE_CHECKPOINTS_HREF = "https://code.claude.com/docs/en/checkpointing";
-const GIT_HREF = "https://git-scm.com/docs/git";
-const KEYCARD_HREF = "https://www.keycard.ai";
-const POSTGRES_PITR_HREF =
-  "https://www.postgresql.org/docs/current/continuous-archiving.html";
 const RUBRIK_AGENT_CLOUD_HREF =
   "https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code";
 const RUBRIK_AGENT_REWIND_ANNOUNCED_HREF =
@@ -23,18 +18,18 @@ export function LandingComparison() {
         className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="comparison-heading"
       >
-        You may already have part of this
+        Watching is not a plan
       </h2>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        Git, your framework&apos;s checkpoints, and database backups each solve
-        part of it. Here is what each one covers and where we think a gap
-        remains for small teams that ship AI coding agents with write access.
+        Most people watch the agent, approve each step, or only let it draft.
+        That keeps the agent from owning the job. Here is how those habits
+        compare with what we are building.
       </p>
       <LandingScrollRegion label={COMPARISON_REGION_LABEL}>
         <table className="w-full min-w-[720px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
           <caption className="sr-only">
-            Comparison of git, framework checkpoints, database backups, Rubrik
-            Agent Rewind, Keycard, and Actalog
+            Comparison of watching, approving, drafting, fixing after, Rubrik
+            Agent Rewind, and Actalog
           </caption>
           <thead>
             <tr className="border-actalog-divider border-b">
@@ -42,7 +37,7 @@ export function LandingComparison() {
                 className="bg-actalog-bg sticky left-0 z-10 p-3 font-medium"
                 scope="col"
               >
-                Tool
+                Approach
               </th>
               <th className="p-3 font-medium" scope="col">
                 What it does well
@@ -61,22 +56,12 @@ export function LandingComparison() {
                 className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
                 scope="row"
               >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="git"
-                  data-landing-outbound-location="comparison"
-                  href={GIT_HREF}
-                >
-                  Git
-                </a>
+                Watch it yourself
               </th>
-              <td className="p-3 align-top">Versions code you commit.</td>
+              <td className="p-3 align-top">You see each step.</td>
+              <td className="p-3 align-top">You cannot sit there all day.</td>
               <td className="p-3 align-top">
-                Does not see database changes, API calls, or what the agent did
-                between commits.
-              </td>
-              <td className="p-3 align-top">
-                No, if the agent only touches files and you commit often.
+                Yes, if you want the agent to act while you are away.
               </td>
             </tr>
             <tr className="border-actalog-divider border-b">
@@ -84,27 +69,14 @@ export function LandingComparison() {
                 className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
                 scope="row"
               >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="claude_checkpoints"
-                  data-landing-outbound-location="comparison"
-                  href={CLAUDE_CHECKPOINTS_HREF}
-                >
-                  Claude Code checkpoints
-                </a>
+                Approve every step
               </th>
               <td className="p-3 align-top">
-                Snapshot files before each prompt and rewind those edits.
+                You click yes before it pays or sends.
               </td>
+              <td className="p-3 align-top">The agent does not own the job.</td>
               <td className="p-3 align-top">
-                Their docs say a file that only Bash changed is not tracked,
-                most subagent edits are not restored, external edits are not
-                captured, and checkpoints are not a replacement for version
-                control.
-              </td>
-              <td className="p-3 align-top">
-                No, for simple file-edit sessions. Maybe, if you also use the
-                shell or a database.
+                Yes, if you want the agent to finish the task.
               </td>
             </tr>
             <tr className="border-actalog-divider border-b">
@@ -112,25 +84,33 @@ export function LandingComparison() {
                 className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
                 scope="row"
               >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="postgres_pitr"
-                  data-landing-outbound-location="comparison"
-                  href={POSTGRES_PITR_HREF}
-                >
-                  Database backups / PITR
-                </a>
+                Only let it draft
               </th>
               <td className="p-3 align-top">
-                Restore a whole database to a point in time.
+                You send, pay, or delete yourself.
               </td>
               <td className="p-3 align-top">
-                Coarse. The restore is not tied to the single agent action that
-                caused the change.
+                The agent never does the real thing.
               </td>
               <td className="p-3 align-top">
-                No, if point-in-time restore is enough and you accept broader
-                loss.
+                Yes, if you are ready to let it act.
+              </td>
+            </tr>
+            <tr className="border-actalog-divider border-b">
+              <th
+                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
+                scope="row"
+              >
+                Fix it after
+              </th>
+              <td className="p-3 align-top">
+                A bank dispute, an email recall, or a backup.
+              </td>
+              <td className="p-3 align-top">
+                A sent email or a paid bill often stays done.
+              </td>
+              <td className="p-3 align-top">
+                Actalog tries to catch the mistake in practice first.
               </td>
             </tr>
             <tr className="border-actalog-divider border-b">
@@ -161,43 +141,13 @@ export function LandingComparison() {
                 </p>
               </th>
               <td className="p-3 align-top">
-                Rewinds agent actions after they go wrong, as enterprise AI
-                resilience.
+                Rewinds after a mistake, for large companies.
               </td>
               <td className="p-3 align-top">
                 Aimed at enterprise buyers. The product page routes to sales.
-                Price and setup for a small CLI team are not listed there.
               </td>
               <td className="p-3 align-top">
-                If you are an enterprise buyer, Rubrik may cover you. Our
-                hypothesis: Actalog is self-serve, developer-first, and scoped
-                to the repo or database a coding agent touches.
-              </td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
-              >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="keycard"
-                  data-landing-outbound-location="comparison"
-                  href={KEYCARD_HREF}
-                >
-                  Keycard
-                </a>
-              </th>
-              <td className="p-3 align-top">
-                Identity and permissions for agents: just-in-time scoped
-                credentials and Cedar policy.
-              </td>
-              <td className="p-3 align-top">
-                Complementary. Keycard limits access. It is not undo.
-              </td>
-              <td className="p-3 align-top">
-                Use Keycard for credentials. Actalog addresses mistakes after
-                access.
+                If you buy for a large company, Rubrik may cover you.
               </td>
             </tr>
             <tr>
@@ -208,27 +158,25 @@ export function LandingComparison() {
                 Actalog (early)
               </th>
               <td className="p-3 align-top">
-                Hypothesis: one snapshot per risky action and one-command
-                rollback. Self-serve and scoped to the repo or database a coding
-                agent touches.
+                A practice world, checks, and a locked record built for that
+                agent and that job. Then take-back if it still goes wrong.
               </td>
               <td className="p-3 align-top">
-                Cannot undo outside effects such as a sent email. Early. The
-                first stacks are not decided yet.
+                Cannot take back a real payment or a sent email. Early.
               </td>
               <td className="p-3 align-top">
-                Only if the gap between the tools above is a real pain for you.
+                Yes, if you want the agent to finish without you in the chair.
               </td>
             </tr>
           </tbody>
         </table>
       </LandingScrollRegion>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        We are testing whether that gap is a real pain. If it is not for you,
-        keep using what you have.
+        We are testing whether this gap is real pain. If it is not for you, keep
+        doing what you do.
       </p>
       <p className="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
-        <time dateTime="2026-11-01">Reviewed 1 November 2026</time>. Sources for
+        <time dateTime="2026-11-03">Reviewed 3 November 2026</time>. Sources for
         named tools and dated claims are linked in the first column.
       </p>
     </section>

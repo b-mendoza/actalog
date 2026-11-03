@@ -10,7 +10,7 @@ export function LandingAudience() {
         className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="audience-heading"
       >
-        Who this is for
+        This is for people who want the agent to finish
       </h2>
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -21,15 +21,16 @@ export function LandingAudience() {
             <li>
               <span aria-hidden="true">✓ </span>
               <span>
-                You already run coding agents with write access, and you touch a
-                real database.
+                You want an agent that pays a bill, places an order, sends a
+                message, deletes files, or books a place without you in the
+                chair.
               </span>
             </li>
             <li>
               <span aria-hidden="true">✓ </span>
               <span>
-                You want one place to snapshot a risky action, roll it back, and
-                keep a record.
+                You want to trust it before it touches the real thing, without
+                writing rules.
               </span>
             </li>
           </ul>
@@ -42,14 +43,18 @@ export function LandingAudience() {
             <li>
               <span aria-hidden="true">✗ </span>
               <span>
-                You only edit files in git and your editor checkpoints are
-                enough.
+                You want a person to write rules or approve every action. That
+                is not what we build.
               </span>
             </li>
             <li>
               <span aria-hidden="true">✗ </span>
+              <span>You want someone watching the agent all day.</span>
+            </li>
+            <li>
+              <span aria-hidden="true">✗ </span>
               <span>
-                You need enterprise agent governance. Look at{" "}
+                You need a big-company control room. Look at{" "}
                 <a
                   className="landing-focusable landing-inline-link"
                   data-landing-outbound="rubrik_agent_rewind"
@@ -57,21 +62,6 @@ export function LandingAudience() {
                   href="https://www.rubrik.com/products/agent-rewind"
                 >
                   Rubrik Agent Rewind
-                </a>
-                .
-              </span>
-            </li>
-            <li>
-              <span aria-hidden="true">✗ </span>
-              <span>
-                Your problem is which credentials the agent has. Look at{" "}
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="keycard"
-                  data-landing-outbound-location="audience"
-                  href="https://www.keycard.ai"
-                >
-                  Keycard
                 </a>
                 .
               </span>
