@@ -106,7 +106,7 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 		logger.DebugContext(request.Context(), "debug record")
 		logger.InfoContext(request.Context(), "info record")
 		logger.WarnContext(request.Context(), "warning record")
-		logger.ErrorContext(request.Context(), "error record", "error", errors.New("safe error"))
+		logger.ErrorContext(request.Context(), "error record", slog.Any(logKeyError, errors.New("safe error")))
 	}))
 
 	bound.ServeHTTP(httptest.NewRecorder(), request)

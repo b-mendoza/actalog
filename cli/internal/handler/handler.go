@@ -10,6 +10,8 @@ import (
 	"bedrock/internal/httpx/mediatype"
 )
 
+const logKeyError = "error"
+
 // Handler owns the logger used by the health endpoint.
 type Handler struct {
 	logger *slog.Logger
@@ -29,6 +31,6 @@ func (handler *Handler) Reachability(w http.ResponseWriter, request *http.Reques
 	w.Header().Set(header.ContentType, mediatype.JSON)
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(reachabilityResponse{Status: "reachable"}); err != nil {
-		handler.logger.ErrorContext(request.Context(), "could not write JSON response", "error", err)
+		handler.logger.ErrorContext(request.Context(), "could not write JSON response", slog.Any(logKeyError, err))
 	}
 }

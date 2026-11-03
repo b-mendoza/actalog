@@ -25,6 +25,7 @@ const (
 	serviceName     = "bedrock-backend"
 	exportTimeout   = 5 * time.Second
 	shutdownTimeout = 5 * time.Second
+	logKeyError     = "error"
 )
 
 // Runtime owns the telemetry clients and their logger.
@@ -109,7 +110,7 @@ func NewRecorder(client posthog.EnqueueClient, local *slog.Logger) func(ctx cont
 			Properties: properties,
 		}); err != nil {
 			// SDK failures use the local logger so they cannot create more remote telemetry.
-			local.Warn("could not enqueue PostHog event", "error", err)
+			local.WarnContext(ctx, "could not enqueue PostHog event", slog.Any(logKeyError, err))
 		}
 	}
 }
