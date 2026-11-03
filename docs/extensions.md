@@ -64,9 +64,18 @@ Each extension will ship a manifest. The host will refuse to load a package that
 | `summary` | One-line description. |
 | `capabilities` | Host capabilities the extension asks to use. An empty list asks for no capabilities. |
 | `hooks` | Lifecycle hooks the extension implements. |
-| `integrity` | Digest of the package bytes. The package may also carry a signature of that digest. |
 
-One package implements one `kind`. A vendor that needs two points will ship two packages.
+One package implements one `kind`. An integration that needs two extension points will ship as two packages.
+
+## Package integrity
+
+The manifest will not carry a digest. A digest inside the package cannot show that the package did not change.
+
+Bedrock will sign each package release. The signature will be a detached signature over the SHA-256 digest of the package archive bytes. The signature will ship next to the package archive, not inside it.
+
+The host will check the signature against the Bedrock release key. That key will ship with the host. The host will load only packages that Bedrock signed.
+
+An operator can also pin the expected digest in `bedrock.yaml`. Add a `sha256` value to the extension entry. Then the host will load the package only when its digest matches that value.
 
 ## Load process
 
@@ -74,10 +83,11 @@ The host will load extensions when a session starts.
 
 1. Read the extension list from `bedrock.yaml`.
 2. Resolve each package from the configured search path.
-3. Check the manifest schema and the package digest.
-4. Check `host_api` compatibility.
-5. Grant only the capabilities that the operator approved.
-6. Call `on_load`, then `on_session_start`.
+3. Compute the SHA-256 digest of the package archive bytes. Check the Bedrock release signature over that digest. If the entry has a `sha256` value, check that the digest matches it.
+4. Check the manifest schema. Check that the manifest `name` and `version` match the `bedrock.yaml` entry.
+5. Check `host_api` compatibility.
+6. Grant only the capabilities that the operator approved.
+7. Call `on_load`, then `on_session_start`.
 
 The host will skip an extension that fails a check. If the failed extension is marked required, the host will refuse to start the session.
 
@@ -87,6 +97,7 @@ Design example of an extension list in `bedrock.yaml`:
 extensions:
   - name: example.deny-users-table-delete
     version: 1.0.0
+    sha256: 0000000000000000000000000000000000000000000000000000000000000000
     required: false
     capabilities: []
 ```
@@ -105,7 +116,7 @@ The host will record `version` and `host_api` on every receipt that names the ex
 
 | Hook | When the host calls it |
 | --- | --- |
-| `on_load` | After the host accepts the manifest and grants capabilities. |
+| `on_load` | After the host accepts the package and grants capabilities. |
 | `on_session_start` | After session identity exists and before the first action. |
 | `evaluate` | For a `permission_policy`, once per classified action. |
 | `classify` | For an `action_type`, when the host cannot classify the call. |
@@ -122,7 +133,7 @@ The host will call only the hooks listed in the manifest.
 
 | Failure | Host response |
 | --- | --- |
-| Manifest, digest, or `host_api` check fails | Do not load the extension. Refuse the session if it is required. |
+| Signature, digest pin, manifest schema, `name` and `version` match, or `host_api` check fails | Do not load the extension. Refuse the session if it is required. |
 | Identity provider errors during session start | Refuse the session. |
 | `evaluate` returns an error or a value the host cannot read | Do not return `allow`. Hold the action for `require-approval`. |
 | Target adapter errors during snapshot, run, or restore | Stop that step. Record the error. Do not report success. |
@@ -155,8 +166,6 @@ capabilities: []
 hooks:
   - on_load
   - evaluate
-integrity:
-  sha256: 0000000000000000000000000000000000000000000000000000000000000000
 ```
 
 ## Design example: block a database delete
