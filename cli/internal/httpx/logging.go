@@ -7,6 +7,17 @@ import (
 	"time"
 )
 
+const (
+	logKeyMethod     = "method"
+	logKeyPath       = "path"
+	logKeyRemoteAddr = "remote_addr"
+	logKeyUserAgent  = "user_agent"
+	logKeyStatus     = "status"
+	logKeyBytes      = "bytes"
+	logKeyDurationMS = "duration_ms"
+	logKeyPanicked   = "panicked"
+)
+
 // RequestLogger logs the start and completion of every HTTP request without
 // logging request or response bodies.
 func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
@@ -18,10 +29,10 @@ func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
 				r.Context(),
 				slog.LevelInfo,
 				"request started",
-				slog.String("method", r.Method),
-				slog.String("path", path),
-				slog.String("remote_addr", r.RemoteAddr),
-				slog.String("user_agent", r.UserAgent()),
+				slog.String(logKeyMethod, r.Method),
+				slog.String(logKeyPath, path),
+				slog.String(logKeyRemoteAddr, r.RemoteAddr),
+				slog.String(logKeyUserAgent, r.UserAgent()),
 			)
 
 			recorder := &loggingResponseWriter{ResponseWriter: w, status: http.StatusOK}
@@ -48,14 +59,14 @@ func logRequestCompletion(logger *slog.Logger, request requestLogRequest, record
 	}
 
 	attrs := []slog.Attr{
-		slog.String("method", request.method),
-		slog.String("path", request.path),
-		slog.Int("status", recorder.status),
-		slog.Int("bytes", recorder.bytesWritten),
-		slog.Int64("duration_ms", time.Since(startedAt).Milliseconds()),
+		slog.String(logKeyMethod, request.method),
+		slog.String(logKeyPath, request.path),
+		slog.Int(logKeyStatus, recorder.status),
+		slog.Int(logKeyBytes, recorder.bytesWritten),
+		slog.Int64(logKeyDurationMS, time.Since(startedAt).Milliseconds()),
 	}
 	if recovered != nil {
-		attrs = append(attrs, slog.Bool("panicked", true))
+		attrs = append(attrs, slog.Bool(logKeyPanicked, true))
 	}
 	logger.LogAttrs(request.context, level, "request completed", attrs...)
 	if recovered != nil {
