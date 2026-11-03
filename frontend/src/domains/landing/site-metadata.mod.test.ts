@@ -20,8 +20,11 @@ test("the landing cache header revalidates HTML on every request", () => {
 
 test("an unset SITE_URL emits noindex and never names a placeholder host", () => {
   const head = buildLandingHead("");
-  expect(LANDING_DOCUMENT_TITLE).toBe("Actalog: undo for AI agents");
+  expect(LANDING_DOCUMENT_TITLE).toBe(
+    "Actalog: let your agent own the real work",
+  );
   expect(LANDING_DOCUMENT_TITLE).not.toContain("Bedrock");
+  expect(LANDING_DOCUMENT_TITLE).not.toContain("undo for");
   expect(head.links).toStrictEqual([]);
   expect(head.scripts).toStrictEqual([]);
   expect(head.meta).toContainEqual({
@@ -29,7 +32,10 @@ test("an unset SITE_URL emits noindex and never names a placeholder host", () =>
     name: "robots",
   });
   expect(JSON.stringify(head)).toContain("Early stage");
+  expect(JSON.stringify(head)).toContain("practice world");
   expect(JSON.stringify(head)).not.toContain("signed record");
+  expect(JSON.stringify(head)).not.toContain("small teams");
+  expect(JSON.stringify(head)).not.toContain("coding agents");
   expect(JSON.stringify(head)).not.toContain(FORBIDDEN_PLACEHOLDER_HOST);
   expect(buildRobotsTxt("")).toBe("User-agent: *\nAllow: /\n");
   expect(buildSitemapXml("")).not.toContain("<loc>");

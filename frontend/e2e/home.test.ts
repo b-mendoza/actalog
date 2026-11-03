@@ -9,7 +9,7 @@ const PREVIEW_IDLE_MS = 2500;
 test("shows the Actalog landing", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page).toHaveTitle("Actalog: undo for AI agents");
+  await expect(page).toHaveTitle("Actalog: let your agent own the real work");
   await expect(
     page.getByRole("heading", { name: "Let your agent own the real work." }),
   ).toBeVisible();
