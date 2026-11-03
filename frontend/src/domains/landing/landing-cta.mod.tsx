@@ -11,7 +11,7 @@ export function LandingCta(props: Readonly<LandingPageData>) {
       id="cta"
     >
       <h2 className="sr-only" id="cta-heading">
-        Design partner and waitlist
+        Talk with us and join the list
       </h2>
       <div className="flex max-w-[680px] flex-col gap-12">
         <DesignPartnerForm
