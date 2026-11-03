@@ -1,48 +1,31 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { createServerFn } from "@tanstack/react-start";
+
+import { LandingPage } from "#/domains/landing/landing-page.mod";
+import { getLandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import { buildLandingHead } from "#/domains/landing/site-metadata.mod";
+
+const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
+  getLandingPageData(),
+);
 
 export const Route = createFileRoute("/")({
   component: IndexRoute,
-  loader({ context }) {
-    const { queryClient, trpc } = context;
-
-    void queryClient
-      .query(trpc.products.getMessage.queryOptions())
-      .catch(() => null);
+  async loader() {
+    return loadLandingPageData();
   },
-  head() {
-    return {
-      meta: [
-        {
-          title: "Actalog",
-        },
-      ],
-    };
+  head({ loaderData }) {
+    return buildLandingHead(loaderData?.siteUrl ?? "");
   },
 });
 
 function IndexRoute() {
+  const data = Route.useLoaderData();
   return (
-    <>
-      <h1>Actalog</h1>
-      <p>The timeline UI is planned for Milestone 5.</p>
-
-      <Suspense fallback={<div>Loading...</div>}>
-        <Message />
-      </Suspense>
-    </>
+    <LandingPage
+      contactUrl={data.contactUrl}
+      isEarlyAccessAvailable={data.isEarlyAccessAvailable}
+      privacyContactEmail={data.privacyContactEmail}
+    />
   );
 }
-
-const Message = () => {
-  const { trpc } = Route.useRouteContext();
-
-  const messageQuery = useSuspenseQuery(
-    trpc.products.getMessage.queryOptions(),
-  );
-
-  const message = messageQuery.data.status;
-
-  return <div>{message}</div>;
-};
