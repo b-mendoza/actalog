@@ -2,7 +2,6 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
-import { restrictedSyntax } from "./syntax-rules.ts";
 
 export const toolingRules = defineConfig(
   {
@@ -44,9 +43,8 @@ export const toolingRules = defineConfig(
     files: ["oxlint-plugin-bedrock/rules/*.ts"],
     rules: {
       // Shared message templates keep diagnostics consistent and testable.
-      "no-restricted-syntax": [
+      [`${PLUGIN_NAMES.CorePolicy}/rule-contract`]: [
         SEVERITY_LEVELS.Error,
-        ...restrictedSyntax,
         {
           selector:
             "CallExpression[callee.object.name='context']:matches([callee.property.name='report'], [callee.property.value='report']) > ObjectExpression > Property:matches([key.name='message'], [key.value='message'])",
@@ -70,9 +68,8 @@ export const toolingRules = defineConfig(
   {
     files: ["e2e/**"],
     rules: {
-      "no-restricted-syntax": [
+      [`${PLUGIN_NAMES.CorePolicy}/e2e-network-mock`]: [
         SEVERITY_LEVELS.Error,
-        ...restrictedSyntax,
         {
           selector:
             "CallExpression[callee.type='MemberExpression']:matches([callee.property.name=/^(route|routeFromHAR|routeWebSocket)$/], [callee.property.value=/^(route|routeFromHAR|routeWebSocket)$/])",
@@ -86,9 +83,8 @@ export const toolingRules = defineConfig(
     files: ["playwright.config.ts"],
     rules: {
       // The operator starts both services before the end-to-end suite.
-      "no-restricted-syntax": [
+      [`${PLUGIN_NAMES.CorePolicy}/playwright-web-server`]: [
         SEVERITY_LEVELS.Error,
-        ...restrictedSyntax,
         {
           selector:
             "Property:matches([key.name='webServer'], [key.value='webServer'])",
