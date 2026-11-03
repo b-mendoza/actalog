@@ -48,9 +48,13 @@ The host will give each receipt a sequence number that increases by one. This ch
 
 ### Signed checkpoints
 
-On a schedule, the host will publish a signed checkpoint: a Merkle tree root, or the current chain head, plus the tree size. An independent witness or a public append-only log will store that checkpoint.
+**Status.** Not in the MVP. This check is under evaluation. Bedrock may not need it.
 
-The checkpoint format we will reuse is a C2SP transparency-log checkpoint: origin, tree size, and Merkle root. Source: https://c2sp.org/tlog-checkpoint@v1.1.0. That root is the RFC 6962 Merkle hash of the leaves at that size. Source: https://www.rfc-editor.org/rfc/rfc6962
+On a schedule, the host will publish a signed checkpoint: the RFC 6962 Merkle tree root over the log entries, plus the tree size. An independent witness or a public append-only log will store that checkpoint.
+
+A C2SP checkpoint needs an RFC 6962 Merkle tree over the log entries. The host must keep that tree in addition to the hash chain. The MVP log has only the hash chain. See [Signed log](../archive/docs/ARCHITECTURE.md#5-signed-log).
+
+The checkpoint format we would reuse is a C2SP transparency-log checkpoint: origin, tree size, and Merkle root. Source: https://c2sp.org/tlog-checkpoint@v1.1.0. That root is the RFC 6962 Merkle hash of the leaves at that size. Source: https://www.rfc-editor.org/rfc/rfc6962
 
 A witness can cosign a new checkpoint after it checks a consistency proof against the last checkpoint it accepted. The C2SP witness protocol defines that exchange. Source: https://c2sp.org/tlog-witness@v1.1.0. The witness spec still discusses stopping split views for monitors and defines a GET for a recent checkpoint.
 
