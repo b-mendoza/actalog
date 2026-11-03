@@ -31,6 +31,7 @@
     "test:e2e:analytics": "playwright test -c playwright.analytics.config.ts",
     "test:e2e:indexable": "playwright test -c playwright.indexable.config.ts",
     "test:e2e:report": "playwright show-report",
+    "test:e2e:unavailable": "playwright test -c playwright.unavailable.config.ts",
     "test:watch": "vitest watch"
   },
   "dependencies": {
