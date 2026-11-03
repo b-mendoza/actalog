@@ -40,13 +40,19 @@ A permission policy evaluates one classified action and returns one outcome:
 | `require-approval` | Hold it until a human approves. |
 | `deny` | Stop it. Log the denial. |
 
-The host will apply the same outcomes that `bedrock.yaml` uses. A policy extension can add a rule. It can also replace the evaluator for a match it owns.
+The host will apply the same outcomes that `bedrock.yaml` uses. A policy extension can add a rule. It can also replace the evaluator for a match it owns. A policy extension cannot lower `require-approval` for an irreversible action. See the irreversible action rule in [Security rules](#security-rules).
 
 ### Action types and target adapters
 
 An action type names an operation the host can classify. A target adapter sends requests to one target system.
 
 The design names these target families: local files and git, Postgres, and S3/R2. An extension can add a new action type, such as `payment`. A second package can add a target adapter for a system the host does not ship.
+
+Each action type has an `irreversible` flag. The host will set the flag for each action type that the host ships. For a type that an extension adds, the `action_type` manifest will declare `irreversible: true` or `irreversible: false`. Bedrock will sign each package. The host will therefore trust that value. When the manifest does not have the field, the host will treat the type as irreversible. The host will treat each `payment` action as irreversible, whatever the manifest declares. A `classify` result cannot change the flag.
+
+A target adapter will take the snapshot for its target through the `snapshot` hook. The hook will return a snapshot ID. The host will log that ID and pass it to `restore`.
+
+A target adapter can omit the `snapshot` hook. Then the host will change each `snapshot-then-allow` outcome on that target to `require-approval`. A `deny` outcome stays `deny`. The architecture design does the same for side effects that cannot be snapshotted. See [What cannot be snapshotted](../archive/docs/ARCHITECTURE.md#what-cannot-be-snapshotted).
 
 ### Receipt sinks
 
@@ -66,6 +72,7 @@ Each extension will ship a manifest. The host will refuse to load a package that
 | `summary` | One-line description. |
 | `capabilities` | Host capabilities the extension asks to use. An empty list asks for no capabilities. |
 | `hooks` | Lifecycle hooks the extension implements. |
+| `irreversible` | Only for `kind: action_type`. `true` or `false`. Declares whether an action of the added type is irreversible. When the field is absent, the host will treat the type as irreversible. See [Action types and target adapters](#action-types-and-target-adapters). |
 
 One package implements one `kind`. An integration that needs two extension points will ship as two packages.
 
@@ -128,10 +135,10 @@ The host will record `version` and `host_api` on every receipt that names the ex
 | `issue_claims` | For an `identity_provider`, after `on_load` and before the host writes the session header. Returns the session claims. |
 | `on_session_start` | After the session header exists and before the first action. |
 | `evaluate` | For a `permission_policy`, once per classified action. |
-| `classify` | For an `action_type`, when the host cannot classify the call. |
-| `prepare` | For a `target_adapter`, before a snapshot. |
+| `classify` | For an `action_type`, when the host cannot classify the call. The result cannot change the `irreversible` flag of the type. |
+| `snapshot` | For a `target_adapter`, before the host runs a `snapshot-then-allow` action. Returns the snapshot ID. |
 | `execute` | For a `target_adapter`, when the host runs the action. |
-| `restore` | For a `target_adapter`, when the host rolls the action back. |
+| `restore` | For a `target_adapter`, when the host rolls the action back. Receives the snapshot ID from `snapshot`. |
 | `append` | For a `receipt_sink`, after the host writes a signed log entry. |
 | `on_session_end` | When the session closes. |
 | `on_unload` | Before the host drops the extension. |
@@ -146,7 +153,9 @@ The host will call only the hooks listed in the manifest.
 | Identity provider fails a signature, digest pin, manifest schema, `name` and `version` match, or `host_api` check | Refuse the session, whether or not the identity provider is marked required. Do not write the session header. |
 | Identity provider errors during `on_load` or `issue_claims` | Refuse the session. Do not write the session header. |
 | `evaluate` returns an error or a value the host cannot read | Do not return `allow`. Hold the action for `require-approval`. |
-| Target adapter errors during snapshot, run, or restore | Stop that step. Record the error. Do not report success. |
+| Target adapter errors during `snapshot` | Do not run the action. Hold it for `require-approval`. Tell the approver that no snapshot exists. Log the error. |
+| Target adapter errors during `execute` | Stop the action. Log the error. Do not report success. |
+| Target adapter errors during `restore` | Report the target state as unknown. Do not report a rollback. Log the error. |
 | Receipt sink errors | Keep the local signed log. Retry the sink. The action result does not wait on the sink. |
 
 The host will write each of these outcomes to the signed log. When a session stops before the host writes the session header, the host will report the outcome to the operator instead.
@@ -156,6 +165,8 @@ The host will write each of these outcomes to the signed log. When a session sto
 **Least privilege.** An extension receives only the capabilities in its granted list. The host will reject a call that needs a capability that is not granted.
 
 **No secrets by default.** The host will not pass raw credentials, connection strings, or the session private key. An extension that needs a brokered, task-scoped credential must declare a capability for that. The operator must grant it.
+
+**Irreversible actions.** The host will set the `irreversible` flag of each action type. For a type that an extension adds, the flag will come from the `irreversible` field of the signed `action_type` manifest. When the field is absent, the type is irreversible. No extension result can change the flag. The host will hold each irreversible action for `require-approval`. No extension result can lower `require-approval` for an irreversible action. This rule applies to a policy `evaluate` result, an action type `classify` result, and each other extension result. An extension can make the outcome stricter, such as `deny`. It cannot change the outcome to `allow` or `snapshot-then-allow`.
 
 **Signed receipts.** The host will append a signed log entry for each extension load, each capability grant, each `evaluate` decision, and each adapter or sink call. The entry will name the extension `name`, `version`, and `host_api`.
 
@@ -201,7 +212,7 @@ The product will keep payments and agentic commerce in its own scope. The extens
 
 A `payment` action is irreversible. The host will classify it as `irreversible: true` and assign `require-approval`. Payment providers run their own checks. The host will not depend on those checks.
 
-A payment extension may add a target adapter for a provider. It may add a receipt sink for a finance log. It may not change the approval requirement to `allow`.
+A payment extension can add a target adapter for a provider. It can add a receipt sink for a finance log. The irreversible action rule in [Security rules](#security-rules) applies to it as it applies to each other extension.
 
 ## Open questions
 
