@@ -77,8 +77,9 @@ export function LandingCoverage() {
         </table>
       </LandingScrollRegion>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        If an action cannot be reversed, the plan is to write it down so you
-        know it happened.
+        If an action cannot be reversed, the locked record still shows that it
+        happened, and why. That record is built for the job. It is not a
+        checklist you write.
       </p>
       <p className="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
         <time dateTime="2026-11-03">Last updated 3 November 2026</time>.
