@@ -4,26 +4,17 @@ import type {
   TanStackDevtoolsReactPlugin,
 } from "@tanstack/react-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
-  createRootRouteWithContext,
+  createRootRoute,
   HeadContent,
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { createServerFn } from "@tanstack/react-start";
-import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import globalStyles from "#/app.css?url";
 import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
-import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
-
-interface RouterContext {
-  queryClient: QueryClient;
-  trpc: TRPCOptionsProxy<AppRouter>;
-}
 
 const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
   {
@@ -44,7 +35,7 @@ const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
   getPostHogBrowserConfig(),
 );
 
-export const Route = createRootRouteWithContext<RouterContext>()({
+export const Route = createRootRoute({
   // The configuration is fixed for each deployment, so client navigation
   // does not load it again.
   staleTime: Infinity,
@@ -90,10 +81,6 @@ const DEVTOOLS_CONFIG = {
 } satisfies TanStackDevtoolsReactInit["config"];
 
 const PLUGINS: TanStackDevtoolsReactPlugin[] = [
-  {
-    name: "TanStack Query",
-    render: <ReactQueryDevtoolsPanel />,
-  },
   {
     name: "TanStack Router",
     render: <TanStackRouterDevtoolsPanel />,
