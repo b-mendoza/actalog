@@ -29,6 +29,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:analytics": "playwright test -c playwright.analytics.config.ts",
+    "test:e2e:indexable": "playwright test -c playwright.indexable.config.ts",
     "test:e2e:report": "playwright show-report",
     "test:watch": "vitest watch"
   },
