@@ -1,6 +1,6 @@
 # Receipts and audit
 
-> **Design.** This file records the planned receipt and audit checks. We will build them with the signed log.
+> **Design.** This file records the planned receipt and audit checks. The MVP signed log includes only the local verification. The verifier is open source from the first commit. The other checks are planned or under evaluation. The signed checkpoints and the customer-run witness are under evaluation.
 
 A receipt is one signed log entry. The architecture design describes a hash-chained signed log. See [Signed log](../archive/docs/ARCHITECTURE.md#5-signed-log). A receipt sink can copy a receipt to another store. See [Extensions](extensions.md#receipt-sinks).
 
