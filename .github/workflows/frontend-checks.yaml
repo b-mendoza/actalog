@@ -98,3 +98,29 @@ jobs:
           BACKEND_URL: http://127.0.0.1:8080
           CI: true
           EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+
+  landing-e2e-unavailable:
+    name: Run landing Playwright without a list sink
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the landing without a list sink
+        run: pnpm run build
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+
+      - name: Run the unavailable form Playwright suite
+        run: pnpm run test:e2e:unavailable
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          CI: true
