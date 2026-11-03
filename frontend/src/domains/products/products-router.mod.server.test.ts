@@ -27,13 +27,21 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
   });
 
   vi.mocked(getAppBindings).mockReturnValue({
+    captureNonProduction: false,
+    contactUrl: "",
+    earlyAccessEndpoint: "",
     httpClient: ky.create({
       baseUrl: new URL("https://backend.test/"),
       hooks: {
         beforeRequest: [beforeRequest],
       },
     }),
+    posthogDebug: false,
+    posthogHost: new URL("https://us.i.posthog.com"),
     posthogProjectToken: "phc_test_public_token",
+    privacyContactEmail: "",
+    siteEnvironment: "development",
+    siteUrl: "",
     telemetryHttpClient: ky.create({
       baseUrl: new URL("https://backend.test/"),
     }),
