@@ -93,7 +93,7 @@ function showTerminalPanel(
 function TerminalPanelCode() {
   return (
     <code>
-      <span className="text-terminal-muted">Practice world</span>
+      <span className="text-terminal-muted">Built for this bill</span>
       {"\nLooks like your bills, inbox, and files\n"}
       <span className="text-terminal-snapshot">● agent</span>
       {"     pays the electric bill\n"}
