@@ -5,11 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -18,6 +21,7 @@ import (
 	"actalog/internal/bindings"
 	"actalog/internal/config"
 	"actalog/internal/httpx"
+	"actalog/internal/snapshot"
 	"actalog/internal/telemetry"
 )
 
@@ -30,6 +34,12 @@ const (
 )
 
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "snapshot" || os.Args[1] == "rollback") {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		code := runLocal(ctx, os.Args[1:], os.Stdout)
+		stop()
+		os.Exit(code)
+	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
@@ -115,4 +125,69 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 		Handler:           bindings.Inject(httpx.RequestLogger(logger)(httpx.CORS(mux))),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
+}
+
+type ignoredFlags []string
+
+func (values *ignoredFlags) String() string { return strings.Join(*values, ",") }
+
+func (values *ignoredFlags) Set(value string) error {
+	*values = append(*values, value)
+	return nil
+}
+
+func runLocal(ctx context.Context, args []string, output io.Writer) int {
+	var result snapshot.Result
+	if args[0] == "snapshot" {
+		result = snapshotCommand(ctx, args[1:])
+	} else {
+		result = rollbackCommand(ctx, args[1:])
+	}
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 1
+	}
+	if !result.OK {
+		return 1
+	}
+	return 0
+}
+
+func snapshotCommand(ctx context.Context, args []string) snapshot.Result {
+	flags := flag.NewFlagSet("snapshot", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	path := flags.String("repo", ".", "repository path")
+	var ignored ignoredFlags
+	flags.Var(&ignored, "include-ignored", "ignored file or directory to capture")
+	err := flags.Parse(args)
+	if err == nil && flags.NArg() != 0 {
+		err = errors.New("usage: bedrock snapshot [--repo PATH] [--include-ignored PATH]")
+	}
+	if err != nil {
+		result := snapshot.NewResult("snapshot")
+		message := err.Error()
+		result.Error = &message
+		return result
+	}
+	record, err := snapshot.Snapshot(ctx, *path, ignored)
+	record.Result.OK = err == nil
+	return record.Result
+}
+
+func rollbackCommand(ctx context.Context, args []string) snapshot.Result {
+	flags := flag.NewFlagSet("rollback", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	path := flags.String("repo", ".", "repository path")
+	err := flags.Parse(args)
+	if err == nil && flags.NArg() != 1 {
+		err = errors.New("usage: bedrock rollback [--repo PATH] <id>")
+	}
+	if err != nil {
+		result := snapshot.NewResult("rollback")
+		message := err.Error()
+		result.Error = &message
+		return result
+	}
+	result, err := snapshot.Rollback(ctx, *path, flags.Arg(0))
+	result.OK = err == nil
+	return result
 }
