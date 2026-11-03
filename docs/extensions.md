@@ -23,7 +23,9 @@ The host will publish these extension points.
 
 ### Identity providers
 
-An identity provider answers who is acting. It will supply the session claims: `agent_id`, `model`, `harness`, `initiator`, `session_key`, and `scope`.
+An identity provider answers who is acting. It will supply the session claims through the `issue_claims` hook: `agent_id`, `model`, `harness`, `initiator`, and `scope`. The host will add `session_key` from the per-session keypair.
+
+The host will call `issue_claims` before it writes the session header. The session header binds the session key to the claims. See [Signed log](../archive/docs/ARCHITECTURE.md#5-signed-log). The host will load identity providers before the other kinds.
 
 A later provider can issue a persistent agent identity. The host will bind each action to those claims.
 
@@ -79,7 +81,7 @@ An operator can also pin the expected digest in `bedrock.yaml`. Add a `sha256` v
 
 ## Load process
 
-The host will load extensions when a session starts.
+The host will load extensions when a session starts. Steps 2 to 6 apply to each extension. Step 7 applies only to identity providers. The host will complete steps 2 to 7 for the identity providers before it starts steps 2 to 6 for the other kinds.
 
 1. Read the extension list from `bedrock.yaml`.
 2. Resolve each package from the configured search path.
@@ -87,9 +89,15 @@ The host will load extensions when a session starts.
 4. Check the manifest schema. Check that the manifest `name` and `version` match the `bedrock.yaml` entry.
 5. Check `host_api` compatibility.
 6. Grant only the capabilities that the operator approved.
-7. Call `on_load`, then `on_session_start`.
+7. For each identity provider, call `on_load`, then `issue_claims`.
+8. Generate the per-session keypair. Write the session header with the claims from step 7.
+9. Append a signed entry for each identity provider load and each capability grant.
+10. For each other extension, call `on_load`. Append a signed entry for each load and each capability grant.
+11. Call `on_session_start` on each extension.
 
-The host will skip an extension that fails a check. If the failed extension is marked required, the host will refuse to start the session.
+The host cannot sign an entry before the session header exists. The host will keep each result from steps 3 to 7. It will append the entries for those results after step 8.
+
+The host will refuse to start the session when an identity provider fails a check. This rule applies whether or not the identity provider is marked required. The host will skip each other extension that fails a check. If that extension is marked required, the host will refuse to start the session.
 
 Design example of an extension list in `bedrock.yaml`:
 
@@ -117,7 +125,8 @@ The host will record `version` and `host_api` on every receipt that names the ex
 | Hook | When the host calls it |
 | --- | --- |
 | `on_load` | After the host accepts the package and grants capabilities. |
-| `on_session_start` | After session identity exists and before the first action. |
+| `issue_claims` | For an `identity_provider`, after `on_load` and before the host writes the session header. Returns the session claims. |
+| `on_session_start` | After the session header exists and before the first action. |
 | `evaluate` | For a `permission_policy`, once per classified action. |
 | `classify` | For an `action_type`, when the host cannot classify the call. |
 | `prepare` | For a `target_adapter`, before a snapshot. |
@@ -133,13 +142,14 @@ The host will call only the hooks listed in the manifest.
 
 | Failure | Host response |
 | --- | --- |
-| Signature, digest pin, manifest schema, `name` and `version` match, or `host_api` check fails | Do not load the extension. Refuse the session if it is required. |
-| Identity provider errors during session start | Refuse the session. |
+| Signature, digest pin, manifest schema, `name` and `version` match, or `host_api` check fails for an extension that is not an identity provider | Do not load the extension. Refuse the session if the extension is marked required. |
+| Identity provider fails a signature, digest pin, manifest schema, `name` and `version` match, or `host_api` check | Refuse the session, whether or not the identity provider is marked required. Do not write the session header. |
+| Identity provider errors during `on_load` or `issue_claims` | Refuse the session. Do not write the session header. |
 | `evaluate` returns an error or a value the host cannot read | Do not return `allow`. Hold the action for `require-approval`. |
 | Target adapter errors during snapshot, run, or restore | Stop that step. Record the error. Do not report success. |
 | Receipt sink errors | Keep the local signed log. Retry the sink. The action result does not wait on the sink. |
 
-The host will write each of these outcomes to the signed log.
+The host will write each of these outcomes to the signed log. When a session stops before the host writes the session header, the host will report the outcome to the operator instead.
 
 ## Security rules
 
@@ -199,3 +209,4 @@ A payment extension may add a target adapter for a provider. It may add a receip
 - The host may load a Go module or a WebAssembly module. That language choice is open.
 - The isolation between the host and an extension is open.
 - Two policy extensions can match one action. The precedence rule is open.
+- Two identity providers can be listed. The rule that selects or merges their claims is open.
