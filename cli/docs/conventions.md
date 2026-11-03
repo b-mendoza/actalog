@@ -7,17 +7,9 @@ Report code that disagrees with a convention. Do not copy that pattern.
 ## Failed responses and private data
 
 - Log response-write errors in the handler. The handler owns the request context and logger.
-- Keep panic values out of application logs. Record whether a panic occurred instead. A panic value can contain private data.
-
-## Construction
-
-- Pass test operations as arguments or set function fields on the test instance. Do not replace package variables. Tests must not change another request's dependencies.
-- Keep anonymous callbacks inline at their call or struct field. This keeps captured values next to their use.
-- Require the caller's logger. Do not replace a nil logger with a global logger. A fallback would hide a missing dependency.
 
 ## Cleanup
 
-- Use named functions for deferred cleanup. This keeps cleanup logic separate from the operation.
 - When cleanup can fail, call the operation body from an outer function, then run cleanup. Use `errors.Join` to retain both errors if cleanup fails. A cleanup failure must not hide the body failure.
 
 ## Tests
