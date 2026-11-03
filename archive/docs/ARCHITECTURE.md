@@ -192,7 +192,7 @@ Each session has its own append-only log.
 
 - **Per-session keypair** generated when the session starts.
 - **Session header** binds the public key to the identity claims: agent ID, model, harness, initiating human, start time.
-- **Entries** contain the action, its classification, the policy outcome, the snapshot reference, the result, a timestamp, and the hash of the previous entry.
+- **Entries** contain the action, its classification, the policy outcome, the snapshot reference, the result, a timestamp, a sequence number that increases by one, and the hash of the previous entry.
 - **Signature** over each entry with the session key.
 - A holder can detect an edit, a reorder, or a removal inside the chain. Without a checkpoint held outside the writer, a holder cannot detect a cut at the end, or a full rewrite that the writer signs again. Changing one entry breaks the hash chain. The holder can see the break.
 
