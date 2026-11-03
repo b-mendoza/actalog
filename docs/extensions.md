@@ -19,7 +19,7 @@ The source boundary follows [product decisions](product-decisions.md):
 
 ## Extension points
 
-The host will publish these extension points.
+The host will define these extension points.
 
 ### Identity providers
 
@@ -127,13 +127,13 @@ extensions:
 
 ## Versioning and compatibility
 
-The host will publish a `host_api` semantic version.
+The host will define a `host_api` semantic version.
 
 - A patch increment on `host_api` will keep the same types and hook names.
 - A minor increment may add fields or hooks. Extensions that target the prior minor version will keep working.
 - A major increment may break the interface. The host will not load an extension that targets a different major version.
 
-The host will record `version` and `host_api` on every receipt that names the extension.
+The host will include `version` and `host_api` in every receipt that names the extension.
 
 ## Lifecycle hooks
 
@@ -204,7 +204,7 @@ This sequence is a design example.
 An operator wants the host to stop `DELETE` on the `users` table. Deletes and bulk operations default to `snapshot-then-allow`. This extension adds a `deny` for that table.
 
 1. The operator installs `example.deny-users-table-delete` and lists it under `extensions`.
-2. The session starts. The host loads the package and records a receipt.
+2. The session starts. The host loads the package and logs the load.
 3. The agent sends `DELETE FROM users WHERE id = 1` through the MCP proxy or the CLI shim.
 4. The host classifies the call as target `postgres`, operation `delete`, resource `users`.
 5. The host calls `evaluate` on this policy extension.
