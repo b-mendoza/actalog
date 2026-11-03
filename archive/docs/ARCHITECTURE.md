@@ -194,7 +194,7 @@ Each session has its own append-only record.
 - **Session header** binds the public key to the identity claims: agent ID, model, harness, initiating human, start time.
 - **Entries** contain the action, its classification, the policy outcome, the snapshot reference, the result, a timestamp, and the hash of the previous entry.
 - **Signature** over each entry with the session key.
-- Altering, removing or reordering any entry breaks the hash chain, and the break is detectable by anyone holding the record and the public key.
+- A holder can detect an edit, a reorder, or a removal inside the chain. Without a checkpoint held outside the writer, a holder cannot detect a cut at the end, or a full rewrite that the writer signs again. Changing one entry breaks the hash chain. The holder can see the break.
 
 In the MVP the record is local. The hosted tier adds retention, team access and signed audit export. The record format is intended to be open, so any harness can write it and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
 
