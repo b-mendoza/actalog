@@ -28,26 +28,22 @@ function listenLandingEvents() {
   return sink;
 }
 
-const TERMINAL_COMMAND_TEXT = "actalog run -- claude";
-const RECORD_ID_TEXT = "run_7f3a";
+const PRACTICE_TEXT = "pays the electric bill";
+const RECORD_TEXT = "Paid the electric bill";
 
-test("the proposed terminal starts on the command panel", () => {
+test("the proposed terminal starts on the practice panel", () => {
   renderComponent(<ProposedTerminal />);
 
   expect(screen.getByText(TERMINAL_CAPTION)).toBeVisible();
   expect(
     screen.getByRole("button", { name: TERMINAL_TAB_LABEL }),
   ).toHaveAttribute("aria-pressed", "true");
-  expect(
-    screen.getByText(TERMINAL_COMMAND_TEXT, { exact: false }),
-  ).toBeVisible();
+  expect(screen.getByText(PRACTICE_TEXT, { exact: false })).toBeVisible();
   const emptyMatchCount = 0;
   expect(screen.getAllByText(TERMINAL_CAPTION).length).toBeGreaterThan(
     emptyMatchCount,
   );
-  expect(
-    screen.getByText("Walkthrough of the planned wrap, snapshot, and undo."),
-  ).toBeVisible();
+  expect(screen.getByText("A walk-through of a practice run.")).toBeVisible();
 });
 
 test("a selected terminal tab does not emit again", async () => {
@@ -59,7 +55,7 @@ test("a selected terminal tab does not emit again", async () => {
   expect(sink.capture).not.toHaveBeenCalled();
 });
 
-test("the record panel replaces the command text", async () => {
+test("the record panel replaces the practice text", async () => {
   const sink = listenLandingEvents();
   const { user } = renderComponent(<ProposedTerminal />);
 
@@ -68,13 +64,13 @@ test("the record panel replaces the command text", async () => {
   expect(
     screen.getByRole("button", { name: RECORD_TAB_LABEL }),
   ).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText(RECORD_ID_TEXT, { exact: false })).toBeVisible();
+  expect(screen.getByText(RECORD_TEXT, { exact: false })).toBeVisible();
   const emptyMatchCount = 0;
   expect(
-    screen.getAllByText("illustrative mock", { exact: false }).length,
+    screen.getAllByText("Made-up example", { exact: false }).length,
   ).toBeGreaterThan(emptyMatchCount);
   expect(
-    screen.queryByText(TERMINAL_COMMAND_TEXT, { exact: false }),
+    screen.queryByText(PRACTICE_TEXT, { exact: false }),
   ).not.toBeInTheDocument();
   expect(sink.capture).toHaveBeenCalledExactlyOnceWith("terminal_tab_changed", {
     tab: "record",

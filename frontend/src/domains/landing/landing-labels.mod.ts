@@ -54,10 +54,10 @@ export const EMAIL_INVALID_ERROR =
 export const FRAMEWORK_EMPTY_ERROR = "Say which agent or framework you use.";
 export const LAST_INCIDENT_EMPTY_ERROR =
   "Describe the last agent mistake that cost you time.";
-export const TERMINAL_CAPTION = "Illustrative mock, not real output.";
+export const TERMINAL_CAPTION = "A made-up example, not a real run.";
 export const SECURITY_NAV_LABEL = "Where your data goes";
-export const TERMINAL_TAB_LABEL = "Terminal";
-export const RECORD_TAB_LABEL = "Record";
+export const TERMINAL_TAB_LABEL = "Practice run";
+export const RECORD_TAB_LABEL = "What happened";
 export const COMPARISON_REGION_LABEL = "What people do today";
 export const COVERAGE_REGION_LABEL = "What the agent should own";
 export const FOUNDER_NAME = "Bryan Mendoza";

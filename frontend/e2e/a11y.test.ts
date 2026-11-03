@@ -129,7 +129,7 @@ test("the Record panel has no detectable WCAG A or AA violations", async ({
   const recordTab = page.getByRole("button", { name: RECORD_TAB_LABEL });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("run_7f3a")).toBeVisible();
+  await expect(page.getByText("Paid the electric bill")).toBeVisible();
   await expectNoAxeViolations(page, "figure");
 });
 
