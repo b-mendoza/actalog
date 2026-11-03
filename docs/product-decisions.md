@@ -21,6 +21,13 @@ This file lists decisions that apply to all product text. Update it when a decis
 - Reason for the open parts: open trust layers help people trust Bedrock from the start. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Bedrock instead of paying for a competitor service.
 - Reason for the closed parts: open extensions and integrations give other people what they need to build a replacement. The tested integrations are the hard part.
 
+## Term changes (Nov 3, 2026)
+
+- Write "signed log". Do not write "signed record".
+- Write "identity and permissions layer". Do not write "identity and access layer".
+- Write "signed log specification". Do not write "signed records specification".
+- Call a Bedrock extension package an "extension". Do not call it a "plugin".
+
 ## Text rules
 
 - Pitch and application text describes what Actalog does and what Actalog builds.
