@@ -21,6 +21,7 @@ import (
 	"actalog/internal/bindings"
 	"actalog/internal/config"
 	"actalog/internal/httpx"
+	"actalog/internal/pgsnapshot"
 	"actalog/internal/snapshot"
 	"actalog/internal/telemetry"
 )
@@ -34,6 +35,12 @@ const (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "pg" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		code := runPostgres(ctx, os.Args[2:], os.Stdout)
+		stop()
+		os.Exit(code)
+	}
 	if len(os.Args) > 1 && (os.Args[1] == "snapshot" || os.Args[1] == "rollback") {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		code := runLocal(ctx, os.Args[1:], os.Stdout)
@@ -134,6 +141,48 @@ func (values *ignoredFlags) String() string { return strings.Join(*values, ",") 
 func (values *ignoredFlags) Set(value string) error {
 	*values = append(*values, value)
 	return nil
+}
+
+func runPostgres(ctx context.Context, args []string, output io.Writer) int {
+	result := postgresCommand(ctx, args)
+	if err := json.NewEncoder(output).Encode(result); err != nil {
+		return 1
+	}
+	if !result.OK {
+		return 1
+	}
+	return 0
+}
+
+func postgresCommand(ctx context.Context, args []string) pgsnapshot.Result {
+	if len(args) == 0 {
+		return postgresUsage()
+	}
+	flags := flag.NewFlagSet("pg", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	url := flags.String("url", "", "target database URL")
+	store := flags.String("store", ".bedrock/postgres", "local snapshot record directory")
+	if err := flags.Parse(args[1:]); err != nil {
+		return postgresUsage()
+	}
+	if args[0] == "snapshot" && flags.NArg() == 0 {
+		result, err := pgsnapshot.Snapshot(ctx, *url, *store)
+		result.OK = err == nil
+		return result
+	}
+	if args[0] == "rollback" && flags.NArg() == 1 {
+		result, err := pgsnapshot.Rollback(ctx, *url, *store, flags.Arg(0))
+		result.OK = err == nil
+		return result
+	}
+	return postgresUsage()
+}
+
+func postgresUsage() pgsnapshot.Result {
+	result := pgsnapshot.NewResult("pg")
+	message := "usage: bedrock pg snapshot --url URL [--store DIR] or bedrock pg rollback --url URL [--store DIR] <id>"
+	result.Error = &message
+	return result
 }
 
 func runLocal(ctx context.Context, args []string, output io.Writer) int {
