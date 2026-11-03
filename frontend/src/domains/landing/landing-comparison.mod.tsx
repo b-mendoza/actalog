@@ -158,8 +158,8 @@ export function LandingComparison() {
                 Actalog (early)
               </th>
               <td className="p-3 align-top">
-                A practice world as real as yours. The agent owns the step
-                there. Then it can own the real job.
+                A practice world, checks, and a locked record built for that
+                agent and that job. Then take-back if it still goes wrong.
               </td>
               <td className="p-3 align-top">
                 Cannot take back a real payment or a sent email. Early.
