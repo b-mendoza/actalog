@@ -16,11 +16,22 @@ The backend is a Go HTTP service with one health route.
 
 ## Tooling layout
 
+Each `lint/` package except `lint/cmd/analyzers` provides one Go analyzer.
+
 | Package | Responsibility |
 | --- | --- |
+| `lint/httpclienttimeout` | Reports an `http.Client` without `Timeout` in a non-test file. |
+| `lint/nodeferfunclit` | Reports a `defer` statement that calls a function literal. |
+| `lint/noemptyinterface` | Reports `any`, literal empty interfaces, and named types or aliases that resolve to empty interfaces. |
+| `lint/noerrortextresponse` | Reports an `Error()` call in the arguments of a call that takes or acts on an `http.ResponseWriter`. |
 | `lint/nohiddentestsignal` | Reports test skips and `time.Sleep` calls in Go test files. |
-| `lint/noemptyinterface` | Reports `any`, literal empty interfaces, and named types or aliases that resolve to empty interfaces in application code. |
-| `lint/cmd/analyzers` | Runs both analyzers on the service root and all packages under `internal/`. |
+| `lint/nolocalfunclit` | Reports a function literal bound to a plain variable name. |
+| `lint/nonillogger` | Reports a comparison of a `*slog.Logger` value with `nil`. |
+| `lint/nopanicvalue` | Reports a recovered panic value used for anything except a `nil` comparison or a repeated `panic`. |
+| `lint/nopartialrecordassert` | Reports testify `Contains` and `NotContains` checks on slices or arrays of structs in Go test files. |
+| `lint/notestpackagevar` | Reports a write to a same-package package variable in a Go test file. |
+| `lint/nourltext` | Reports a text join or `fmt.Sprintf` format that starts with an HTTP URL scheme. |
+| `lint/cmd/analyzers` | Runs all analyzers on application packages. The lint targets select the service root and all packages under `internal/`. |
 
 Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` pins the required Go version. See [Git hooks](../../docs/architecture.md#git-hooks).
 

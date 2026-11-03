@@ -12,6 +12,7 @@ import (
 	"bedrock/lint/nolocalfunclit"
 	"bedrock/lint/nonillogger"
 	"bedrock/lint/nopanicvalue"
+	"bedrock/lint/nopartialrecordassert"
 	"bedrock/lint/notestpackagevar"
 	"bedrock/lint/nourltext"
 )
@@ -26,6 +27,7 @@ func main() {
 		nolocalfunclit.Analyzer,
 		nonillogger.Analyzer,
 		nopanicvalue.Analyzer,
+		nopartialrecordassert.Analyzer,
 		notestpackagevar.Analyzer,
 		nourltext.Analyzer,
 	)
