@@ -3,6 +3,8 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
 const createLinter = () =>
@@ -17,7 +19,12 @@ const createLinter = () =>
     overrideConfig: {
       languageOptions: { parserOptions: { projectService: false } },
     },
-    ruleFilter: ({ ruleId }) => ruleId === "no-restricted-imports",
+    ruleFilter: ({ ruleId }) =>
+      [
+        "no-restricted-imports",
+        "no-restricted-globals",
+        `${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`,
+      ].includes(ruleId),
   });
 
 describe("effective import restrictions after the Oxlint bridge", () => {
@@ -87,7 +94,10 @@ describe("effective import restrictions after the Oxlint bridge", () => {
 
     expect.assert(result != null);
     expect(result.messages).toEqual([
-      expect.objectContaining({ ruleId: "no-restricted-imports", severity: 2 }),
+      expect.objectContaining({
+        ruleId: "no-restricted-imports",
+        severity: SEVERITY_LEVELS.Error,
+      }),
     ]);
   });
 
@@ -129,4 +139,87 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     expect.assert(result != null);
     expect(result.messages).toEqual([]);
   });
+  it.each([
+    [
+      "allows non-Vitest imports and parameters named expectTypeOf",
+      'import { strictEqual as expectTypeOf } from "node:assert";\nexpectTypeOf("value", "value");\nconst callLocalExpectation = (expectTypeOf: (value: unknown) => unknown) => expectTypeOf("value");',
+      [],
+    ],
+    [
+      "rejects aliased Vitest type assertion imports",
+      'import { expectTypeOf as assertType } from "vitest";\nassertType("value").toEqualTypeOf<string>();',
+      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+    ],
+  ])("%s", async (_name, code, ruleIds) => {
+    const [result] = await linter.lintText(code, {
+      filePath: "src/policy.mod.test.ts",
+    });
+    expect.assert(result != null);
+    expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
+    expect(result.messages.map(({ severity }) => severity)).toEqual(
+      ruleIds.map(() => SEVERITY_LEVELS.Error),
+    );
+  });
+
+  it.each([
+    [
+      "src/policy.mod.test.ts",
+      'import * as vitest from "vitest";',
+      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+    ],
+    [
+      "src/policy.mod.test.ts",
+      'import type { expectTypeOf } from "vitest";',
+      [],
+    ],
+    ["src/policy.mod.test.ts", 'import type * as vitest from "vitest";', []],
+    [
+      "src/policy.mod.test.ts",
+      'expectTypeOf("value");',
+      ["no-restricted-globals"],
+    ],
+    ["src/policy.mod.ts", 'import { expectTypeOf } from "vitest";', []],
+    [
+      "eslint-config/policy.test.ts",
+      'expectTypeOf("value");',
+      ["no-restricted-globals"],
+    ],
+    [
+      "scripts/policy.test.ts",
+      'import { expectTypeOf } from "vitest";',
+      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+    ],
+    [
+      "src/policy.mod.server.test.ts",
+      'import { expectTypeOf } from "vitest";',
+      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+    ],
+    [
+      "src/routes/-policy.test.tsx",
+      'import { expectTypeOf } from "vitest";',
+      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+    ],
+    [
+      "src/policy.test.mts",
+      'expectTypeOf("value");',
+      ["no-restricted-globals"],
+    ],
+  ])(
+    "checks static type assertions in %s: %s",
+    async (filePath, code, ruleIds) => {
+      const [result] = await linter.lintText(code, { filePath });
+      expect.assert(result != null);
+      expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
+      expect(result.messages.map(({ severity }) => severity)).toEqual(
+        ruleIds.map(() => SEVERITY_LEVELS.Error),
+      );
+      expect(
+        result.messages.every(({ message }) =>
+          message.includes(
+            "Put the expected type on the production declaration",
+          ),
+        ),
+      ).toBe(true);
+    },
+  );
 });

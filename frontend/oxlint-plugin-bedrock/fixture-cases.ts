@@ -4,22 +4,12 @@ type FixtureCase = readonly [
   expectedNegativeMessages: readonly string[],
 ];
 
-const NO_CLASSES_GUIDANCE =
-  "Replace it with plain functions and objects. Use a factory function such as `const createService = () => ({ run: () => true })` when code must create an object. Plain functions and objects keep dependencies and mutable state explicit. The rule has no class exceptions, including classes that extend `Error`.";
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
-const NO_EXPECT_TYPE_OF_GUIDANCE =
-  "Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.";
-const NO_LIFECYCLE_HOOK_NAMES_GUIDANCE =
-  "Name the hook for the external system it keeps in sync, for example `useWindowResize`.";
-const NO_MUTABLE_MODULE_STATE_IN_SERVER_CODE_GUIDANCE =
-  "Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
 const NO_QUERY_CLIENT_PROPS_GUIDANCE =
   "In a route file, read `trpc` and `queryClient` with `Route.useRouteContext()`. In a component that lives in its own file, read them with `trpcContext.useTRPC()` and `useQueryClient()` from `@tanstack/react-query`. Remove this prop.";
 const NO_SILENT_TEST_PREREQUISITE_GUIDANCE =
   "Remove `.skip` so the suite or test runs. Assert each test prerequisite with a Vitest `expect` assertion inside the test callback. Do not replace `.skip` with `.todo` or another disabled-test API. Disabled tests hide missing setup and let CI pass without required coverage. Import `expect` from `vitest` when the test file does not import it.";
-const SEPARATE_TYPE_IMPORTS_GUIDANCE =
-  'Preserve each imported name and local alias. Keep runtime bindings in a separate import declaration. Type imports disappear from JavaScript. If no runtime import remains, keep a side-effect import when module initialization is required. Ky example: `import type { KyInstance, RetryOptions, ShouldRetryState } from "ky";` and `import ky, { HTTPError } from "ky";`.';
 const USE_EFFECT_IN_CUSTOM_HOOK_GUIDANCE =
   "Effects synchronize with external systems. Calculate derived values during render and handle user actions in event handlers. If external synchronization is necessary, put its setup and cleanup in a purpose-named hook such as `useWindowResize`. Do not hide it in `useMount` or `useUnmount`. Read https://react.dev/learn/you-might-not-need-an-effect.";
 const USE_SHARED_RENDER_HELPER_GUIDANCE =
@@ -29,8 +19,6 @@ const NO_LATE_REQUEST_BODY_READ_GUIDANCE =
   "Read or clone it inside the MSW handler and store the value: `const bodies: unknown[] = []; const handler = vi.fn<HttpResponseResolver>(async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json(response); });`. Import `vi` from `vitest` and `HttpResponseResolver` and `HttpResponse` from `msw`.";
 const NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE =
   "Create clients in `appBindingsMiddleware` for each request and read them with `getAppBindings()`.";
-const NO_TEST_LOCAL_OBJECT_TYPE_GUIDANCE =
-  "Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 const PREFETCH_ROUTE_DATA_WITHOUT_WAITING_GUIDANCE =
   "Do not return the query promise. Await a route query only when a later optional route query needs its result: assign the result to a `const` and pass it to that later query.";
 const REQUIRE_BACKEND_REQUEST_SIGNAL_GUIDANCE =
@@ -41,15 +29,6 @@ const REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE =
   'App bindings set the base URL; pass a relative path such as `"/api/health"` as the first argument.';
 
 export const fixtureCases: readonly FixtureCase[] = [
-  [
-    "no-classes",
-    "no-classes.ts",
-    [
-      `\`Service\` uses class syntax. ${NO_CLASSES_GUIDANCE}`,
-      `\`ServiceExpression\` uses class syntax. ${NO_CLASSES_GUIDANCE}`,
-      `\`ServiceError\` uses class syntax. ${NO_CLASSES_GUIDANCE}`,
-    ],
-  ],
   [
     "no-discarded-result",
     "no-discarded-result.server.ts",
@@ -68,11 +47,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
-    "no-expect-type-of",
-    "no-expect-type-of.test.ts",
-    [`\`assertType(...)\` tests a static type. ${NO_EXPECT_TYPE_OF_GUIDANCE}`],
-  ],
-  [
     "no-late-request-body-read",
     "no-late-request-body-read.test.ts",
     [
@@ -84,26 +58,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`request.clone()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
       `\`input.json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
       `\`handler.mock.calls[index]?.[0].request.json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
-    ],
-  ],
-  [
-    "no-lifecycle-hook-names",
-    "no-lifecycle-hook-names.ts",
-    [
-      `\`useMount\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useOnMount\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useUnmount\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useOnUnmount\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useDidMount\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useWillUnmount\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useEffectOnce\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useOnce\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useInit\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useInitialize\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useFirstRender\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useMountUploader\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useMount2\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
-      `\`useMount_uploader\` describes mount timing instead of synchronized work. ${NO_LIFECYCLE_HOOK_NAMES_GUIDANCE}`,
     ],
   ],
   [
@@ -119,14 +73,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   ["no-module-scope-http-client", "backend-request-scope.server.test.ts", []],
-  [
-    "no-mutable-module-state-in-server-code",
-    "mutable-module-state.server.ts",
-    [
-      `Concurrent server requests share the module-scope \`let\` state in \`requestCount\`. ${NO_MUTABLE_MODULE_STATE_IN_SERVER_CODE_GUIDANCE}`,
-      `Concurrent server requests share the module-scope \`var\` state in \`requestTotal, requestLabel\`. ${NO_MUTABLE_MODULE_STATE_IN_SERVER_CODE_GUIDANCE}`,
-    ],
-  ],
   [
     "no-query-client-props",
     "no-query-client-props.tsx",
@@ -151,14 +97,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`test.skip.each([false])\` disables a suite or test. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
       "The `!ready` test prerequisite guard uses a bare `return` in `test.each([false])`. This return makes the test pass without its behavior assertions. Replace the guard exit with `expect(ready).toBeTruthy()`. Then continue the test. Import `expect` from `vitest` when the test file does not import it.",
       "The `value === undefined` test prerequisite guard uses a bare `return` in `test`. This return makes the test pass without its behavior assertions. Replace the guard exit with `expect((value === undefined)).toBeFalsy()`. Then continue the test. Import `expect` from `vitest` when the test file does not import it.",
-    ],
-  ],
-  [
-    "no-test-local-object-type",
-    "no-test-local-object-type.test.ts",
-    [
-      `\`Upload\` declares a test-local object type. ${NO_TEST_LOCAL_OBJECT_TYPE_GUIDANCE}`,
-      `\`ResponseBody\` declares a test-local object type. ${NO_TEST_LOCAL_OBJECT_TYPE_GUIDANCE}`,
     ],
   ],
   [
@@ -223,19 +161,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
-    "require-module-file-name",
-    "require-module-file-name",
-    [
-      "`src/a-plain.ts` does not use a module file name. Rename it to `src/a-plain.mod.ts` and update its imports.",
-      "`src/b-empty.mod.tsx` contains no JSX. Rename it to `src/b-empty.mod.ts` and update its imports.",
-      "`src/c-server.mod.server.tsx` does not use a module file name. Rename it to `src/c-server.mod.server.ts` and update its imports.",
-      "`src/d-test.mod.test.server.ts` does not use a module file name. Rename it to `src/d-test.mod.server.test.ts` and update its imports.",
-      "`src/nested/router.tsx` does not use a module file name. Rename it to `src/nested/router.mod.tsx` and update its imports.",
-      "`src/tests/other-setup.ts` does not use a module file name. Rename it to `src/tests/other-setup.mod.ts` and update its imports.",
-      "`src/tests/utils/helper.ts` does not use a module file name. Rename it to `src/tests/utils/helper.mod.ts` and update its imports.",
-    ],
-  ],
-  [
     "require-relative-backend-path",
     "require-relative-backend-path.server.ts",
     [
@@ -263,15 +188,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       '`legacy.listen` does not set `onUnhandledFrame` to `"error"`. Call `legacy.listen({ onUnhandledFrame: "error" })`, `legacy.resetHandlers()` inside an `afterEach` callback, and `legacy.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`noOptions` is missing strict MSW lifecycle calls. Call `noOptions.listen({ onUnhandledFrame: "error" })`, `noOptions.resetHandlers()` inside an `afterEach` callback, and `noOptions.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`noOptions.listen` does not set `onUnhandledFrame` to `"error"`. Call `noOptions.listen({ onUnhandledFrame: "error" })`, `noOptions.resetHandlers()` inside an `afterEach` callback, and `noOptions.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
-    ],
-  ],
-  [
-    "separate-type-imports",
-    "separate-type-imports.ts",
-    [
-      `Move inline type bindings \`KyInstance, RetryOptions, ShouldRetryState\` from \`ky\` to a separate \`import type\` declaration. ${SEPARATE_TYPE_IMPORTS_GUIDANCE}`,
-      `Move inline type bindings \`KyInstance as Client\` from \`ky\` to a separate \`import type\` declaration. ${SEPARATE_TYPE_IMPORTS_GUIDANCE}`,
-      `Move inline type bindings \`KyInstance as AllInlineClient, RetryOptions as AllInlineRetryOptions\` from \`ky\` to a separate \`import type\` declaration. ${SEPARATE_TYPE_IMPORTS_GUIDANCE}`,
     ],
   ],
   [

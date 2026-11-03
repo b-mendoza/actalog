@@ -2,12 +2,22 @@
  * Never edit .oxlintrc.json.
  * The user updates .oxlintrc.json after each rule change in these files.
  * A new rule stays undefined in oxlint until the user updates that file.
+ * Oxlint has no native no-restricted-syntax rule. The core-policy aliases run
+ * through its jsPlugin. The global no-restricted-syntax list stays in ESLint:
+ * classes, lifecycle hook names, switch, dynamic Query imports, and IIFEs.
+ * Each scoped syntax or import policy uses its own core-policy alias id.
+ * ESLint replaces a rule's whole array when a later block matches.
+ * Separate ids keep each scoped policy independent.
+ * eslint-plugin-oxlint turns off only native Oxlint rules.
+ * bedrock/* and core-policy/* stay enabled in ESLint.
  * Keep these rules in ESLint only:
  * promise/prefer-catch: oxlint skips void promise.then(a, b).
  * unicorn/prefer-string-raw: oxlint skips values with identifier property keys.
  * unicorn/no-array-callback-reference: oxlint skips member-expression receivers.
  * no-misleading-character-class: oxlint skips RegExp patterns held in constants.
  * unicorn/prefer-regexp-test: oxlint skips match calls on string literals.
+ * unicorn/filename-case: oxlint skips directory names. ESLint checks outside src/routes/.
+ * neverthrow/must-use-result: this type-aware rule needs ESLint type information.
  * Keep @eslint-community/eslint-plugin-eslint-comments in ESLint:
  * all six enabled rules can throw RangeError in oxlint when they report directives.
  * Keep @eslint-react/eslint-plugin and @tanstack/eslint-plugin-start in ESLint:
@@ -34,6 +44,7 @@ import tseslint from "typescript-eslint";
 
 import { bedrockRules } from "./eslint-config/bedrock-rules.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./eslint-config/constants.ts";
+import corePolicyPlugin from "./eslint-config/core-policy-rules.ts";
 import { directiveCommentRules } from "./eslint-config/directive-comment-rules.ts";
 import { importRestrictionRules } from "./eslint-config/import-restriction-rules.ts";
 import { importXRules } from "./eslint-config/import-x-rules.ts";
@@ -57,18 +68,6 @@ const loveConfigs = defineConfig(
   love,
 );
 
-const noUnsanitizedConfigs = defineConfig({
-  // @ts-expect-error TS2322: eslint-plugin-no-unsanitized configs use @types/eslint 9 LanguageOptions without a string index signature.
-  plugins: {
-    [PLUGIN_NAMES.NoUnsanitized]: noUnsanitized,
-  },
-  rules: {
-    // HTML sinks need sanitized values to prevent injection.
-    [`${PLUGIN_NAMES.NoUnsanitized}/method`]: SEVERITY_LEVELS.Error,
-    [`${PLUGIN_NAMES.NoUnsanitized}/property`]: SEVERITY_LEVELS.Error,
-  },
-});
-
 const oxlintConfigs = defineConfig(
   // @ts-expect-error TS2345: eslint-plugin-oxlint returns configs with @types/eslint 9 LanguageOptions without a string index signature.
   oxlint.buildFromOxlintConfigFile("./.oxlintrc.json", {
@@ -87,6 +86,11 @@ export default defineConfig(
   e18e.configs.recommended,
   sonarjsConfigs.recommended,
   ...bedrockRules,
+  {
+    plugins: {
+      [PLUGIN_NAMES.CorePolicy]: corePolicyPlugin,
+    },
+  },
   eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
   reactYouMightNotNeedAnEffect.configs.strict,
@@ -97,7 +101,17 @@ export default defineConfig(
   eslintPluginZod.configs.strict,
   eslintPluginZod.configs.stylistic,
   ...regexpRules,
-  ...noUnsanitizedConfigs,
+  {
+    // @ts-expect-error TS2322: eslint-plugin-no-unsanitized configs use @types/eslint 9 LanguageOptions without a string index signature.
+    plugins: {
+      [PLUGIN_NAMES.NoUnsanitized]: noUnsanitized,
+    },
+    rules: {
+      // HTML sinks need sanitized values to prevent injection.
+      [`${PLUGIN_NAMES.NoUnsanitized}/method`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.NoUnsanitized}/property`]: SEVERITY_LEVELS.Error,
+    },
+  },
   ...tailwindcssRules,
   ...reactRules,
   {
@@ -184,11 +198,8 @@ export default defineConfig(
   ...sourceRules,
   ...toolingRules,
   ...testRules,
-  /**
-   * This Oxlint entry turns off ESLint rules that the bridge
-   * maps to enabled Oxlint rules.
-   * The bridge leaves bedrock rules enabled in ESLint.
-   */
+  // The bridge turns off ESLint rules that map to enabled native Oxlint rules.
+  // bedrock/* and core-policy/* stay enabled in ESLint.
   ...oxlintConfigs,
   {
     // Keep this block after the bridge, even when .oxlintrc.json enables these rules.
@@ -209,6 +220,22 @@ export default defineConfig(
         },
       ],
       [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: [SEVERITY_LEVELS.Error],
+    },
+  },
+  {
+    // Keep directory checks after the bridge. TanStack route names stay exempt.
+    // Unicorn has no directories-only option, so file-name reports can repeat Oxlint.
+    ignores: ["src/routes/**"],
+    rules: {
+      [`${PLUGIN_NAMES.Unicorn}/filename-case`]: [
+        SEVERITY_LEVELS.Error,
+        {
+          case: "kebabCase",
+          checkDirectories: true,
+          // Unicorn checks paths relative to cwd. Check every folder below it.
+          directoryRoots: [],
+        },
+      ],
     },
   },
   // Native Oxlint lacks the full import policy. Extend the base after the bridge.

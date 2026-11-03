@@ -6,7 +6,9 @@
 
 The project uses `neverthrow@8.2.0`.
 
-We evaluated `eslint-plugin-neverthrow@1.1.4` and rejected it. Its published must-use rule failed against the ESLint API in that evaluation. The project does not install this plugin.
+We evaluated `eslint-plugin-neverthrow@1.1.4` and rejected it. Its published must-use rule failed against the ESLint API in that evaluation. The project does not install that plugin.
+
+The project now uses `@ninoseki/eslint-plugin-neverthrow@0.3.2`. ESLint runs its `must-use-result` rule with the `isErr()` repair message from `docs/conventions.md`.
 
 ## Evaluated versions
 
@@ -26,9 +28,9 @@ These versions were used in the recorded evaluation. They do not list the curren
 
 Oxlint runs the active copy of this rule. `.oxlintrc.json` enables its `checkThenables` option.
 
-No lint rule catches a discarded synchronous `Result`.
+`neverthrow/must-use-result` catches discarded `Result` and `ResultAsync` values, including stored results and results from user functions.
 
-No lint rule catches an awaited `ResultAsync` when code ignores its inner `Result`.
+`bedrock/no-discarded-result` still catches discarded known `neverthrow` constructors in expression statements.
 
 ## Revisit criteria
 

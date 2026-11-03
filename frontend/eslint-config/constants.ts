@@ -1,11 +1,13 @@
 export const PLUGIN_NAMES = {
   BetterTailwindcss: "better-tailwindcss",
+  CorePolicy: "core-policy",
   E18e: "e18e",
   ESLintCommunityComments: "@eslint-community/eslint-comments",
   ESLintReact: "@eslint-react",
   ImportX: "import-x",
   JSXA11yX: "jsx-a11y-x",
   Bedrock: "bedrock",
+  Neverthrow: "neverthrow",
   Node: "n",
   NoUnsanitized: "no-unsanitized",
   Promise: "promise",
