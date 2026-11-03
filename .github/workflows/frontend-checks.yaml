@@ -147,3 +147,42 @@ jobs:
       - name: Print the landing preview log
         if: failure()
         run: cat "$RUNNER_TEMP/preview-3001.log"
+
+  landing-e2e-indexable:
+    name: Run landing Playwright for an indexable SITE_URL build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the landing with a public SITE_URL
+        run: pnpm run build
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          SITE_URL: https://actalog.com
+
+      # Playwright does not start servers. Start the preview first.
+      - name: Start the landing preview
+        run: |
+          pnpm exec vite preview --host 127.0.0.1 --port 3002 --strictPort > "$RUNNER_TEMP/preview-3002.log" 2>&1 &
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+          SITE_URL: https://actalog.com
+
+      - name: Wait for the landing preview
+        run: curl --fail --silent --show-error --retry 60 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3002
+
+      - name: Run the indexable landing Playwright suite
+        run: pnpm run test:e2e:indexable
+
+      - name: Print the landing preview log
+        if: failure()
+        run: cat "$RUNNER_TEMP/preview-3002.log"
