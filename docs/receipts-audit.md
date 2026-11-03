@@ -18,7 +18,7 @@ One signer cannot prove that it left nothing out when it first wrote the log.
 
 A writer who omits an action never creates a receipt for it. The remaining chain still verifies. Sequence numbers on that chain still look complete.
 
-Bryan wants this limit in the design. Bryan also wants checks that help an auditor test that Bedrock did not lie or hide an action.
+The design keeps this limit visible. The design also adds checks that help an auditor test that Bedrock did not lie or hide an action.
 
 No single check below proves completeness. The planned set makes omission and silent rewrite harder to hide.
 
