@@ -101,6 +101,7 @@ Also floated: enterprise pricing per agent seat or per protected action, plus a 
 | **Public product name** | Decided | The product name is Actalog. It replaces the private codename "Bedrock". The codename collided with AWS Bedrock (AgentCore). Amazon Bedrock AgentCore payments (Aug 18, 2026, per Startup Lab) is a second collision. That second collision is unverified. The CLI command is `actalog run`. The config file is `actalog.yaml`. |
 | OSS boundary and license | Boundary decided (Nov 3, 2026); license open | Open source from the first commit: the identity and permissions layer, the signed log specification and the verifier. Closed source: undo, extensions and their interface contract, the integrations that Bedrock builds, and the engine that runs and manages them. Only Bedrock builds extensions. The license is not decided. See [docs/product-decisions.md](../../docs/product-decisions.md). |
 | Log format | Decided (Nov 3, 2026) | The signed log specification is open source from the first commit. See the OSS boundary row. |
+| External checkpoint and witness | Open | Not in the MVP. Decide if Bedrock needs a checkpoint held outside the writer and a witness. See [docs/receipts-audit.md](../../docs/receipts-audit.md). |
 | First paying segment | Leaning | Startups with 2 to 50 engineers giving agents cloud and DB credentials. |
 
 ## Risks to watch
