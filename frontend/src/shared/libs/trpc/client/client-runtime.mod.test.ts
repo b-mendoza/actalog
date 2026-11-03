@@ -22,10 +22,18 @@ function setupClient() {
     status: "reachable",
   };
   vi.mocked(getAppBindings).mockReturnValue({
+    captureNonProduction: false,
+    contactUrl: "",
+    earlyAccessEndpoint: "",
     httpClient: ky.create({
       hooks: { beforeRequest: [() => Response.json(healthResponse)] },
     }),
+    posthogDebug: false,
+    posthogHost: new URL("https://us.i.posthog.com"),
     posthogProjectToken: "phc_test_public_token",
+    privacyContactEmail: "",
+    siteEnvironment: "development",
+    siteUrl: "",
     telemetryHttpClient: ky.create(),
   });
   const fetchMock = vi
