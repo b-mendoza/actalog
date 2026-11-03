@@ -51,7 +51,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 - Works under Claude Code, Codex CLI and Cursor
 - Reverses filesystem, git, Postgres (Neon/Supabase) and S3/R2 destructive actions
-- Log verification detects any altered, removed or reordered entry
+- Log verification detects an edit, a removal or a reorder inside the chain. It does not detect a cut at the end or a full rewrite that the writer signs again. Those cases need an external checkpoint, which is not in the MVP.
 - Irreversible actions are held for approval, never claimed as rollback-able
 
 ## Phase 2: Developers and teams
