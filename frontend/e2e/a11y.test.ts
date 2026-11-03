@@ -116,7 +116,7 @@ test("an open FAQ item has no detectable WCAG A or AA violations", async ({
 }) => {
   await page.goto("/");
   await waitForLandingTables(page);
-  const faqItem = page.locator("[data-landing-faq='framework_checkpoints']");
+  const faqItem = page.locator("[data-landing-faq='watch_agent']");
   await faqItem.locator("summary").click();
   await expect(faqItem).toHaveJSProperty("open", true);
   await expectNoAxeViolations(page, "#faq");
