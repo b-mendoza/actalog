@@ -21,7 +21,7 @@ const NARROW_VIEWPORT_WIDTH = 320;
 const PHONE_VIEWPORT_WIDTH = 390;
 const NARROW_VIEWPORT_HEIGHT = 640;
 const LANDING_TABLE_REGION_COUNT = 2;
-const HERO_HEADING_PATTERN = /Undo for your AI agents\./v;
+const HERO_HEADING_PATTERN = /Let your agent own the real work\./v;
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 
 test("the landing has no detectable WCAG A or AA violations in light", async ({

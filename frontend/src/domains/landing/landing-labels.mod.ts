@@ -7,14 +7,14 @@ export const SKIP_TO_CONTENT_LABEL = "Skip to content";
 export const PRIMARY_NAV_LABEL = "Primary";
 export const HOME_LINK_LABEL = "Actalog home";
 export const THEME_LABEL = "Dark mode";
-export const HERO_HEADING = "Undo for your AI agents.";
+export const HERO_HEADING = "Let your agent own the real work.";
 export const HERO_LEAD =
-  "We're building undo for the AI coding agents small teams already run: snapshot before a risky action, roll it back when it goes wrong, and keep a record of what happened.";
+  "We're building a practice world as real as yours. The agent pays the bill there. Sends the message there. Deletes the files there. Close enough that you trust it first, then let it finish the real job. Nobody watches. Nobody clicks approve. Stop the bad action before it happens.";
 export const HERO_STATUS =
-  "Early stage: the undo layer is in design. We are looking for design partners.";
+  "Early stage. The practice world is in design. We are looking for people who already let an agent act for them.";
 export const FOOTER_STATUS = "Actalog is early stage.";
-export const PAGE_UPDATED_LABEL = "Last updated 1 November 2026";
-export const PAGE_UPDATED_DATETIME = "2026-11-01";
+export const PAGE_UPDATED_LABEL = "Last updated 3 November 2026";
+export const PAGE_UPDATED_DATETIME = "2026-11-03";
 export const COVERAGE_LINK_LABEL = "Read what it cannot undo";
 export const COVERAGE_NAV_LABEL = "Coverage";
 export const HOW_IT_WORKS_NAV_LABEL = "How it works";

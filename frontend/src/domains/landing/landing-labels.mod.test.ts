@@ -32,16 +32,23 @@ test("public labels name Actalog and keep one primary CTA", () => {
     PRIMARY_CTA_LABEL,
   );
   expect(SECONDARY_CTA_LABEL).toBe("Join the waitlist");
-  expect(HERO_HEADING).toBe("Undo for your AI agents.");
+  expect(HERO_HEADING).toBe("Let your agent own the real work.");
   expect(HERO_LEAD).toContain("We're building");
-  expect(HERO_LEAD).toContain("small teams");
+  expect(HERO_LEAD).toContain("practice world");
+  expect(HERO_LEAD).toContain("pays the bill");
   expect(HERO_LEAD).not.toContain("We build");
   expect(HERO_LEAD).not.toContain("in design");
+  expect(HERO_LEAD).not.toContain("small teams");
+  expect(HERO_LEAD).not.toContain("snapshot");
+  expect(HERO_LEAD).not.toContain("coding agents");
+  expect(HERO_LEAD).not.toContain("monitor");
+  expect(HERO_LEAD).not.toContain("supervision");
   expect(EARLY_ACCESS_UNAVAILABLE_STATUS).toBe(
     "Early access is not open yet. Reach us on X or LinkedIn.",
   );
   expect(HERO_STATUS).toContain("Early stage");
   expect(HERO_STATUS).toContain("in design");
+  expect(HERO_STATUS).not.toContain("undo layer");
   expect(HERO_VARIANT).toBe("control");
   expect(EARLY_ACCESS_STORED_STATUS).toContain("early access list");
   expect(FOUNDER_X_HREF).toBe("https://x.com/beMendoza_");
