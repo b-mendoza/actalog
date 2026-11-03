@@ -22,11 +22,25 @@ Bryan wants this limit in the design. Bryan also wants checks that help an audit
 
 No single check below proves completeness. The planned set makes omission and silent rewrite harder to hide.
 
+## Local verification (MVP)
+
+The MVP verifier checks a copy of the log on the local machine. It does not need an external party.
+
+The verifier checks these items:
+
+- The signature on each receipt.
+- The hash link from each receipt to the previous receipt.
+- The sequence number on each receipt.
+
+The verifier detects an edit, a removal, or a reorder inside the chain.
+
+The verifier cannot detect a cut at the end of the log. It cannot detect a full rewrite that the writer signs again. These cases need a checkpoint held outside the writer. The external checkpoint and the witness are not in the MVP. See [Signed checkpoints](#signed-checkpoints).
+
 ## Planned audit checks
 
 ### Sequence numbers and gap detection
 
-The host will give each receipt a sequence number that increases by one.
+The host will give each receipt a sequence number that increases by one. This check is part of the local verification.
 
 **Proves.** A missing number in a copy is a detectable gap. Two receipts that share a number are a detectable clash.
 
