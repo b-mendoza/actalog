@@ -1,4 +1,3 @@
-import { PostHogProvider } from "@posthog/react";
 import type {
   TanStackDevtoolsReactInit,
   TanStackDevtoolsReactPlugin,
@@ -14,6 +13,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { createServerFn } from "@tanstack/react-start";
 
 import globalStyles from "#/app.css?url";
+import { LandingAnalyticsConfigProvider } from "#/domains/landing/landing-analytics-config-provider.mod";
 import { THEME_BOOTSTRAP_SCRIPT } from "#/domains/landing/landing-theme.mod";
 import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 
@@ -98,17 +98,12 @@ export const Route = createRootRoute({
 });
 
 export function RootComponent() {
-  const { apiKey, options } = Route.useLoaderData();
-
-  // Development builds do not send analytics to the PostHog project.
-  if (import.meta.env.DEV) {
-    return <Outlet />;
-  }
+  const analyticsConfig = Route.useLoaderData();
 
   return (
-    <PostHogProvider apiKey={apiKey} options={options}>
+    <LandingAnalyticsConfigProvider config={analyticsConfig}>
       <Outlet />
-    </PostHogProvider>
+    </LandingAnalyticsConfigProvider>
   );
 }
 

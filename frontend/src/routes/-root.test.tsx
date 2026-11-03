@@ -47,17 +47,17 @@ function setupRoot() {
   };
   vi.spyOn(Route, "useLoaderData").mockReturnValue(config);
   const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
-  return { config, init };
+  return { init };
 }
 
-test("a production build starts browser analytics with the loaded configuration", () => {
+test("the root does not start PostHog during the first paint", () => {
   vi.stubEnv("DEV", false);
-  const { config, init } = setupRoot();
+  const { init } = setupRoot();
 
   renderComponent(<RootComponent />);
 
   expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
-  expect(init).toHaveBeenCalledExactlyOnceWith(config.apiKey, config.options);
+  expect(init).not.toHaveBeenCalled();
 });
 
 test("a development build renders the root without starting analytics", () => {
