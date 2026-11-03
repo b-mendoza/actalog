@@ -24,20 +24,20 @@ The usual answers do not hold up:
 - **Undo exists for enterprises.** Rubrik Agent Cloud for Claude Code and Cowork (Jun 9, 2026) includes Agent Rewind and one-click repository recovery. Source: https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code
 - **Open source and source-available undo tools exist.** [moholo-founder/agent-rewind](https://github.com/moholo-founder/agent-rewind) is an MCP interception proxy under Business Source License 1.1. Its license permits non-production use for everyone. Production use outside the Additional Use Grant needs a commercial license. [PHclaw/agent-rewind](https://github.com/PHclaw/agent-rewind) has an MIT license label. It is a git snapshot CLI, not an MCP proxy. Other examples are belay-mcp, chronomcp and agentsgate. Their adoption is unverified. We listed these three tools on Oct 29, 2026 and have not checked them again.
 - **Point tools cover one piece each.** Sandboxes protect the host, not the prod database. MCP firewalls block but cannot undo. Credential brokers hide secrets but cannot recover from a legitimate credential doing damage. Signed-log tools record but cannot reverse.
-- Bedrock targets one gap: a single readable record with the state before each action, for teams that Rubrik does not serve. This gap is a hypothesis. The validation plan in [docs/product-decisions.md](../docs/product-decisions.md#validation-plan) tests it.
+- Bedrock targets one gap: a single readable log with the state before each action, for teams that Rubrik does not serve. This gap is a hypothesis. The validation plan in [docs/product-decisions.md](../docs/product-decisions.md#validation-plan) tests it.
 
 ## The vision
 
-Bedrock becomes the identity and access layer for agents, the way Okta became it for people. Not a plugin that sits behind an IdP: the system of record for agent identity, agent permissions and agent actions.
+Bedrock becomes the identity and permissions layer for agents, the way Okta became it for people. Not a plugin that sits behind an IdP: the system of record for agent identity, agent permissions and agent actions.
 
-Undo and a signed record lead the pitch. Reversibility makes broad access safe. The identity and access layer is part of the current scope. It will be open source. The build order starts with undo. Full thesis in [docs/VISION.md](docs/VISION.md).
+Undo and a signed log lead the pitch. Reversibility makes broad access safe. The identity and permissions layer is part of the current scope. It will be open source. The build order starts with undo. Full thesis in [docs/VISION.md](docs/VISION.md).
 
 ## How it works at a glance
 
 1. **Intercept.** An MCP proxy and a CLI shim (`bedrock run -- claude ...`) sit between the agent and the world and see every tool call and shell command.
 2. **Decide.** A policy file (`bedrock.yaml`) maps each action to `allow`, `snapshot-then-allow` or `require-approval`, with safe defaults.
 3. **Snapshot.** Before a risky action runs, Bedrock snapshots the target: local files and git, Postgres (via Neon/Supabase branching), S3/R2 (via enforced versioning).
-4. **Record.** Every action is appended to a hash-chained record, signed with a per-session key bound to the agent ID, model, harness and the human who started the session.
+4. **Log.** Every action is appended to a hash-chained log, signed with a per-session key bound to the agent ID, model, harness and the human who started the session.
 5. **Roll back.** A per-session timeline shows each action with a diff. `bedrock rollback <id>` reverts it.
 
 Actions that cannot be undone (payments, sent messages, external side effects) are never "rolled back." They are held for approval. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
