@@ -15,7 +15,7 @@ export function LandingSecurity() {
         {SECURITY_NAV_LABEL}
       </h2>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        This section is the planned design, not a shipped guarantee.
+        This section is the plan, not a shipped promise.
       </p>
       <dl className="mt-8 grid max-w-[760px] gap-6">
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
@@ -26,56 +26,55 @@ export function LandingSecurity() {
             </span>
           </dt>
           <dd className="mt-3 text-base leading-[1.625]">
-            The plan is local snapshots on your machine. The default path is not
-            decided yet.
+            The plan is to keep practice copies on your own computer. The exact
+            place is not decided yet.
           </dd>
         </div>
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
           <dt className="flex flex-wrap items-center gap-3 font-medium">
-            <span>What is excluded</span>
+            <span>What we leave out</span>
           </dt>
           <dd className="mt-3 text-base leading-[1.625]">
-            The plan is to exclude secrets and{" "}
-            <code className="font-geist-mono">.env</code> files.
+            The plan is to leave out passwords and secret keys.
           </dd>
         </div>
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
           <dt className="flex flex-wrap items-center gap-3 font-medium">
-            <span>Encryption and signing</span>
+            <span>Locks</span>
           </dt>
           <dd className="mt-3 text-base leading-[1.625]">
-            The plan is to encrypt snapshots at rest and sign the log.
+            The plan is to lock stored copies so other people cannot read them,
+            and to mark the record so it cannot be quietly changed.
           </dd>
         </div>
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
           <dt className="flex flex-wrap items-center gap-3 font-medium">
-            <span>Retention</span>
+            <span>How long we keep them</span>
           </dt>
           <dd className="mt-3 text-base leading-[1.625]">
-            How long snapshots stay, and how you change that, is still open.
+            How long copies stay, and how you change that, is still open.
           </dd>
         </div>
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
           <dt className="flex flex-wrap items-center gap-3 font-medium">
-            <span>Overhead</span>
+            <span>Extra time</span>
             <span className="bg-actalog-badge-snapshot-bg text-actalog-snapshot inline-flex min-h-6 items-center rounded-[6px] px-2 text-[length:0.875rem] leading-[1.43]">
               Not measured
             </span>
           </dt>
           <dd className="mt-3 text-base leading-[1.625]">
-            Snapshotting will add time to each risky action. There is no public
-            number yet.
+            A practice run will add time. There is no public number yet.
           </dd>
         </div>
         <div className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
           <dt className="flex flex-wrap items-center gap-3 font-medium">
-            <span>Threat model</span>
+            <span>Who can attack this</span>
             <span className="bg-actalog-badge-snapshot-bg text-actalog-snapshot inline-flex min-h-6 items-center rounded-[6px] px-2 text-[length:0.875rem] leading-[1.43]">
               Not written
             </span>
           </dt>
           <dd className="mt-3 text-base leading-[1.625]">
-            A public threat-model document does not exist yet.
+            A public write-up does not exist yet.
           </dd>
         </div>
       </dl>
