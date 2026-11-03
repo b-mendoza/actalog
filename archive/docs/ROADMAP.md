@@ -85,7 +85,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 | Tier | Price | What it includes |
 |---|---|---|
-| Free / OSS core | $0 | Local filesystem and git snapshots, policy, CLI |
+| Free | $0 | Local filesystem and git snapshots, policy, CLI |
 | Pro | $12/mo | Hosted timeline, Postgres/S3 snapshots, 30-day retention, multiple machines |
 | Team | $49/user/mo or $299/mo flat | Shared policies, approval routing, signed audit export, 1-year retention |
 | Platform/API | Usage-based | Per protected action or per GB snapshotted |
