@@ -196,7 +196,7 @@ Each session has its own append-only log.
 - **Signature** over each entry with the session key.
 - A holder can detect an edit, a reorder, or a removal inside the chain. Without a checkpoint held outside the writer, a holder cannot detect a cut at the end, or a full rewrite that the writer signs again. Changing one entry breaks the hash chain. The holder can see the break.
 
-In the MVP the log is local. The hosted tier adds retention, team access and signed audit export. The log format is intended to be open, so any harness can write it and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
+In the MVP the log is local. The hosted tier adds retention, team access and signed audit export. The signed log specification and the verifier will be open source from the first commit. Then any harness can write the log, and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
 
 ## 6. Agent identity model
 
