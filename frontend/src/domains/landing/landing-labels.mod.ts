@@ -21,16 +21,15 @@ export const HOW_IT_WORKS_NAV_LABEL = "How it works";
 export const MAIN_ELEMENT_ID = "main";
 export const MAIN_TAB_INDEX = -1;
 export const TABLE_TAB_INDEX = 0;
-export const WAITLIST_HEADING = "Get notified when it works with your stack";
+export const WAITLIST_HEADING = "Be first when the agent can own it";
 export const DESIGN_PARTNER_HEADING = "Help us build this";
 export const EMAIL_FIELD_LABEL = "Email (required)";
 export const FRAMEWORK_FIELD_REQUIRED_LABEL = "Which AI do you use? (required)";
-export const FRAMEWORK_FIELD_OPTIONAL_LABEL =
-  "Which agent or framework do you use? (optional)";
+export const FRAMEWORK_FIELD_OPTIONAL_LABEL = "Which AI do you use? (optional)";
 export const LAST_INCIDENT_FIELD_LABEL =
   "What did an agent do that you wish it had not? (required)";
 export const WAITLIST_PRIVACY_NOTICE =
-  "Early access list. We store your email and stack name only to tell you when Actalog is ready for that stack. We do not sell this. We keep it until you ask us to delete it.";
+  "Early access list. We store your email and which AI you use only to tell you when Actalog is ready. We do not sell this. We keep it until you ask us to delete it.";
 export const DESIGN_PARTNER_OFFER =
   "A 30-minute talk about the last time an agent acted for you. No cost. First in line when a build exists.";
 export const DESIGN_PARTNER_PRIVACY_NOTICE =
@@ -45,12 +44,12 @@ export const EARLY_ACCESS_SAVE_FAILED_STATUS =
 export const EARLY_ACCESS_SUBMITTING_STATUS = "Sending…";
 export const HONEYPOT_FIELD_LABEL = "Company website";
 export const HONEYPOT_FIELD_NAME = "company_website";
-export const WAITLIST_EMAIL_HINT = "Work email is fine.";
+export const WAITLIST_EMAIL_HINT = "Any email is fine.";
 export const DESIGN_PARTNER_EMAIL_HINT =
   "We use this only to talk with you about the product.";
 export const EMAIL_EMPTY_ERROR = "Enter an email address.";
 export const EMAIL_INVALID_ERROR =
-  "That email looks off. Check it and try again. Example: name@company.com";
+  "That email looks off. Check it and try again. Example: name@email.com";
 export const FRAMEWORK_EMPTY_ERROR = "Say which AI you use.";
 export const LAST_INCIDENT_EMPTY_ERROR =
   "Describe what the agent did that you wish it had not.";
