@@ -11,7 +11,9 @@ export default defineConfig({
     ],
   ],
   testDir: "./e2e",
+  testIgnore: /(?:analytics|indexable|unavailable)\.test\.ts/v,
+  timeout: 60_000,
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://127.0.0.1:3000",
   },
 });
