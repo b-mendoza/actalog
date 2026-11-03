@@ -10,7 +10,7 @@ import {
   DESIGN_PARTNER_PRIVACY_NOTICE,
   EARLY_ACCESS_SUBMITTING_STATUS,
   EMAIL_FIELD_LABEL,
-  FRAMEWORK_FIELD_LABEL,
+  FRAMEWORK_FIELD_REQUIRED_LABEL,
   HONEYPOT_FIELD_LABEL,
   HONEYPOT_FIELD_NAME,
   LAST_INCIDENT_FIELD_LABEL,
@@ -144,7 +144,7 @@ function DesignPartnerAvailableForm(
           className="text-[length:0.875rem] leading-[1.43] font-medium"
           htmlFor="partner-framework"
         >
-          {FRAMEWORK_FIELD_LABEL} (required)
+          {FRAMEWORK_FIELD_REQUIRED_LABEL}
         </label>
         <input
           ref={frameworkRef}
@@ -153,7 +153,7 @@ function DesignPartnerAvailableForm(
           className={readPartnerFieldClass(frameworkError)}
           id="partner-framework"
           name="framework"
-          placeholder="Claude Code, Cursor, Codex"
+          placeholder="ChatGPT, Claude, Gemini"
           readOnly={isStored}
           type="text"
           {...(frameworkError == null

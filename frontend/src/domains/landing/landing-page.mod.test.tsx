@@ -43,7 +43,9 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   expect(
     screen.getByRole("heading", { name: "Watching is not a plan" }),
   ).toBeVisible();
-  expect(screen.getByRole("form", { name: "Help shape it" })).toBeVisible();
+  expect(
+    screen.getByRole("form", { name: "Help us build this" }),
+  ).toBeVisible();
   expect(screen.getByRole("link", { name: FOUNDER_X_LABEL })).toBeVisible();
   expect(
     screen.getByRole("link", { name: FOUNDER_LINKEDIN_LABEL }),
@@ -80,7 +82,7 @@ test("the landing hides forms when the list sink is off", () => {
     />,
   );
 
-  expect(screen.queryByRole("form", { name: "Help shape it" })).toBeNull();
+  expect(screen.queryByRole("form", { name: "Help us build this" })).toBeNull();
   expect(
     screen.getAllByText(
       "Early access is not open yet. Reach us on X or LinkedIn.",

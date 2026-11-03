@@ -20,9 +20,9 @@ test("the unavailable landing hides forms and keeps a contact CTA", async ({
   await expect(
     page.getByText(EARLY_ACCESS_UNAVAILABLE_STATUS).first(),
   ).toBeVisible();
-  await expect(page.getByRole("form", { name: "Help shape it" })).toHaveCount(
-    EMPTY_COUNT,
-  );
+  await expect(
+    page.getByRole("form", { name: "Help us build this" }),
+  ).toHaveCount(EMPTY_COUNT);
   await expect(
     page.getByRole("link", { name: PRIMARY_CTA_X_LABEL }),
   ).toHaveCount(UNAVAILABLE_PRIMARY_CTA_LINK_COUNT);

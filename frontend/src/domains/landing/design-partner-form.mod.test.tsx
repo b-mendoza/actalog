@@ -41,7 +41,7 @@ function listenLandingEvents() {
   return sink;
 }
 
-const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
+const FRAMEWORK_FIELD_NAME = "Which AI do you use? (required)";
 
 test("an empty design-partner submit shows field errors and moves focus", async () => {
   const sink = listenLandingEvents();

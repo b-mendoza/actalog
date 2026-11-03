@@ -22,7 +22,7 @@ const PHONE_VIEWPORT_WIDTH = 390;
 const NARROW_VIEWPORT_HEIGHT = 640;
 const LANDING_TABLE_REGION_COUNT = 2;
 const HERO_HEADING_PATTERN = /Let your agent own the real work\./v;
-const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
+const FRAMEWORK_FIELD_NAME = "Which AI do you use? (required)";
 
 test("the landing has no detectable WCAG A or AA violations in light", async ({
   page,

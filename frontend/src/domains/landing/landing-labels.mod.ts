@@ -22,19 +22,19 @@ export const MAIN_ELEMENT_ID = "main";
 export const MAIN_TAB_INDEX = -1;
 export const TABLE_TAB_INDEX = 0;
 export const WAITLIST_HEADING = "Get notified when it works with your stack";
-export const DESIGN_PARTNER_HEADING = "Help shape it";
+export const DESIGN_PARTNER_HEADING = "Help us build this";
 export const EMAIL_FIELD_LABEL = "Email (required)";
-export const FRAMEWORK_FIELD_LABEL = "Which agent or framework do you use?";
+export const FRAMEWORK_FIELD_REQUIRED_LABEL = "Which AI do you use? (required)";
 export const FRAMEWORK_FIELD_OPTIONAL_LABEL =
   "Which agent or framework do you use? (optional)";
 export const LAST_INCIDENT_FIELD_LABEL =
-  "What was the last agent mistake that cost you time? (required)";
+  "What did an agent do that you wish it had not? (required)";
 export const WAITLIST_PRIVACY_NOTICE =
   "Early access list. We store your email and stack name only to tell you when Actalog is ready for that stack. We do not sell this. We keep it until you ask us to delete it.";
 export const DESIGN_PARTNER_OFFER =
-  "A 30-minute conversation about your last agent incident. No cost. Early access when a build exists.";
+  "A 30-minute talk about the last time an agent acted for you. No cost. First in line when a build exists.";
 export const DESIGN_PARTNER_PRIVACY_NOTICE =
-  "We store your email, stack, and the incident you describe only to run the design-partner program. We do not sell this. We keep it until you ask us to delete it.";
+  "We store your email, which AI you use, and what went wrong only to run this conversation. We do not sell this. We keep it until you ask us to delete it.";
 const PRIVACY_REMOVAL_SOCIAL = "Write to us on X or LinkedIn to be removed.";
 export const EARLY_ACCESS_STORED_STATUS =
   "Thanks. We stored this on the early access list.";
@@ -47,13 +47,13 @@ export const HONEYPOT_FIELD_LABEL = "Company website";
 export const HONEYPOT_FIELD_NAME = "company_website";
 export const WAITLIST_EMAIL_HINT = "Work email is fine.";
 export const DESIGN_PARTNER_EMAIL_HINT =
-  "We use this only to run the design-partner program.";
+  "We use this only to talk with you about the product.";
 export const EMAIL_EMPTY_ERROR = "Enter an email address.";
 export const EMAIL_INVALID_ERROR =
   "That email looks off. Check it and try again. Example: name@company.com";
-export const FRAMEWORK_EMPTY_ERROR = "Say which agent or framework you use.";
+export const FRAMEWORK_EMPTY_ERROR = "Say which AI you use.";
 export const LAST_INCIDENT_EMPTY_ERROR =
-  "Describe the last agent mistake that cost you time.";
+  "Describe what the agent did that you wish it had not.";
 export const TERMINAL_CAPTION = "A made-up example, not a real run.";
 export const SECURITY_NAV_LABEL = "Where your data goes";
 export const TERMINAL_TAB_LABEL = "Practice run";
