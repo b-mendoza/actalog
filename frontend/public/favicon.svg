@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Actalog">
+  <rect width="32" height="32" rx="8" fill="#0b0b0c"/>
+  <path fill="none" stroke="#f2a93b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"
+        d="M22.4 16.6a6.6 6.6 0 1 1-1.7-5.8"/>
+  <path fill="#f2a93b" d="M20.2 7.2 24.8 10.4 19.6 12.8z"/>
+  <circle cx="16" cy="16.4" r="2.1" fill="#4fb6ec"/>
+</svg>
