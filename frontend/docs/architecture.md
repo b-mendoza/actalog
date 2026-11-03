@@ -96,5 +96,5 @@ The index route renders the public Actalog landing. The build prerenders `/`. It
 - `playwright.config.ts` uses Playwright's default Chromium browser and the list and HTML reporters. The HTML reporter writes to `playwright-report/` and never opens the report on its own. The `test:e2e:report` script opens the report.
 - The config does not start services. CI builds the landing and starts `vite preview` on port 3000 before `pnpm run test:e2e`. Local runs need that preview or `pnpm run dev` on the same port.
 - The landing tests do not call the Go backend. The preview still needs `BACKEND_URL` in the environment schema.
-- The home-page test checks the title `Actalog: undo for AI agents` and the heading `Undo for your AI agents.`
+- The home-page test checks the title `Actalog: let your agent own the real work` and the heading `Let your agent own the real work.`
 - The accessibility suite uses `@axe-core/playwright` on the landing in light, dark, 320 px, waitlist error, design-partner error, an open FAQ, the Record panel, and the 404 page.
