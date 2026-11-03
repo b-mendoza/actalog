@@ -6,12 +6,20 @@ This file lists decisions that apply to all product text. Update it when a decis
 
 - Bedrock leads with undo and a signed log.
 - The identity and permissions layer is part of the current scope.
-- The identity and permissions layer will be open source. The license is still an open decision.
 - Bedrock is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
 - Bedrock holds payments and other irreversible actions for approval. Bedrock also builds controls that are specific to payments.
 - Payment providers have their own checks. Bedrock does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
 - Bedrock builds a sandbox where an agent can run destructive or irreversible tasks in a safe and controlled way. For these tasks, prevention is better than recovery.
 - Do not write "nobody does undo". Name Rubrik and the open source and source-available tools.
+
+## Open source boundary (Nov 3, 2026)
+
+- These parts are open source from the first commit: the identity and permissions layer, the signed log specification and the verifier.
+- These parts are closed source: undo, extensions and their interface contract, the integrations that Bedrock builds, and the engine that runs and manages them.
+- Only Bedrock builds extensions.
+- The license is still an open decision.
+- Reason for the open parts: open trust layers help people trust Bedrock from the start. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Bedrock instead of paying for a competitor service.
+- Reason for the closed parts: open extensions and integrations give other people what they need to build a replacement. The tested integrations are the hard part.
 
 ## Text rules
 
