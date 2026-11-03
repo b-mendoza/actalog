@@ -98,7 +98,9 @@ We will publish a threat model. An independent third party will audit the log, t
 
 ### Customer-run witness
 
-A customer will be able to run a witness that they control. That witness will accept checkpoints for their log and keep the last consistent tree they approved.
+**Status.** Not in the MVP. This check is under evaluation. Bedrock may not need it.
+
+A customer would be able to run a witness that they control. That witness would accept checkpoints for their log and keep the last consistent tree they approved.
 
 **Proves.** The customer holds an independent record of the checkpoints they accepted. A later rewrite of those leaves will fail their consistency check.
 
