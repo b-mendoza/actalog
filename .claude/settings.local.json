@@ -6,58 +6,57 @@
   },
   "autoMemoryEnabled": false,
   "disableBundledSkills": true,
-  "enabledMcpjsonServers": [],
-  "extraKnownMarketplaces": {
-    "vercel": {
-      "source": {
-        "source": "github",
-        "repo": "vercel/vercel-plugin"
-      },
-      "autoUpdate": true
-    },
-    "cloudflare": {
-      "source": {
-        "source": "github",
-        "repo": "cloudflare/skills"
-      },
-      "autoUpdate": true
-    },
-    "context7-marketplace": {
-      "source": {
-        "source": "github",
-        "repo": "upstash/context7"
-      },
-      "autoUpdate": true
-    },
-    "posthog": {
-      "source": {
-        "source": "github",
-        "repo": "PostHog/ai-plugin"
-      },
-      "autoUpdate": true
-    },
-    "chrome-devtools-plugins": {
-      "source": {
-        "source": "github",
-        "repo": "ChromeDevTools/chrome-devtools-mcp"
-      },
-      "autoUpdate": true
-    },
-    "notion-plugin-marketplace": {
-      "source": {
-        "source": "github",
-        "repo": "makenotion/claude-code-notion-plugin"
-      },
-      "autoUpdate": true
-    }
-  },
   "enabledPlugins": {
-    "vercel-plugin@vercel": true,
+    "chrome-devtools-mcp@chrome-devtools-plugins": true,
     "cloudflare@cloudflare": true,
     "context7@context7-marketplace": true,
+    "notion-workspace-plugin@notion-plugin-marketplace": true,
     "posthog@posthog": true,
-    "chrome-devtools-mcp@chrome-devtools-plugins": true,
-    "notion-workspace-plugin@notion-plugin-marketplace": true
+    "vercel-plugin@vercel": true
+  },
+  "extraKnownMarketplaces": {
+    "chrome-devtools-plugins": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "ChromeDevTools/chrome-devtools-mcp",
+        "source": "github"
+      }
+    },
+    "cloudflare": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "cloudflare/skills",
+        "source": "github"
+      }
+    },
+    "context7-marketplace": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "upstash/context7",
+        "source": "github"
+      }
+    },
+    "notion-plugin-marketplace": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "makenotion/claude-code-notion-plugin",
+        "source": "github"
+      }
+    },
+    "posthog": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "PostHog/ai-plugin",
+        "source": "github"
+      }
+    },
+    "vercel": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "vercel/vercel-plugin",
+        "source": "github"
+      }
+    }
   },
   "workflowSizeGuideline": "medium"
 }
