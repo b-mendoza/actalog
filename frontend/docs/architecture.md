@@ -6,15 +6,15 @@
 
 Developers build the frontend with [TanStack Start](https://tanstack.com/start) through `@tanstack/react-start`. They keep file-based routes under `src/routes/`. They mount tRPC at `src/routes/api/trpc.$.ts`.
 
-The frontend is frozen until Milestone 5. The index route shows an Actalog placeholder and the backend health status. Its optional health query does not block navigation. A `Suspense` boundary shows the loading state.
+The index route renders the public Actalog landing. The build prerenders `/`. It does not load the backend health query. The landing client does not mount tRPC or TanStack Query. The products health procedure remains on the tRPC router for other callers. See [landing.md](landing.md).
 
 ## Browser analytics
 
-- [`src/routes/__root.tsx`](../src/routes/__root.tsx) sends a public project token and fixed options through root loader data. [`posthog-browser-config.mod.server.ts`](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) supplies both values. The root route starts `posthog-js` with `@posthog/react` in the browser.
-- Development builds and SSR do not initialize PostHog. Vercel preview deployments use production builds.
-- The client sends events and flag requests to PostHog US Cloud through `/relay`. It enables browser error tracking and web vitals.
-- Session recording is off. The client uses default autocapture and `identified_only` person profiles.
-- The browser tRPC client reads the current PostHog IDs for each request after the SDK initializes. It sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID`. An uninitialized SDK sends neither header.
+- [`src/routes/__root.tsx`](../src/routes/__root.tsx) sends a public project token, region host, and debug flag through root loader data. [`posthog-browser-config.mod.server.ts`](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) supplies those values.
+- The landing queues `landing_viewed` at start and loads `posthog-js` after idle time. See [landing-analytics.md](landing-analytics.md). An empty token is a no-op. Preview and local builds do not send unless capture is enabled. Init failures do not break the page.
+- Ingest still uses `/relay`. `POSTHOG_HOST` sets `ui_host` and may be empty.
+- The client uses cookieless mode always, never creates person profiles, turns autocapture off, and keeps session recording off. It masks personal URL properties. Web vitals stay on through an explicit `posthog-js/dist/web-vitals` import.
+- The browser tRPC client does not import `posthog-js`. It reads the instance that the landing sets after idle init. It sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` when those APIs work. Cookieless mode can omit the session ID. An uninitialized SDK sends neither header.
 - The request-scoped `telemetryHttpClient` forwards these two incoming headers unchanged. It does not forward other incoming headers. The client remains available for future backend event calls. No current tRPC procedure uses it.
 - The health client does not forward the PostHog headers.
 - The frontend has no PostHog server SDK or browser Logs integration. The `/relay` proxy runs only on Vercel.
@@ -29,7 +29,7 @@ The frontend is frozen until Milestone 5. The index route shows an Actalog place
 
 ## Source layout
 
-- Developers group feature code by domain under `src/domains/<domain>/`. The remaining domain is `products`, which contains the backend health probe.
+- Developers group feature code by domain under `src/domains/<domain>/`. The domains are `landing` for the public Actalog page and `products` for the backend health probe.
 - Developers keep cross-domain code under `src/shared/`. It contains `config`, `constants`, `libs` for tRPC and Ky, `middlewares`, and `utils`.
 - TanStack Router reads file-based routes from `src/routes/`. Developers keep API routes under `src/routes/api/`.
 - Developers keep test setup under `src/tests/` and shared test helpers under `src/tests/utils/`. The render helpers are in `src/tests/utils/renderers/`.
@@ -48,7 +48,7 @@ The frontend is frozen until Milestone 5. The index route shows an Actalog place
 ## App bindings
 
 - Developers implement request-scoped dependency injection with `AsyncLocalStorage` in `src/shared/middlewares/app-bindings/app-bindings.mod.ts`.
-- Server code calls `getAppBindings()`. The function returns `{ httpClient, posthogProjectToken, telemetryHttpClient }`.
+- Server code calls `getAppBindings()`. The function returns `{ httpClient, posthogDebug, posthogHost, posthogProjectToken, telemetryHttpClient }`.
 - The `httpClient` binding is the request-scoped health-check Ky client.
 - The `telemetryHttpClient` binding is the request-scoped Ky client with PostHog header forwarding.
 - Both clients use the validated backend URL as `baseUrl`.
@@ -89,12 +89,12 @@ The frontend is frozen until Milestone 5. The index route shows an Actalog place
 - Direct fetch fakes remain for fake-timer checks, exact injected errors, and browser tRPC adapter tests. The health failure test keeps a Ky hook to check cause identity.
 - Health procedure tests check the outbound route and safe failure mapping.
 - Browser tRPC tests use the root router and check current PostHog IDs on repeated requests. They check that an uninitialized SDK sends neither header.
-- App binding tests check invalid tokens, forwarding of either or both PostHog IDs, exclusion of other incoming headers, and health calls without those IDs.
-- Root route tests check browser analytics initialization in production and its exclusion in development builds.
+- App binding tests check invalid tokens, an absent token as a disabled tracker, forwarding of either or both PostHog IDs, exclusion of other incoming headers, and health calls without those IDs.
+- Root route tests check that the root does not start PostHog during the first paint.
 - Browser configuration tests check the public token and analytics options from request-scoped bindings.
 - Health transport tests check the 3000 ms attempt timeout, no retry after that timeout, and the one-retry limit for status `502`. They do not test the 5000 ms total timeout or either 250 ms cap.
 - `playwright.config.ts` uses Playwright's default Chromium browser and the list and HTML reporters. The HTML reporter writes to `playwright-report/` and never opens the report on its own. The `test:e2e:report` script opens the report.
-- The suite requires both real services at the Docker Compose ports and starts no services.
-- The suite uses the frontend at `http://localhost:3000`. It has no global setup. A stopped frontend or backend service causes the test to fail.
-- The frontend server calls the real backend through `BACKEND_URL`.
-- The home-page test checks the title `Actalog`, the heading `Actalog`, and the visible text `reachable`.
+- The config does not start services. CI builds the landing and starts `vite preview` on port 3000 before `pnpm run test:e2e`. Local runs need that preview or `pnpm run dev` on the same port.
+- The landing tests do not call the Go backend. The preview still needs `BACKEND_URL` in the environment schema.
+- The home-page test checks the title `Actalog: undo for AI agents` and the heading `Undo for your AI agents.`
+- The accessibility suite uses `@axe-core/playwright` on the landing in light, dark, 320 px, waitlist error, design-partner error, an open FAQ, the Record panel, and the 404 page.

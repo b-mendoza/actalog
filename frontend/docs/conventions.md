@@ -61,6 +61,8 @@ export const appBindingsMiddleware = createMiddleware({
   return AppBindingsStore.run(
     {
       httpClient,
+      posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
+      posthogHost: safeEnvironmentVariables.POSTHOG_HOST,
       posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
       telemetryHttpClient,
     },
@@ -576,13 +578,17 @@ expect(failure instanceof TRPCError).toBe(true);
 expect(failure.code).toBe("BAD_GATEWAY");
 ```
 
-Run end-to-end tests against the real frontend and backend services. Start both services before the suite. The suite starts no services and uses no mocks.
+Run end-to-end tests against the real frontend. Playwright starts the landing preview through `webServer` and stops it when the suite ends. The suite uses no network mocks.
 
 ```ts
 export default defineConfig({
   testDir: "./e2e",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: "http://127.0.0.1:3000",
+  },
+  webServer: {
+    command: "pnpm exec vite preview --host 127.0.0.1 --port 3000 --strictPort",
+    url: "http://127.0.0.1:3000",
   },
 });
 ```
