@@ -29,7 +29,8 @@ export function LandingAudience() {
             <li>
               <span aria-hidden="true">✓ </span>
               <span>
-                You want to trust it before it touches the real thing.
+                You want to trust it before it touches the real thing, without
+                writing rules.
               </span>
             </li>
           </ul>
@@ -42,8 +43,8 @@ export function LandingAudience() {
             <li>
               <span aria-hidden="true">✗ </span>
               <span>
-                You want a person to approve every action. That is not what we
-                build.
+                You want a person to write rules or approve every action. That
+                is not what we build.
               </span>
             </li>
             <li>
