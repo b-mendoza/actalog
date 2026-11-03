@@ -29,6 +29,8 @@ afterAll(() => {
 beforeEach(() => {
   vi.stubEnv("BACKEND_URL", "https://backend.test/");
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "phc_test_public_token");
+  vi.stubEnv("POSTHOG_HOST", "https://us.i.posthog.com");
+  vi.stubEnv("POSTHOG_DEBUG", "false");
 });
 
 afterEach(() => {
@@ -36,10 +38,33 @@ afterEach(() => {
   server.resetHandlers();
 });
 
+test("an empty project token disables browser analytics and still starts the request", async () => {
+  vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
+  const handler = appBindingsMiddleware.options.server;
+  expect.assert(handler != null);
+  const tokens: string[] = [];
+  const completed = new Error("The request started");
+
+  await expect(
+    handler({
+      request: new Request("https://frontend.test/"),
+      pathname: "/",
+      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
+      context: undefined,
+      handlerType: "router",
+      next: vi.fn<() => Promise<never>>(() => {
+        tokens.push(getAppBindings().posthogProjectToken);
+        throw completed;
+      }),
+    }),
+  ).rejects.toBe(completed);
+
+  expect(tokens).toStrictEqual([""]);
+});
+
 test.each([
-  // eslint-disable-next-line no-undefined -- Vitest uses undefined to remove the environment variable.
-  { name: "an absent token", token: undefined },
   { name: "a personal API key", token: "phx_secret_personal_key" },
+  { name: "a padded project token", token: " phc_test_public_token " },
 ])(
   "requests fail before downstream code runs with $name",
   async ({ token }) => {
@@ -58,7 +83,7 @@ test.each([
         next,
       }),
     ).rejects.toThrow(
-      "The POSTHOG_PROJECT_TOKEN value must be a PostHog project token that starts with phc_.",
+      "The POSTHOG_PROJECT_TOKEN value must be empty or a PostHog project token that starts with phc_.",
     );
     expect(next).not.toHaveBeenCalled();
   },
