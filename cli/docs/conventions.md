@@ -14,7 +14,17 @@ Report code that disagrees with a convention. Do not copy that pattern.
 
 ## Tests
 
+- Compare the full ordered list of log records with `require.Equal`. An exact list keeps log output deterministic and also rejects an extra false-success record. Capture each record into a test struct that has only the fields the test checks. The capture handler skips all other attributes.
+
+For a health request, require the exact ordered record list:
+
+```go
+require.Equal(t, []serverLogRecord{
+	{Message: "request started", Path: "/api/health"},
+	{Message: "request completed", Path: "/api/health", Status: http.StatusOK},
+}, records)
+```
+
 - Test endpoint responses through the real handler. Keep each endpoint and its payload type explicit instead of selecting them with an enum or boolean. Helper-only tests do not cover endpoint wiring.
 - Inject a short timeout and coordinate goroutines with channels. Use deadlines to detect a stuck test, not to prove that work finishes at a particular speed. Machine load must not decide correctness.
-- Use `require.Contains` for required log records and `require.NotContains` for false-success records. Do not compare the complete ordered log slice. Extra records or a different order need not change the contract.
 - Test one invalid input at a time and assert public results and effects. Do not assert struct field counts or names. Validation order and struct layout are not public contracts.
