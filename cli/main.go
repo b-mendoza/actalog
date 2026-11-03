@@ -24,6 +24,9 @@ import (
 const (
 	readHeaderTimeout       = 5 * time.Second
 	gracefulShutdownTimeout = 10 * time.Second
+
+	logKeyError = "error"
+	logKeyAddr  = "addr"
 )
 
 func main() {
@@ -42,27 +45,30 @@ func main() {
 func run(ctx context.Context, logger *slog.Logger) error {
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Error("actalog stopped", "error", err)
+		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
 	}
 
 	// Export failures stay local so a failed export cannot create another exported log.
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
-		logger.Warn("could not export PostHog logs", "error", err)
+		logger.WarnContext(ctx, "could not export PostHog logs", slog.Any(logKeyError, err))
 	}))
 	runtime, err := telemetry.New(ctx, cfg.PostHogProjectToken, logger)
 	if err != nil {
-		logger.Error("actalog stopped", "error", err)
+		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
 	}
 	server := newServer(cfg, runtime.Logger)
 	err = runHTTPServer(ctx, server, runtime.Logger)
+	// A shutdown signal cancels ctx. Keep its values but not its cancellation,
+	// so the exported log handlers still record the final records.
+	stoppedCtx := context.WithoutCancel(ctx)
 	if err != nil {
-		runtime.Logger.Error("actalog stopped", "error", err)
+		runtime.Logger.ErrorContext(stoppedCtx, "actalog stopped", slog.Any(logKeyError, err))
 	}
 	shutdownErr := runtime.Shutdown()
 	if shutdownErr != nil {
-		logger.Error("could not close PostHog telemetry", "error", shutdownErr)
+		logger.ErrorContext(stoppedCtx, "could not close PostHog telemetry", slog.Any(logKeyError, shutdownErr))
 	}
 	return errors.Join(err, shutdownErr)
 }
@@ -70,7 +76,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger) error {
 	serverErr := make(chan error, 1)
 	go func() {
-		logger.Info("actalog listening", "addr", server.Addr)
+		logger.InfoContext(ctx, "actalog listening", slog.String(logKeyAddr, server.Addr))
 		err := server.ListenAndServe()
 		if errors.Is(err, http.ErrServerClosed) {
 			err = nil
@@ -100,7 +106,7 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 			Status string `json:"status"`
 		}{Status: "reachable"}
 		if err := json.NewEncoder(w).Encode(response); err != nil {
-			logger.ErrorContext(request.Context(), "could not write JSON response", "error", err)
+			logger.ErrorContext(request.Context(), "could not write JSON response", slog.Any(logKeyError, err))
 		}
 	})
 
