@@ -1,0 +1,64 @@
+{
+  "method": "Lighthouse 13.6.0 against local vite preview. Baseline has no PostHog token. PostHog run uses a dummy token, POSTHOG_DEBUG=true, POSTHOG_CAPTURE_NON_PRODUCTION=true, pauseAfterLoadMs=4000 so the idle client loads. INP is from a Playwright event-timing click on Dark mode after 3.5s.",
+  "firstJsBudget": {
+    "method": "unique /assets/*.js from prerendered index.html sized with Node gzipSync and brotliCompressSync",
+    "gzipBytes": 129764,
+    "brotliBytes": 111713,
+    "warnBytes": 125000,
+    "failBytes": 130000,
+    "remainingGzipBytes": 236,
+    "viteDisplayedKbNote": "Vite printed index 115.28 kB + routes 15.79 kB. That display is a different compressor. Do not add it to the budget number."
+  },
+  "baseline": {
+    "desktop": {
+      "performance": 1,
+      "accessibility": 1,
+      "bestPractices": 1,
+      "seo": 0.63,
+      "lcpMs": 245,
+      "tbtMs": 0,
+      "maxPotentialFidMs": 16,
+      "cls": 0
+    },
+    "mobile": {
+      "performance": 1,
+      "accessibility": 1,
+      "bestPractices": 1,
+      "seo": 0.63,
+      "lcpMs": 907,
+      "tbtMs": 0,
+      "maxPotentialFidMs": 16,
+      "cls": 0
+    }
+  },
+  "withPostHog": {
+    "desktop": {
+      "performance": 0.98,
+      "accessibility": 1,
+      "bestPractices": 0.96,
+      "seo": 0.63,
+      "lcpMs": 907,
+      "tbtMs": 177,
+      "maxPotentialFidMs": 227,
+      "cls": 0
+    },
+    "mobile": {
+      "performance": 1,
+      "accessibility": 1,
+      "bestPractices": 0.96,
+      "seo": 0.63,
+      "lcpMs": 905,
+      "tbtMs": 53,
+      "maxPotentialFidMs": 103,
+      "cls": 0
+    }
+  },
+  "delta": {
+    "desktopTbtMs": 177,
+    "mobileTbtMs": 53,
+    "desktopMaxPotentialFidMs": 211,
+    "mobileMaxPotentialFidMs": 87,
+    "clickInpMs": 16,
+    "longTasksAfterIdle": 0
+  }
+}
