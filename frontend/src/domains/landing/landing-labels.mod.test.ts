@@ -21,8 +21,8 @@ import {
 
 test("public labels name Actalog and keep one primary CTA", () => {
   expect(PRODUCT_NAME).toBe("Actalog");
-  expect(PRIMARY_CTA_LABEL).toBe("Talk about your last incident");
-  expect(PRIMARY_CTA_X_LABEL).toBe("Talk about your last incident on X");
+  expect(PRIMARY_CTA_LABEL).toBe("I want my agent to own it");
+  expect(PRIMARY_CTA_X_LABEL).toBe("Tell us on X you want this");
   expect(readPrimaryCtaHref("")).toBe(FOUNDER_X_HREF);
   expect(readPrimaryCtaLabel("")).toBe(PRIMARY_CTA_X_LABEL);
   expect(readPrimaryCtaHref("https://cal.com/actalog/intro")).toBe(
@@ -35,7 +35,13 @@ test("public labels name Actalog and keep one primary CTA", () => {
   expect(HERO_HEADING).toBe("Let your agent own the real work.");
   expect(HERO_LEAD).toContain("We're building");
   expect(HERO_LEAD).toContain("practice world");
+  expect(HERO_LEAD).toContain("each agent and each job");
+  expect(HERO_LEAD).toContain("on its own");
+  expect(HERO_LEAD).toContain("changes when the job changes");
   expect(HERO_LEAD).toContain("pays the bill");
+  expect(HERO_LEAD).toContain("take it back");
+  expect(HERO_LEAD).toContain("locked record");
+  expect(HERO_LEAD).not.toContain("bedrock.yaml");
   expect(HERO_LEAD).not.toContain("We build");
   expect(HERO_LEAD).not.toContain("in design");
   expect(HERO_LEAD).not.toContain("small teams");

@@ -1,6 +1,6 @@
 export const PRODUCT_NAME = "Actalog";
-export const PRIMARY_CTA_LABEL = "Talk about your last incident";
-export const PRIMARY_CTA_X_LABEL = "Talk about your last incident on X";
+export const PRIMARY_CTA_LABEL = "I want my agent to own it";
+export const PRIMARY_CTA_X_LABEL = "Tell us on X you want this";
 export const SECONDARY_CTA_LABEL = "Join the waitlist";
 export const WAITLIST_SUBMIT_LABEL = "Tell me when it is ready";
 export const SKIP_TO_CONTENT_LABEL = "Skip to content";
@@ -9,7 +9,7 @@ export const HOME_LINK_LABEL = "Actalog home";
 export const THEME_LABEL = "Dark mode";
 export const HERO_HEADING = "Let your agent own the real work.";
 export const HERO_LEAD =
-  "We're building a practice world as real as yours. The agent pays the bill there. Sends the message there. Deletes the files there. Close enough that you trust it first, then let it finish the real job. Nobody watches. Nobody clicks approve. Stop the bad action before it happens.";
+  "We're building a practice world as real as yours for each agent and each job. Actalog builds that world, the checks, and the locked record on its own. It changes when the job changes. The agent pays the bill there. Sends the message there. Deletes the files there. Nobody writes rules. Nobody watches. Nobody clicks approve. Trust first. Then let it finish. If it still goes wrong, we take it back where we can and keep a locked record of why.";
 export const HERO_STATUS =
   "Early stage. The practice world is in design. We are looking for people who already let an agent act for them.";
 export const FOOTER_STATUS = "Actalog is early stage.";
