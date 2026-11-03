@@ -123,7 +123,7 @@ A chain also adds cost and delay. It leaks metadata to a public network. It conf
 | C2SP checkpoint | Signed origin, tree size, and Merkle root | https://c2sp.org/tlog-checkpoint@v1.1.0 |
 | C2SP witness protocol | Cosignature after a consistency check | https://c2sp.org/tlog-witness@v1.1.0 |
 | JSON Web Signature | Standard signed content in JSON | https://www.rfc-editor.org/rfc/rfc7515 |
-| Ed25519 in JWS | RFC 8037 puts Ed25519 in JOSE. RFC 9864 updates RFC 8037. | https://www.rfc-editor.org/rfc/rfc8037 and https://www.rfc-editor.org/rfc/rfc9864 |
+| Ed25519 in JWS | RFC 8037 puts Ed25519 in JOSE. RFC 9864 updates RFC 8037. RFC 9864 deprecates the `EdDSA` alg. It registers the fully specified `Ed25519` alg. Use `Ed25519`. | https://www.rfc-editor.org/rfc/rfc8037 and https://www.rfc-editor.org/rfc/rfc9864 |
 | Ed25519 | RFC 8032 is Informational. FIPS 186-5 (February 2023) approves EdDSA and Ed25519. | https://www.rfc-editor.org/rfc/rfc8032.html and https://csrc.nist.gov/pubs/fips/186-5/final |
 | Time-Stamp Protocol | Proof that a hash existed before a TSA time if you trust the TSA. RFC 5816 updates RFC 3161. No completeness proof. | https://www.rfc-editor.org/rfc/rfc3161 and https://www.rfc-editor.org/rfc/rfc5816 |
 | RFC 9942 COSE Receipts | Standards Track, June 2026. Open to evaluate. We have not chosen it. | https://www.rfc-editor.org/rfc/rfc9942 |
