@@ -42,7 +42,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 ### Milestone 5: Signed log, timeline and demo (weeks 5 to 6)
 
-- Hash-chained, signed log entries with a verify command
+- Hash-chained, signed log entries with sequence numbers and a local verify command
 - Timeline UI: per-session actions, diffs, revert buttons
 - Codex CLI integration
 - **Wedge demo:** replay the "agent deleted prod DB" scenario and roll it back in one command
