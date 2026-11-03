@@ -52,7 +52,7 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and teams that
 - Pre-action snapshots for local filesystem and git (including `.git` protection), Postgres on Neon/Supabase, and S3/R2
 - `bedrock.yaml` policy with safe defaults
 - Timeline UI plus `bedrock rollback <id>`
-- Hash-chained, signed per-session action record
+- Hash-chained, signed per-session action log
 
 **Out for now:** Slack/email "unsend" (held for approval instead), arbitrary SaaS APIs, enterprise SSO, hosted multi-tenant, Windows.
 
