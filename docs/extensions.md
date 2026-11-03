@@ -58,6 +58,14 @@ A target adapter can omit the `snapshot` hook. Then the host will change each `s
 
 A receipt sink is a log destination. It receives a signed log entry after the host appends that entry. The customer owns the local hash-chained log. A sink can copy a receipt to another store.
 
+The host will send every entry of the signed log to each receipt sink, in sequence order. A sink copy therefore has no hash breaks and no sequence gaps. The local verifier can check the copy. See [Local verification](receipts-audit.md#local-verification-mvp).
+
+After a sink loads, the host will send it each earlier entry of the session. Then the host will send it each new entry.
+
+The host will keep the delivery status of each entry in a separate delivery status log. The status is `accepted`, `retried`, or `failed`. The delivery status log is outside the hash chain of the signed log. The host will not send delivery status to receipt sinks. Delivery status therefore never causes a sink call.
+
+The host will retry a failed delivery a limited number of times. Then the host will record the status `failed` and stop retrying that entry.
+
 ## Manifest
 
 Each extension will ship a manifest. The host will refuse to load a package that lacks a valid manifest.
@@ -139,7 +147,7 @@ The host will record `version` and `host_api` on every receipt that names the ex
 | `snapshot` | For a `target_adapter`, before the host runs a `snapshot-then-allow` action. Returns the snapshot ID. |
 | `execute` | For a `target_adapter`, when the host runs the action. |
 | `restore` | For a `target_adapter`, when the host rolls the action back. Receives the snapshot ID from `snapshot`. |
-| `append` | For a `receipt_sink`, after the host writes a signed log entry. |
+| `append` | For a `receipt_sink`, after the host appends a signed log entry. Receives every entry of the signed log, in sequence order. A sink that loads late first receives each earlier entry of the session. |
 | `on_session_end` | When the session closes. |
 | `on_unload` | Before the host drops the extension. |
 
@@ -156,9 +164,9 @@ The host will call only the hooks listed in the manifest.
 | Target adapter errors during `snapshot` | Do not run the action. Hold it for `require-approval`. Tell the approver that no snapshot exists. Log the error. |
 | Target adapter errors during `execute` | Stop the action. Log the error. Do not report success. |
 | Target adapter errors during `restore` | Report the target state as unknown. Do not report a rollback. Log the error. |
-| Receipt sink errors | Keep the local signed log. Retry the sink. The action result does not wait on the sink. |
+| Receipt sink errors during `append` | Keep the local signed log. Retry the delivery a limited number of times. Record each retry as `retried` in the delivery status log. Then record the status `failed` and stop retrying that entry. The action result does not wait on the sink. |
 
-The host will write each of these outcomes to the signed log. When a session stops before the host writes the session header, the host will report the outcome to the operator instead.
+The host will log each of these outcomes. It will log a receipt sink outcome in the delivery status log, not in the signed log. When a session stops before the host writes the session header, the host will report the outcome to the operator instead.
 
 ## Security rules
 
@@ -168,7 +176,7 @@ The host will write each of these outcomes to the signed log. When a session sto
 
 **Irreversible actions.** The host will set the `irreversible` flag of each action type. For a type that an extension adds, the flag will come from the `irreversible` field of the signed `action_type` manifest. When the field is absent, the type is irreversible. No extension result can change the flag. The host will hold each irreversible action for `require-approval`. No extension result can lower `require-approval` for an irreversible action. This rule applies to a policy `evaluate` result, an action type `classify` result, and each other extension result. An extension can make the outcome stricter, such as `deny`. It cannot change the outcome to `allow` or `snapshot-then-allow`.
 
-**Signed receipts.** The host will append a signed log entry for each extension load, each capability grant, each `evaluate` decision, and each adapter or sink call. The entry will name the extension `name`, `version`, and `host_api`.
+**Signed receipts.** The host will append a signed log entry for each extension load, each capability grant, each `evaluate` decision, and each target adapter call. The entry will name the extension `name`, `version`, and `host_api`. The host will send every signed log entry to each receipt sink. The host will keep sink delivery status in the delivery status log, outside the hash chain.
 
 **Release review.** Bedrock will review the source, the manifest, and the requested capabilities of each extension before it signs a release.
 
@@ -221,3 +229,4 @@ A payment extension can add a target adapter for a provider. It can add a receip
 - The isolation between the host and an extension is open.
 - Two policy extensions can match one action. The precedence rule is open.
 - Two identity providers can be listed. The rule that selects or merges their claims is open.
+- The delivery status log is outside the hash chain, so nobody can verify it. The rule for an audit of delivery status is open.
