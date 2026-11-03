@@ -35,7 +35,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/committing-scoped-changes/SKILL.md",
-      "computedHash": "faf126bf9cd7d1bcc824e633d69b989bf9255213555c213b5004276b888af415"
+      "computedHash": "b340c774e825f43d26769654c4a28aca311688286c0e8300b186dc090e04a59f"
     },
     "creating-work-item-children": {
       "source": "b-mendoza/agent-skills",
