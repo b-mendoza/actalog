@@ -110,3 +110,40 @@ jobs:
       - name: Print the landing preview log
         if: failure()
         run: cat "$RUNNER_TEMP/preview-3000.log"
+
+  landing-e2e-unavailable:
+    name: Run landing Playwright without a list sink
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build the landing without a list sink
+        run: pnpm run build
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+
+      # Playwright does not start servers. Start the preview first.
+      - name: Start the landing preview
+        run: |
+          pnpm exec vite preview --host 127.0.0.1 --port 3001 --strictPort > "$RUNNER_TEMP/preview-3001.log" 2>&1 &
+        env:
+          BACKEND_URL: http://127.0.0.1:8080
+
+      - name: Wait for the landing preview
+        run: curl --fail --silent --show-error --retry 60 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3001
+
+      - name: Run the unavailable form Playwright suite
+        run: pnpm run test:e2e:unavailable
+
+      - name: Print the landing preview log
+        if: failure()
+        run: cat "$RUNNER_TEMP/preview-3001.log"
