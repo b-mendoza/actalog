@@ -1,4 +1,4 @@
-# Vision: undo and a signed record for agents
+# Vision: undo and a signed log for agents
 
 ## The thesis
 
@@ -8,10 +8,10 @@ The agent era needs the same thing, and the incumbents are not building it. Agen
 
 1. **Who is acting?** The agent, the model, the harness, and the human who started it.
 2. **What may it do, right now, for this task?** Not a static role. A grant scoped to the task and the intent.
-3. **What did it actually do?** A signed record the customer owns and can carry between vendors.
+3. **What did it actually do?** A signed log the customer owns and can carry between vendors.
 4. **How do I take it back?** Reversal of the action itself, not just revocation of the token.
 
-Today's IdPs handle the first question and part of the second. Actalog starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. The identity and access layer is part of the current scope. It will be open source.
+Today's IdPs handle the first question and part of the second. Actalog starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. The identity and permissions layer is part of the current scope. It will be open source.
 
 ## Why now
 
@@ -23,11 +23,11 @@ Today's IdPs handle the first question and part of the second. Actalog starts wi
 
 ## Build order
 
-Undo and a signed record lead the pitch. The stages below describe build order within the current scope.
+Undo and a signed log lead the pitch. The stages below describe build order within the current scope.
 
 ### Stage 1: Undo and audit (the wedge)
 
-Developers adopt Actalog because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and kept in a signed record. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
+Developers adopt Actalog because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and recorded in a signed log. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
 
 What Actalog holds at the end of stage 1: every agent action, each tied to a per-session identity (agent ID, model, harness, initiating human).
 
@@ -46,9 +46,9 @@ Actalog becomes where permissions are defined and enforced:
 
 ### Stage 4: The system of record
 
-Teams run agent identity, policy, approvals and audit in Actalog. Platforms that host agents embed it through an API. At that point Actalog is the IdP for agents, and the signed action record is the proof every auditor, insurer and customer asks for.
+Teams run agent identity, policy, approvals and audit in Actalog. Platforms that host agents embed it through an API. At that point Actalog is the IdP for agents, and the signed action log is the proof every auditor, insurer and customer asks for.
 
-The order matters. Competing on identity alone on day one means fighting bundled, free offerings (AWS gives AgentCore Identity away inside its runtime; Microsoft bundles Agent 365 into E7). This order does not move the identity and access layer out of the current scope.
+The order matters. Competing on identity alone on day one means fighting bundled, free offerings (AWS gives AgentCore Identity away inside its runtime; Microsoft bundles Agent 365 into E7). This order does not move the identity and permissions layer out of the current scope.
 
 ## Who it is for, in order
 
@@ -75,7 +75,7 @@ Segments are hypotheses. The validation plan in [docs/product-decisions.md](../.
 
 ### Agent identity startups
 
-Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived tokens well. None we found ship reversible actions or a portable signed record. Pricing leaves a gap for developers: Keycard jumps from a free tier to $500/mo, Descope paid starts at $249/mo with 1 week of audit retention on Free. The category is consolidating fast (reported, unverified: Cisco closed Astrix, SailPoint acquired Entro, Snowflake agreed to acquire Natoma).
+Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived tokens well. None we found ship reversible actions or a portable signed log. Pricing leaves a gap for developers: Keycard jumps from a free tier to $500/mo, Descope paid starts at $249/mo with 1 week of audit retention on Free. The category is consolidating fast (reported, unverified: Cisco closed Astrix, SailPoint acquired Entro, Snowflake agreed to acquire Natoma).
 
 ### Point tools
 
@@ -94,7 +94,7 @@ Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived token
 
 ### Why they fall short
 
-Most incumbents prevent actions and log them. Rubrik reverses actions for enterprises. Actalog aims at a readable, cross-vendor record with the state before each action. This claim is a hypothesis until the interviews confirm it.
+Most incumbents prevent actions and log them. Rubrik reverses actions for enterprises. Actalog aims at a readable, cross-vendor log with the state before each action. This claim is a hypothesis until the interviews confirm it.
 
 ## Risks we take seriously
 
@@ -105,4 +105,4 @@ Most incumbents prevent actions and log them. Rubrik reverses actions for enterp
 - **Snapshot storage cost** on large data. Use the target's own branching or versioning, not copies.
 - **Standards move.** IETF delegation drafts and MCP auth changes can invalidate early designs. Build on the drafts, stay flexible.
 - **Enterprise needs SOC 2, SSO and sales cycles.** Start with developers and teams.
-- **Developers expect near-free.** Charge for the hosted record, team policies and retention, not the core.
+- **Developers expect near-free.** Charge for the hosted log, team policies and retention, not the core.
