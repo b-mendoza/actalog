@@ -1,14 +1,14 @@
-# Extensions and plugins
+# Extensions
 
-> **Design.** This file records the planned extension interface. We will build it on the identity and permissions layer.
+> **Design.** This file describes the planned extension interface. The interface is closed source. It uses the open-source identity and permissions layer.
 
 The identity and permissions layer is part of the current scope. The build order starts with undo and the signed log. See [product decisions](product-decisions.md). Policy outcomes and session claims follow [the architecture design](../archive/docs/ARCHITECTURE.md).
 
 ## Why extensions
 
-The identity and permissions layer will be open source from its first commit. Other people will add plugins on that layer.
+The identity and permissions layer will be open source from its first commit. Other people will add extensions on that layer.
 
-An extension is a versioned package that implements one extension point. The host loads an extension as a plugin.
+An extension is a versioned package that implements one extension point.
 
 ## Extension points
 
@@ -107,7 +107,7 @@ The host will record `version` and `host_api` on every receipt that names the ex
 | `restore` | For a `target_adapter`, when the host rolls the action back. |
 | `append` | For a `receipt_sink`, after the host writes a signed log entry. |
 | `on_session_end` | When the session closes. |
-| `on_unload` | Before the host drops the plugin. |
+| `on_unload` | Before the host drops the extension. |
 
 The host will call only the hooks listed in the manifest.
 
@@ -171,7 +171,7 @@ The same statement on another table does not match. The host then uses the next 
 
 ## Boundaries
 
-The product will keep payments and agentic commerce in its own scope. The plugin API will accept a `payment` action type.
+The product will keep payments and agentic commerce in its own scope. The extension interface will accept a `payment` action type.
 
 A `payment` action is irreversible. The host will classify it as `irreversible: true` and assign `require-approval`. Payment providers run their own checks. The host will not depend on those checks.
 
