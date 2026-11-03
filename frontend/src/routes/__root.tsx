@@ -14,6 +14,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import globalStyles from "#/app.css?url";
 import { LandingAnalyticsConfigProvider } from "#/domains/landing/landing-analytics-config-provider.mod";
+import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
 import { THEME_BOOTSTRAP_SCRIPT } from "#/domains/landing/landing-theme.mod";
 import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 
@@ -94,6 +95,7 @@ export const Route = createRootRoute({
     };
   },
   component: RootComponent,
+  notFoundComponent: LandingNotFound,
   shellComponent: DocumentShell,
 });
 
