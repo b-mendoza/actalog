@@ -89,7 +89,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/orchestrating-workflow/SKILL.md",
-      "computedHash": "a24614a62961c327a105f81eb909c02234f0ba5ad57cb88c56609b7319ad5223"
+      "computedHash": "43ffaeae6118194345e4780b2568397ad687d76b5d96389d41506d95f35d973d"
     },
     "planning-codebase-restructuring": {
       "source": "b-mendoza/agent-skills",
