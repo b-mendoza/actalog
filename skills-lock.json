@@ -101,7 +101,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/planning-task-execution/SKILL.md",
-      "computedHash": "f2224971b2c34d0d5f9680b88a93923fa284d56122cdd17e8d7c8db9bfc44eda"
+      "computedHash": "6b7f72b88d7dbcf06da9a8aa3a21626ac9af314add3192a1df20876cf7727fd8"
     },
     "planning-work-item-tasks": {
       "source": "b-mendoza/agent-skills",
