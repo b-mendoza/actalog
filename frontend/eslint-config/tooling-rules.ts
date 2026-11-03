@@ -9,6 +9,7 @@ export const toolingRules = defineConfig(
       "e2e/**/*.ts",
       "playwright.config.ts",
       "playwright.analytics.config.ts",
+      "playwright.indexable.config.ts",
       "eslint.config.ts",
       "eslint-config/**/*.ts",
       "scripts/**/*.ts",
