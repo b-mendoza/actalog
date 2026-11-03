@@ -59,7 +59,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 - Hosted timeline, Postgres/S3 snapshots, 30-day retention, multiple machines (Pro)
 - Shared team policies, approval routing (Slack/mobile), signed audit export, 1-year retention (Team)
 - 10 design partners on one stack (Claude Code plus git plus Postgres) to start
-- Open, documented log format so other harnesses can write it
+- Guides and examples for the open signed log specification, so other harnesses can write the log
 
 ## Phase 3: Agent identity
 
