@@ -62,7 +62,7 @@ Target: buildable solo in about 4 to 6 weeks, aimed at developers and teams that
 
 - [docs/VISION.md](docs/VISION.md): undo and a signed log for agents, why now, build order for undo and the identity and permissions layer, competitive landscape
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): interception, snapshots, policy, rollback, signed log, agent identity model
-- [../docs/extensions.md](../docs/extensions.md): planned extension interface for the identity and permissions layer
+- [../docs/extensions.md](../docs/extensions.md): planned closed-source extension interface
 - [../docs/receipts-audit.md](../docs/receipts-audit.md): planned signed receipts and audit checks
 - [docs/ROADMAP.md](docs/ROADMAP.md): MVP milestones, build order for the identity and permissions layer, open decisions
 - [../docs/architecture.md](../docs/architecture.md): the current code
