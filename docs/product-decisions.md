@@ -4,9 +4,9 @@ This file lists decisions that apply to all product text. Update it when a decis
 
 ## Focus (Oct 29, Oct 30 and Nov 1, 2026)
 
-- Bedrock leads with undo and a signed record.
-- The identity and access layer is part of the current scope.
-- The identity and access layer will be open source. The license is still an open decision.
+- Bedrock leads with undo and a signed log.
+- The identity and permissions layer is part of the current scope.
+- The identity and permissions layer will be open source. The license is still an open decision.
 - Bedrock is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
 - Bedrock holds payments and other irreversible actions for approval. Bedrock also builds controls that are specific to payments.
 - Payment providers have their own checks. Bedrock does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
