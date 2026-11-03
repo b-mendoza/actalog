@@ -3,6 +3,11 @@
 version: "3.51.1"
 
 tasks:
+  demo:
+    desc: Show local Git snapshot and rollback in a temporary repository
+    cmds:
+      - bash scripts/demo-git-undo.sh
+
   build:
     desc: Compile the project into a binary
     cmds:
