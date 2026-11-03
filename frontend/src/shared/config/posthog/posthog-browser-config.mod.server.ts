@@ -1,20 +1,49 @@
-import type { PostHogConfig } from "posthog-js";
-
+import { HERO_VARIANT } from "#/domains/landing/landing-labels.mod";
+import {
+  readAuthorizedLandingHost,
+  shouldCaptureLandingAnalytics,
+} from "#/domains/landing/landing-site-environment.mod";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
-export const getPostHogBrowserConfig = () => {
-  const { posthogProjectToken } = getAppBindings();
+export function getPostHogBrowserConfig(): LandingBrowserAnalyticsConfig {
+  const {
+    captureNonProduction,
+    posthogDebug,
+    posthogHost,
+    posthogProjectToken,
+    siteEnvironment,
+    siteUrl,
+  } = getAppBindings();
+  const shouldCapture = shouldCaptureLandingAnalytics({
+    captureNonProduction,
+    projectToken: posthogProjectToken,
+    siteEnvironment,
+  });
 
   return {
-    apiKey: posthogProjectToken,
+    apiKey: shouldCapture ? posthogProjectToken : "",
+    authorizedHost: readAuthorizedLandingHost(siteUrl),
+    debug: posthogDebug,
+    heroVariant: HERO_VARIANT,
     options: {
-      defaults: "2026-08-30",
       api_host: "/relay",
-      ui_host: "https://us.posthog.com",
-      capture_exceptions: true,
-      capture_performance: { web_vitals: true },
+      autocapture: false,
+      capture_exceptions: false,
+      capture_pageleave: false,
+      capture_pageview: false,
+      capture_performance: { web_vitals: true, web_vitals_attribution: false },
+      cookieless_mode: "always",
+      custom_personal_data_properties: ["email"],
+      debug: posthogDebug,
+      defaults: "2026-08-30",
+      disable_external_dependency_loading: true,
       disable_session_recording: true,
-      person_profiles: "identified_only",
-    } satisfies Partial<PostHogConfig>,
+      mask_personal_data_properties: true,
+      opt_out_useragent_filter: posthogDebug,
+      person_profiles: "never",
+      ui_host: posthogHost.href,
+    },
+    siteEnvironment,
   };
-};
+}

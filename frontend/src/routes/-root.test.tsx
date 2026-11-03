@@ -4,7 +4,7 @@ import { memo } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { RootComponent, Route } from "#/routes/__root";
-import type { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
@@ -20,17 +20,30 @@ afterEach(() => {
 });
 
 function setupRoot() {
-  const config: ReturnType<typeof getPostHogBrowserConfig> = {
+  const config: LandingBrowserAnalyticsConfig = {
     apiKey: "phc_test_public_token",
+    authorizedHost: "",
+    debug: false,
+    heroVariant: "control",
     options: {
-      defaults: "2026-08-30",
       api_host: "/relay",
-      ui_host: "https://us.posthog.com",
-      capture_exceptions: true,
-      capture_performance: { web_vitals: true },
+      autocapture: false,
+      capture_exceptions: false,
+      capture_pageleave: false,
+      capture_pageview: false,
+      capture_performance: { web_vitals: true, web_vitals_attribution: false },
+      cookieless_mode: "always",
+      custom_personal_data_properties: ["email"],
+      debug: false,
+      defaults: "2026-08-30",
+      disable_external_dependency_loading: true,
       disable_session_recording: true,
-      person_profiles: "identified_only",
+      mask_personal_data_properties: true,
+      opt_out_useragent_filter: false,
+      person_profiles: "never",
+      ui_host: "https://us.i.posthog.com/",
     },
+    siteEnvironment: "development",
   };
   vi.spyOn(Route, "useLoaderData").mockReturnValue(config);
   const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
