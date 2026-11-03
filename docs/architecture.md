@@ -36,19 +36,19 @@ The pre-push job rejects merge commits that the push would add. It excludes hist
 
 The Go service registers `GET /api/health`. It returns HTTP `200`, a JSON content type, and `{"status":"reachable"}` with a final newline. This response checks HTTP reachability. It does not check external services. The server retains request logging, CORS, PostHog events and exceptions, and OpenTelemetry log export.
 
-The frontend index route shows an Actalog placeholder and the health status. It starts an optional query without blocking navigation. A `Suspense` boundary shows the loading state.
+The frontend index route renders the public Actalog landing. It does not load the backend health query. The products health procedure remains available on the tRPC router.
 
 The root tRPC router registers only `products`. Its `getMessage` procedure calls `/api/health` through the request-scoped `httpClient`. The procedure passes the request signal and validates the response with Zod. It maps an outbound failure to a safe `BAD_GATEWAY` error.
 
-The frontend middleware validates its environment settings before downstream code runs. It creates `httpClient` and `telemetryHttpClient` for each request. Both clients use the validated `BACKEND_URL`. `getAppBindings()` returns these clients and the public PostHog project token.
+The frontend middleware validates its environment settings before downstream code runs. It creates `httpClient` and `telemetryHttpClient` for each request. Both clients use the validated `BACKEND_URL`. `getAppBindings()` returns these clients, the public PostHog project token, the PostHog region host, and the debug flag.
 
 Vercel supplies `BACKEND_URL` through the `backend` service binding. That service builds from `cli/`. Docker Compose also builds the `backend` service from `cli/` and reads `cli/.env`. The frontend reads its own environment file for local configuration.
 
 ## Telemetry forwarding
 
-The root loader supplies the public PostHog token and browser options. Production browser code uses PostHog through `/relay`. Development builds skip browser analytics initialization.
+The root loader supplies the public PostHog token, region host, and debug flag. The landing starts `posthog-js` after idle time. An empty token is a no-op. Ingest uses `/relay`. The tRPC client does not import `posthog-js`.
 
-The browser tRPC client reads the current PostHog IDs for each request. After SDK initialization, it sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID`. Before initialization, it sends neither header.
+The browser tRPC client reads the current PostHog IDs for each request. After SDK initialization, it sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` when those APIs work. Cookieless mode can omit the session ID. Before initialization, it sends neither header.
 
 `telemetryHttpClient` copies those two incoming headers into a separate header value for each request. It does not copy other incoming headers. No current tRPC procedure uses this client. The health client does not forward these headers.
 
