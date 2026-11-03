@@ -195,6 +195,7 @@ Each session has its own append-only log.
 - **Entries** contain the action, its classification, the policy outcome, the snapshot reference, the result, a timestamp, a sequence number that increases by one, and the hash of the previous entry.
 - **Signature** over each entry with the session key.
 - A holder can detect an edit, a reorder, or a removal inside the chain. Without a checkpoint held outside the writer, a holder cannot detect a cut at the end, or a full rewrite that the writer signs again. Changing one entry breaks the hash chain. The holder can see the break.
+- **Merkle tree (planned, not in the MVP).** The host would keep an RFC 6962 Merkle tree over the entries, in addition to the hash chain. Each entry is one leaf. A signed checkpoint carries the tree root and the tree size. A witness checks a consistency proof between two checkpoints. This tree goes with the external checkpoint, which is under evaluation. The MVP log has only the hash chain. See [Signed checkpoints](../../docs/receipts-audit.md#signed-checkpoints).
 
 In the MVP the log is local. The hosted tier adds retention, team access and signed audit export. The signed log specification and the verifier will be open source from the first commit. Then any harness can write the log, and any verifier can check it. That portability is the gap every vendor-siloed log leaves.
 
