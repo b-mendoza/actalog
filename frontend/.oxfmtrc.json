@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["src/routeTree.gen.ts"],
+  "ignorePatterns": ["docs/lighthouse/*.json", "src/routeTree.gen.ts"],
   "printWidth": 80,
   "sortPackageJson": {
     "sortScripts": true
