@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 import {
+  EARLY_ACCESS_SAVE_FAILED_STATUS,
   EMAIL_EMPTY_ERROR,
   EMAIL_FIELD_LABEL,
   FRAMEWORK_EMPTY_ERROR,
@@ -214,7 +215,7 @@ test("a failed design-partner submit moves focus to the first invalid field", as
   await expect(partner.getByText(LAST_INCIDENT_EMPTY_ERROR)).toBeVisible();
 });
 
-test("a design-partner save result moves focus to the status", async ({
+test("a failed design-partner save moves focus to the failure status", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
@@ -225,7 +226,9 @@ test("a design-partner save result moves focus to the status", async ({
     .getByLabel(LAST_INCIDENT_FIELD_LABEL)
     .fill("The agent dropped a staging table.");
   await partner.getByRole("button", { name: PRIMARY_CTA_LABEL }).click();
-  await expect(page.locator("#partner-status")).toBeFocused();
+  const status = page.locator("#partner-status");
+  await expect(status).toHaveText(EARLY_ACCESS_SAVE_FAILED_STATUS);
+  await expect(status).toBeFocused();
 });
 
 test("the landing does not overflow horizontally at 320px", async ({
