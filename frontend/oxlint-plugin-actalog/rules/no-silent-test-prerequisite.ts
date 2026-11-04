@@ -1,7 +1,12 @@
-import type { ESTree, Scope, SourceCode, Variable } from "@oxlint/plugins";
+import type { ESTree, SourceCode, Variable } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
-import { getImportName, isFunction, isTestFile } from "../utilities.ts";
+import {
+  getImportName,
+  getReferencedVariable,
+  isFunction,
+  isTestFile,
+} from "../utilities.ts";
 
 type TestApi = "it" | "test";
 type TestCallback = ESTree.ArrowFunctionExpression | ESTree.Function;
@@ -25,14 +30,9 @@ const getVitestTestApiReference = (
   node: ESTree.IdentifierReference,
   sourceCode: SourceCode,
 ): TestApi | null => {
-  let scope: Scope | null = sourceCode.getScope(node);
-  while (scope != null) {
-    const variable = scope.set.get(node.name);
-    if (variable != null) {
-      if (variable.defs.length === NO_DEFINITIONS) break;
-      return getVitestTestApiImport(variable);
-    }
-    scope = scope.upper;
+  const variable = getReferencedVariable(node, sourceCode);
+  if (variable != null && variable.defs.length !== NO_DEFINITIONS) {
+    return getVitestTestApiImport(variable);
   }
   return isTestApiName(node.name) ? node.name : null;
 };
