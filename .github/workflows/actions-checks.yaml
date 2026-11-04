@@ -40,10 +40,10 @@ jobs:
         # Astral publishes no fork release or image yet. Pin a reviewed commit.
         # The fork accepts $/ refs and background/wait-all steps.
         # Upstream still rejects those forms. See rhysd/actionlint#711 and #693.
-        # https://github.com/astral-sh/actionlint/commit/dbad7bbbc92988579c4050c3389de41e9762123a
+        # https://github.com/astral-sh/actionlint/commit/b524c8e879bd35356822b4506f62b6feab792eaf
         # The runner's Go downloads the toolchain that the fork's go.mod requires.
         # ubuntu-latest includes shellcheck. actionlint uses it when it is on PATH.
-        run: go run github.com/astral-sh/actionlint/cmd/actionlint@dbad7bbbc92988579c4050c3389de41e9762123a
+        run: go run github.com/astral-sh/actionlint/cmd/actionlint@b524c8e879bd35356822b4506f62b6feab792eaf # 2026-11-03
         background: true
 
       - wait-all:
