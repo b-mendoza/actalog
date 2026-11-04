@@ -73,7 +73,7 @@ These images were captured from the local production preview at 1440px, 768px, 3
 
 ## Lighthouse
 
-JSON reports from Lighthouse 13.6.0 against the local production preview live in [lighthouse/](lighthouse/). Desktop performance is 100. Mobile performance is 100. Accessibility and best practices are 100. SEO is 63 because `is-crawlable` fails while `noindex` is on. `robots.txt` still allows crawlers. Mobile LCP is 907 ms.
+JSON reports from Lighthouse 13.6.0 against the local production preview live in [lighthouse/](lighthouse/). These reports predate the change from a prerendered `/` to SSR on each request, and they predate the latest copy changes. Regenerate them before you use their numbers. The numbers below come from these reports. Desktop performance is 100. Mobile performance is 100. Accessibility and best practices are 100. SEO is 63 because `is-crawlable` fails while `noindex` is on. `robots.txt` still allows crawlers. Mobile LCP is 907 ms.
 
 A second pair of reports loads PostHog with a dummy token and a 4 second pause after load. See [lighthouse/posthog-cost.json](lighthouse/posthog-cost.json). Desktop TBT rises from 0 ms to 177 ms. Mobile TBT rises from 0 ms to 53 ms. A Playwright click after idle measured 16 ms. Lighthouse navigation does not emit INP.
 
