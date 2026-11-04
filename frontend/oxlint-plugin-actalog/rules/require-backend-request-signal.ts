@@ -1,9 +1,9 @@
 import type { ESTree } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
+import { getHttpRequestKind } from "../http-bindings.ts";
 import {
   getHttpPropertyName,
-  getHttpRequestKind,
   isServerModule,
   isTestFile,
   unwrapHttpExpression,

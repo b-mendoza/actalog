@@ -1,10 +1,7 @@
 import { defineRule } from "@oxlint/plugins";
 
-import {
-  getHttpRequestKind,
-  getStaticPropertyName,
-  unwrapHttpExpression,
-} from "../utilities.ts";
+import { getHttpRequestKind } from "../http-bindings.ts";
+import { getStaticPropertyName, unwrapHttpExpression } from "../utilities.ts";
 
 const EMPTY_ARGUMENT_COUNT = 0;
 

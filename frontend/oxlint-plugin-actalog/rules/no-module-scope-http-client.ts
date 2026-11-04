@@ -1,6 +1,7 @@
 import { defineRule } from "@oxlint/plugins";
 
-import { getHttpBindingKind, isFunction, isTestFile } from "../utilities.ts";
+import { getHttpBindingKind } from "../http-bindings.ts";
+import { isFunction, isTestFile } from "../utilities.ts";
 
 export default defineRule({
   meta: {
