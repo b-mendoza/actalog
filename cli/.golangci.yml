@@ -242,13 +242,10 @@ linters:
       dot-import-whitelist: []
       http-status-code-whitelist: []
     testifylint:
+      # httptest.NewServer handlers run on server goroutines, where require/FailNow is invalid.
       enable-all: true
       formatter:
         require-string-msg: true
-      go-require:
-        # The exemption hid require calls inside httptest.NewServer handlers.
-        # Those handlers run on server goroutines, where FailNow is invalid.
-        ignore-http-handlers: false
     unparam:
       check-exported: true
     unused:
