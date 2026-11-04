@@ -8,7 +8,7 @@ import {
 import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
 import { LandingAnalyticsConfigProvider } from "#/domains/landing/landing-analytics-config-provider.mod";
 import { LandingAnalyticsRuntime } from "#/domains/landing/landing-analytics-runtime.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import {
   getPostHogBrowserInstance,
   setPostHogBrowserInstance,

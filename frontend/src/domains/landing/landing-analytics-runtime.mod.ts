@@ -21,7 +21,7 @@ import {
 } from "#/domains/landing/landing-analytics.mod";
 import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
 import { LandingAnalyticsConfigContext } from "#/domains/landing/landing-analytics-config.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import { setPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
 const IDLE_TIMEOUT_MS = 2000;

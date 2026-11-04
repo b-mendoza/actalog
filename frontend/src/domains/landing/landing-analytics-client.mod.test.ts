@@ -9,7 +9,7 @@ import {
   sanitizeLandingCapture,
   startLandingPostHog,
 } from "#/domains/landing/landing-analytics-client.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import {
   getPostHogBrowserInstance,
   setPostHogBrowserInstance,

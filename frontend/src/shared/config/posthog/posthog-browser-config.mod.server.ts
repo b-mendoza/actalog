@@ -1,16 +1,21 @@
+import type { PostHogConfig } from "posthog-js";
+
 import { HERO_VARIANT } from "#/domains/landing/landing-labels.mod";
 import {
   readAuthorizedLandingHost,
   shouldCaptureLandingAnalytics,
 } from "#/domains/landing/landing-site-environment.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+
+export type LandingBrowserAnalyticsConfig = ReturnType<
+  typeof getPostHogBrowserConfig
+>;
 
 // The PostHog app host for the US Cloud /relay rewrites in vercel.json. A move
 // to EU Cloud must change this constant and those rewrites together.
 export const POSTHOG_UI_HOST = "https://us.posthog.com";
 
-export function getPostHogBrowserConfig(): LandingBrowserAnalyticsConfig {
+export function getPostHogBrowserConfig() {
   const {
     captureNonProduction,
     posthogDebug,
@@ -46,7 +51,7 @@ export function getPostHogBrowserConfig(): LandingBrowserAnalyticsConfig {
       opt_out_useragent_filter: posthogDebug,
       person_profiles: "never",
       ui_host: POSTHOG_UI_HOST,
-    },
+    } satisfies Partial<PostHogConfig>,
     siteEnvironment,
   };
 }

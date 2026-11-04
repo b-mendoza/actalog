@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 
 import { LandingAnalyticsConfigContext } from "#/domains/landing/landing-analytics-config.mod";
 import { RootComponent, Route } from "#/routes/__root";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 vi.mock(import("@tanstack/react-router"), async (importOriginal) => {

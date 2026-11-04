@@ -7,7 +7,7 @@ import {
   writeLandingAnalyticsDebug,
 } from "#/domains/landing/landing-analytics.mod";
 import { isAuthorizedLandingPageUrl } from "#/domains/landing/landing-site-environment.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
+import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import { setPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
 const captureGuard = {
