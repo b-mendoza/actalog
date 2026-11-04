@@ -6,7 +6,7 @@
 Taskfile.yml
 coverage
 *.test
-bedrock
+actalog
 tmp
 dist
 bin
