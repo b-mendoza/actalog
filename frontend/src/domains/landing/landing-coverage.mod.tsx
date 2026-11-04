@@ -57,7 +57,9 @@ export function LandingCoverage() {
               <th className="p-3 align-top font-medium" scope="row">
                 Sent emails, payments, calls to external APIs
               </th>
-              <td className="p-3 align-top">Logged, not undone</td>
+              <td className="p-3 align-top">
+                Planned: held for approval, then logged. Not undone.
+              </td>
             </tr>
           </tbody>
         </table>
@@ -66,8 +68,8 @@ export function LandingCoverage() {
         The first supported database is not decided yet.
       </p>
       <p className="mt-3 max-w-[68ch] text-base leading-[1.625]">
-        If an action cannot be reversed, the plan is to record it so you know
-        what happened.
+        If an action cannot be undone, such as a payment, the plan is to hold it
+        for your approval before it runs. The signed log would then record it.
       </p>
       <p className="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
         <time dateTime="2026-11-01">Last updated 1 November 2026</time>.

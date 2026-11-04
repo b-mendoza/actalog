@@ -76,8 +76,8 @@ export function LandingFaq() {
             Can it undo a sent email?
           </summary>
           <p className="mt-3 text-base leading-[1.625]">
-            No. The plan is to log it so you know it happened. It cannot unsend
-            it.
+            No. Actalog cannot unsend an email. The plan is to hold the send for
+            your approval before it runs. The signed log would record it.
           </p>
         </details>
         <details
@@ -128,9 +128,10 @@ export function LandingFaq() {
             >
               Keycard
             </a>{" "}
-            is identity and permissions. It is complementary. Our hypothesis:
-            Actalog is self-serve, developer-first, and scoped to the repo or
-            database a coding agent touches.
+            does identity and permissions for agents. Actalog plans its own
+            identity and permissions layer, next to undo and the signed log. Our
+            hypothesis: Actalog is self-serve, developer-first, and scoped to
+            the repo or database a coding agent touches.
           </p>
         </details>
       </div>

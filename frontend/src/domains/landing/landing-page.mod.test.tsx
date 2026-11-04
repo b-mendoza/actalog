@@ -19,11 +19,11 @@ const PRIMARY_CTA_LINK_COUNT = 2;
 const SECONDARY_CTA_LINK_COUNT = 2;
 const UNAVAILABLE_PRIMARY_CTA_LINK_COUNT = 3;
 const IN_DESIGN_MAX_COUNT = 3;
-const SMALL_TEAMS_SHIP_MAX_COUNT = 2;
+const TEAMS_SHIP_MAX_COUNT = 2;
 const EMPTY_COUNT = 0;
 const IN_DESIGN_PATTERN = /in design/giv;
-const SMALL_TEAMS_SHIP_PATTERN =
-  /small teams that ship AI coding agents with write access/gv;
+const TEAMS_SHIP_PATTERN =
+  /teams that ship AI coding agents with write access/gv;
 
 test("the landing page names Actalog once and keeps one primary CTA", () => {
   const { container } = renderComponent(
@@ -53,7 +53,12 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   ).toBeVisible();
   expect(container).toHaveTextContent(PRODUCT_NAME);
   expect(container).toHaveTextContent(FOUNDER_NAME);
-  expect(container).toHaveTextContent("small teams");
+  expect(container).toHaveTextContent("teams already run");
+  expect(container).not.toHaveTextContent("small teams");
+  expect(container).not.toHaveTextContent("signed record");
+  expect(container).not.toHaveTextContent("identity and access");
+  expect(container).toHaveTextContent("identity and permissions layer");
+  expect(container).toHaveTextContent("for your approval");
   expect(container).toHaveTextContent("early stage");
   expect(container).not.toHaveTextContent("early alpha");
   expect(container).not.toHaveTextContent("Bedrock");
@@ -70,9 +75,9 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   expect(pageText.match(IN_DESIGN_PATTERN) ?? []).toHaveLength(
     IN_DESIGN_MAX_COUNT,
   );
-  expect(
-    (pageText.match(SMALL_TEAMS_SHIP_PATTERN) ?? []).length,
-  ).toBeLessThanOrEqual(SMALL_TEAMS_SHIP_MAX_COUNT);
+  expect((pageText.match(TEAMS_SHIP_PATTERN) ?? []).length).toBeLessThanOrEqual(
+    TEAMS_SHIP_MAX_COUNT,
+  );
 });
 
 test("the landing hides forms when the list sink is off", () => {

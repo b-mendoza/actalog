@@ -6,7 +6,7 @@ import {
 
 export const LANDING_DOCUMENT_TITLE = "Actalog: undo for AI agents";
 const LANDING_META_DESCRIPTION =
-  "We're building undo for the AI coding agents small teams already run. Early stage. Built by one developer.";
+  "We're building undo for the AI coding agents teams already run. Early stage. Built by one developer.";
 const LANDING_OG_IMAGE_PATH = "/og.png";
 const LANDING_OG_IMAGE_ALT = "Actalog: undo for AI agents";
 const LANDING_OG_IMAGE_WIDTH = 1200;

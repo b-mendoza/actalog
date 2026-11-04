@@ -28,7 +28,7 @@ export function LandingComparison() {
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
         Git, your framework&apos;s checkpoints, and database backups each solve
         part of it. Here is what each one covers and where we think a gap
-        remains for small teams that ship AI coding agents with write access.
+        remains for teams that ship AI coding agents with write access.
       </p>
       <LandingScrollRegion label={COMPARISON_REGION_LABEL}>
         <table className="w-full min-w-[720px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
@@ -166,7 +166,7 @@ export function LandingComparison() {
               </td>
               <td className="p-3 align-top">
                 Aimed at enterprise buyers. The product page routes to sales.
-                Price and setup for a small CLI team are not listed there.
+                Price and self-serve setup are not listed there.
               </td>
               <td className="p-3 align-top">
                 If you are an enterprise buyer, Rubrik may cover you. Our
@@ -193,11 +193,12 @@ export function LandingComparison() {
                 credentials and Cedar policy.
               </td>
               <td className="p-3 align-top">
-                Complementary. Keycard limits access. It is not undo.
+                Keycard limits access. It does not undo an action.
               </td>
               <td className="p-3 align-top">
-                Use Keycard for credentials. Actalog addresses mistakes after
-                access.
+                Maybe. Actalog plans an identity and permissions layer next to
+                undo and the signed log. Keycard is an alternative for that
+                layer.
               </td>
             </tr>
             <tr>
@@ -208,13 +209,14 @@ export function LandingComparison() {
                 Actalog (early)
               </th>
               <td className="p-3 align-top">
-                Hypothesis: one snapshot per risky action and one-command
-                rollback. Self-serve and scoped to the repo or database a coding
-                agent touches.
+                Hypothesis: one snapshot per risky action, one-command rollback,
+                and a signed log. Self-serve and scoped to the repo or database
+                a coding agent touches.
               </td>
               <td className="p-3 align-top">
-                Cannot undo outside effects such as a sent email. Early. The
-                first stacks are not decided yet.
+                Cannot undo outside effects such as a sent email. The plan is to
+                hold those actions for approval. Early. The first stacks are not
+                decided yet.
               </td>
               <td className="p-3 align-top">
                 Only if the gap between the tools above is a real pain for you.

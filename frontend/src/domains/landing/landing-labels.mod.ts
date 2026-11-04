@@ -9,7 +9,7 @@ export const HOME_LINK_LABEL = "Actalog home";
 export const THEME_LABEL = "Dark mode";
 export const HERO_HEADING = "Undo for your AI agents.";
 export const HERO_LEAD =
-  "We're building undo for the AI coding agents small teams already run: snapshot before a risky action, roll it back when it goes wrong, and keep a record of what happened.";
+  "We're building undo for the AI coding agents teams already run: snapshot before a risky action, roll it back when it goes wrong, and keep a signed log of what happened.";
 export const HERO_STATUS =
   "Early stage: the undo layer is in design. We are looking for design partners.";
 export const FOOTER_STATUS = "Actalog is early stage.";
@@ -58,7 +58,7 @@ export const TERMINAL_CAPTION = "Illustrative mock, not real output.";
 export const UNDO_COMMAND_CAPTION = "Illustrative, name not final";
 export const SECURITY_NAV_LABEL = "Snapshot storage and limits";
 export const TERMINAL_TAB_LABEL = "Terminal";
-export const RECORD_TAB_LABEL = "Record";
+export const RECORD_TAB_LABEL = "Log";
 export const COMPARISON_REGION_LABEL = "Honest comparison";
 export const COVERAGE_REGION_LABEL = "Coverage matrix";
 export const FOUNDER_NAME = "Bryan Mendoza";

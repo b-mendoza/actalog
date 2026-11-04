@@ -124,7 +124,7 @@ test("an open FAQ item has no detectable WCAG A or AA violations", async ({
   await expectNoAxeViolations(page, "#faq");
 });
 
-test("the Record panel has no detectable WCAG A or AA violations", async ({
+test("the Log panel has no detectable WCAG A or AA violations", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });

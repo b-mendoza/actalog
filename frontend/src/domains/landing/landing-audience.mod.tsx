@@ -29,7 +29,14 @@ export function LandingAudience() {
               <span aria-hidden="true">✓ </span>
               <span>
                 You want one place to snapshot a risky action, roll it back, and
-                keep a record.
+                keep a signed log.
+              </span>
+            </li>
+            <li>
+              <span aria-hidden="true">✓ </span>
+              <span>
+                You want to set what the agent may do, and which actions wait
+                for your approval.
               </span>
             </li>
           </ul>
@@ -57,21 +64,6 @@ export function LandingAudience() {
                   href="https://www.rubrik.com/products/agent-rewind"
                 >
                   Rubrik Agent Rewind
-                </a>
-                .
-              </span>
-            </li>
-            <li>
-              <span aria-hidden="true">✗ </span>
-              <span>
-                Your problem is which credentials the agent has. Look at{" "}
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="keycard"
-                  data-landing-outbound-location="audience"
-                  href="https://www.keycard.ai"
-                >
-                  Keycard
                 </a>
                 .
               </span>

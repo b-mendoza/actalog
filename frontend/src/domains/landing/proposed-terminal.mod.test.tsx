@@ -61,7 +61,7 @@ test("a selected terminal tab does not emit again", async () => {
   expect(sink.capture).not.toHaveBeenCalled();
 });
 
-test("the record panel replaces the command text", async () => {
+test("the log panel replaces the command text", async () => {
   const sink = listenLandingEvents();
   const { user } = renderComponent(<ProposedTerminal />);
 
@@ -71,6 +71,11 @@ test("the record panel replaces the command text", async () => {
     screen.getByRole("button", { name: RECORD_TAB_LABEL }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText(RECORD_ID_TEXT, { exact: false })).toBeVisible();
+  expect(
+    screen.getByRole("region", {
+      name: "Walkthrough of the planned signed log.",
+    }),
+  ).toBeVisible();
   const emptyMatchCount = 0;
   expect(
     screen.getAllByText("illustrative mock", { exact: false }).length,

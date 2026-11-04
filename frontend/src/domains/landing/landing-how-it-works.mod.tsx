@@ -51,10 +51,7 @@ export function LandingHowItWorks() {
             >
               {UNDO_COMMAND_CAPTION}
             </figcaption>
-            <p
-              aria-labelledby="how-it-works-undo-caption"
-              className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]"
-            >
+            <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
               {HOW_IT_WORKS_UNDO_COMMAND}
             </p>
           </figure>
@@ -64,11 +61,11 @@ export function LandingHowItWorks() {
             3
           </p>
           <h3 className="mt-3 text-[length:1.25rem] leading-[1.33] font-semibold wrap-anywhere md:text-[length:1.5rem]">
-            Keep the record
+            Keep the log
           </h3>
           <p className="mt-3 text-base leading-[1.625]">
-            Each action would go into a record: what ran, when, and what
-            changed. Signing that record is not decided yet.
+            Each action would go into a log: what ran, when, and what changed.
+            The plan is to sign that log.
           </p>
         </li>
       </ol>
@@ -79,17 +76,20 @@ export function LandingHowItWorks() {
         >
           Proposed wrap command. This is not a real recording.
         </figcaption>
-        <pre
+        <section
           aria-labelledby="how-it-works-command-caption"
-          className="landing-focusable-terminal border-terminal-border bg-terminal-bg font-geist-mono text-terminal-text mt-3 overflow-x-auto rounded-[10px] border p-4 text-[length:0.875rem] leading-[1.57]"
+          className="landing-focusable-terminal border-terminal-border bg-terminal-bg text-terminal-text mt-3 overflow-x-auto rounded-[10px] border p-4"
           tabIndex={HOW_IT_WORKS_PRE_TAB_INDEX}
         >
-          <code>{HOW_IT_WORKS_COMMAND}</code>
-        </pre>
+          <pre className="font-geist-mono text-[length:0.875rem] leading-[1.57]">
+            <code>{HOW_IT_WORKS_COMMAND}</code>
+          </pre>
+        </section>
       </figure>
       <p className="mt-8 max-w-[68ch] text-base leading-[1.625]">
-        Sent emails, payments, and other outside effects cannot be undone. Those
-        actions would be logged so you know they happened.
+        Sent emails, payments, and other outside effects cannot be undone. The
+        plan is to hold those actions for your approval before they run. The
+        signed log would record them.
       </p>
     </section>
   );

@@ -12,7 +12,7 @@ const TERMINAL_PANEL = "terminal";
 const RECORD_PANEL = "record";
 const TERMINAL_WALKTHROUGH_CAPTION =
   "Walkthrough of the planned wrap, snapshot, and undo.";
-const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned record.";
+const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned signed log.";
 
 export function ProposedTerminal() {
   const [panel, setPanel] = useState(TERMINAL_PANEL);
@@ -105,8 +105,8 @@ function TerminalPanelCode() {
       {"\n"}
       <span className="text-terminal-accent">↺ rollback</span>
       {"  snap_01\n"}
-      <span className="text-terminal-muted">· record</span>
-      {"    illustrative mock"}
+      <span className="text-terminal-muted">· log</span>
+      {"       illustrative mock"}
     </code>
   );
 }
@@ -116,7 +116,7 @@ function RecordPanelCode() {
     <code>
       <span className="text-terminal-signed">run_7f3a</span>
       {
-        "\naction   a risky write\nresult   illustrative mock\nrecord   illustrative mock"
+        "\naction      a risky write\nresult      illustrative mock\nsignature   planned"
       }
     </code>
   );

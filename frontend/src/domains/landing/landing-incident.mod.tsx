@@ -67,7 +67,7 @@ export function LandingIncident() {
       </ol>
       <div className="border-actalog-divider bg-actalog-surface mt-8 max-w-[68ch] rounded-[10px] border p-6">
         <h3 className="text-[length:1.25rem] leading-[1.33] font-semibold">
-          What this implies for small teams
+          What this implies for teams
         </h3>
         <p className="mt-3 text-base leading-[1.625]">
           Our view: Replit already had rollback on that host, and it worked. A

@@ -5,7 +5,7 @@ export const OWNER_PENDING_FACTS = {
   cliQuickstart: "pending-bryan",
   demoVideoUrl: "pending-bryan",
   license: "pending-bryan",
-  signedRecordMeaning: "pending-bryan",
+  signedLogMeaning: "pending-bryan",
   supportedDatabases: "pending-bryan",
 } as const;
 
