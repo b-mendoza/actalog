@@ -42,8 +42,9 @@ CORS middleware handles preflight requests. Request logging records the method, 
 The process uses the shell environment. It has no `.env` loader. [config.go](../internal/config/config.go) defines and validates backend settings.
 
 - `main.go` configures JSON slog logging and calls `config.Load()` before it creates telemetry clients.
-- `run` passes the telemetry logger and event callback to `newServer`.
-- `newServer` creates one health handler. It attaches request bindings before request logging and routing. Error logs can use the validated browser IDs.
+- `run` passes the telemetry logger to `newServer`.
+- `newServer` registers the health handler. It attaches request bindings before request logging, CORS, and routing. Error logs can use the validated browser IDs.
+- `runHTTPServer` starts the HTTP server in a goroutine. It waits for a server result or context cancellation.
 - The server uses a five-second read-header timeout. It performs a graceful shutdown on SIGINT or SIGTERM with a ten-second timeout.
 - After the HTTP server stops, telemetry closes the PostHog client and the OpenTelemetry logger provider.
 - [Dockerfile](../Dockerfile) builds and runs the service.
