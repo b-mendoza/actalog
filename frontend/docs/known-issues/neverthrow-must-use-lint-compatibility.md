@@ -30,7 +30,7 @@ Oxlint runs the active copy of this rule. `.oxlintrc.json` enables its `checkThe
 
 `neverthrow/must-use-result` catches discarded `Result` and `ResultAsync` values, including stored results and results from user functions.
 
-`bedrock/no-discarded-result` still catches discarded known `neverthrow` constructors in expression statements.
+`actalog/no-discarded-result` still catches discarded known `neverthrow` constructors in expression statements.
 
 ## Revisit criteria
 
