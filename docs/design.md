@@ -115,7 +115,7 @@ MVP safe defaults:
 
 ## Timeline and rollback
 
-The timeline shows every action in a session, its identity claims, policy outcome, snapshot reference, and a diff where applicable. Each reversible action has a revert button. `bedrock rollback <id>` reverses one action. A later extension can reverse a range, such as all actions after action N.
+The timeline shows every action in a session, its identity claims, policy outcome, snapshot reference, and a diff where applicable. Each reversible action has a revert button. `actalog rollback <id>` reverses one action. A later extension can reverse a range, such as all actions after action N.
 
 Evaluate and execute a rollback as an action. Append it to the log so the original action and its reversal remain visible. If a later action depends on the action being reversed, report the conflict. Do not silently overwrite newer state.
 
