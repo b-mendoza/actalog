@@ -68,7 +68,7 @@ Load extensions at session start. Complete steps 2 to 7 for identity providers b
 8. Generate the per-session keypair. Write the session header with the claims from step 7.
 9. Append a signed entry for each identity provider load and each capability grant.
 10. For each other extension, call `on_load`. Append a signed entry for each load and each capability grant.
-11. Call `on_session_start` on every extension.
+11. Call `on_session_start` on every remaining extension.
 
 The host cannot sign entries before the header exists. Keep results from steps 3 to 7 and append their entries after step 8.
 
