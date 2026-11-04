@@ -58,7 +58,7 @@ func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {
 			t.Parallel()
 
 			client := &captureClient{}
-			events := NewRecorder(client, slog.New(slog.DiscardHandler))
+			events := newRecorder(client, slog.New(slog.DiscardHandler))
 			request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 			if testCase.distinctID != "" {
 				request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.distinctID)
@@ -81,7 +81,7 @@ func TestCaptureReportsQueueFailureOnlyToLocalLogger(t *testing.T) {
 	t.Parallel()
 	client := &captureClient{err: errors.New("queue full")}
 	var output bytes.Buffer
-	events := NewRecorder(client, slog.New(slog.NewJSONHandler(&output, nil)))
+	events := newRecorder(client, slog.New(slog.NewJSONHandler(&output, nil)))
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
 	bound := bindings.Inject(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
