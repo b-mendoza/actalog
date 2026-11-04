@@ -1,18 +1,31 @@
+import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 
-import { handlePartnerSubmit } from "#/domains/landing/design-partner-submit.mod";
 import { DesignPartnerUnavailable } from "#/domains/landing/design-partner-unavailable.mod";
+import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import {
+  focusEarlyAccessStatus,
+  readEarlyAccessEmailError,
+  readEarlyAccessEmailErrorType,
+  readEarlyAccessField,
+  readEarlyAccessFrameworkProperty,
+  readEarlyAccessSaveErrorType,
+} from "#/domains/landing/early-access-form.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 import {
   DESIGN_PARTNER_EMAIL_HINT,
   DESIGN_PARTNER_HEADING,
   DESIGN_PARTNER_OFFER,
   DESIGN_PARTNER_PRIVACY_NOTICE,
+  EARLY_ACCESS_SAVE_FAILED_STATUS,
+  EARLY_ACCESS_STORED_STATUS,
   EARLY_ACCESS_SUBMITTING_STATUS,
   EMAIL_FIELD_LABEL,
+  FRAMEWORK_EMPTY_ERROR,
   FRAMEWORK_FIELD_LABEL,
   HONEYPOT_FIELD_LABEL,
   HONEYPOT_FIELD_NAME,
+  LAST_INCIDENT_EMPTY_ERROR,
   LAST_INCIDENT_FIELD_LABEL,
   PRIMARY_CTA_LABEL,
   readPrivacyMailtoHref,
@@ -59,6 +72,57 @@ function DesignPartnerAvailableForm(
   const emailDescribedBy = readPartnerEmailDescribedBy(emailError);
   const submitLabel = readPartnerSubmitLabel(isSubmitting);
 
+  const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (isStored || submitLockRef.current) {
+      return;
+    }
+    const formData = new FormData(event.currentTarget);
+    const email = readEarlyAccessField(formData, "email");
+    const framework = readEarlyAccessField(formData, "framework");
+    const incident = readEarlyAccessField(formData, "incident");
+    const honeypot = readEarlyAccessField(formData, HONEYPOT_FIELD_NAME);
+    const nextEmailError = readEarlyAccessEmailError(email);
+    const nextFrameworkError = readPartnerFrameworkError(framework);
+    const nextIncidentError = readPartnerIncidentError(incident);
+    setEmailError(nextEmailError);
+    setFrameworkError(nextFrameworkError);
+    setIncidentError(nextIncidentError);
+    if (
+      nextEmailError != null ||
+      nextFrameworkError != null ||
+      nextIncidentError != null
+    ) {
+      setStatus("");
+      trackPartnerFormError(
+        nextEmailError,
+        nextFrameworkError,
+        nextIncidentError,
+      );
+      focusFirstPartnerError({
+        emailError: nextEmailError,
+        emailRef,
+        frameworkError: nextFrameworkError,
+        frameworkRef,
+        incidentRef,
+      });
+      return;
+    }
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    void submitPartnerRow({
+      email,
+      framework,
+      honeypot,
+      incident,
+      setIsStored,
+      setIsSubmitting,
+      setStatus,
+      statusRef,
+      submitLockRef,
+    });
+  };
+
   return (
     <form
       noValidate
@@ -75,23 +139,7 @@ function DesignPartnerAvailableForm(
           properties: { form: "design_partner" },
         });
       }}
-      onSubmit={(event) => {
-        handlePartnerSubmit({
-          emailRef,
-          event,
-          frameworkRef,
-          incidentRef,
-          isStored,
-          setEmailError,
-          setFrameworkError,
-          setIncidentError,
-          setIsStored,
-          setIsSubmitting,
-          setStatus,
-          statusRef,
-          submitLockRef,
-        });
-      }}
+      onSubmit={onSubmit}
     >
       <h2
         className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
@@ -283,4 +331,119 @@ function readPartnerIncidentClass(error: string | null): string {
     return "landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text min-h-24 w-full rounded-[6px] border px-3 py-2";
   }
   return "landing-focusable landing-placeholder border-actalog-error bg-actalog-surface text-actalog-text min-h-24 w-full rounded-[6px] border px-3 py-2";
+}
+
+async function submitPartnerRow(input: {
+  email: string;
+  framework: string;
+  honeypot: string;
+  incident: string;
+  setIsStored: (isStored: boolean) => void;
+  setIsSubmitting: (isSubmitting: boolean) => void;
+  setStatus: (status: string) => void;
+  statusRef: { current: HTMLElement | null };
+  submitLockRef: { current: boolean };
+}): Promise<void> {
+  const { setIsStored, setIsSubmitting, setStatus, statusRef, submitLockRef } =
+    input;
+  const result = await requestEarlyAccess({
+    email: input.email,
+    form: "design_partner",
+    framework: input.framework,
+    honeypot: input.honeypot,
+    incident: input.incident,
+  });
+  setIsSubmitting(false);
+  if (!result.stored) {
+    submitLockRef.current = false;
+    setStatus(EARLY_ACCESS_SAVE_FAILED_STATUS);
+    trackLandingEvent({
+      name: "form_error",
+      properties: {
+        error_type: readEarlyAccessSaveErrorType(result.reason),
+        form: "design_partner",
+      },
+    });
+    focusEarlyAccessStatus(statusRef);
+    return;
+  }
+  setIsStored(true);
+  setStatus(EARLY_ACCESS_STORED_STATUS);
+  trackLandingEvent({
+    name: "form_submitted",
+    properties: {
+      form: "design_partner",
+      framework: readEarlyAccessFrameworkProperty(input.framework, "other"),
+    },
+  });
+  focusEarlyAccessStatus(statusRef);
+}
+
+function focusFirstPartnerError(input: {
+  emailError: string | null;
+  emailRef: { current: HTMLInputElement | null };
+  frameworkError: string | null;
+  frameworkRef: { current: HTMLInputElement | null };
+  incidentRef: { current: HTMLTextAreaElement | null };
+}): void {
+  if (input.emailError != null) {
+    input.emailRef.current?.focus();
+    return;
+  }
+  if (input.frameworkError != null) {
+    input.frameworkRef.current?.focus();
+    return;
+  }
+  input.incidentRef.current?.focus();
+}
+
+function trackPartnerFormError(
+  emailError: string | null,
+  frameworkError: string | null,
+  incidentError: string | null,
+): void {
+  if (emailError != null) {
+    trackLandingEvent({
+      name: "form_error",
+      properties: {
+        error_type: readEarlyAccessEmailErrorType(emailError),
+        form: "design_partner",
+      },
+    });
+    return;
+  }
+  if (frameworkError != null) {
+    trackLandingEvent({
+      name: "form_error",
+      properties: {
+        error_type: "empty_framework",
+        form: "design_partner",
+      },
+    });
+    return;
+  }
+  if (incidentError == null) {
+    return;
+  }
+  trackLandingEvent({
+    name: "form_error",
+    properties: {
+      error_type: "empty_incident",
+      form: "design_partner",
+    },
+  });
+}
+
+function readPartnerFrameworkError(framework: string): string | null {
+  if (framework === "") {
+    return FRAMEWORK_EMPTY_ERROR;
+  }
+  return null;
+}
+
+function readPartnerIncidentError(incident: string): string | null {
+  if (incident.trim() === "") {
+    return LAST_INCIDENT_EMPTY_ERROR;
+  }
+  return null;
 }
