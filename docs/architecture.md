@@ -34,7 +34,7 @@ The pre-push job rejects merge commits that the push would add. It excludes hist
 
 ## Service integration
 
-The Go service registers `GET /api/health`. It returns HTTP `200`, a JSON content type, and `{"status":"reachable"}` with a final newline. This response checks HTTP reachability. It does not check external services. The server retains request logging, CORS, PostHog events and exceptions, and OpenTelemetry log export.
+The Go service registers `GET /api/health`. It returns HTTP `200`, a JSON content type, and `{"status":"reachable"}` with a final newline. This response checks HTTP reachability. It does not check external services. The server retains request logging, CORS, PostHog exceptions, and OpenTelemetry log export. The tested PostHog event adapter has no runtime caller.
 
 The frontend index route shows an Actalog placeholder and the health status. It starts an optional query without blocking navigation. A `Suspense` boundary shows the loading state.
 
@@ -52,7 +52,7 @@ The browser tRPC client reads the current PostHog IDs for each request. After SD
 
 `telemetryHttpClient` copies those two incoming headers into a separate header value for each request. It does not copy other incoming headers. No current tRPC procedure uses this client. The health client does not forward these headers.
 
-The Go request bindings validate the two PostHog headers. Missing or invalid values become empty IDs. The health handler does not emit product events. The retained telemetry code can use the validated IDs for events and error logs.
+The Go request bindings validate the two PostHog headers. Missing or invalid values become empty IDs. Request bindings carry only these IDs. Error logs use them for PostHog exceptions. The retained `NewRecorder` adapter can use them for events. The runtime does not create this adapter. The health handler does not emit product events.
 
 The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to PostHog US Cloud assets. The next rewrite sends other `/relay/*` requests to PostHog US Cloud ingestion. These rewrites precede the frontend catch-all. Docker Compose does not define these rewrites.
 
