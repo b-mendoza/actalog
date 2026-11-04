@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -95,3 +96,26 @@ func (observer *contextLogHandler) Handle(ctx context.Context, record slog.Recor
 type panicResponseWriter struct{ *httptest.ResponseRecorder }
 
 func (*panicResponseWriter) Write([]byte) (int, error) { panic("response write panic") }
+
+func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
+	t.Parallel()
+
+	responseWriteErr := errors.New("response write failure sentinel")
+	writer := &failingResponseWriter{ResponseRecorder: httptest.NewRecorder(), err: responseWriteErr}
+	var logs bytes.Buffer
+	server := newServer(config.Config{}, slog.New(slog.NewJSONHandler(&logs, nil)), nil)
+	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
+
+	server.Handler.ServeHTTP(writer, request)
+
+	require.Contains(t, logs.String(), `"level":"ERROR","msg":"could not write JSON response","error":"`+responseWriteErr.Error()+`"`)
+}
+
+type failingResponseWriter struct {
+	*httptest.ResponseRecorder
+	err error
+}
+
+func (writer *failingResponseWriter) Write([]byte) (int, error) {
+	return 0, writer.err
+}
