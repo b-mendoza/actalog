@@ -26,11 +26,20 @@ function isThemeName(value: string | null): value is ThemeName {
 }
 
 export function readStoredTheme(): ThemeName | null {
-  const stored = localStorage.getItem(THEME_STORAGE_KEY);
-  if (isThemeName(stored)) {
-    return stored;
+  // Blocked site data makes storage access throw a SecurityError
+  // DOMException, as the bootstrap script expects.
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    if (isThemeName(stored)) {
+      return stored;
+    }
+    return null;
+  } catch (error: unknown) {
+    if (error instanceof DOMException) {
+      return null;
+    }
+    throw error;
   }
-  return null;
 }
 
 function readSystemTheme(): ThemeName {
@@ -48,25 +57,48 @@ export function readResolvedTheme(): ThemeName {
   return stored;
 }
 
+// The rendered data-theme attribute is the snapshot, so the toggle state
+// always matches the theme on screen.
+function readRenderedTheme(): ThemeName {
+  const rendered = document.documentElement.dataset["theme"] ?? null;
+  if (isThemeName(rendered)) {
+    return rendered;
+  }
+  return readResolvedTheme();
+}
+
 function readServerTheme(): ThemeName {
   return "light";
 }
 
 export function writeTheme(theme: ThemeName): void {
-  localStorage.setItem(THEME_STORAGE_KEY, theme);
   document.documentElement.dataset["theme"] = theme;
+  // Blocked or full storage throws a DOMException. The choice then lasts
+  // for this page only.
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch (error: unknown) {
+    if (!(error instanceof DOMException)) {
+      throw error;
+    }
+  }
   dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
 function subscribeTheme(onStoreChange: () => void): () => void {
   const media = matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", onStoreChange);
+  // A system or cross-tab change updates the rendered theme first.
+  const onThemeSourceChange = (): void => {
+    document.documentElement.dataset["theme"] = readResolvedTheme();
+    onStoreChange();
+  };
+  media.addEventListener("change", onThemeSourceChange);
   addEventListener(THEME_CHANGE_EVENT, onStoreChange);
-  addEventListener("storage", onStoreChange);
+  addEventListener("storage", onThemeSourceChange);
   return () => {
-    media.removeEventListener("change", onStoreChange);
+    media.removeEventListener("change", onThemeSourceChange);
     removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
-    removeEventListener("storage", onStoreChange);
+    removeEventListener("storage", onThemeSourceChange);
   };
 }
 
@@ -76,7 +108,7 @@ export function useThemePreference(): {
 } {
   const theme = useSyncExternalStore(
     subscribeTheme,
-    readResolvedTheme,
+    readRenderedTheme,
     readServerTheme,
   );
 
