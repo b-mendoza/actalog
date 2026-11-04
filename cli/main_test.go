@@ -14,8 +14,6 @@ import (
 
 	"actalog/internal/bindings"
 	"actalog/internal/config"
-	"actalog/internal/httpx/header"
-	"actalog/internal/httpx/mediatype"
 )
 
 func TestRunReturnsInvalidConfiguration(t *testing.T) {
@@ -42,7 +40,7 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 	server.Handler.ServeHTTP(recorder, request)
 
 	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Equal(t, mediatype.JSON, recorder.Header().Get(header.ContentType))
+	require.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
 	var response struct {
 		Status string `json:"status"`
 	}
@@ -80,8 +78,8 @@ func TestNewServerHandlesCORSPreflight(t *testing.T) {
 	server.Handler.ServeHTTP(recorder, request)
 
 	require.Equal(t, http.StatusNoContent, recorder.Code)
-	require.Equal(t, "*", recorder.Header().Get(header.AccessControlAllowOrigin))
-	require.Contains(t, recorder.Header().Get(header.AccessControlAllowMethods), http.MethodOptions)
+	require.Equal(t, "*", recorder.Header().Get("Access-Control-Allow-Origin"))
+	require.Contains(t, recorder.Header().Get("Access-Control-Allow-Methods"), http.MethodOptions)
 }
 
 func TestRequestErrorLogsReceiveValidatedAnalyticsBindings(t *testing.T) {
