@@ -4,11 +4,11 @@
 
 The landing sends explicit PostHog events through `trackLandingEvent` in `landing-analytics.mod.ts`. The browser does not use autocapture. It does not send `$pageview`. Event names are snake_case. Properties never include email, names, free-text answers, or raw URLs with query strings.
 
-The server renders `/` for each request. It reads `POSTHOG_PROJECT_TOKEN`, `POSTHOG_DEBUG`, `POSTHOG_CAPTURE_NON_PRODUCTION`, `VERCEL_ENV`, `SITE_URL`, `CONTACT_URL`, and `EARLY_ACCESS_ENDPOINT` on each request. Form visibility follows `EARLY_ACCESS_ENDPOINT`. A change does not need a rebuild. A change to a Vercel environment variable takes effect in the next deployment, so redeploy after the change.
+The server renders `/` for each request. The middleware validates the environment settings and puts them in request-scoped bindings. The index loader calls a GET server function. `getLandingPageData()` returns the public analytics configuration with the landing data. `LandingPage` passes it to the lazy `LandingAnalyticsRuntime`. Form visibility follows the list sink setting. A change does not need a rebuild. A change to a Vercel environment variable takes effect in the next deployment, so redeploy after the change.
 
 `POSTHOG_PROJECT_TOKEN` empty disables the tracker. `POSTHOG_DEBUG` empty keeps debug logs off. A missing key or debug flag does not break the page.
 
-The client loads `posthog-js` after idle time. `landing_viewed` is queued as soon as the page starts. The idle load then flushes the queue. An ad-blocker or an init failure leaves the page working.
+The client loads `posthog-js` after idle time. The runtime queues `landing_viewed` when it starts. SDK startup then configures the tracker and processes the queue. The tracker sends only when a sink exists. Debug output uses `console.debug`. An ad-blocker or an init failure leaves the page working.
 
 Every event also gets `site_env` and `hero_variant` from `posthog.register`. `hero_variant` is property plumbing. It is always `control` today. It is not an A/B test.
 
@@ -20,7 +20,7 @@ Every event also gets `site_env` and `hero_variant` from `posthog.register`. `he
 | `preview`     | `VERCEL_ENV=preview`        | Off unless `POSTHOG_CAPTURE_NON_PRODUCTION=true` |
 | `development` | Unset `VERCEL_ENV` or local | Off unless `POSTHOG_CAPTURE_NON_PRODUCTION=true` |
 
-When `SITE_URL` is set, the client drops events whose `$current_url` host is not that host. That stops a preview host from writing into the production project.
+When `SITE_URL` is set, `startLandingPostHog` compares `location.hostname` with the authorized host. PostHog does not start on another host. `before_send` does not check the host.
 
 ## Events and funnel
 
