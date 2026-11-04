@@ -34,42 +34,9 @@ The tracker uses `cookieless_mode: "always"` and `person_profiles: "never"`. It 
 
 The root no longer starts PostHog during the first paint. Ad-blocker or init failures leave the page working.
 
-## Screenshots
+## Layout checks
 
-These images were captured from the local production preview at 1440px, 768px, 390px, and 320px. Playwright also checks that `document.documentElement.scrollWidth <= window.innerWidth` at 320px and 390px.
-
-| Image                                                                            | Caption                                     |
-| -------------------------------------------------------------------------------- | ------------------------------------------- |
-| [desktop-light-hero.png](screenshots/desktop-light-hero.png)                     | Desktop hero in light theme.                |
-| [desktop-dark-hero.png](screenshots/desktop-dark-hero.png)                       | Desktop hero in dark theme.                 |
-| [hero-768-light.png](screenshots/hero-768-light.png)                             | Tablet hero in light theme.                 |
-| [hero-768-dark.png](screenshots/hero-768-dark.png)                               | Tablet hero in dark theme.                  |
-| [mobile-light-hero.png](screenshots/mobile-light-hero.png)                       | Mobile hero in light theme.                 |
-| [mobile-dark-hero.png](screenshots/mobile-dark-hero.png)                         | Mobile hero in dark theme.                  |
-| [hero-320-light.png](screenshots/hero-320-light.png)                             | 320 px hero in light theme.                 |
-| [hero-320-dark.png](screenshots/hero-320-dark.png)                               | 320 px hero in dark theme.                  |
-| [desktop-light-comparison.png](screenshots/desktop-light-comparison.png)         | Desktop comparison table in light theme.    |
-| [desktop-dark-comparison.png](screenshots/desktop-dark-comparison.png)           | Desktop comparison table in dark theme.     |
-| [mobile-light-comparison.png](screenshots/mobile-light-comparison.png)           | Mobile comparison table in light theme.     |
-| [mobile-dark-comparison.png](screenshots/mobile-dark-comparison.png)             | Mobile comparison table in dark theme.      |
-| [desktop-light-design-partner.png](screenshots/desktop-light-design-partner.png) | Desktop design-partner form in light theme. |
-| [desktop-dark-design-partner.png](screenshots/desktop-dark-design-partner.png)   | Desktop design-partner form in dark theme.  |
-| [mobile-light-design-partner.png](screenshots/mobile-light-design-partner.png)   | Mobile design-partner form in light theme.  |
-| [mobile-dark-design-partner.png](screenshots/mobile-dark-design-partner.png)     | Mobile design-partner form in dark theme.   |
-| [desktop-light-error.png](screenshots/desktop-light-error.png)                   | Desktop waitlist error in light theme.      |
-| [desktop-dark-error.png](screenshots/desktop-dark-error.png)                     | Desktop waitlist error in dark theme.       |
-| [mobile-light-error.png](screenshots/mobile-light-error.png)                     | Mobile waitlist error in light theme.       |
-| [mobile-dark-error.png](screenshots/mobile-dark-error.png)                       | Mobile waitlist error in dark theme.        |
-| [desktop-light-404.png](screenshots/desktop-light-404.png)                       | Desktop 404 in light theme.                 |
-| [desktop-dark-404.png](screenshots/desktop-dark-404.png)                         | Desktop 404 in dark theme.                  |
-| [mobile-light-404.png](screenshots/mobile-light-404.png)                         | Mobile 404 in light theme.                  |
-| [mobile-dark-404.png](screenshots/mobile-dark-404.png)                           | Mobile 404 in dark theme.                   |
-| [form-unavailable-light.png](screenshots/form-unavailable-light.png)             | Desktop form-unavailable state, light.      |
-| [form-unavailable-dark.png](screenshots/form-unavailable-dark.png)               | Desktop form-unavailable state, dark.       |
-| [form-unavailable-768-light.png](screenshots/form-unavailable-768-light.png)     | Tablet form-unavailable state, light.       |
-| [form-unavailable-768-dark.png](screenshots/form-unavailable-768-dark.png)       | Tablet form-unavailable state, dark.        |
-| [form-unavailable-320-light.png](screenshots/form-unavailable-320-light.png)     | 320 px form-unavailable state, light.       |
-| [form-unavailable-320-dark.png](screenshots/form-unavailable-320-dark.png)       | 320 px form-unavailable state, dark.        |
+Playwright checks that `document.documentElement.scrollWidth <= window.innerWidth` at 320 px and 390 px.
 
 ## Lighthouse
 
