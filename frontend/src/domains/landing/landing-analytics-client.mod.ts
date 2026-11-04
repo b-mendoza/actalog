@@ -4,7 +4,6 @@ import type { LandingAnalyticsSink } from "#/domains/landing/landing-analytics.m
 import {
   areLandingEventPropertiesSafe,
   configureLandingAnalytics,
-  writeLandingAnalyticsDebug,
 } from "#/domains/landing/landing-analytics.mod";
 import { isAuthorizedLandingPageUrl } from "#/domains/landing/landing-site-environment.mod";
 import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
@@ -48,8 +47,6 @@ export async function startLandingPostHog(
     setPostHogBrowserInstance(posthog);
     configureLandingAnalytics({
       debug: config.debug,
-      debugWrite: config.debug ? writeLandingAnalyticsDebug : null,
-      projectToken: config.apiKey,
       sink: createPostHogSink(posthog),
     });
   } catch (error: unknown) {
@@ -68,8 +65,6 @@ function disableLandingPostHog(isDebugEnabled: boolean): void {
   setPostHogBrowserInstance(null);
   configureLandingAnalytics({
     debug: isDebugEnabled,
-    debugWrite: isDebugEnabled ? writeLandingAnalyticsDebug : null,
-    projectToken: "",
     sink: null,
   });
 }

@@ -97,8 +97,6 @@ test("the runtime queues landing_viewed until PostHog configures the tracker", (
   );
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "phc_test_public_token",
     sink,
   });
 
@@ -126,8 +124,6 @@ test("unmounting cancels the idle start and clears the tracker and the PostHog i
   unmount();
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "phc_test_public_token",
     sink,
   });
 

@@ -3,23 +3,6 @@ export const SCROLL_DEPTH_HALF = 50;
 export const SCROLL_DEPTH_THREE_QUARTERS = 75;
 export const SCROLL_DEPTH_END = 100;
 
-export const LANDING_EVENT_NAMES = [
-  "landing_viewed",
-  "section_viewed",
-  "scroll_depth",
-  "cta_clicked",
-  "form_started",
-  "form_submitted",
-  "form_error",
-  "form_unavailable",
-  "terminal_tab_changed",
-  "faq_opened",
-  "theme_changed",
-  "outbound_link_clicked",
-] as const;
-
-export type LandingEventName = (typeof LANDING_EVENT_NAMES)[number];
-
 export const LANDING_SECTION_IDS = [
   "audience",
   "comparison",
@@ -74,6 +57,7 @@ export const LANDING_FAQ_IDS = [
   "snapshot_location",
 ] as const;
 
+type LandingEventName = LandingEvent["name"];
 export type LandingSectionId = (typeof LANDING_SECTION_IDS)[number];
 type LandingCtaId = (typeof LANDING_CTA_IDS)[number];
 type LandingCtaLocation = (typeof LANDING_CTA_LOCATIONS)[number];
@@ -176,13 +160,6 @@ export interface LandingAnalyticsSink {
 
 export interface LandingAnalyticsConfig {
   debug: boolean;
-  debugWrite:
-    | ((
-        eventName: LandingEventName,
-        properties: LandingEvent["properties"],
-      ) => void)
-    | null;
-  projectToken: string;
   sink: LandingAnalyticsSink | null;
 }
 
@@ -203,19 +180,15 @@ const DEBUG_PREFIX = "[actalog-analytics]";
 
 const landingAnalytics = {
   debug: false,
-  debugWrite: null as LandingAnalyticsConfig["debugWrite"],
   phase: "off" as "off" | "pending" | "ready",
   pendingEvents: [] as LandingEvent[],
-  projectToken: "",
   sink: null as LandingAnalyticsSink | null,
 };
 
 export function resetLandingAnalytics(): void {
   landingAnalytics.debug = false;
-  landingAnalytics.debugWrite = null;
   landingAnalytics.phase = "off";
   landingAnalytics.pendingEvents.length = 0;
-  landingAnalytics.projectToken = "";
   landingAnalytics.sink = null;
 }
 
@@ -227,8 +200,6 @@ export function configureLandingAnalytics(
   config: LandingAnalyticsConfig,
 ): void {
   landingAnalytics.debug = config.debug;
-  landingAnalytics.debugWrite = config.debugWrite;
-  landingAnalytics.projectToken = config.projectToken;
   landingAnalytics.sink = config.sink;
   landingAnalytics.phase = "ready";
   const queued = [...landingAnalytics.pendingEvents];
@@ -269,14 +240,6 @@ export function readLandingAttribution(
   };
 }
 
-export function writeLandingAnalyticsDebug(
-  eventName: LandingEventName,
-  properties: LandingEvent["properties"],
-): void {
-  // eslint-disable-next-line no-console -- POSTHOG_DEBUG=true is the local analytics log switch.
-  console.debug(DEBUG_PREFIX, eventName, properties);
-}
-
 export function areLandingEventPropertiesSafe(
   properties: Record<string, boolean | number | string | null>,
 ): boolean {
@@ -292,38 +255,17 @@ export function areLandingEventPropertiesSafe(
 }
 
 function sendLandingEvent(event: LandingEvent): void {
-  const { properties } = event;
-  writeConfiguredDebug(event.name, properties);
+  const { name, properties } = event;
+  if (landingAnalytics.debug) {
+    // eslint-disable-next-line no-console -- POSTHOG_DEBUG=true is the local analytics log switch.
+    console.debug(DEBUG_PREFIX, name, properties);
+  }
   if (
-    landingAnalytics.projectToken === "" ||
-    landingAnalytics.sink == null ||
-    !isKnownLandingEventName(event.name) ||
-    !areLandingEventPropertiesSafe(properties)
+    landingAnalytics.sink != null &&
+    areLandingEventPropertiesSafe(properties)
   ) {
-    return;
+    landingAnalytics.sink.capture(name, properties);
   }
-  landingAnalytics.sink.capture(event.name, properties);
-}
-
-function isKnownLandingEventName(
-  eventName: string,
-): eventName is LandingEventName {
-  for (const name of LANDING_EVENT_NAMES) {
-    if (name === eventName) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function writeConfiguredDebug(
-  eventName: LandingEventName,
-  properties: LandingEvent["properties"],
-): void {
-  if (!landingAnalytics.debug || landingAnalytics.debugWrite == null) {
-    return;
-  }
-  landingAnalytics.debugWrite(eventName, properties);
 }
 
 function readUtmValue(value: string | null): string | null {

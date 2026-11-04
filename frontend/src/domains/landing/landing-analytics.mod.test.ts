@@ -4,51 +4,14 @@ import {
   areLandingEventPropertiesSafe,
   beginLandingAnalytics,
   configureLandingAnalytics,
-  LANDING_EVENT_NAMES,
   readLandingAttribution,
   resetLandingAnalytics,
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
 
-function isSnakeCaseEventName(eventName: string): boolean {
-  if (eventName === "") {
-    return false;
-  }
-  for (const character of eventName) {
-    if (character >= "a" && character <= "z") {
-      continue;
-    }
-    if (character === "_") {
-      continue;
-    }
-    return false;
-  }
-  return !eventName.startsWith("_") && !eventName.endsWith("_");
-}
-
 afterEach(() => {
   resetLandingAnalytics();
-});
-
-test("every landing event name is snake_case and listed in the taxonomy", () => {
-  expect(LANDING_EVENT_NAMES).toStrictEqual([
-    "landing_viewed",
-    "section_viewed",
-    "scroll_depth",
-    "cta_clicked",
-    "form_started",
-    "form_submitted",
-    "form_error",
-    "form_unavailable",
-    "terminal_tab_changed",
-    "faq_opened",
-    "theme_changed",
-    "outbound_link_clicked",
-  ]);
-
-  for (const eventName of LANDING_EVENT_NAMES) {
-    expect(isSnakeCaseEventName(eventName)).toBe(true);
-  }
+  vi.restoreAllMocks();
 });
 
 test("the tracker drops events before the landing runtime starts", () => {
@@ -60,8 +23,6 @@ test("the tracker drops events before the landing runtime starts", () => {
   });
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "phc_test_public_token",
     sink,
   });
 
@@ -77,8 +38,6 @@ test("the tracker queues events after the landing runtime starts and before init
   });
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "phc_test_public_token",
     sink,
   });
 
@@ -88,12 +47,14 @@ test("the tracker queues events after the landing runtime starts and before init
 });
 
 test("the tracker is a silent no-op when the project token is missing", () => {
-  const sink = { capture: vi.fn() };
+  const debug = vi.spyOn(console, "debug").mockImplementation(() => {
+    /*
+     * Keep the debug output out of the test log.
+     */
+  });
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "",
-    sink,
+    sink: null,
   });
 
   trackLandingEvent({
@@ -109,15 +70,13 @@ test("the tracker is a silent no-op when the project token is missing", () => {
     },
   });
 
-  expect(sink.capture).not.toHaveBeenCalled();
+  expect(debug).not.toHaveBeenCalled();
 });
 
 test("the tracker sends a taxonomy event when a project token is present", () => {
   const sink = { capture: vi.fn() };
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "phc_test_public_token",
     sink,
   });
 
@@ -187,15 +146,14 @@ test("attribution drops an email-like UTM value", () => {
 });
 
 test("debug logging writes the event name without sending when the token is missing", () => {
-  const sink = { capture: vi.fn() };
-  const debugCalls: unknown[] = [];
+  const debug = vi.spyOn(console, "debug").mockImplementation(() => {
+    /*
+     * Keep the debug output out of the test log.
+     */
+  });
   configureLandingAnalytics({
     debug: true,
-    debugWrite: (eventName, properties) => {
-      debugCalls.push([eventName, properties]);
-    },
-    projectToken: "",
-    sink,
+    sink: null,
   });
 
   trackLandingEvent({
@@ -203,6 +161,9 @@ test("debug logging writes the event name without sending when the token is miss
     properties: { theme: "dark" },
   });
 
-  expect(sink.capture).not.toHaveBeenCalled();
-  expect(debugCalls).toStrictEqual([["theme_changed", { theme: "dark" }]]);
+  expect(debug).toHaveBeenCalledExactlyOnceWith(
+    "[actalog-analytics]",
+    "theme_changed",
+    { theme: "dark" },
+  );
 });

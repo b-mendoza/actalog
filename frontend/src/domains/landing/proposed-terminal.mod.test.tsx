@@ -21,8 +21,6 @@ function listenLandingEvents() {
   const sink = { capture: vi.fn() };
   configureLandingAnalytics({
     debug: false,
-    debugWrite: null,
-    projectToken: "phc_test_public_token",
     sink,
   });
   return sink;
