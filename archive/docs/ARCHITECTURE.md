@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the design that Bedrock follows. The identity and access layer is part of the current scope. It will be open source. [../../docs/architecture.md](../../docs/architecture.md) describes the current code. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `bedrock run` and `bedrock.yaml` are working names tied to the codename.
+This document describes the design that Actalog follows. The identity and access layer is part of the current scope. It will be open source. [../../docs/architecture.md](../../docs/architecture.md) describes the current code. See [ROADMAP.md](ROADMAP.md#open-decisions) for the MVP stack decision. Names such as `actalog run` and `actalog.yaml` use the product name.
 
 ## Design principles
 
