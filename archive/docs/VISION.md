@@ -11,7 +11,7 @@ The agent era needs the same thing, and the incumbents are not building it. Agen
 3. **What did it actually do?** A signed record the customer owns and can carry between vendors.
 4. **How do I take it back?** Reversal of the action itself, not just revocation of the token.
 
-Today's IdPs handle the first question and part of the second. Bedrock starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. The identity and access layer is part of the current scope. It will be open source.
+Today's IdPs handle the first question and part of the second. Actalog starts with the part that identity vendors do not cover well: take back what an agent did, and prove what happened. The identity and access layer is part of the current scope. It will be open source.
 
 ## Why now
 
@@ -27,26 +27,26 @@ Undo and a signed record lead the pitch. The stages below describe build order w
 
 ### Stage 1: Undo and audit (the wedge)
 
-Developers adopt Bedrock because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and kept in a signed record. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
+Developers adopt Actalog because it lets them give agents broad access without fear. Every risky action is snapshotted first, governed by a task-scoped policy, reversible in one command, and kept in a signed record. Approval prompts are kept only for actions that cannot be undone, which cuts the approval fatigue the scalex data shows.
 
-What Bedrock holds at the end of stage 1: every agent action, each tied to a per-session identity (agent ID, model, harness, initiating human).
+What Actalog holds at the end of stage 1: every agent action, each tied to a per-session identity (agent ID, model, harness, initiating human).
 
 ### Stage 2: Agent identity as a first-class object
 
-The per-session keypair grows into a persistent, portable agent identity that follows the agent across harnesses, clouds and SaaS. Bedrock issues it, rotates it and revokes it. Delegation chains (human to agent to sub-agent) are recorded and enforced, not just logged as informational claims.
+The per-session keypair grows into a persistent, portable agent identity that follows the agent across harnesses, clouds and SaaS. Actalog issues it, rotates it and revokes it. Delegation chains (human to agent to sub-agent) are recorded and enforced, not just logged as informational claims.
 
 ### Stage 3: Access management for agents
 
-Bedrock becomes where permissions are defined and enforced:
+Actalog becomes where permissions are defined and enforced:
 
-- **Intent-scoped grants.** A human approves an intent once ("delete rows older than 30 days in table X"), and Bedrock checks each actual call against it. No vendor we reviewed does this.
-- **Short-lived, task-scoped credentials** brokered by Bedrock, so agents never hold raw secrets.
+- **Intent-scoped grants.** A human approves an intent once ("delete rows older than 30 days in table X"), and Actalog checks each actual call against it. No vendor we reviewed does this.
+- **Short-lived, task-scoped credentials** brokered by Actalog, so agents never hold raw secrets.
 - **Mid-session revocation with rollback.** Kill an agent and reverse what it already did, across tools. Nothing we found does both.
 - **MCP auth that just works** across clients, as a feature of the platform.
 
 ### Stage 4: The system of record
 
-Teams run agent identity, policy, approvals and audit in Bedrock. Platforms that host agents embed it through an API. At that point Bedrock is the IdP for agents, and the signed action record is the proof every auditor, insurer and customer asks for.
+Teams run agent identity, policy, approvals and audit in Actalog. Platforms that host agents embed it through an API. At that point Actalog is the IdP for agents, and the signed action record is the proof every auditor, insurer and customer asks for.
 
 The order matters. Competing on identity alone on day one means fighting bundled, free offerings (AWS gives AgentCore Identity away inside its runtime; Microsoft bundles Agent 365 into E7). This order does not move the identity and access layer out of the current scope.
 
@@ -94,7 +94,7 @@ Keycard, Aembit, Descope, Stytch and WorkOS cover MCP auth and short-lived token
 
 ### Why they fall short
 
-Most incumbents prevent actions and log them. Rubrik reverses actions for enterprises. Bedrock aims at a readable, cross-vendor record with the state before each action. This claim is a hypothesis until the interviews confirm it.
+Most incumbents prevent actions and log them. Rubrik reverses actions for enterprises. Actalog aims at a readable, cross-vendor record with the state before each action. This claim is a hypothesis until the interviews confirm it.
 
 ## Risks we take seriously
 
