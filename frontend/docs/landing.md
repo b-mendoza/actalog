@@ -87,7 +87,7 @@ The build runs this check and prints the current totals. Read the totals from yo
 
 ## Known gaps
 
-- The first JavaScript budget is 130 KB gzip. The measured number is in the section above.
+- The first JavaScript budget is 130 KB gzip. The build prints the measured number.
 - Snapshot location, signing, retention, CLI commands, license, and coverage rows are design intent. They are not shipped facts.
 - There is no public benchmark script and no threat-model document.
 - The founder block keeps name and profile links. It omits an unapproved bio.
