@@ -1,11 +1,11 @@
 import type { Definition, ESTree, SourceCode, Variable } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
+import { getQueryBindingKind } from "../query-bindings.ts";
 import {
   getConstInitializedDeclarator,
   getHttpPropertyName,
   getPatternPath,
-  getQueryBindingKind,
   getReferencedVariable,
   getStaticPropertyName,
   isFunction,

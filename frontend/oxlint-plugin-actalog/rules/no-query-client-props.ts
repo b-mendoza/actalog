@@ -1,7 +1,7 @@
 import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
-import { getQueryBindingKind } from "../utilities.ts";
+import { getQueryBindingKind } from "../query-bindings.ts";
 
 const isProviderAttribute = (
   node: ESTree.JSXAttribute,
