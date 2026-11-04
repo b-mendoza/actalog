@@ -63,7 +63,7 @@ Inspect that state and repair log access instead of repeating the change blindly
 - Full repository-layout, ref-lock, and saved-index-blob checks before writes.
 - Directory and case-collision planning beyond rejection of a directory at a file path.
 - Universal no-follow file operations or protection against concurrent path changes.
-- An OS-released operation lock, signed records, or a signed log.
+- An OS-released operation lock or a signed log.
 - Crash-atomic restore, snapshot cleanup, retention controls, or encryption.
 - File ownership, timestamps, ACLs, extended attributes, or hard-link preservation.
 
