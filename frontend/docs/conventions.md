@@ -311,7 +311,14 @@ export const Route = createFileRoute("/")({
 
 function IndexRoute() {
   const data = Route.useLoaderData();
-  return <LandingPage contactUrl={data.contactUrl} />;
+  return (
+    <LandingPage
+      analytics={data.analytics}
+      contactUrl={data.contactUrl}
+      isEarlyAccessAvailable={data.isEarlyAccessAvailable}
+      privacyContactEmail={data.privacyContactEmail}
+    />
+  );
 }
 ```
 
@@ -325,7 +332,7 @@ export const Route = createFileRoute("/")({
 });
 ```
 
-The browser receives the loader result. Return only values that are safe to expose.
+The browser receives the loader result. Return only values that are safe to expose. Pass the landing analytics configuration with that result and then through component props. This keeps its source explicit without a separate context or provider.
 
 The router has no `queryClient` or `trpc` context, and no app code mounts `TRPCProvider`. Keep tRPC and TanStack Query out of the landing routes. They add to the first JavaScript of `/`, and the build fails when that JavaScript is over its budget or contains `QueryClient`, `createTRPCClient`, or `createTRPCContext`.
 The project has not decided how a route reaches tRPC in the browser. Ask the owner before you add a route that needs a tRPC query.
