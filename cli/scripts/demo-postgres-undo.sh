@@ -16,7 +16,7 @@ echo '=== Build the local Postgres recovery CLI ==='
 go -C "$service_dir" build -o "$demo_dir/actalog" .
 
 echo '=== Start a temporary Postgres server ==='
-container="$(docker run -d --rm -e POSTGRES_PASSWORD=local-demo-only -p 127.0.0.1::5432 postgres:16)"
+container="$(docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:16)"
 ready=false
 for attempt in $(seq 1 60); do
     if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then
@@ -30,7 +30,7 @@ if test "$ready" != true; then
     exit 1
 fi
 port="$(docker port "$container" 5432/tcp | sed 's/.*://')"
-url="postgres://postgres:local-demo-only@127.0.0.1:$port/demo?sslmode=disable"
+url="postgres://postgres@127.0.0.1:$port/demo?sslmode=disable"
 docker exec "$container" createdb -U postgres demo
 docker exec -i "$container" psql -X -U postgres -d demo -v ON_ERROR_STOP=1 < "$service_dir/scripts/demo-postgres-seed.sql" >/dev/null
 
