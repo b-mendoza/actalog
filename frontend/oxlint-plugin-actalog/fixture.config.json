@@ -1,0 +1,18 @@
+{
+  "jsPlugins": ["./index.ts"],
+  "rules": {
+    "actalog/no-discarded-result": "error",
+    "actalog/no-late-request-body-read": "error",
+    "actalog/no-module-scope-http-client": "error",
+    "actalog/no-query-client-props": "error",
+    "actalog/no-silent-test-prerequisite": "error",
+    "actalog/prefetch-route-data-without-waiting": "error",
+    "actalog/require-backend-request-signal": "error",
+    "actalog/require-colocated-test": "error",
+    "actalog/require-ky-json-schema": "error",
+    "actalog/require-relative-backend-path": "error",
+    "actalog/require-strict-msw-server": "error",
+    "actalog/use-effect-in-custom-hook": "error",
+    "actalog/use-shared-render-helper": "error"
+  }
+}

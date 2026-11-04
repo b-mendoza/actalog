@@ -1,4 +1,4 @@
-These rules apply to `frontend/oxlint-plugin-bedrock/**`.
+These rules apply to `frontend/oxlint-plugin-actalog/**`.
 
 ## Custom lint rule messages
 

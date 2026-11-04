@@ -9,7 +9,7 @@
  * ESLint replaces a rule's whole array when a later block matches.
  * Separate ids keep each scoped policy independent.
  * eslint-plugin-oxlint turns off only native Oxlint rules.
- * bedrock/* and core-policy/* stay enabled in ESLint.
+ * actalog/* and core-policy/* stay enabled in ESLint.
  * Keep these rules in ESLint only:
  * promise/prefer-catch: oxlint skips void promise.then(a, b).
  * unicorn/prefer-string-raw: oxlint skips values with identifier property keys.
@@ -42,7 +42,7 @@ import unicorn from "eslint-plugin-unicorn";
 import eslintPluginZod from "eslint-plugin-zod";
 import tseslint from "typescript-eslint";
 
-import { bedrockRules } from "./eslint-config/bedrock-rules.ts";
+import { actalogRules } from "./eslint-config/actalog-rules.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./eslint-config/constants.ts";
 import corePolicyPlugin from "./eslint-config/core-policy-rules.ts";
 import { directiveCommentRules } from "./eslint-config/directive-comment-rules.ts";
@@ -85,7 +85,7 @@ export default defineConfig(
   unicorn.configs.recommended,
   e18e.configs.recommended,
   sonarjsConfigs.recommended,
-  ...bedrockRules,
+  ...actalogRules,
   {
     plugins: {
       [PLUGIN_NAMES.CorePolicy]: corePolicyPlugin,
@@ -199,7 +199,7 @@ export default defineConfig(
   ...toolingRules,
   ...testRules,
   // The bridge turns off ESLint rules that map to enabled native Oxlint rules.
-  // bedrock/* and core-policy/* stay enabled in ESLint.
+  // actalog/* and core-policy/* stay enabled in ESLint.
   ...oxlintConfigs,
   {
     // Keep this block after the bridge, even when .oxlintrc.json enables these rules.
@@ -243,7 +243,7 @@ export default defineConfig(
   globalIgnores([
     ".output/",
     "coverage/",
-    "oxlint-plugin-bedrock/fixtures/",
+    "oxlint-plugin-actalog/fixtures/",
     "src/routeTree.gen.ts",
   ]),
 );

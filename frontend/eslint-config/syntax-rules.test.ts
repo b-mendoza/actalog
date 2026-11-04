@@ -57,7 +57,7 @@ const cases: readonly SyntaxCase[] = [
   ],
   [
     "rejects default rule exports and local object types in rule tests",
-    "oxlint-plugin-bedrock/rules/policy.test.ts",
+    "oxlint-plugin-actalog/rules/policy.test.ts",
     "export default {}; interface Body {}",
     [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
   ],
