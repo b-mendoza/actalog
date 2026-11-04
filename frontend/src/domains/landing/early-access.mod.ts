@@ -23,12 +23,7 @@ const submitEarlyAccess = createServerFn({ method: "POST" })
     }
     const store =
       await import("#/domains/landing/early-access-store.mod.server");
-    return store.storeEarlyAccessRecord({
-      email: parsed.email,
-      form: parsed.form,
-      framework: parsed.framework,
-      incident: parsed.incident,
-    });
+    return store.storeEarlyAccessRecord(parsed);
   });
 
 export async function requestEarlyAccess(

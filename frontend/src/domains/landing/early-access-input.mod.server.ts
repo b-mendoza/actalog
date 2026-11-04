@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
+import type { EarlyAccessRecord } from "#/domains/landing/early-access-store.mod.server";
 
 const EMAIL_MAX_LENGTH = 254;
 const FRAMEWORK_MAX_LENGTH = 120;
@@ -39,10 +39,11 @@ const earlyAccessInputSchema = z
     error: "The company website field must stay empty.",
   });
 
-export function parseEarlyAccessInput(data: unknown): EarlyAccessInput | null {
+export function parseEarlyAccessInput(data: unknown): EarlyAccessRecord | null {
   const parsed = earlyAccessInputSchema.safeParse(data);
   if (!parsed.success) {
     return null;
   }
-  return parsed.data;
+  const { email, form, framework, incident } = parsed.data;
+  return { email, form, framework, incident };
 }

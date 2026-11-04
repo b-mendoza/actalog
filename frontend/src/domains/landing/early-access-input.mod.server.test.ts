@@ -15,7 +15,6 @@ test("a valid waitlist payload is accepted", () => {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
-    honeypot: "",
     incident: "",
   });
 });

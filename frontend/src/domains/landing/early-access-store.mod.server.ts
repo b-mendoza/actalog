@@ -1,14 +1,12 @@
 import { ResultAsync } from "neverthrow";
 
-import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
+import type {
+  EarlyAccessInput,
+  EarlyAccessResult,
+} from "#/domains/landing/early-access.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
-export interface EarlyAccessRecord {
-  email: string;
-  form: "design_partner" | "waitlist";
-  framework: string;
-  incident: string;
-}
+export type EarlyAccessRecord = Omit<EarlyAccessInput, "honeypot">;
 
 const STORE_TIMEOUT_MS = 5000;
 
@@ -21,12 +19,7 @@ export async function storeEarlyAccessRecord(
   }
   const responseResult = await ResultAsync.fromPromise(
     fetch(earlyAccessEndpoint, {
-      body: JSON.stringify({
-        email: record.email,
-        form: record.form,
-        framework: record.framework,
-        incident: record.incident,
-      }),
+      body: JSON.stringify(record),
       headers: {
         "content-type": "application/json",
       },
