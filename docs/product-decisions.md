@@ -4,19 +4,19 @@ This file lists decisions that apply to all product text. Update it when a decis
 
 ## Focus (Oct 29, Oct 30 and Nov 1, 2026)
 
-- Bedrock leads with undo and a signed record.
+- Actalog leads with undo and a signed record.
 - The identity and access layer is part of the current scope.
 - The identity and access layer will be open source. The license is still an open decision.
-- Bedrock is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
-- Bedrock holds payments and other irreversible actions for approval. Bedrock also builds controls that are specific to payments.
-- Payment providers have their own checks. Bedrock does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
-- Bedrock builds a sandbox where an agent can run destructive or irreversible tasks in a safe and controlled way. For these tasks, prevention is better than recovery.
+- Actalog is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
+- Actalog holds payments and other irreversible actions for approval. Actalog also builds controls that are specific to payments.
+- Payment providers have their own checks. Actalog does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
+- Actalog builds a sandbox where an agent can run destructive or irreversible tasks in a safe and controlled way. For these tasks, prevention is better than recovery.
 - Do not write "nobody does undo". Name Rubrik and the open source and source-available tools.
 
 ## Text rules
 
-- Pitch and application text describes what Bedrock does and what Bedrock builds.
-- Do not write that Bedrock has no code. Do not write that undo works before it works.
+- Pitch and application text describes what Actalog does and what Actalog builds.
+- Do not write that Actalog has no code. Do not write that undo works before it works.
 - Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
 - Sign outreach with "Bryan" only. Write "teams", not "small teams".
 - Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
@@ -34,5 +34,5 @@ This file lists decisions that apply to all product text. Update it when a decis
 
 ## Open questions
 
-- Which surfaces let Bedrock capture the state before an action without blocking the action?
-- Which single segment does Bedrock serve first?
+- Which surfaces let Actalog capture the state before an action without blocking the action?
+- Which single segment does Actalog serve first?
