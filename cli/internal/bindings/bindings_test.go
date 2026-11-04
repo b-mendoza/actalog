@@ -19,14 +19,6 @@ func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *te
 	type contextKey struct{}
 	key := contextKey{}
 	const wantValue = "request-id"
-	eventsCalled := false
-	wantBindings := bindings.Bindings{
-		Events: func(ctx context.Context, event string) {
-			eventsCalled = true
-			assert.Equal(t, wantValue, ctx.Value(key))
-			assert.Equal(t, "test event", event)
-		},
-	}
 
 	request := httptest.NewRequest(http.MethodGet, "/", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "anonymous-browser-id")
@@ -34,7 +26,7 @@ func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *te
 	request = request.WithContext(context.WithValue(request.Context(), key, wantValue))
 
 	called := false
-	handler := bindings.Inject(wantBindings)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+	handler := bindings.Inject(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		called = true
 		assert.Equal(t, wantValue, r.Context().Value(key))
 
@@ -42,14 +34,11 @@ func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *te
 		assert.True(t, ok)
 		assert.Equal(t, "anonymous-browser-id", gotBindings.PostHogDistinctID)
 		assert.Equal(t, "anonymous-session-id", gotBindings.PostHogSessionID)
-		assert.NotNil(t, gotBindings.Events)
-		gotBindings.Events(r.Context(), "test event")
 	}))
 
 	handler.ServeHTTP(httptest.NewRecorder(), request)
 
 	require.True(t, called)
-	require.True(t, eventsCalled)
 }
 
 func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
@@ -74,11 +63,9 @@ func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 			request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.value)
 			request.Header.Set("X-POSTHOG-SESSION-ID", testCase.value)
-			handler := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			handler := bindings.Inject(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				got, ok := bindings.FromContext(r.Context())
 				assert.True(t, ok)
-				assert.NotNil(t, got.Events)
-				got.Events(r.Context(), "test event")
 				assert.Equal(t, testCase.want, got.PostHogDistinctID)
 				assert.Equal(t, testCase.want, got.PostHogSessionID)
 				w.WriteHeader(http.StatusCreated)

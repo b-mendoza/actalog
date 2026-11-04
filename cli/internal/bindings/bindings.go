@@ -10,27 +10,22 @@ import (
 type Bindings struct {
 	PostHogDistinctID string
 	PostHogSessionID  string
-	Events            func(ctx context.Context, event string)
 }
 
 // contextKey is unexported, so no other package can forge the bindings key.
 type contextKey struct{}
 
-// Inject returns middleware that attaches bindings to every request context.
-func Inject(bindings Bindings) func(http.Handler) http.Handler {
-	if bindings.Events == nil {
-		bindings.Events = func(context.Context, string) {}
-	}
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			requestBindings := bindings
-			// Invalid or absent analytics headers must never fail a request.
-			requestBindings.PostHogDistinctID = analyticsHeader(r.Header.Get("X-POSTHOG-DISTINCT-ID"))
-			requestBindings.PostHogSessionID = analyticsHeader(r.Header.Get("X-POSTHOG-SESSION-ID"))
-			ctx := context.WithValue(r.Context(), contextKey{}, requestBindings)
-			next.ServeHTTP(w, r.WithContext(ctx))
-		})
-	}
+// Inject attaches validated browser IDs to every request context.
+func Inject(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Invalid or absent analytics headers must never fail a request.
+		requestBindings := Bindings{
+			PostHogDistinctID: analyticsHeader(r.Header.Get("X-POSTHOG-DISTINCT-ID")),
+			PostHogSessionID:  analyticsHeader(r.Header.Get("X-POSTHOG-SESSION-ID")),
+		}
+		ctx := context.WithValue(r.Context(), contextKey{}, requestBindings)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 // FromContext returns the application bindings carried by ctx. The bool is false

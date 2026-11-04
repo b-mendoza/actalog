@@ -30,7 +30,6 @@ const (
 // Runtime owns the telemetry clients and their logger.
 type Runtime struct {
 	Logger *slog.Logger
-	Events func(ctx context.Context, event string)
 	client posthog.Client
 	logs   *sdklog.LoggerProvider
 }
@@ -61,7 +60,6 @@ func New(ctx context.Context, token string, local *slog.Logger) (*Runtime, error
 	}
 	return &Runtime{
 		Logger: slog.New(newLogHandler(local.Handler(), client, provider)),
-		Events: NewRecorder(client, local),
 		client: client,
 		logs:   provider,
 	}, nil
