@@ -158,6 +158,16 @@ test("dark theme interactive states have no detectable WCAG A or AA violations",
   await expectNoAxeViolations(page);
 });
 
+test("the theme toggle follows a system theme change", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const themeToggle = page.getByRole("button", { name: THEME_LABEL });
+  await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the dark waitlist error state has no detectable WCAG A or AA violations", async ({
   page,
 }) => {

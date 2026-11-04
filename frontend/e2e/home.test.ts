@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { NOT_FOUND_HEADING } from "#/domains/landing/landing-labels.mod";
+import {
+  NOT_FOUND_HEADING,
+  THEME_LABEL,
+} from "#/domains/landing/landing-labels.mod";
 
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
@@ -50,6 +53,42 @@ test("the preview landing does not send PostHog events", async ({ page }) => {
   );
 
   expect(relayUrls).toEqual([]);
+});
+
+test("the theme bootstrap script follows a dark system setting", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("the theme bootstrap script keeps a stored theme over the system setting", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const themeToggle = page.getByRole("button", { name: THEME_LABEL });
+  await themeToggle.click();
+  await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
+
+  await page.reload();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("the theme bootstrap script falls back to light when storage is blocked", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript({
+    content:
+      'Storage.prototype.getItem = () => { throw new DOMException("Storage is blocked.", "SecurityError"); };',
+  });
+  await page.goto("/");
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("an unknown path returns HTTP 404", async ({ page }) => {
