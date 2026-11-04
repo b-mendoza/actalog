@@ -6,17 +6,12 @@ import {
   buildRobotsTxt,
   buildSitemapXml,
   buildWebsiteJsonLd,
-  LANDING_CACHE_CONTROL,
   LANDING_DOCUMENT_TITLE,
 } from "#/domains/landing/site-metadata.mod";
 import { FORBIDDEN_PLACEHOLDER_HOST } from "#/domains/landing/site-url.mod";
 
 const JSON_LD_SCRIPT_COUNT = 2;
 const PUBLIC_SITE_URL = "https://actalog.com";
-
-test("the landing cache header revalidates HTML on every request", () => {
-  expect(LANDING_CACHE_CONTROL).toBe("public, max-age=0, must-revalidate");
-});
 
 test("an unset SITE_URL emits noindex and never names a placeholder host", () => {
   const head = buildLandingHead("");

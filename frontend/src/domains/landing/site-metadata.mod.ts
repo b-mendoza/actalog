@@ -16,7 +16,6 @@ const LANDING_LOGO_PATH = "/logo192.png";
 export const ROBOTS_CONTENT_TYPE = "text/plain; charset=utf-8";
 export const SITEMAP_CONTENT_TYPE = "application/xml; charset=utf-8";
 export const NOT_FOUND_DOCUMENT_TITLE = "Page not found · Actalog";
-export { LANDING_CACHE_CONTROL } from "#/domains/landing/vercel-cache-headers.mod";
 
 export function buildWebsiteJsonLd(siteUrl: string): string {
   const record: Record<string, string> = {
