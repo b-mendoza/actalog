@@ -52,7 +52,7 @@ flowchart LR
     EXEC --> Targets
     RB --> Targets
     LOG --> UI["Timeline UI"]
-    UI -->|bedrock rollback id| RB
+    UI -->|actalog rollback id| RB
 ```
 
 ## Interception
