@@ -96,10 +96,10 @@ The build runs this check and prints the current totals. Read the totals from yo
 ## Open questions for Bryan
 
 1. What is the exact CLI command, and does a quickstart exist?
-2. Is the project open source, and what is the license?
+2. What is the license? `docs/product-decisions.md` already decides which parts are open source (Open source boundary, Nov 3, 2026).
 3. What can the product restore today: files, database rows, git state?
 4. Where do snapshots live? What encrypts them? Who holds the signing key? What is the default retention?
-5. What does **signed record** mean in the shipped design?
+5. What does **signed log** mean in the shipped design?
 6. Does a demo video exist, uncut?
 7. What founder bio wording is approved?
 8. Do the Rubrik and Keycard one-line descriptions still match their live sites?
@@ -107,11 +107,11 @@ The build runs this check and prints the current totals. Read the totals from yo
 10. What is the real canonical host?
 11. Who owns hosting, Search Console, and the Open Graph image once a domain exists?
 12. Should the landing keep cookieless mode always, or add a consent banner?
-13. Should `POSTHOG_HOST` be US Cloud or EU Cloud?
+13. Should PostHog use US Cloud or EU Cloud? A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites in `vercel.json` together.
 14. What retention should the PostHog project use?
 15. Is cookieless mode enabled in the PostHog project settings?
 16. Is **Discard IP data** on in the PostHog project? The JavaScript SDK `ip` option has no effect.
 17. What email should `PRIVACY_CONTACT_EMAIL` use, if any?
 18. Design-partner terms remain for the owner to set.
-19. Set `CONTACT_URL` or `EARLY_ACCESS_ENDPOINT` before a public build. The page is prerendered.
+19. Set `CONTACT_URL` or `EARLY_ACCESS_ENDPOINT` before the page is public. The server reads them on each request. Redeploy after you change them.
 20. What is the first supported database? The coverage note says it is not decided.
