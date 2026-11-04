@@ -70,7 +70,7 @@ The MVP stack decision is Go for the backend/CLI and TypeScript/React for the fr
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
 1. **Session and interception, week 1.** Build the [interception flow](design.md#interception) for Cursor and Claude Code, including Claude Code shell hooks and [session identity](design.md#agent-identity). Write every intercepted action to a local log. An unsigned log is enough at this milestone.
-2. **Policy engine, week 2.** Build the `bedrock.yaml` parser and the [policy rules and defaults](design.md#policy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
+2. **Policy engine, week 2.** Build the `actalog.yaml` parser and the [policy rules and defaults](design.md#policy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
 3. **Local filesystem and git snapshots, week 3.** Build [local snapshots and git protection](design.md#local-filesystem-and-git) and [CLI rollback](design.md#timeline-and-rollback) for these targets.
 4. **Postgres and S3/R2, weeks 4 to 5.** Build the [database](design.md#postgres) and [object storage](design.md#s3--r2) snapshot and restore mechanisms.
 5. **Signed log, timeline, and demo, weeks 5 to 6.** Complete the [signed log](design.md#signed-log), local verify command, and [timeline UI](design.md#timeline-and-rollback). Add Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command.
