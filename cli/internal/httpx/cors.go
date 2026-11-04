@@ -1,10 +1,6 @@
 package httpx
 
-import (
-	"net/http"
-
-	"actalog/internal/httpx/header"
-)
+import "net/http"
 
 const (
 	corsAllowedOrigin  = "*"
@@ -14,9 +10,9 @@ const (
 // CORS applies a permissive, fixed cross-origin policy before dispatching requests.
 func CORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(header.AccessControlAllowOrigin, corsAllowedOrigin)
-		w.Header().Set(header.AccessControlAllowMethods, corsAllowedMethods)
-		w.Header().Set(header.AccessControlAllowHeaders, header.ContentType)
+		w.Header().Set("Access-Control-Allow-Origin", corsAllowedOrigin)
+		w.Header().Set("Access-Control-Allow-Methods", corsAllowedMethods)
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
