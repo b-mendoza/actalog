@@ -11,6 +11,7 @@ import {
   vi,
 } from "vitest";
 
+import type { EarlyAccessRecord } from "#/domains/landing/early-access-store.mod.server";
 import { storeEarlyAccessRecord } from "#/domains/landing/early-access-store.mod.server";
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
@@ -36,6 +37,12 @@ afterEach(() => {
 });
 
 test("an empty list endpoint does not store a row", async () => {
+  const record: EarlyAccessRecord = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    incident: "",
+  };
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
   const completed = new Error("The request started");
@@ -49,7 +56,7 @@ test("an empty list endpoint does not store a row", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(sampleWaitlistRecord());
+        const result = await storeEarlyAccessRecord(record);
         wasStored = result.stored;
         throw completed;
       }),
@@ -66,6 +73,12 @@ test("a rejected list sink does not store a row", async () => {
       HttpResponse.json({ ok: false }, { status: 500 }),
     ),
   );
+  const record: EarlyAccessRecord = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    incident: "",
+  };
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
   const completed = new Error("The request started");
@@ -79,7 +92,7 @@ test("a rejected list sink does not store a row", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(sampleWaitlistRecord());
+        const result = await storeEarlyAccessRecord(record);
         reason = result.stored ? null : result.reason;
         throw completed;
       }),
@@ -94,6 +107,12 @@ test("a network failure from the list sink is a network reason", async () => {
   server.use(
     http.post("https://lists.test/early-access", () => HttpResponse.error()),
   );
+  const record: EarlyAccessRecord = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    incident: "",
+  };
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
   const completed = new Error("The request started");
@@ -107,7 +126,7 @@ test("a network failure from the list sink is a network reason", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(sampleWaitlistRecord());
+        const result = await storeEarlyAccessRecord(record);
         reason = result.stored ? null : result.reason;
         throw completed;
       }),
@@ -125,6 +144,12 @@ test("a configured list endpoint stores the accepted row", async () => {
     return HttpResponse.json({ ok: true });
   });
   server.use(http.post("https://lists.test/early-access", handlerResponse));
+  const record: EarlyAccessRecord = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    incident: "",
+  };
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
   const completed = new Error("The request started");
@@ -138,7 +163,7 @@ test("a configured list endpoint stores the accepted row", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(sampleWaitlistRecord());
+        const result = await storeEarlyAccessRecord(record);
         wasStored = result.stored;
         throw completed;
       }),
@@ -156,17 +181,3 @@ test("a configured list endpoint stores the accepted row", async () => {
     },
   ]);
 });
-
-function sampleWaitlistRecord(): {
-  email: string;
-  form: "waitlist";
-  framework: string;
-  incident: string;
-} {
-  return {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    incident: "",
-  };
-}
