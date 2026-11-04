@@ -63,13 +63,15 @@ export function ProposedTerminal() {
         >
           {walkthroughCaption}
         </figcaption>
-        <pre
+        <section
           aria-labelledby={captionId}
-          className="landing-focusable-terminal font-geist-mono text-terminal-text min-h-[12rem] overflow-x-auto p-4 text-[length:0.875rem] leading-[1.57]"
+          className="landing-focusable-terminal min-h-[12rem] overflow-x-auto p-4"
           tabIndex={PRE_TAB_INDEX}
         >
-          {isRecord ? <RecordPanelCode /> : <TerminalPanelCode />}
-        </pre>
+          <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
+            {isRecord ? <RecordPanelCode /> : <TerminalPanelCode />}
+          </pre>
+        </section>
       </figure>
     </div>
   );

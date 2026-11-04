@@ -46,8 +46,10 @@ test("the proposed terminal starts on the command panel", () => {
     emptyMatchCount,
   );
   expect(
-    screen.getByText("Walkthrough of the planned wrap, snapshot, and undo."),
-  ).toBeVisible();
+    screen.getByRole("region", {
+      name: "Walkthrough of the planned wrap, snapshot, and undo.",
+    }),
+  ).toHaveAttribute("tabindex", "0");
 });
 
 test("a selected terminal tab does not emit again", async () => {
