@@ -28,7 +28,7 @@ The sink must make `append` idempotent per session and sequence number. If it al
 
 A sink copy is complete only when every delivery succeeds. Failed delivery can leave a gap. Check the copy with the [local verifier](design.md#local-verification-mvp), subject to its stated detection limits.
 
-The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. It does not send delivery status to sinks, so status never causes a sink call. It retries a failed delivery a limited number of times, records each retry as `retried`, then records `failed` and stops retrying that entry.
+The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. It does not send delivery status to sinks, so status never causes a sink call. On a conflict response, it records `failed` and stops retrying that entry. It retries other failed deliveries a limited number of times, records each retry as `retried`, then records `failed` and stops retrying that entry.
 
 ## Manifest
 
