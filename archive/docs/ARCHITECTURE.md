@@ -15,14 +15,14 @@ This document describes the design that Actalog follows. The identity and access
 
 ```mermaid
 flowchart LR
-    H["Human (initiator)"] -->|starts session| CLI["CLI shim: bedrock run -- claude ..."]
+    H["Human (initiator)"] -->|starts session| CLI["CLI shim: actalog run -- claude ..."]
     A["Agent harness: Claude Code / Codex / Cursor"] -->|tool calls| MCP["MCP proxy"]
     CLI --> A
     A -->|shell commands, hooks| CLI
 
-    subgraph Core["Bedrock core"]
+    subgraph Core["Actalog core"]
         ID["Session identity: keypair + claims"]
-        POL["Policy engine: bedrock.yaml"]
+        POL["Policy engine: actalog.yaml"]
         SNAP["Snapshot manager"]
         LOG["Hash-chained signed record"]
         RB["Rollback engine"]
@@ -50,7 +50,7 @@ flowchart LR
     EXEC --> Targets
     RB --> Targets
     LOG --> UI["Timeline UI"]
-    UI -->|bedrock rollback id| RB
+    UI -->|actalog rollback id| RB
 ```
 
 ## 1. Interception
@@ -59,7 +59,7 @@ Two entry points cover the ways agents act today.
 
 ### MCP proxy
 
-Bedrock runs as an MCP server that fronts the real MCP servers an agent is configured with. The harness talks only to Bedrock. For each tool call, Bedrock:
+Actalog runs as an MCP server that fronts the real MCP servers an agent is configured with. The harness talks only to Actalog. For each tool call, Actalog:
 
 1. Classifies the call (target system, operation, resource, destructive or not).
 2. Evaluates it against the policy.
@@ -71,7 +71,7 @@ Integrations: Cursor (MCP), Claude Code (MCP plus hooks), Codex CLI.
 
 ### CLI shim
 
-`bedrock run -- <harness> [args]` starts a session and launches the harness inside it. The shim:
+`actalog run -- <harness> [args]` starts a session and launches the harness inside it. The shim:
 
 - Creates the session identity (see section 5) before the harness starts.
 - Registers harness hooks where available (Claude Code hooks) so shell commands are seen before they run.
@@ -109,11 +109,11 @@ Snapshots and metadata for the hosted tier are planned for R2. Large data stays 
 
 ### What cannot be snapshotted
 
-Payments, sent messages (Slack, email) and arbitrary external API side effects cannot be reversed. Bedrock classifies them as irreversible and routes them to `require-approval`. They are out of MVP scope as interception targets, and the documentation never describes them as rollback-able. Stripe Link Agent Wallet asks the customer to approve a spend request (https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online). Bedrock does not depend on that check alone. It holds the payment for approval. It also builds its own payment controls.
+Payments, sent messages (Slack, email) and arbitrary external API side effects cannot be reversed. Actalog classifies them as irreversible and routes them to `require-approval`. They are out of MVP scope as interception targets, and the documentation never describes them as rollback-able. Stripe Link Agent Wallet asks the customer to approve a spend request (https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online). Actalog does not depend on that check alone. It holds the payment for approval. It also builds its own payment controls.
 
 ## 3. Policy
 
-Policy lives in `bedrock.yaml` in the project or user config. Each rule matches an action pattern and assigns one of three outcomes:
+Policy lives in `actalog.yaml` in the project or user config. Each rule matches an action pattern and assigns one of three outcomes:
 
 | Outcome | Meaning |
 |---|---|
@@ -158,14 +158,14 @@ Because reversible actions run without a prompt, humans see far fewer approval r
 ## 4. Timeline and rollback
 
 - **Timeline UI:** a per-session list of every action, showing the identity claims, the policy outcome, a diff where applicable, and the snapshot reference. Each reversible action has a revert button.
-- **CLI:** `bedrock rollback <id>` reverts a single action. Rolling back a range (everything after action N) is a natural extension.
+- **CLI:** `actalog rollback <id>` reverts a single action. Rolling back a range (everything after action N) is a natural extension.
 - Rollback is itself an action: it is evaluated, executed and appended to the record, so the record shows both the original action and its reversal.
 - If a later action depends on the one being reverted, the rollback engine reports the conflict instead of silently clobbering newer state.
 
 ```mermaid
 sequenceDiagram
     participant Agent
-    participant Proxy as Bedrock proxy
+    participant Proxy as Actalog proxy
     participant Policy
     participant Snap as Snapshot manager
     participant DB as Postgres (Neon/Supabase)
@@ -179,7 +179,7 @@ sequenceDiagram
     Proxy->>DB: execute DROP TABLE users
     Proxy->>Log: append(action, snapshot_id, signature)
     Proxy-->>Agent: result
-    Note over Agent,Log: Later, the human runs bedrock rollback id
+    Note over Agent,Log: Later, the human runs actalog rollback id
     Proxy->>DB: restore from branch
     Proxy->>Log: append(rollback, signature)
 ```
@@ -217,12 +217,12 @@ Every record entry and every snapshot traces back to these claims.
 
 ### Growth path
 
-1. **Persistent agent identities.** Identities that outlive a session, are issued and revoked by Bedrock, and follow the agent across harnesses and clouds.
+1. **Persistent agent identities.** Identities that outlive a session, are issued and revoked by Actalog, and follow the agent across harnesses and clouds.
 2. **Delegation chains.** Human to agent to sub-agent, recorded and enforced. Designed against the IETF drafts (Attenuating Agent Tokens, OAuth Actor Chain) and kept flexible while those drafts move.
-3. **Intent-scoped grants.** A human approves an intent once, and Bedrock checks each concrete call against it.
-4. **Brokered credentials.** Bedrock issues short-lived, task-scoped credentials so agents never hold raw secrets. This removes the found-token failure mode.
+3. **Intent-scoped grants.** A human approves an intent once, and Actalog checks each concrete call against it.
+4. **Brokered credentials.** Actalog issues short-lived, task-scoped credentials so agents never hold raw secrets. This removes the found-token failure mode.
 5. **Revocation with rollback.** Revoking an identity mid-session stops further actions and offers to reverse what that identity already did.
-6. **MCP authorization.** Bedrock acts as the authorization layer for MCP servers, tracking the current spec (Client ID Metadata Documents replacing Dynamic Client Registration).
+6. **MCP authorization.** Actalog acts as the authorization layer for MCP servers, tracking the current spec (Client ID Metadata Documents replacing Dynamic Client Registration).
 
 ## 7. Deployment shape
 
