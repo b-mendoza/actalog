@@ -15,7 +15,7 @@ Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working 
 
 ```mermaid
 flowchart LR
-    H["Human initiator"] -->|starts session| CLI["CLI shim: bedrock run -- claude ..."]
+    H["Human initiator"] -->|starts session| CLI["CLI shim: actalog run -- claude ..."]
     A["Agent harness"] -->|tool calls| MCP["MCP proxy"]
     CLI --> A
     A -->|shell commands, hooks| CLI
