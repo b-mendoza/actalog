@@ -56,7 +56,7 @@ Nothing sends `command_copied`.
 - Autocapture, pageview, pageleave, and exception capture are off
 - Session replay is off
 - `mask_personal_data_properties` is on. The extra mask list includes `email`
-- Web vitals stay on. `capture_performance.web_vitals_attribution` is `false` so `posthog-js` loads the light `web-vitals` flavor while external loading is off. `before_send` strips query strings from every `http://` or `https://` string, including nested `$web_vitals` fields. A local debug init produced `$web_vitals`. Playwright's user agent looks like a bot to `posthog-js`. Debug init sets `opt_out_useragent_filter: true` so the event is kept. Production config does not set that flag.
+- Web vitals stay on. `capture_performance.web_vitals_attribution` is `false` so `posthog-js` loads the light `web-vitals` flavor while external loading is off. `before_send` strips query strings from every `http://` or `https://` string, including nested `$web_vitals` fields. Playwright's user agent looks like a bot to `posthog-js`. `opt_out_useragent_filter` follows `POSTHOG_DEBUG` in every environment, so debug init keeps the event.
 - Ingest uses the first-party `/relay` path. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`
 - The tracker does not call `identify()`
 - `posthog-js` loads after idle time. The tRPC client does not import it. It reads the instance only after init
