@@ -1,4 +1,4 @@
-// Package main serves the Actalog HTTP API.
+// Package main runs local recovery commands and the Actalog HTTP API.
 package main
 
 import (
@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 
@@ -134,15 +133,6 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 	}
 }
 
-type ignoredFlags []string
-
-func (values *ignoredFlags) String() string { return strings.Join(*values, ",") }
-
-func (values *ignoredFlags) Set(value string) error {
-	*values = append(*values, value)
-	return nil
-}
-
 func runPostgres(ctx context.Context, args []string, output io.Writer) int {
 	result := postgresCommand(ctx, args)
 	if err := json.NewEncoder(output).Encode(result); err != nil {
@@ -205,34 +195,29 @@ func snapshotCommand(ctx context.Context, args []string) snapshot.Result {
 	flags := flag.NewFlagSet("snapshot", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
-	var ignored ignoredFlags
-	flags.Var(&ignored, "include-ignored", "ignored file or directory to capture")
-	err := flags.Parse(args)
-	if err == nil && flags.NArg() != 0 {
-		err = errors.New("usage: bedrock snapshot [--repo PATH] [--include-ignored PATH]")
-	}
-	if err != nil {
+	var ignored []string
+	flags.Func("include-ignored", "ignored file or directory to capture", func(value string) error {
+		ignored = append(ignored, value)
+		return nil
+	})
+	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
 		result := snapshot.NewResult("snapshot")
-		message := err.Error()
+		message := "usage: bedrock snapshot [--repo PATH] [--include-ignored PATH]"
 		result.Error = &message
 		return result
 	}
-	record, err := snapshot.Snapshot(ctx, *path, ignored)
-	record.Result.OK = err == nil
-	return record.Result
+	result, err := snapshot.Snapshot(ctx, *path, ignored)
+	result.OK = err == nil
+	return result
 }
 
 func rollbackCommand(ctx context.Context, args []string) snapshot.Result {
 	flags := flag.NewFlagSet("rollback", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
-	err := flags.Parse(args)
-	if err == nil && flags.NArg() != 1 {
-		err = errors.New("usage: bedrock rollback [--repo PATH] <id>")
-	}
-	if err != nil {
+	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
 		result := snapshot.NewResult("rollback")
-		message := err.Error()
+		message := "usage: bedrock rollback [--repo PATH] <id>"
 		result.Error = &message
 		return result
 	}

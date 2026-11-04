@@ -1,75 +1,69 @@
 package snapshot
 
 import (
+	"bytes"
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 )
 
-func validID(id string) bool {
-	if len(id) != idBytes*2 || strings.ToLower(id) != id {
-		return false
-	}
-	_, err := hex.DecodeString(id)
-	return err == nil
-}
-
-func (repo repository) load(ctx context.Context, id string) (Record, Manifest, error) {
-	var record Record
-	var manifest Manifest
+func (repo repository) load(ctx context.Context, id string) (Record, []Entry, error) {
 	record, err := repo.readRecord(ctx, id)
 	if err != nil {
-		return record, manifest, err
+		return record, nil, err
 	}
-	data, err := repo.git(ctx, "", nil, "cat-file", "blob", record.Manifest)
+	objects := map[string]string{record.StateCommit: "commit", record.StateCommit + ":index": "tree", record.StateCommit + ":worktree": "tree", record.StateCommit + ":include_ignored": "blob"}
+	for revision, expected := range objects {
+		kind, objectErr := repo.git(ctx, "", nil, "cat-file", "-t", revision)
+		if objectErr != nil {
+			return record, nil, objectErr
+		}
+		if strings.TrimSpace(string(kind)) != expected {
+			return record, nil, fmt.Errorf("snapshot object %s must be a %s", revision, expected)
+		}
+	}
+	data, err := repo.git(ctx, "", nil, "ls-tree", "-rz", record.StateCommit+":worktree")
 	if err != nil {
-		return record, manifest, err
+		return record, nil, err
 	}
-	if decodeErr := json.Unmarshal(data, &manifest); decodeErr != nil {
-		return record, manifest, decodeErr
-	}
-	if manifest.ID != id || manifest.RepoPath != repo.path {
-		return record, manifest, errors.New("snapshot manifest identity does not match")
-	}
-	return record, manifest, repo.validateInventory(ctx, record, manifest)
+	entries, err := decodeEntries(data)
+	return record, entries, err
 }
 
-func (repo repository) readRecord(ctx context.Context, id string) (Record, error) {
-	var record Record
-	if !validID(id) {
-		return record, errors.New("snapshot ID must be 32 lowercase hexadecimal characters")
+func decodeEntries(data []byte) ([]Entry, error) {
+	var entries []Entry
+	if len(data) == 0 {
+		return entries, nil
 	}
-	path := storePath + "/snapshots/" + id + ".json"
-	if err := repo.safePath(path); err != nil {
-		return record, err
+	if data[len(data)-1] != '\x00' {
+		return nil, errors.New("snapshot tree output lacks a NUL terminator")
 	}
-	data, err := repo.root.ReadFile(path)
-	if err != nil {
-		return record, fmt.Errorf("cannot read snapshot %s: %w", id, err)
+	seen := make(map[string]bool)
+	for line := range strings.SplitSeq(string(data[:len(data)-1]), "\x00") {
+		entry, err := decodeEntry(line)
+		if err != nil {
+			return nil, err
+		}
+		if seen[entry.Path] || filepath.ToSlash(filepath.Clean(entry.Path)) != entry.Path {
+			return nil, errors.New("duplicate or noncanonical snapshot file")
+		}
+		seen[entry.Path] = true
+		entries = append(entries, entry)
 	}
-	if decodeErr := json.Unmarshal(data, &record); decodeErr != nil {
-		return record, decodeErr
-	}
-	if recordErr := repo.validateRecord(record, id); recordErr != nil {
-		return record, recordErr
-	}
-	if objectErr := repo.validateObjects(ctx, record); objectErr != nil {
-		return record, objectErr
-	}
-	return record, nil
+	return entries, nil
 }
 
 func (repo repository) validateRecord(record Record, id string) error {
-	if record.ID != id || record.RepoPath != repo.path || record.Version != 1 || record.StateRef != "refs/bedrock/snapshots/"+id {
-		return errors.New("snapshot identity, version, or repository does not match")
+	if record.ID != id || record.RepoPath != repo.path || record.StateRef != "refs/bedrock/snapshots/"+id {
+		return errors.New("snapshot identity or repository does not match")
 	}
-	for _, object := range []string{record.Head, record.StateCommit, record.IndexTree, record.WorktreeTree, record.Manifest} {
+	for _, object := range []string{record.Head, record.StateCommit} {
 		if err := validateObjectID(object); err != nil {
 			return err
 		}
@@ -77,20 +71,11 @@ func (repo repository) validateRecord(record Record, id string) error {
 	return nil
 }
 
-func validateObjectID(object string) error {
-	const sha1Length, sha256Length = 40, 64
-	if len(object) != sha1Length && len(object) != sha256Length {
-		return errors.New("invalid snapshot object ID")
-	}
-	_, err := hex.DecodeString(object)
-	return err
-}
-
 func (repo repository) validateObjects(ctx context.Context, record Record) error {
 	if _, err := repo.git(ctx, "", nil, "symbolic-ref", "-q", record.StateRef); err == nil {
 		return errors.New("snapshot ref must be direct")
 	}
-	checks := map[string]string{record.StateRef: record.StateCommit, record.StateCommit + "^": record.Head, record.StateCommit + ":index": record.IndexTree, record.StateCommit + ":worktree": record.WorktreeTree, record.StateCommit + ":manifest": record.Manifest}
+	checks := map[string]string{record.StateRef: record.StateCommit, record.StateCommit + "^": record.Head}
 	for revision, expected := range checks {
 		actual, err := repo.git(ctx, "", nil, "rev-parse", "--verify", revision)
 		if err != nil {
@@ -119,89 +104,20 @@ func (repo repository) validateBranch(ctx context.Context, branch string) error 
 	return nil
 }
 
-func (repo repository) validateInventory(ctx context.Context, record Record, manifest Manifest) error {
-	entries, err := inventoryEntries(manifest.Files)
-	if err != nil {
-		return err
-	}
-	tree, err := repo.git(ctx, "", nil, "ls-tree", "-rz", record.WorktreeTree)
-	if err != nil {
-		return err
-	}
-	return matchInventory(tree, entries)
-}
-
-func matchInventory(tree []byte, entries map[string]string) error {
-	for line := range strings.SplitSeq(strings.TrimSuffix(string(tree), "\x00"), "\x00") {
-		if line == "" {
-			continue
-		}
-		value, path, found := strings.Cut(line, "\t")
-		if !found || entries[path] != value {
-			return errors.New("snapshot inventory does not match the tree")
-		}
-		delete(entries, path)
-	}
-	if len(entries) != 0 {
-		return errors.New("snapshot inventory has extra files")
-	}
-	return nil
-}
-
-func inventoryEntries(files []Entry) (map[string]string, error) {
-	entries := make(map[string]string, len(files))
-	for _, entry := range files {
-		if err := validatePath(entry.Path); err != nil {
-			return nil, err
-		}
-		if err := validateEntryMode(entry.Mode); err != nil {
-			return nil, err
-		}
-		if _, exists := entries[entry.Path]; exists {
-			return nil, errors.New("duplicate snapshot file")
-		}
-		entries[entry.Path] = entry.Mode + " blob " + entry.Blob
-	}
-	return entries, nil
-}
-
-func validateEntryMode(mode string) error {
-	if mode != "100644" && mode != "100755" && mode != "120000" {
-		return errors.New("unsupported snapshot file mode")
-	}
-	return nil
+type restoreEntry struct {
+	Entry
+	data []byte
 }
 
 type restorePlan struct {
-	files   map[string][]byte
-	remove  []string
-	entries []Entry
-	index   string
+	files  []restoreEntry
+	remove []string
 }
 
-func (repo repository) checkDestination(path string) error {
-	if err := validatePath(path); err != nil {
-		return err
-	}
-	if err := repo.safePath(filepath.Dir(path)); err != nil {
-		return err
-	}
-	info, err := repo.root.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if info.IsDir() {
-		return fmt.Errorf("restore collision: %q is a directory; inspect it before recovery", path)
-	}
-	return nil
-}
-
-func (repo repository) planRestore(ctx context.Context, manifest Manifest) (restorePlan, error) {
-	plan := restorePlan{files: make(map[string][]byte, len(manifest.Files)), entries: manifest.Files}
-	for _, entry := range manifest.Files {
+func (repo repository) planRestore(ctx context.Context, record Record, entries []Entry) (restorePlan, error) {
+	plan := restorePlan{files: make([]restoreEntry, 0, len(entries))}
+	saved := make(map[string]struct{}, len(entries))
+	for _, entry := range entries {
 		if err := repo.checkDestination(entry.Path); err != nil {
 			return plan, err
 		}
@@ -209,17 +125,39 @@ func (repo repository) planRestore(ctx context.Context, manifest Manifest) (rest
 		if err != nil {
 			return plan, err
 		}
-		plan.files[entry.Path] = data
+		plan.files = append(plan.files, restoreEntry{Entry: entry, data: data})
+		saved[entry.Path] = struct{}{}
 	}
-	paths, err := repo.scope(ctx, manifest.IncludeIgnored)
+	selections, err := repo.loadSelections(ctx, record.StateCommit)
 	if err != nil {
 		return plan, err
 	}
-	plan.remove, err = repo.removalPaths(paths, plan.files)
+	paths, err := repo.scope(ctx, selections)
+	if err != nil {
+		return plan, err
+	}
+	plan.remove, err = repo.removalPaths(paths, saved)
 	return plan, err
 }
 
-func (repo repository) removalPaths(paths []string, saved map[string][]byte) ([]string, error) {
+func (repo repository) loadSelections(ctx context.Context, stateCommit string) ([]Selection, error) {
+	data, err := repo.git(ctx, "", nil, "cat-file", "blob", stateCommit+":include_ignored")
+	if err != nil {
+		return nil, err
+	}
+	var selections []Selection
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if decodeErr := decoder.Decode(&selections); decodeErr != nil {
+		return nil, decodeErr
+	}
+	if trailingErr := decoder.Decode(new(json.RawMessage)); !errors.Is(trailingErr, io.EOF) {
+		return nil, errors.New("snapshot selections have trailing data")
+	}
+	return selections, nil
+}
+
+func (repo repository) removalPaths(paths []string, saved map[string]struct{}) ([]string, error) {
 	var remove []string
 	for _, path := range paths {
 		if _, exists := saved[path]; exists {
@@ -233,8 +171,8 @@ func (repo repository) removalPaths(paths []string, saved map[string][]byte) ([]
 	return remove, nil
 }
 
-func (repo repository) restore(ctx context.Context, record Record, manifest Manifest, result Result) (Result, error) {
-	plan, err := repo.planRestore(ctx, manifest)
+func (repo repository) restore(ctx context.Context, record Record, entries []Entry, result Result) (Result, error) {
+	plan, err := repo.planRestore(ctx, record, entries)
 	if err != nil {
 		return result, err
 	}
@@ -246,10 +184,16 @@ func (repo repository) restore(ctx context.Context, record Record, manifest Mani
 		return result, err
 	}
 	index := filepath.Join(workspace, "index")
-	_, err = repo.git(ctx, index, nil, "read-tree", record.IndexTree)
-	plan.index = index
+	_, err = repo.git(ctx, index, nil, "read-tree", record.StateCommit+":index")
 	if err == nil {
 		result, err = repo.applyRestore(ctx, record, plan, result)
+	}
+	if err == nil {
+		err = os.Rename(index, filepath.Join(repo.path, ".git", "index"))
+	}
+	if err == nil {
+		result.Effect = "completed"
+		result.Next = "git -C " + shellQuote(repo.path) + " status --short"
 	}
 	return result, errors.Join(err, os.RemoveAll(workspace))
 }
@@ -260,19 +204,16 @@ func (repo repository) applyRestore(ctx context.Context, record Record, plan res
 	if err := repo.restoreHead(ctx, record); err != nil {
 		return result, err
 	}
-	if err := repo.removeExtraFiles(plan.remove); err != nil {
-		return result, err
-	}
-	for _, entry := range plan.entries {
-		if err := repo.restoreFile(entry, plan.files[entry.Path]); err != nil {
+	for _, path := range plan.remove {
+		if err := repo.root.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return result, err
 		}
 	}
-	if err := os.Rename(plan.index, filepath.Join(repo.path, ".git", "index")); err != nil {
-		return result, err
+	for _, entry := range plan.files {
+		if err := repo.restoreFile(entry.Entry, entry.data); err != nil {
+			return result, err
+		}
 	}
-	result.Effect = "completed"
-	result.Next = "git -C " + shellQuote(repo.path) + " status --short"
 	return result, nil
 }
 
@@ -303,13 +244,4 @@ func (repo repository) restoreFile(entry Entry, data []byte) error {
 		mode = executableMode
 	}
 	return repo.root.WriteFile(entry.Path, data, mode)
-}
-
-func (repo repository) removeExtraFiles(paths []string) error {
-	for _, path := range paths {
-		if err := repo.root.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-	}
-	return nil
 }

@@ -9,9 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
-	"time"
 )
 
 const (
@@ -25,9 +23,9 @@ const (
 
 // Entry describes one raw work-tree file.
 type Entry struct {
-	Path string `json:"path"`
-	Mode string `json:"mode"`
-	Blob string `json:"blob"`
+	Path string
+	Mode string
+	Blob string
 }
 
 // Selection freezes whether an explicitly selected path is a directory.
@@ -36,28 +34,15 @@ type Selection struct {
 	Directory bool   `json:"directory"`
 }
 
-// Manifest defines the captured files and explicit ignored selection.
-type Manifest struct {
-	ID             string      `json:"id"`
-	RepoPath       string      `json:"repo_path"`
-	IncludeIgnored []Selection `json:"include_ignored"`
-	Files          []Entry     `json:"files"`
-}
-
-// Record identifies retained Git objects and the saved branch.
+// Record identifies the retained state commit.
 type Record struct {
-	Version      int    `json:"version"`
-	ID           string `json:"id"`
-	RepoPath     string `json:"repo_path"`
-	Time         string `json:"time"`
-	Head         string `json:"head"`
-	Branch       string `json:"branch"`
-	StateRef     string `json:"state_ref"`
-	StateCommit  string `json:"state_commit"`
-	IndexTree    string `json:"index_tree"`
-	WorktreeTree string `json:"worktree_tree"`
-	Manifest     string `json:"manifest"`
-	Result       Result `json:"-"`
+	ID          string `json:"id"`
+	RepoPath    string `json:"repo_path"`
+	Time        string `json:"time"`
+	Head        string `json:"head"`
+	Branch      string `json:"branch"`
+	StateRef    string `json:"state_ref"`
+	StateCommit string `json:"state_commit"`
 }
 
 // Result reports both repository effects and the separate log outcome.
@@ -80,26 +65,25 @@ func NewResult(operation string) Result {
 }
 
 // Snapshot captures independent HEAD, index, and raw work-tree states.
-func Snapshot(ctx context.Context, repoPath string, includeIgnored []string) (Record, error) {
+func Snapshot(ctx context.Context, repoPath string, includeIgnored []string) (Result, error) {
 	result := NewResult("snapshot")
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
-		return Record{Result: failedResult(result, err)}, err
+		return failedResult(result, err), err
 	}
-	record, operationErr := repo.captureLocked(ctx, includeIgnored, result)
-	closeErr := repo.root.Close()
-	combined := errors.Join(operationErr, closeErr)
+	result, operationErr := repo.captureLocked(ctx, includeIgnored, result)
+	combined := errors.Join(operationErr, repo.root.Close())
 	if combined != nil {
-		record.Result = failedResult(record.Result, combined)
+		result = failedResult(result, combined)
 	}
-	return record, combined
+	return result, combined
 }
 
-func (repo repository) captureLocked(ctx context.Context, includeIgnored []string, result Result) (Record, error) {
+func (repo repository) captureLocked(ctx context.Context, includeIgnored []string, result Result) (Result, error) {
 	if err := repo.lock(); err != nil {
-		return Record{Result: failedResult(result, err)}, err
+		return failedResult(result, err), err
 	}
-	record, err := repo.capture(ctx, includeIgnored)
+	record, err := repo.capture(ctx, includeIgnored, result.OperationID)
 	if err == nil {
 		result.SnapshotID, result.Effect = record.ID, "completed"
 		result.Next = "bedrock rollback --repo " + shellQuote(repo.path) + " " + record.ID
@@ -109,117 +93,7 @@ func (repo repository) captureLocked(ctx context.Context, includeIgnored []strin
 		result.Next = "git -C " + shellQuote(repo.path) + " show " + record.StateRef
 	}
 	result, err = repo.finish(result, err)
-	record.Result = result
-	return record, errors.Join(err, repo.root.Remove(lockPath))
-}
-
-func (repo repository) capture(ctx context.Context, supplied []string) (Record, error) {
-	record := Record{Version: 1, RepoPath: repo.path, Time: time.Now().UTC().Format(time.RFC3339), ID: NewResult("snapshot").OperationID}
-	head, err := repo.git(ctx, "", nil, "rev-parse", "HEAD")
-	if err != nil {
-		return record, err
-	}
-	record.Head = strings.TrimSpace(string(head))
-	branch, branchErr := repo.git(ctx, "", nil, "symbolic-ref", "-q", "HEAD")
-	record.Branch = "detached"
-	if branchErr == nil {
-		record.Branch = strings.TrimSpace(string(branch))
-	}
-	selections, err := repo.selections(supplied)
-	if err != nil {
-		return record, err
-	}
-	manifest := Manifest{ID: record.ID, RepoPath: repo.path, IncludeIgnored: selections}
-	workspace, err := os.MkdirTemp(filepath.Join(repo.path, storePath), "capture-")
-	if err != nil {
-		return record, err
-	}
-	record, err = repo.buildSnapshot(ctx, record, manifest, workspace)
-	return record, errors.Join(err, os.RemoveAll(workspace))
-}
-
-func (repo repository) buildSnapshot(ctx context.Context, record Record, manifest Manifest, workspace string) (Record, error) {
-	indexTree, err := repo.captureIndex(ctx, workspace)
-	if err != nil {
-		return record, err
-	}
-	record.IndexTree = indexTree
-	manifest.Files, err = repo.captureEntries(ctx, manifest.IncludeIgnored)
-	if err != nil {
-		return record, err
-	}
-	record.WorktreeTree, err = repo.buildWorktree(ctx, manifest.Files, filepath.Join(workspace, "worktree-index"))
-	if err != nil {
-		return record, err
-	}
-	return repo.publishSnapshot(ctx, record, manifest)
-}
-
-func (repo repository) captureEntries(ctx context.Context, selections []Selection) ([]Entry, error) {
-	paths, err := repo.scope(ctx, selections)
-	if err != nil {
-		return nil, err
-	}
-	var entries []Entry
-	for _, path := range paths {
-		entry, exists, captureErr := repo.captureFile(ctx, path)
-		if captureErr != nil {
-			return nil, captureErr
-		}
-		if exists {
-			entries = append(entries, entry)
-		}
-	}
-	return entries, nil
-}
-
-func (repo repository) captureIndex(ctx context.Context, workspace string) (string, error) {
-	index, err := repo.root.ReadFile(".git/index")
-	if err != nil {
-		return "", err
-	}
-	copyPath := filepath.Join(workspace, "index-copy")
-	relative, err := filepath.Rel(repo.path, copyPath)
-	if err != nil {
-		return "", err
-	}
-	if writeErr := repo.root.WriteFile(relative, index, privateMode); writeErr != nil {
-		return "", writeErr
-	}
-	tree, err := repo.git(ctx, copyPath, nil, "write-tree")
-	return strings.TrimSpace(string(tree)), err
-}
-
-func (repo repository) publishSnapshot(ctx context.Context, record Record, manifest Manifest) (Record, error) {
-	data, err := json.Marshal(manifest)
-	if err != nil {
-		return record, err
-	}
-	blob, err := repo.git(ctx, "", data, "hash-object", "--no-filters", "-w", "--stdin")
-	if err != nil {
-		return record, err
-	}
-	record.Manifest = strings.TrimSpace(string(blob))
-	top := "040000 tree " + record.IndexTree + "\tindex\n040000 tree " + record.WorktreeTree + "\tworktree\n100644 blob " + record.Manifest + "\tmanifest\n"
-	tree, err := repo.git(ctx, "", []byte(top), "mktree")
-	if err != nil {
-		return record, err
-	}
-	commit, err := repo.git(ctx, "", []byte("bedrock snapshot\n"), "commit-tree", strings.TrimSpace(string(tree)), "-p", record.Head)
-	if err != nil {
-		return record, err
-	}
-	record.StateCommit = strings.TrimSpace(string(commit))
-	record.StateRef = "refs/bedrock/snapshots/" + record.ID
-	if _, refErr := repo.git(ctx, "", nil, "update-ref", record.StateRef, record.StateCommit, ""); refErr != nil {
-		return record, refErr
-	}
-	data, err = json.Marshal(record)
-	if err != nil {
-		return record, err
-	}
-	err = repo.root.WriteFile(storePath+"/snapshots/"+record.ID+".json", data, privateMode)
-	return record, err
+	return result, errors.Join(err, repo.root.Remove(lockPath))
 }
 
 // Rollback restores one local snapshot. Validation precedes all protected writes.
@@ -242,12 +116,37 @@ func (repo repository) rollbackLocked(ctx context.Context, id string, result Res
 	if err := repo.lock(); err != nil {
 		return failedResult(result, err), err
 	}
-	record, manifest, err := repo.load(ctx, id)
+	record, entries, err := repo.load(ctx, id)
 	if err == nil {
-		result, err = repo.restore(ctx, record, manifest, result)
+		result, err = repo.restore(ctx, record, entries, result)
 	}
 	result, err = repo.finish(result, err)
 	return result, errors.Join(err, repo.root.Remove(lockPath))
+}
+
+func (repo repository) readRecord(ctx context.Context, id string) (Record, error) {
+	var record Record
+	if !validID(id) {
+		return record, errors.New("snapshot ID must be 32 lowercase hexadecimal characters")
+	}
+	path := storePath + "/snapshots/" + id + ".json"
+	if err := repo.safePath(path); err != nil {
+		return record, err
+	}
+	data, err := repo.root.ReadFile(path)
+	if err != nil {
+		return record, fmt.Errorf("cannot read snapshot %s: %w", id, err)
+	}
+	if decodeErr := json.Unmarshal(data, &record); decodeErr != nil {
+		return record, decodeErr
+	}
+	if recordErr := repo.validateRecord(record, id); recordErr != nil {
+		return record, recordErr
+	}
+	if objectErr := repo.validateObjects(ctx, record); objectErr != nil {
+		return record, objectErr
+	}
+	return record, nil
 }
 
 func failedResult(result Result, err error) Result {
@@ -300,3 +199,20 @@ func (repo repository) appendLog(data []byte) error {
 }
 
 func shellQuote(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'" }
+
+func validID(id string) bool {
+	if len(id) != idBytes*2 || strings.ToLower(id) != id {
+		return false
+	}
+	_, err := hex.DecodeString(id)
+	return err == nil
+}
+
+func validateObjectID(object string) error {
+	const sha1Length, sha256Length = 40, 64
+	if len(object) != sha1Length && len(object) != sha256Length {
+		return errors.New("invalid snapshot object ID")
+	}
+	_, err := hex.DecodeString(object)
+	return err
+}
