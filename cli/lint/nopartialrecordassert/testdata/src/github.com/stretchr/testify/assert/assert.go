@@ -5,4 +5,4 @@ type TestingT interface {
 	Errorf(format string, args ...any)
 }
 
-func Contains(t TestingT, s any, contains any, msgAndArgs ...any) bool    { return true }
+func Contains(t TestingT, s any, contains any, msgAndArgs ...any) bool { return true }
