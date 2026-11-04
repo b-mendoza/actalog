@@ -1,3 +1,4 @@
+// Package httpx provides CORS and request logging middleware.
 package httpx
 
 import "net/http"
