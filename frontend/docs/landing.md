@@ -6,11 +6,11 @@ The public home route renders an Actalog landing page. The public brand is Actal
 
 ## What the page does
 
-The index route renders static landing sections. The build prerenders `/`. The page does not load the backend health query. The landing client does not load tRPC, TanStack Query, or Zod.
+The index route renders static landing sections. The server renders `/` for each request. The page does not load the backend health query. The landing client does not load tRPC, TanStack Query, or Zod.
 
 The page has one primary call to action. When `CONTACT_URL` is set, that control uses it. When it is empty, the control goes to https://x.com/beMendoza_ with the label **Talk about your last incident on X**. The hero has one waitlist link. One status line says the product is early stage and in design.
 
-When `EARLY_ACCESS_ENDPOINT` is set, both forms stay on the page. They validate locally and on the server. They post to that sink. After a stored row, the submit stays `aria-disabled` and the fields stay `readOnly`. When the sink is empty, the forms are hidden. The page says early access is not open yet and points to X or LinkedIn. It fires `form_unavailable` only when a visitor clicks that unavailable CTA. It does not pretend to accept.
+When `EARLY_ACCESS_ENDPOINT` is set, both forms stay on the page. They validate locally and on the server. They send each submission to that endpoint. After a stored row, the submit stays `aria-disabled` and the fields stay `readOnly`. When the sink is empty, the forms are hidden. The page says early access is not open yet and points to X or LinkedIn. It fires `form_unavailable` only when a visitor clicks that unavailable CTA. It does not pretend to accept.
 
 Privacy text states what is stored and that we keep it until the visitor asks us to delete it. `PRIVACY_CONTACT_EMAIL` adds a mailto removal route when set. When it is empty, removal uses the founder X and LinkedIn links.
 
@@ -22,7 +22,7 @@ A bootstrap script in the document head sets the `data-theme` attribute before t
 
 `robots.txt` and `sitemap.xml` are TanStack server routes. They use `SITE_URL` from the same environment schema as the landing head. An empty `SITE_URL` keeps `noindex, nofollow` and still allows crawlers in `robots.txt` so they can read that noindex tag. With `VERCEL_ENV=production` and an empty `SITE_URL`, the environment schema rejects each request unless `ALLOW_NOINDEX_BUILD=true`. They never emit `https://actalog.example`. Unknown paths return HTTP 404.
 
-`/` is prerendered. `CONTACT_URL`, `EARLY_ACCESS_ENDPOINT`, `SITE_URL`, `PRIVACY_CONTACT_EMAIL`, and the PostHog token are fixed at build time. A change needs a rebuild and a redeploy.
+The server reads `CONTACT_URL`, `EARLY_ACCESS_ENDPOINT`, `SITE_URL`, `PRIVACY_CONTACT_EMAIL`, and the PostHog settings on each request. A change does not need a rebuild. A change to a Vercel environment variable takes effect in the next deployment, so redeploy after the change.
 
 The prerender `headers` field only affects the build request. `vercel.json` sets `Cache-Control: public, max-age=0, must-revalidate` on `/`. Hashed `/assets/*` and `/fonts/*` use `public, max-age=31536000, immutable`. Vercel drops `stale-while-revalidate`. Vercel Skew Protection is an owner setting. It is not set in this repository.
 
