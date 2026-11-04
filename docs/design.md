@@ -66,7 +66,7 @@ The proxy runs as an MCP server in front of the configured target MCP servers. T
 4. Appends the result to the session log.
 5. Forwards the response to the agent.
 
-`bedrock run -- <harness> [args]` starts a session and launches the harness. Before launch, it creates the session identity. It registers available harness hooks for shell commands before execution. It wraps the shell environment so `rm`, `git`, `psql`, and cloud CLI commands pass through policy evaluation. It injects the MCP proxy configuration.
+`actalog run -- <harness> [args]` starts a session and launches the harness. Before launch, it creates the session identity. It registers available harness hooks for shell commands before execution. It wraps the shell environment so `rm`, `git`, `psql`, and cloud CLI commands pass through policy evaluation. It injects the MCP proxy configuration.
 
 ## Pre-action snapshots
 
