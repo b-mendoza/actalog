@@ -30,7 +30,7 @@ The server reads `CONTACT_URL`, `EARLY_ACCESS_ENDPOINT`, `SITE_URL`, `PRIVACY_CO
 
 The landing queues `landing_viewed` as soon as the page starts. It loads `posthog-js` after idle time. See [landing-analytics.md](landing-analytics.md).
 
-The tracker uses `cookieless_mode: "always"` and `person_profiles: "never"`. It does not use cookies, session replay, or autocapture. An empty `POSTHOG_PROJECT_TOKEN` is a silent no-op. Preview and local builds do not send unless `POSTHOG_CAPTURE_NON_PRODUCTION=true`. `POSTHOG_HOST` and `POSTHOG_DEBUG` may be empty. The JavaScript SDK `ip` option has no effect. IP discard remains a PostHog project setting.
+The tracker uses `cookieless_mode: "always"` and `person_profiles: "never"`. It does not use cookies, session replay, or autocapture. An empty `POSTHOG_PROJECT_TOKEN` is a silent no-op. Preview and local builds do not send unless `POSTHOG_CAPTURE_NON_PRODUCTION=true`. `POSTHOG_DEBUG` may be empty. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`. The JavaScript SDK `ip` option has no effect. IP discard remains a PostHog project setting.
 
 The root no longer starts PostHog during the first paint. Ad-blocker or init failures leave the page working.
 
