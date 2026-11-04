@@ -8,10 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
-	"net/url"
 	"os"
-	"strconv"
 	"strings"
 	"time"
 
@@ -22,8 +19,6 @@ const (
 	privateMode      = 0o600
 	directoryMode    = 0o700
 	idBytes          = 16
-	maxDatabaseBytes = 63
-	defaultPort      = "5432"
 	operationTimeout = 30 * time.Second
 )
 
@@ -41,20 +36,11 @@ type Result struct {
 
 // Record identifies a database copy without storing credentials.
 type Record struct {
-	Version          int    `json:"version"`
-	ID               string `json:"id"`
-	Time             string `json:"time"`
-	Host             string `json:"host"`
-	Port             uint16 `json:"port"`
-	Database         string `json:"database"`
-	SnapshotDatabase string `json:"snapshot_database"`
-}
-
-type target struct {
-	host     string
-	port     uint16
-	database string
-	config   *pgx.ConnConfig
+	ID       string `json:"id"`
+	Time     string `json:"time"`
+	Host     string `json:"host"`
+	Port     uint16 `json:"port"`
+	Database string `json:"database"`
 }
 
 // NewResult identifies one command attempt.
@@ -62,91 +48,6 @@ func NewResult(operation string) Result {
 	bytes := make([]byte, idBytes)
 	rand.Read(bytes)
 	return Result{Operation: operation, OperationID: hex.EncodeToString(bytes), Effect: "none", Log: "not_attempted", Next: "Inspect the database before retrying."}
-}
-
-func parseTarget(value string) (target, error) {
-	parsed, err := url.Parse(value)
-	if err != nil {
-		return target{}, errors.New("invalid Postgres URL")
-	}
-	if validationErr := validateURL(parsed); validationErr != nil {
-		return target{}, validationErr
-	}
-	database := strings.TrimPrefix(parsed.Path, "/")
-	if validationErr := validateDatabase(database); validationErr != nil {
-		return target{}, validationErr
-	}
-	config, err := maintenanceConfig(parsed)
-	if err != nil {
-		return target{}, err
-	}
-	return target{host: strings.ToLower(config.Host), port: config.Port, database: database, config: config}, nil
-}
-
-func validateURL(parsed *url.URL) error {
-	if (parsed.Scheme != "postgres" && parsed.Scheme != "postgresql") || parsed.Hostname() == "" || parsed.User == nil || parsed.User.Username() == "" || parsed.Fragment != "" {
-		return errors.New("use a Postgres URL with a host, user, and database")
-	}
-	return nil
-}
-
-func sslMode(rawQuery string) (string, error) {
-	query, err := url.ParseQuery(rawQuery)
-	if err != nil {
-		return "", errors.New("invalid Postgres URL query")
-	}
-	for key := range query {
-		if key != "sslmode" {
-			return "", errors.New("only sslmode is supported in the Postgres URL query")
-		}
-	}
-	mode := query.Get("sslmode")
-	if mode == "" {
-		mode = "require"
-	}
-	if mode != "disable" && mode != "require" {
-		return "", errors.New("sslmode must be disable or require")
-	}
-	return mode, nil
-}
-
-func maintenanceConfig(parsed *url.URL) (*pgx.ConnConfig, error) {
-	mode, err := sslMode(parsed.RawQuery)
-	if err != nil {
-		return nil, err
-	}
-	port := parsed.Port()
-	if port == "" {
-		port = defaultPort
-	}
-	number, err := strconv.ParseUint(port, 10, 16)
-	if err != nil || number == 0 {
-		return nil, errors.New("invalid Postgres port")
-	}
-	// Supply connection fields explicitly so driver environment defaults cannot select another database.
-	password, _ := parsed.User.Password()
-	parsed.User = url.UserPassword(parsed.User.Username(), password)
-	parsed.Path, parsed.RawPath = "/postgres", ""
-	parsed.Host = net.JoinHostPort(parsed.Hostname(), port)
-	parsed.RawQuery = "sslmode=" + mode + "&connect_timeout=5"
-	config, err := pgx.ParseConfig(parsed.String())
-	if err != nil {
-		return nil, errors.New("invalid Postgres connection settings")
-	}
-	config.Password = password
-	config.RuntimeParams = map[string]string{}
-	config.Fallbacks = nil
-	return config, nil
-}
-
-func validateDatabase(name string) error {
-	if name == "" || len(name) > maxDatabaseBytes || strings.ContainsAny(name, "/\x00") {
-		return errors.New("database name must contain 1 to 63 bytes without a slash or NUL")
-	}
-	if name == "postgres" || name == "template0" || name == "template1" || strings.HasPrefix(name, "bedrock_snap_") {
-		return errors.New("system and snapshot databases cannot be targets")
-	}
-	return nil
 }
 
 func validateID(id string) error {
@@ -158,7 +59,7 @@ func validateID(id string) error {
 }
 
 func (record Record) validate(destination target, id string) error {
-	if record.Version != 1 || record.ID != id || record.SnapshotDatabase != "bedrock_snap_"+id {
+	if record.ID != id {
 		return errors.New("invalid snapshot record")
 	}
 	if record.Host != destination.host || record.Port != destination.port || record.Database != destination.database {
@@ -204,13 +105,13 @@ func (destination target) capture(ctx context.Context, connection *pgx.Conn, sto
 }
 
 func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn, root *os.Root, result Result) (Result, error) {
-	record := Record{Version: 1, ID: result.OperationID, Time: time.Now().UTC().Format(time.RFC3339), Host: destination.host, Port: destination.port, Database: destination.database, SnapshotDatabase: "bedrock_snap_" + result.OperationID}
+	record := Record{ID: result.OperationID, Time: time.Now().UTC().Format(time.RFC3339), Host: destination.host, Port: destination.port, Database: destination.database}
 	result.SnapshotID = record.ID
 	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.database); err != nil {
 		return result, errors.New("cannot disconnect target database clients")
 	}
 	result.Effect = "unknown"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{record.SnapshotDatabase}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"bedrock_snap_" + record.ID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
 		return result, errors.New("database copy failed; inspect the server before retrying")
 	}
 	result.Effect = "completed"
@@ -275,7 +176,7 @@ func readRecord(storeDir string, id string) (Record, error) {
 
 func (destination target) restore(ctx context.Context, connection *pgx.Conn, record Record, result Result) (Result, error) {
 	var exists bool
-	if err := connection.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_database WHERE datname = $1)", record.SnapshotDatabase).Scan(&exists); err != nil {
+	if err := connection.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_database WHERE datname = $1)", "bedrock_snap_"+record.ID).Scan(&exists); err != nil {
 		return result, errors.New("cannot check the snapshot database")
 	}
 	if !exists {
@@ -289,7 +190,7 @@ func (destination target) restore(ctx context.Context, connection *pgx.Conn, rec
 		return result, errors.New("cannot drop target database; inspect the server before retrying")
 	}
 	result.Effect = "partial"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.database}.Sanitize()+" TEMPLATE "+pgx.Identifier{record.SnapshotDatabase}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.database}.Sanitize()+" TEMPLATE "+pgx.Identifier{"bedrock_snap_" + record.ID}.Sanitize()); err != nil {
 		return result, errors.New("target database was dropped but could not be restored; the snapshot database remains")
 	}
 	result.Effect = "completed"

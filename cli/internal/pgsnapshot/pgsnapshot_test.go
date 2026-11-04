@@ -40,7 +40,7 @@ func TestRecordMustMatchTarget(t *testing.T) {
 	target, err := parseTarget("postgres://demo@localhost:5544/demo?sslmode=disable")
 	require.NoError(t, err)
 	id := "0123456789abcdef0123456789abcdef"
-	record := Record{Version: 1, ID: id, Time: time.Now().UTC().Format(time.RFC3339), Host: "localhost", Port: 5544, Database: "demo", SnapshotDatabase: "bedrock_snap_" + id}
+	record := Record{ID: id, Time: time.Now().UTC().Format(time.RFC3339), Host: "localhost", Port: 5544, Database: "demo"}
 	require.NoError(t, record.validate(target, id))
 	record.Database = "other"
 	require.Error(t, record.validate(target, id))
@@ -51,7 +51,7 @@ func TestRecordMustMatchTarget(t *testing.T) {
 	record.Port = 5545
 	require.Error(t, record.validate(target, id))
 	record.Port = 5544
-	record.SnapshotDatabase = "demo"
+	record.ID = "fedcba9876543210fedcba9876543210"
 	require.Error(t, record.validate(target, id))
 }
 
