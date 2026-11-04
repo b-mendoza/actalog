@@ -69,7 +69,14 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger) error {
 	serverErr := make(chan error, 1)
-	go serveHTTPServer(server, logger, serverErr)
+	go func() {
+		logger.Info("actalog listening", "addr", server.Addr)
+		err := server.ListenAndServe()
+		if errors.Is(err, http.ErrServerClosed) {
+			err = nil
+		}
+		serverErr <- err
+	}()
 
 	select {
 	case err := <-serverErr:
@@ -82,15 +89,6 @@ func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger
 		}
 		return <-serverErr
 	}
-}
-
-func serveHTTPServer(server *http.Server, logger *slog.Logger, serverErr chan error) {
-	logger.Info("actalog listening", "addr", server.Addr)
-	err := server.ListenAndServe()
-	if errors.Is(err, http.ErrServerClosed) {
-		err = nil
-	}
-	serverErr <- err
 }
 
 func newServer(cfg config.Config, logger *slog.Logger, events func(ctx context.Context, event string)) *http.Server {
