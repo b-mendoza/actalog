@@ -1,7 +1,6 @@
 package telemetry
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -95,13 +94,11 @@ func TestCaptureReportsQueueFailureOnlyToLocalLogger(t *testing.T) {
 		Level   string `json:"level"`
 	}
 	var records []logRecord
-	scanner := bufio.NewScanner(bytes.NewReader(output.Bytes()))
-	for scanner.Scan() {
+	for line := range bytes.Lines(output.Bytes()) {
 		var record logRecord
-		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		require.NoError(t, json.Unmarshal(line, &record))
 		records = append(records, record)
 	}
-	require.NoError(t, scanner.Err())
 	require.Equal(t, []logRecord{{Message: "could not enqueue PostHog event", Level: "WARN"}}, records)
 	require.NotContains(t, output.String(), "browser-id")
 }
@@ -132,13 +129,11 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 		Level   string `json:"level"`
 	}
 	var records []logRecord
-	scanner := bufio.NewScanner(bytes.NewReader(output.Bytes()))
-	for scanner.Scan() {
+	for line := range bytes.Lines(output.Bytes()) {
 		var record logRecord
-		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		require.NoError(t, json.Unmarshal(line, &record))
 		records = append(records, record)
 	}
-	require.NoError(t, scanner.Err())
 	require.Equal(t, []logRecord{
 		{Message: "info record", Level: "INFO"},
 		{Message: "warning record", Level: "WARN"},

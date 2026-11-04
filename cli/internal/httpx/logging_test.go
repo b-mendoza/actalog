@@ -1,7 +1,6 @@
 package httpx_test
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"log/slog"
@@ -125,17 +124,15 @@ func readJSONLogRecords(t *testing.T, data []byte) []logRecord {
 	t.Helper()
 
 	var records []logRecord
-	scanner := bufio.NewScanner(bytes.NewReader(data))
-	for scanner.Scan() {
+	for line := range bytes.Lines(data) {
 		var record struct {
 			logRecord
 			DurationMilliseconds *int64 `json:"duration_ms"`
 		}
-		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		require.NoError(t, json.Unmarshal(line, &record))
 		record.DurationRecorded = record.DurationMilliseconds != nil && *record.DurationMilliseconds >= 0
 		records = append(records, record.logRecord)
 	}
-	require.NoError(t, scanner.Err())
 
 	return records
 }
