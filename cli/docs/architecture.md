@@ -26,7 +26,7 @@ Each `lint/` package except `lint/cmd/analyzers` provides one Go analyzer.
 | `lint/nohiddentestsignal` | Reports test skips and `time.Sleep` calls in Go test files. |
 | `lint/nolocalfunclit` | Reports function literals stored in plain variables. |
 | `lint/nonillogger` | Reports nil checks on `*slog.Logger` values. |
-| `lint/nopanicvalue` | Reports uses of recovered panic values except nil comparisons and repeated panics. |
+| `lint/nopanicvalue` | Reports uses of recovered panic values except discarding them, nil comparisons, and repeated panics. |
 | `lint/nopartialrecordassert` | Reports testify `Contains` and `NotContains` checks on slices or arrays of structs in Go test files. |
 | `lint/notestpackagevar` | Reports test code that writes package variables. |
 | `lint/nourltext` | Reports HTTP URLs built by joining text. |
