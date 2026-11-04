@@ -63,9 +63,6 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 }
 
 func holdsRecords(containerType types.Type) bool {
-	if containerType == nil {
-		return false
-	}
 	var element types.Type
 	switch container := containerType.Underlying().(type) {
 	case *types.Slice:
