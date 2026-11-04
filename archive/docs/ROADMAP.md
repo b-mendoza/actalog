@@ -10,11 +10,11 @@ Big vision, concrete first steps. The MVP is scoped to be built solo in about 4 
 
 ## Phase 1: MVP (about 4 to 6 weeks, solo)
 
-Goal: a developer can run an agent under Bedrock, let it do something destructive, and reverse it in one command, with a signed record of everything that happened.
+Goal: a developer can run an agent under Actalog, let it do something destructive, and reverse it in one command, with a signed record of everything that happened.
 
 ### Milestone 1: Session and interception (week 1)
 
-- `bedrock run -- <harness>` starts a session and launches the harness
+- `actalog run -- <harness>` starts a session and launches the harness
 - Per-session keypair and identity claims (agent ID, model, harness, initiator)
 - MCP proxy forwarding tool calls for Cursor and Claude Code
 - Claude Code hooks for shell commands
@@ -22,7 +22,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 ### Milestone 2: Policy engine (week 2)
 
-- `bedrock.yaml` parser with `allow`, `snapshot-then-allow`, `require-approval` and deny
+- `actalog.yaml` parser with `allow`, `snapshot-then-allow`, `require-approval` and deny
 - Safe defaults: deletes and bulk ops snapshotted, production credentials require approval, irreversible actions require approval
 - Approval queue in the CLI
 - Action classification for filesystem, git, SQL and S3 operations
@@ -31,7 +31,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 - Copy-on-write snapshot or `git stash` / worktree before writes and deletes
 - `.git` protection
-- `bedrock rollback <id>` for filesystem and git actions
+- `actalog rollback <id>` for filesystem and git actions
 
 ### Milestone 4: Postgres and S3/R2 (weeks 4 to 5)
 
@@ -63,7 +63,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 ## Phase 3: Agent identity
 
-- Persistent agent identities issued, rotated and revoked by Bedrock
+- Persistent agent identities issued, rotated and revoked by Actalog
 - Portable across harnesses, clouds and SaaS, not tied to one vendor's directory
 - Delegation chains (human to agent to sub-agent) recorded and enforced, built against the IETF drafts
 - MCP authorization that works across clients, tracking the current MCP spec
@@ -71,7 +71,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 ## Phase 4: Access management
 
 - Intent-scoped grants: approve an intent once, check every call against it
-- Short-lived, task-scoped credentials brokered by Bedrock so agents never hold raw secrets
+- Short-lived, task-scoped credentials brokered by Actalog so agents never hold raw secrets
 - Mid-session revocation that also rolls back what the agent already did
 - Kill switch that works across tools
 
@@ -79,7 +79,7 @@ Goal: a developer can run an agent under Bedrock, let it do something destructiv
 
 - Platform/API offering for sandbox and agent-SaaS vendors that want to embed identity and undo
 - Enterprise requirements: SSO, SOC 2, longer retention, compliance exports
-- Bedrock as the identity, policy, approval and audit platform for every agent a company runs
+- Actalog as the identity, policy, approval and audit platform for every agent a company runs
 
 ## Business model (from research, to be validated)
 
