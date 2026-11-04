@@ -69,7 +69,7 @@ The JavaScript SDK `ip` option has no effect. `before_send` deletes `$ip` and `e
 
 These are project settings. The application cannot set them.
 
-1. Turn on cookieless server hash mode. Projects `685759` and `685729` currently have `cookieless_server_hash_mode` `0`. PostHog discards 100 percent of cookieless events until that setting is on.
+1. Check and enable cookieless server hash mode. This repository cannot confirm its current value in PostHog.
 2. Turn on **Discard client IP**.
 3. After a public domain exists, add that host to authorized URLs. Set `SITE_URL` to that origin.
 
