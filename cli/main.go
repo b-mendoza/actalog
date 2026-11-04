@@ -55,7 +55,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		logger.Error("actalog stopped", "error", err)
 		return err
 	}
-	server := newServer(cfg, runtime.Logger, runtime.Events)
+	server := newServer(cfg, runtime.Logger)
 	err = runHTTPServer(ctx, server, runtime.Logger)
 	if err != nil {
 		runtime.Logger.Error("actalog stopped", "error", err)
@@ -91,7 +91,7 @@ func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger
 	}
 }
 
-func newServer(cfg config.Config, logger *slog.Logger, events func(ctx context.Context, event string)) *http.Server {
+func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, request *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -105,10 +105,8 @@ func newServer(cfg config.Config, logger *slog.Logger, events func(ctx context.C
 	})
 
 	return &http.Server{
-		Addr: fmt.Sprintf(":%d", cfg.Port),
-		Handler: bindings.Inject(bindings.Bindings{
-			Events: events,
-		})(httpx.RequestLogger(logger)(httpx.CORS(mux))),
+		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Handler:           bindings.Inject(httpx.RequestLogger(logger)(httpx.CORS(mux))),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 }

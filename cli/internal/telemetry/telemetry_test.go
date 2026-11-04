@@ -63,7 +63,7 @@ func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {
 			if testCase.sessionID != "" {
 				request.Header.Set("X-POSTHOG-SESSION-ID", testCase.sessionID)
 			}
-			bound := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
+			bound := bindings.Inject(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
 				events(request.Context(), "test event")
 			}))
 
@@ -81,7 +81,7 @@ func TestCaptureReportsQueueFailureOnlyToLocalLogger(t *testing.T) {
 	events := NewRecorder(client, slog.New(slog.NewJSONHandler(&output, nil)))
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
-	bound := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
+	bound := bindings.Inject(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
 		events(request.Context(), "test event")
 	}))
 
@@ -102,7 +102,7 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
 	request.Header.Set("X-POSTHOG-SESSION-ID", "browser-session")
-	bound := bindings.Inject(bindings.Bindings{})(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
+	bound := bindings.Inject(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
 		logger.DebugContext(request.Context(), "debug record")
 		logger.InfoContext(request.Context(), "info record")
 		logger.WarnContext(request.Context(), "warning record")
@@ -132,7 +132,6 @@ func TestConfiguredTokenCreatesBothClientsAndClosesEmptyQueues(t *testing.T) {
 	runtime, err := New(context.Background(), "phc_synthetic_project_token", slog.New(slog.DiscardHandler))
 
 	require.NoError(t, err)
-	require.NotNil(t, runtime.Events)
 	require.NoError(t, runtime.Shutdown())
 }
 
