@@ -64,23 +64,14 @@ func TestLoadValidatesPortBounds(t *testing.T) {
 }
 
 func TestLoadRejectsAbsentOrBlankRequiredValues(t *testing.T) {
-	for _, setting := range []struct {
-		environmentKey string
-		fieldName      string
-	}{
-		{environmentKey: postHogProjectTokenEnvKey, fieldName: "PostHogProjectToken"},
-	} {
-		t.Run(setting.fieldName, func(t *testing.T) {
-			setValidEnvironment(t)
-			t.Setenv(setting.environmentKey, " \t\n")
+	setValidEnvironment(t)
+	t.Setenv(postHogProjectTokenEnvKey, " \t\n")
 
-			cfg, err := config.Load()
+	cfg, err := config.Load()
 
-			require.Equal(t, config.Config{}, cfg)
-			require.ErrorContains(t, err, "invalid configuration")
-			require.ErrorContains(t, err, setting.fieldName)
-		})
-	}
+	require.Equal(t, config.Config{}, cfg)
+	require.ErrorContains(t, err, "invalid configuration")
+	require.ErrorContains(t, err, "PostHogProjectToken")
 }
 
 func TestLoadDoesNotDiscloseConfigurationValuesInErrors(t *testing.T) {
