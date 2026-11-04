@@ -60,7 +60,7 @@ func decodeEntries(data []byte) ([]Entry, error) {
 }
 
 func (repo repository) validateRecord(record Record, id string) error {
-	if record.ID != id || record.RepoPath != repo.path || record.StateRef != "refs/bedrock/snapshots/"+id {
+	if record.ID != id || record.RepoPath != repo.path || record.StateRef != "refs/actalog/snapshots/"+id {
 		return errors.New("snapshot identity or repository does not match")
 	}
 	for _, object := range []string{record.Head, record.StateCommit} {

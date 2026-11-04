@@ -17,7 +17,7 @@ const (
 	directoryMode  = 0o700
 	executableMode = 0o755
 	idBytes        = 16
-	storePath      = ".git/bedrock"
+	storePath      = ".git/actalog"
 	lockPath       = storePath + "/operation.lock"
 )
 

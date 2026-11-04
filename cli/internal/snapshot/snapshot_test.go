@@ -101,7 +101,7 @@ func TestRollbackTwiceRestoresSameState(t *testing.T) {
 func TestIgnoredSelectionAndRawBytes(t *testing.T) {
 	path := newTestRepo(t)
 	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("*.secret\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "bedrock.yaml"), []byte("snapshot:\n  include_ignored:\n    - keep.secret\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "actalog.yaml"), []byte("snapshot:\n  include_ignored:\n    - keep.secret\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("saved\r\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "outside.secret"), []byte("outside"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt filter=case\n"), 0o600))
@@ -131,7 +131,7 @@ func TestRollbackReportsCompletedChangeWhenLogFails(t *testing.T) {
 	head := runGit(t, path, "rev-parse", "HEAD")
 	record, err := Snapshot(t.Context(), path, nil)
 	require.NoError(t, err)
-	logPath := filepath.Join(path, ".git", "bedrock", "log.jsonl")
+	logPath := filepath.Join(path, ".git", "actalog", "log.jsonl")
 	require.NoError(t, os.Remove(logPath))
 	require.NoError(t, os.Mkdir(logPath, directoryMode))
 	runGit(t, path, "reset", "--hard", "HEAD~1")
@@ -176,7 +176,7 @@ func TestRollbackRestoresExecutableAndSymlink(t *testing.T) {
 func TestRollbackRestoresSelectedDirectory(t *testing.T) {
 	path := newTestRepo(t)
 	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("selected/\n*.secret\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "bedrock.yaml"), []byte("snapshot:\n  include_ignored:\n    - selected\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "actalog.yaml"), []byte("snapshot:\n  include_ignored:\n    - selected\n"), 0o600))
 	require.NoError(t, os.Mkdir(filepath.Join(path, "selected"), 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "selected", "modified"), []byte("saved\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "selected", "deleted"), []byte("restore\n"), 0o600))

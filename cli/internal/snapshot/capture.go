@@ -97,12 +97,12 @@ func (repo repository) publishSnapshot(ctx context.Context, record Record, selec
 	if err != nil {
 		return record, err
 	}
-	commit, err := repo.git(ctx, "", []byte("bedrock snapshot\n"), "commit-tree", strings.TrimSpace(string(tree)), "-p", record.Head)
+	commit, err := repo.git(ctx, "", []byte("actalog snapshot\n"), "commit-tree", strings.TrimSpace(string(tree)), "-p", record.Head)
 	if err != nil {
 		return record, err
 	}
 	record.StateCommit = strings.TrimSpace(string(commit))
-	record.StateRef = "refs/bedrock/snapshots/" + record.ID
+	record.StateRef = "refs/actalog/snapshots/" + record.ID
 	if _, refErr := repo.git(ctx, "", nil, "update-ref", record.StateRef, record.StateCommit, ""); refErr != nil {
 		return record, refErr
 	}
@@ -122,7 +122,7 @@ type localConfig struct {
 
 func (repo repository) configuredSelection() ([]string, error) {
 	var config localConfig
-	data, err := repo.root.ReadFile("bedrock.yaml")
+	data, err := repo.root.ReadFile("actalog.yaml")
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -130,7 +130,7 @@ func (repo repository) configuredSelection() ([]string, error) {
 		return nil, err
 	}
 	if err := yaml.Unmarshal(data, &config); err != nil {
-		return nil, fmt.Errorf("invalid bedrock.yaml: %w", err)
+		return nil, fmt.Errorf("invalid actalog.yaml: %w", err)
 	}
 	return config.Snapshot.IncludeIgnored, nil
 }

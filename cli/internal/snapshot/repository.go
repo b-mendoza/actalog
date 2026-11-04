@@ -19,7 +19,7 @@ type repository struct {
 }
 
 func (repo repository) git(ctx context.Context, index string, input []byte, args ...string) ([]byte, error) {
-	commandArgs := []string{"-C", repo.path, "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "user.name=bedrock", "-c", "user.email=bedrock@localhost"}
+	commandArgs := []string{"-C", repo.path, "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "user.name=actalog", "-c", "user.email=actalog@localhost"}
 	// An explicit environment prevents inherited Git path overrides and lazy fetches.
 	//nolint:gosec // Git takes separate arguments; callers validate paths and refs before mutations.
 	command := exec.CommandContext(ctx, "git", append(commandArgs, args...)...)

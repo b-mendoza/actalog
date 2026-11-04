@@ -9,8 +9,8 @@ They exit with code 0 on success or code 1 on failure.
 
 [Capture](../cli/internal/snapshot/capture.go) creates a state commit with the saved HEAD as its parent.
 Its root tree contains `index` and `worktree` trees and an `include_ignored` blob.
-The hidden ref `refs/bedrock/snapshots/<id>` retains that commit and its objects.
-The JSON record is `.git/bedrock/snapshots/<id>.json`.
+The hidden ref `refs/actalog/snapshots/<id>` retains that commit and its objects.
+The JSON record is `.git/actalog/snapshots/<id>.json`.
 Its fields are `id`, `repo_path`, `time`, `head`, `branch`, `state_ref`, and `state_commit`.
 `branch` holds the full local branch ref or `detached`.
 Selections live only in the state commit's `include_ignored` blob, as paths with a `directory` flag.
@@ -28,7 +28,7 @@ Rollback keeps the snapshot for later use.
 
 Capture combines HEAD paths with `ls-files` cached and other paths under `--exclude-standard`.
 It also adds explicitly selected ignored paths.
-Repository-root `bedrock.yaml` supplies the `snapshot.include_ignored` list.
+Repository-root `actalog.yaml` supplies the `snapshot.include_ignored` list.
 Each `--include-ignored` flag adds a literal path to a replacement list for that capture.
 Without the flag, capture uses the YAML list. It parses YAML even with a replacement list.
 A selected directory includes descendants; a selected file or symlink includes only that path.
@@ -45,11 +45,11 @@ It removes current in-scope files absent from the saved work-tree tree.
 
 ## Lock, log, and results
 
-The exclusive `O_EXCL` lock file is `.git/bedrock/operation.lock`.
+The exclusive `O_EXCL` lock file is `.git/actalog/operation.lock`.
 Normal completion removes it. A crash can leave it behind and block later operations.
 Stop other Git commands, editors, and writers before capture or rollback.
 The lock coordinates these CLI operations only.
-The unsigned log is `.git/bedrock/log.jsonl`; failures before lock acquisition do not append it.
+The unsigned log is `.git/actalog/log.jsonl`; failures before lock acquisition do not append it.
 Result fields are `ok`, `operation`, `operation_id`, `snapshot_id`, `effect`, `error`, `log`, and `next`.
 Effects are `none`, `unknown`, `partial`, or `completed`; the log outcome is separate.
 A log failure after a completed change returns an error that says the change took effect.
