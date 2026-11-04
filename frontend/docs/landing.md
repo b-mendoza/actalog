@@ -38,19 +38,13 @@ The root no longer starts PostHog during the first paint. Ad-blocker or init fai
 
 Playwright checks that `document.documentElement.scrollWidth <= window.innerWidth` at 320 px and 390 px.
 
-## Lighthouse
-
-JSON reports from Lighthouse 13.6.0 against the local production preview live in [lighthouse/](lighthouse/). These reports predate the change from a prerendered `/` to SSR on each request, and they predate the latest copy changes. Regenerate them before you use their numbers. The numbers below come from these reports. Desktop performance is 100. Mobile performance is 100. Accessibility and best practices are 100. SEO is 63 because `is-crawlable` fails while `noindex` is on. `robots.txt` still allows crawlers. Mobile LCP is 907 ms.
-
-A second pair of reports loads PostHog with a dummy token and a 4 second pause after load. See [lighthouse/posthog-cost.json](lighthouse/posthog-cost.json). Desktop TBT rises from 0 ms to 177 ms. Mobile TBT rises from 0 ms to 53 ms. A Playwright click after idle measured 16 ms. Lighthouse navigation does not emit INP.
-
-Cumulative Layout Shift is 0 on desktop and mobile. `layout-shift-elements` is empty. The page preloads Geist Sans only. Geist Mono is not preloaded so it does not compete with the LCP font. Fallback `ascent-override` is 96 percent. Fallback `descent-override` is 28 percent.
+The production document head preloads Geist Sans only. It does not preload Geist Mono. The fallback fonts use `ascent-override: 96%`, `descent-override: 28%`, and `line-gap-override: 0%` to control font metrics. These settings do not prove a Cumulative Layout Shift score.
 
 ## First JavaScript budget
 
 The first JavaScript budget is the unique `/assets/*.js` files that the TanStack Start manifest lists for the routes `__root__` and `/`. These are the files that the SSR HTML of `/` loads. The check reads the newest `nitro.json` in `.output` or `.vercel/output` to find the build output. The check uses Node `gzipSync` and `brotliCompressSync`. It prints each file, the gzip and brotli totals, and the remaining gzip margin. It warns at 125,000 gzip bytes. It fails at 130,000 gzip bytes. Vite's displayed kB line is a different compressor. Do not mix it with this check.
 
-The build runs this check and prints the current totals. Read the totals from your build output. The remaining margin is less than 250 gzip bytes, so a small addition to the first JavaScript can fail the build. [lighthouse/posthog-cost.json](lighthouse/posthog-cost.json) (`firstJsBudget`) records the totals of an earlier build of the prerendered page. PostHog is not in that first sum. It loads after idle time.
+The build runs this check and prints the current totals and remaining margin. Read these values from the build output, not from an old report. The check also rejects `QueryClient`, `createTRPCClient`, and `createTRPCContext` in the first JavaScript. PostHog is not in that first sum. It loads after idle time.
 
 ## Known gaps
 
