@@ -29,6 +29,8 @@ Take each snapshot immediately before the action. Limit it to the state that the
 - Protect writes and deletes inside `.git` regardless of policy. Block them or take a snapshot. Classify history rewrites, ref deletion, and force pushes as high risk.
 - Restore the exact pre-action state of the affected paths on rollback.
 
+[Git recovery](git-recovery.md) describes the current local Git method and its limits.
+
 ### Postgres
 
 - Start with Neon and Supabase. Parse and classify SQL before execution.
