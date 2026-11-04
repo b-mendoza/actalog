@@ -105,6 +105,7 @@ Call only hooks listed in the manifest.
 | Identity provider fails any of those checks | Refuse the session even if the provider is not required. Do not write the header. |
 | Identity provider errors in `on_load` or `issue_claims` | Refuse the session. Do not write the header. |
 | Identity provider errors in `on_session_start` | Refuse the session before the first action. Log the error. |
+| Non-identity extension errors in `on_load` or `on_session_start` | Refuse the session before the first action if it is required. Otherwise, drop it and do not use it for any action. Never use a partly initialized extension. Log the error. |
 | `evaluate` errors or returns an unreadable value | Do not return `allow`. Hold for `require-approval`. |
 | `snapshot` errors | Do not run the action. Hold for `require-approval`. Tell the approver that no snapshot exists. Log the error. |
 | `execute` errors | Stop the action. Log the error. Do not report success. |
