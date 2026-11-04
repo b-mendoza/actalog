@@ -122,7 +122,7 @@ func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn
 	if err = root.WriteFile(record.ID+".json", data, privateMode); err != nil {
 		return result, fmt.Errorf("database copy took effect but the record could not be saved: %w", err)
 	}
-	result.Next = "bedrock pg rollback --url <URL> --store <DIR> " + record.ID
+	result.Next = "actalog pg rollback --url <URL> --store <DIR> " + record.ID
 	return result, nil
 }
 

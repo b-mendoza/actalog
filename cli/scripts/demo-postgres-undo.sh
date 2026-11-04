@@ -13,7 +13,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo '=== Build the local Postgres recovery CLI ==='
-go -C "$service_dir" build -o "$demo_dir/bedrock" .
+go -C "$service_dir" build -o "$demo_dir/actalog" .
 
 echo '=== Start a temporary Postgres server ==='
 container="$(docker run -d --rm -e POSTGRES_PASSWORD=local-demo-only -p 127.0.0.1::5432 postgres:16)"
@@ -43,7 +43,7 @@ docker exec "$container" psql -X -U postgres -d demo -At -v ON_ERROR_STOP=1 -c "
 cat "$demo_dir/before"
 
 echo '=== Save the database ==='
-snapshot_json="$("$demo_dir/bedrock" pg snapshot --url "$url" --store "$demo_dir/store")"
+snapshot_json="$("$demo_dir/actalog" pg snapshot --url "$url" --store "$demo_dir/store")"
 printf '%s\n' "$snapshot_json"
 snapshot_id="$(printf '%s\n' "$snapshot_json" | sed -n 's/.*"snapshot_id":"\([a-f0-9]*\)".*/\1/p')"
 test -n "$snapshot_id"
@@ -53,7 +53,7 @@ docker exec "$container" psql -X -U postgres -d demo -v ON_ERROR_STOP=1 -c 'DROP
 docker exec "$container" psql -X -U postgres -d demo -At -v ON_ERROR_STOP=1 -c "SELECT 'cases', count(*) FROM cases; SELECT 'notes', coalesce(to_regclass('notes')::text, 'missing'); SELECT 'audit_events', count(*) FROM audit_events;"
 
 echo '=== Roll back the database ==='
-"$demo_dir/bedrock" pg rollback --url "$url" --store "$demo_dir/store" "$snapshot_id"
+"$demo_dir/actalog" pg rollback --url "$url" --store "$demo_dir/store" "$snapshot_id"
 docker exec "$container" psql -X -U postgres -d demo -At -v ON_ERROR_STOP=1 -c "$checksum_sql" > "$demo_dir/after"
 cat "$demo_dir/after"
 diff -u "$demo_dir/before" "$demo_dir/after"
@@ -68,7 +68,7 @@ IF (SELECT updated_at FROM cases WHERE id = 1) = '2026-01-01T00:00:00Z'::timesta
 DELETE FROM cases WHERE id = 1;
 IF EXISTS (SELECT FROM notes WHERE case_id = 1) THEN RAISE EXCEPTION 'cascade did not run'; END IF;
 END \$\$;"
-"$demo_dir/bedrock" pg rollback --url "$url" --store "$demo_dir/store" "$snapshot_id"
+"$demo_dir/actalog" pg rollback --url "$url" --store "$demo_dir/store" "$snapshot_id"
 docker exec "$container" psql -X -U postgres -d demo -At -v ON_ERROR_STOP=1 -c "$checksum_sql" > "$demo_dir/repeated"
 diff -u "$demo_dir/before" "$demo_dir/repeated"
 echo 'PASS: row counts, content checksums, trigger, foreign key, and repeat rollback match.'

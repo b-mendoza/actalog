@@ -86,7 +86,7 @@ func (repo repository) captureLocked(ctx context.Context, includeIgnored []strin
 	record, err := repo.capture(ctx, includeIgnored, result.OperationID)
 	if err == nil {
 		result.SnapshotID, result.Effect = record.ID, "completed"
-		result.Next = "bedrock rollback --repo " + shellQuote(repo.path) + " " + record.ID
+		result.Next = "actalog rollback --repo " + shellQuote(repo.path) + " " + record.ID
 	}
 	if err != nil && record.StateRef != "" {
 		result.Effect = "unknown"

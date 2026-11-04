@@ -6,7 +6,7 @@ demo_dir="$(mktemp -d)"
 trap 'rm -rf -- "$demo_dir"' EXIT
 
 echo '=== Build the local recovery CLI ==='
-go -C "$service_dir" build -o "$demo_dir/bedrock" .
+go -C "$service_dir" build -o "$demo_dir/actalog" .
 mkdir "$demo_dir/repo"
 cd "$demo_dir/repo"
 git init -q -b main
@@ -32,7 +32,7 @@ cp second.txt "$demo_dir/second.before"
 git status --porcelain=v1 > "$demo_dir/status.before"
 
 echo '=== Save HEAD, staged work, unstaged work, and untracked work ==='
-snapshot_json="$("$demo_dir/bedrock" snapshot)"
+snapshot_json="$("$demo_dir/actalog" snapshot)"
 printf '%s\n' "$snapshot_json"
 snapshot_id="$(printf '%s\n' "$snapshot_json" | sed -n 's/.*"snapshot_id":"\([a-f0-9]*\)".*/\1/p')"
 test -n "$snapshot_id"
@@ -47,7 +47,7 @@ printf 'HEAD: '
 git log -1 --format='%h %s'
 
 echo '=== Roll back the snapshot ==='
-"$demo_dir/bedrock" rollback "$snapshot_id"
+"$demo_dir/actalog" rollback "$snapshot_id"
 git status --short
 printf 'HEAD: '
 git log -1 --format='%h %s'

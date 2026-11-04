@@ -170,7 +170,7 @@ func postgresCommand(ctx context.Context, args []string) pgsnapshot.Result {
 
 func postgresUsage() pgsnapshot.Result {
 	result := pgsnapshot.NewResult("pg")
-	message := "usage: bedrock pg snapshot --url URL [--store DIR] or bedrock pg rollback --url URL [--store DIR] <id>"
+	message := "usage: actalog pg snapshot --url URL [--store DIR] or actalog pg rollback --url URL [--store DIR] <id>"
 	result.Error = &message
 	return result
 }
@@ -202,7 +202,7 @@ func snapshotCommand(ctx context.Context, args []string) snapshot.Result {
 	})
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
 		result := snapshot.NewResult("snapshot")
-		message := "usage: bedrock snapshot [--repo PATH] [--include-ignored PATH]"
+		message := "usage: actalog snapshot [--repo PATH] [--include-ignored PATH]"
 		result.Error = &message
 		return result
 	}
@@ -217,7 +217,7 @@ func rollbackCommand(ctx context.Context, args []string) snapshot.Result {
 	path := flags.String("repo", ".", "repository path")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
 		result := snapshot.NewResult("rollback")
-		message := "usage: bedrock rollback [--repo PATH] <id>"
+		message := "usage: actalog rollback [--repo PATH] <id>"
 		result.Error = &message
 		return result
 	}
