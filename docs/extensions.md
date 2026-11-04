@@ -24,6 +24,8 @@ The adapter's `snapshot` hook returns an ID. The host logs it and passes it to `
 
 A receipt sink copies signed log entries to another store after the host appends them. The local signed log remains authoritative. The host sends every entry to each sink in sequence order. After a sink loads, it receives every earlier entry in the session before new entries.
 
+The sink must make `append` idempotent per session and sequence number. If it already holds identical signed bytes for that session and sequence number, return success without storing a second copy. If it already holds different bytes for that session and sequence number, return a conflict. Apply this rule to retries and replay of earlier entries after the sink loads.
+
 A sink copy is complete only when every delivery succeeds. Failed delivery can leave a gap. Check the copy with the [local verifier](design.md#local-verification-mvp), subject to its stated detection limits.
 
 The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. It does not send delivery status to sinks, so status never causes a sink call. It retries a failed delivery a limited number of times, records each retry as `retried`, then records `failed` and stops retrying that entry.
