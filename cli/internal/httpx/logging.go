@@ -1,7 +1,6 @@
 package httpx
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -24,31 +23,24 @@ func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			startedAt := time.Now()
-			path := r.URL.Path
 			logger.LogAttrs(
 				r.Context(),
 				slog.LevelInfo,
 				"request started",
 				slog.String(logKeyMethod, r.Method),
-				slog.String(logKeyPath, path),
+				slog.String(logKeyPath, r.URL.Path),
 				slog.String(logKeyRemoteAddr, r.RemoteAddr),
 				slog.String(logKeyUserAgent, r.UserAgent()),
 			)
 
 			recorder := &loggingResponseWriter{ResponseWriter: w, status: http.StatusOK}
-			defer logRequestCompletion(logger, requestLogRequest{method: r.Method, path: path, context: r.Context()}, recorder, startedAt)
+			defer logRequestCompletion(logger, r, recorder, startedAt)
 			next.ServeHTTP(recorder, r)
 		})
 	}
 }
 
-type requestLogRequest struct {
-	method  string
-	path    string
-	context context.Context
-}
-
-func logRequestCompletion(logger *slog.Logger, request requestLogRequest, recorder *loggingResponseWriter, startedAt time.Time) {
+func logRequestCompletion(logger *slog.Logger, request *http.Request, recorder *loggingResponseWriter, startedAt time.Time) {
 	recovered := recover()
 	level := slog.LevelInfo
 	if recovered != nil {
@@ -59,8 +51,8 @@ func logRequestCompletion(logger *slog.Logger, request requestLogRequest, record
 	}
 
 	attrs := []slog.Attr{
-		slog.String(logKeyMethod, request.method),
-		slog.String(logKeyPath, request.path),
+		slog.String(logKeyMethod, request.Method),
+		slog.String(logKeyPath, request.URL.Path),
 		slog.Int(logKeyStatus, recorder.status),
 		slog.Int(logKeyBytes, recorder.bytesWritten),
 		slog.Int64(logKeyDurationMS, time.Since(startedAt).Milliseconds()),
@@ -68,7 +60,7 @@ func logRequestCompletion(logger *slog.Logger, request requestLogRequest, record
 	if recovered != nil {
 		attrs = append(attrs, slog.Bool(logKeyPanicked, true))
 	}
-	logger.LogAttrs(request.context, level, "request completed", attrs...)
+	logger.LogAttrs(request.Context(), level, "request completed", attrs...)
 	if recovered != nil {
 		panic(recovered)
 	}
@@ -82,9 +74,7 @@ type loggingResponseWriter struct {
 }
 
 func (w *loggingResponseWriter) Write(body []byte) (int, error) {
-	if !w.wroteHeader {
-		w.WriteHeader(http.StatusOK)
-	}
+	w.WriteHeader(http.StatusOK)
 
 	n, err := w.ResponseWriter.Write(body)
 	w.bytesWritten += n
