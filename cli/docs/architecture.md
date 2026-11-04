@@ -32,7 +32,7 @@ Each `lint/` package except `lint/cmd/analyzers` provides one Go analyzer.
 | `lint/nourltext` | Reports HTTP URLs built by a nonconstant text join or a `fmt.Sprintf` format. |
 | `lint/cmd/analyzers` | Runs all eleven analyzers on the service root and all packages under `internal/`. Its test runs each analyzer against its own test data. |
 
-Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` pins the required Go version. See [Git hooks](../../docs/architecture.md#git-hooks).
+Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` sets the minimum required Go version. See [Git hooks](../../docs/architecture.md#git-hooks).
 
 ## HTTP API
 
