@@ -19,18 +19,17 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		for node := range ast.Preorder(file) {
-			if deferStatement, isDefer := node.(*ast.DeferStmt); isDefer {
-				reportDeferredLiteral(pass, deferStatement)
+		ast.Inspect(file, func(node ast.Node) bool {
+			deferStatement, isDefer := node.(*ast.DeferStmt)
+			if !isDefer {
+				return true
 			}
-		}
+			if _, isFunctionLiteral := ast.Unparen(deferStatement.Call.Fun).(*ast.FuncLit); isFunctionLiteral {
+				pass.Reportf(deferStatement.Call.Fun.Pos(), diagnosticMessage)
+			}
+			return true
+		})
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func reportDeferredLiteral(pass *analysis.Pass, deferStatement *ast.DeferStmt) {
-	if _, isFunctionLiteral := ast.Unparen(deferStatement.Call.Fun).(*ast.FuncLit); isFunctionLiteral {
-		pass.Reportf(deferStatement.Call.Fun.Pos(), diagnosticMessage)
-	}
 }
