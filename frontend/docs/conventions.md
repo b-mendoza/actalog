@@ -168,16 +168,30 @@ const backendHealthStatusResult = await ResultAsync.fromPromise(
 );
 ```
 
-```tsx
-const messageQuery = useSuspenseQuery(trpc.products.getMessage.queryOptions());
+```ts
+export async function requestEarlyAccess(
+  input: EarlyAccessInput,
+): Promise<EarlyAccessResult> {
+  try {
+    return await submitEarlyAccess({ data: input });
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      return { reason: "network", stored: false };
+    }
+    return { reason: "network", stored: false };
+  }
+}
 ```
 
 Do not import `neverthrow` in a route, component, or test.
 
-```tsx
+```ts
 import { ResultAsync } from "neverthrow";
 
-const messageQuery = useSuspenseQuery(trpc.products.getMessage.queryOptions());
+const result = await ResultAsync.fromPromise(
+  submitEarlyAccess({ data: input }),
+  () => ({ reason: "network", stored: false }) as const,
+);
 ```
 
 `scripts/hard-clean.ts` and `scripts/soft-clean.ts` must run without installed dependencies. Use Node built-ins only.
@@ -274,128 +288,41 @@ await ResultAsync.fromPromise(/* ... */);
 
 ## Route data
 
-Treat every piece of route data as optional. Optional data can prefetch in the `loader`. The route can render before the query finishes. TanStack Query calls this prefetching: fill the cache ahead of time and do not wait for the result. See [Prefetching & Router Integration](https://tanstack.com/query/latest/docs/framework/react/guides/prefetching).
-Start each query in the `loader` without waiting. Do not return that promise. The `.catch` stops a promise error that no other code handles.
+Load route data in the `loader` through a GET server function. Read the result in the route component with `Route.useLoaderData()`.
+The loader also runs in the browser on client navigation. The server function keeps the server-only work, such as `getAppBindings()`, on the server.
+
+```tsx
+const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
+  getLandingPageData(),
+);
+
+export const Route = createFileRoute("/")({
+  component: IndexRoute,
+  async loader() {
+    return loadLandingPageData();
+  },
+});
+
+function IndexRoute() {
+  const data = Route.useLoaderData();
+  return <LandingPage contactUrl={data.contactUrl} />;
+}
+```
+
+Do not call server-only code directly in the `loader`. That call fails when the loader runs in the browser.
 
 ```ts
 export const Route = createFileRoute("/")({
-  component: IndexRoute,
-  loader({ context }) {
-    const { queryClient, trpc } = context;
-
-    void queryClient
-      .query(trpc.products.getMessage.queryOptions())
-      .catch(() => null);
+  loader() {
+    return getLandingPageData();
   },
 });
 ```
 
-Do not `await` the query in the `loader`. The user cannot move to another route until every waiting request finishes.
+The browser receives the loader result. Return only values that are safe to expose.
 
-```ts
-await queryClient.query(trpc.products.getMessage.queryOptions());
-```
-
-Read query data with `useSuspenseQuery` only.
-Put the fetch in a child component. Wrap that child in a `Suspense` boundary. Put the loading UI in the `fallback`.
-The route then shows a static shell first. The shell is the page content that does not wait for the query. The user can use the page while data loads. If the route waits for the query, LCP, INP, and CLS can get worse. Those three names are Core Web Vitals.
-
-```tsx
-function IndexRoute() {
-  return (
-    <>
-      <h1>Actalog</h1>
-
-      <Suspense fallback={<div>Loading...</div>}>
-        <Message />
-      </Suspense>
-    </>
-  );
-}
-
-const Message = () => {
-  const { trpc } = Route.useRouteContext();
-  const messageQuery = useSuspenseQuery(
-    trpc.products.getMessage.queryOptions(),
-  );
-
-  return <div>{messageQuery.data.status}</div>;
-};
-```
-
-Read parent `Suspense` and error boundaries, including parents in other files, before you add a loader. Import rules cannot check those relationships.
-
-Do not mark route data as required. The operator decides that.
-An agent may await a first fetch only when a later fetch needs that result. Keep the later fetches optional. `firstQueryOptions` and `laterQueryOptions` are placeholders. This app has no such queries today.
-
-```ts
-async loader({ context }) {
-  const { queryClient } = context;
-  const required = await queryClient.ensureQueryData(firstQueryOptions);
-
-  void queryClient
-    .query(laterQueryOptions(required))
-    .catch(() => null);
-}
-```
-
-Read `trpc` and `queryClient` from loader context in a `loader`.
-In a route file, the route component and any regular component in that file read both clients from `Route.useRouteContext()`.
-This keeps consumers on the shared clients and cache.
-
-```tsx
-const Message = () => {
-  const { trpc, queryClient } = Route.useRouteContext();
-  const messageQuery = useSuspenseQuery(
-    trpc.products.getMessage.queryOptions(),
-  );
-
-  return <div>{messageQuery.data.status}</div>;
-};
-```
-
-Do not import `trpcContext` in a route file.
-
-```tsx
-import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";
-
-const Message = () => {
-  const trpc = trpcContext.useTRPC();
-```
-
-When a component lives in its own file, import `trpcContext` and `useQueryClient`.
-These hooks read the same clients and cache.
-
-```tsx
-import { useQueryClient } from "@tanstack/react-query";
-
-import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";
-
-const Example = () => {
-  const queryClient = useQueryClient();
-  const trpc = trpcContext.useTRPC();
-
-  const onClick = () => {
-    void queryClient.invalidateQueries(trpc.products.getMessage.queryOptions());
-  };
-
-  return <button onClick={onClick}>Invalidate</button>;
-};
-```
-
-Pass `trpc` and `queryClient` as props only during `TRPCProvider` setup.
-
-```tsx
-<trpcContext.TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>
-  {children}
-</trpcContext.TRPCProvider>
-```
-
-Do not pass these clients to child components.
-
-```tsx
-<Message trpc={trpc} queryClient={queryClient} />
-```
+The router has no `queryClient` or `trpc` context, and no app code mounts `TRPCProvider`. Keep tRPC and TanStack Query out of the landing routes. They add to the first JavaScript of `/`, and the build fails when that JavaScript is over its budget or contains `QueryClient`, `createTRPCClient`, or `createTRPCContext`.
+The project has not decided how a route reaches tRPC in the browser. Ask the owner before you add a route that needs a tRPC query.
 
 ## Contracts
 
@@ -588,9 +515,9 @@ const useMount = (callback: () => void) => {
 Keep anonymous callbacks inline when you pass or store them.
 
 ```ts
-void queryClient
-  .query(trpc.products.getMessage.queryOptions())
-  .catch(() => null);
+const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
+  getLandingPageData(),
+);
 ```
 
 ## File names
