@@ -56,7 +56,7 @@ An operator can pin an expected digest with `sha256` in the package's `actalog.y
 
 Load extensions at session start. Complete steps 2 to 7 for identity providers before steps 2 to 6 for other kinds.
 
-1. Read `extensions` from `bedrock.yaml`. Each entry selects `name` and `version`, requested `capabilities`, optional `sha256`, and whether it is `required`.
+1. Read `extensions` from `actalog.yaml`. Each entry selects `name` and `version`, requested `capabilities`, optional `sha256`, and whether it is `required`.
 2. Resolve each package from the configured search path.
 3. Apply the [package integrity checks](#package-integrity).
 4. Check the manifest schema and its `name` and `version` against the configuration entry.
