@@ -639,10 +639,10 @@ Keep React Doctor checks on the full frontend with the configured ignored paths.
 
 Put each new ESLint rule in the configuration module for its topic. This keeps related policy together.
 
-Register custom rules in `oxlint-plugin-bedrock/index.ts`. Enable them in `fixture.config.json` and `eslint-config/bedrock-rules.ts`. These entries give the fixture check and ESLint the same rules.
+Register custom rules in `oxlint-plugin-actalog/index.ts`. Enable them in `fixture.config.json` and `eslint-config/actalog-rules.ts`. These entries give the fixture check and ESLint the same rules.
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
 
-Add a positive fixture and a negative fixture for each custom rule. Keep the exact count and ordered messages in `oxlint-plugin-bedrock/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
+Add a positive fixture and a negative fixture for each custom rule. Keep the exact count and ordered messages in `oxlint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
 
 Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
