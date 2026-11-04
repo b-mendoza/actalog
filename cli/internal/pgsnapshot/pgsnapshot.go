@@ -111,7 +111,7 @@ func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn
 		return result, errors.New("cannot disconnect target database clients")
 	}
 	result.Effect = "unknown"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"bedrock_snap_" + record.ID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
 		return result, errors.New("database copy failed; inspect the server before retrying")
 	}
 	result.Effect = "completed"
@@ -176,7 +176,7 @@ func readRecord(storeDir string, id string) (Record, error) {
 
 func (destination target) restore(ctx context.Context, connection *pgx.Conn, record Record, result Result) (Result, error) {
 	var exists bool
-	if err := connection.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_database WHERE datname = $1)", "bedrock_snap_"+record.ID).Scan(&exists); err != nil {
+	if err := connection.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_database WHERE datname = $1)", "actalog_snap_"+record.ID).Scan(&exists); err != nil {
 		return result, errors.New("cannot check the snapshot database")
 	}
 	if !exists {
@@ -190,7 +190,7 @@ func (destination target) restore(ctx context.Context, connection *pgx.Conn, rec
 		return result, errors.New("cannot drop target database; inspect the server before retrying")
 	}
 	result.Effect = "partial"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.database}.Sanitize()+" TEMPLATE "+pgx.Identifier{"bedrock_snap_" + record.ID}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.database}.Sanitize()+" TEMPLATE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()); err != nil {
 		return result, errors.New("target database was dropped but could not be restored; the snapshot database remains")
 	}
 	result.Effect = "completed"

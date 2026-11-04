@@ -151,7 +151,7 @@ func postgresCommand(ctx context.Context, args []string) pgsnapshot.Result {
 	flags := flag.NewFlagSet("pg", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	url := flags.String("url", "", "target database URL")
-	store := flags.String("store", ".bedrock/postgres", "local snapshot record directory")
+	store := flags.String("store", ".actalog/postgres", "local snapshot record directory")
 	if err := flags.Parse(args[1:]); err != nil {
 		return postgresUsage()
 	}
