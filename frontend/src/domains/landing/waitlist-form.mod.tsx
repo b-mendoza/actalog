@@ -2,16 +2,21 @@ import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
-import type { LandingFormFramework } from "#/domains/landing/landing-analytics.mod";
+import {
+  focusEarlyAccessStatus,
+  readEarlyAccessEmailError,
+  readEarlyAccessEmailErrorType,
+  readEarlyAccessField,
+  readEarlyAccessFrameworkProperty,
+  readEarlyAccessSaveErrorType,
+} from "#/domains/landing/early-access-form.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 import {
   EARLY_ACCESS_SAVE_FAILED_STATUS,
   EARLY_ACCESS_STORED_STATUS,
   EARLY_ACCESS_SUBMITTING_STATUS,
   EARLY_ACCESS_UNAVAILABLE_STATUS,
-  EMAIL_EMPTY_ERROR,
   EMAIL_FIELD_LABEL,
-  EMAIL_INVALID_ERROR,
   FOUNDER_LINKEDIN_HREF,
   FOUNDER_LINKEDIN_LABEL,
   FOUNDER_X_HREF,
@@ -98,17 +103,17 @@ function WaitlistAvailableForm(
       return;
     }
     const formData = new FormData(event.currentTarget);
-    const email = readWaitlistField(formData, "email");
-    const framework = readWaitlistField(formData, "framework");
-    const honeypot = readWaitlistField(formData, HONEYPOT_FIELD_NAME);
-    const nextError = readWaitlistEmailError(email);
+    const email = readEarlyAccessField(formData, "email");
+    const framework = readEarlyAccessField(formData, "framework");
+    const honeypot = readEarlyAccessField(formData, HONEYPOT_FIELD_NAME);
+    const nextError = readEarlyAccessEmailError(email);
     setEmailError(nextError);
     if (nextError != null) {
       setStatus("");
       trackLandingEvent({
         name: "form_error",
         properties: {
-          error_type: readWaitlistErrorType(nextError),
+          error_type: readEarlyAccessEmailErrorType(nextError),
           form: "waitlist",
         },
       });
@@ -346,11 +351,11 @@ async function submitWaitlistRow(input: {
     trackLandingEvent({
       name: "form_error",
       properties: {
-        error_type: readWaitlistSaveErrorType(result.reason),
+        error_type: readEarlyAccessSaveErrorType(result.reason),
         form: "waitlist",
       },
     });
-    focusWaitlistStatus(statusRef);
+    focusEarlyAccessStatus(statusRef);
     return;
   }
   setIsStored(true);
@@ -359,89 +364,8 @@ async function submitWaitlistRow(input: {
     name: "form_submitted",
     properties: {
       form: "waitlist",
-      framework: readWaitlistFrameworkProperty(input.framework),
+      framework: readEarlyAccessFrameworkProperty(input.framework, "none"),
     },
   });
-  focusWaitlistStatus(statusRef);
-}
-
-const WAITLIST_STATUS_FOCUS_DELAY_MS = 0;
-
-function focusWaitlistStatus(statusRef: { current: HTMLElement | null }): void {
-  setTimeout(() => {
-    statusRef.current?.focus();
-  }, WAITLIST_STATUS_FOCUS_DELAY_MS);
-}
-
-function readWaitlistFrameworkProperty(value: string): LandingFormFramework {
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "") {
-    return "none";
-  }
-  if (normalized === "claude code") {
-    return "claude_code";
-  }
-  if (normalized === "cursor") {
-    return "cursor";
-  }
-  if (normalized === "codex") {
-    return "codex";
-  }
-  if (normalized === "langgraph") {
-    return "langgraph";
-  }
-  return "other";
-}
-
-function readWaitlistSaveErrorType(
-  reason: "invalid" | "network" | "server" | "unavailable",
-): "network" | "server" | "validation" {
-  if (reason === "invalid") {
-    return "validation";
-  }
-  if (reason === "network") {
-    return "network";
-  }
-  return "server";
-}
-
-function readWaitlistErrorType(error: string): "empty_email" | "invalid_email" {
-  if (error === EMAIL_EMPTY_ERROR) {
-    return "empty_email";
-  }
-  return "invalid_email";
-}
-
-function readWaitlistField(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  if (typeof value === "string") {
-    return value;
-  }
-  return "";
-}
-
-function readWaitlistEmailError(email: string): string | null {
-  if (email === "") {
-    return EMAIL_EMPTY_ERROR;
-  }
-  if (isWaitlistEmailShape(email)) {
-    return null;
-  }
-  return EMAIL_INVALID_ERROR;
-}
-
-const EMAIL_AT_MIN_INDEX = 1;
-const EMAIL_DOMAIN_LABEL_MIN_LENGTH = 1;
-
-function isWaitlistEmailShape(email: string): boolean {
-  const atIndex = email.indexOf("@");
-  if (atIndex < EMAIL_AT_MIN_INDEX) {
-    return false;
-  }
-  const domain = email.slice(atIndex + EMAIL_AT_MIN_INDEX);
-  const dotIndex = domain.indexOf(".");
-  return (
-    dotIndex >= EMAIL_DOMAIN_LABEL_MIN_LENGTH &&
-    dotIndex < domain.length - EMAIL_DOMAIN_LABEL_MIN_LENGTH
-  );
+  focusEarlyAccessStatus(statusRef);
 }
