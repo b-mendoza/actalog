@@ -93,8 +93,8 @@ linters:
             configured handlers.
         - pattern: '^http\.Error$'
           msg: >-
-            Write error responses with httpx.WriteError and a fixed public
-            message. http.Error writes plain text, and callers often pass
+            Write a fixed public JSON response in the endpoint handler.
+            http.Error writes plain text, and callers often pass
             err.Error(), which can expose private URLs and storage keys.
         - pattern: '^http\.DefaultClient$'
           msg: >-
