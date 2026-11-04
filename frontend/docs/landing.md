@@ -115,3 +115,4 @@ The build runs this check and prints the current totals. Read the totals from yo
 18. Design-partner terms remain for the owner to set.
 19. Set `CONTACT_URL` or `EARLY_ACCESS_ENDPOINT` before the page is public. The server reads them on each request. Redeploy after you change them.
 20. What is the first supported database? The coverage note says it is not decided.
+21. Before `EARLY_ACCESS_ENDPOINT` goes live, add a Vercel WAF rate-limit rule that limits requests from each IP address on the server function path. `submitEarlyAccess` is a public POST server function. Its only abuse control is the honeypot, and a direct caller can send an empty honeypot. The build serves server functions under `/_serverFn/`, and `submitEarlyAccess` is the only POST server function, so a rule on POST requests to that path covers it. See https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting.
