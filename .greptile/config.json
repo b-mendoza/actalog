@@ -72,7 +72,7 @@
       "severity": "high",
       "scope": [
         "cli/lint/**",
-        "frontend/oxlint-plugin-bedrock/**"
+        "frontend/oxlint-plugin-actalog/**"
       ],
       "rule": "Write each custom lint rule message so that it is descriptive, actionable, and educational. Explain the required fix. Do not state how to silence or bypass the rule."
     },
