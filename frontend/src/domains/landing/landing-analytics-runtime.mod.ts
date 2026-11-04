@@ -1,4 +1,4 @@
-import { use, useEffect } from "react";
+import { useEffect } from "react";
 
 import type {
   LandingScrollDepth,
@@ -21,7 +21,6 @@ import {
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
 import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
-import { LandingAnalyticsConfigContext } from "#/domains/landing/landing-analytics-config.mod";
 import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import { setPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
@@ -37,20 +36,16 @@ const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
   SCROLL_DEPTH_THREE_QUARTERS,
   SCROLL_DEPTH_END,
 ];
-export function LandingAnalyticsRuntime() {
-  const config = use(LandingAnalyticsConfigContext);
+export function LandingAnalyticsRuntime({
+  config,
+}: Readonly<{ config: LandingBrowserAnalyticsConfig }>) {
   useLandingPostHogClient(config);
   useLandingPageSignals(config);
   return null;
 }
 
-function useLandingPostHogClient(
-  config: LandingBrowserAnalyticsConfig | null,
-): void {
+function useLandingPostHogClient(config: LandingBrowserAnalyticsConfig): void {
   useEffect(() => {
-    if (config == null) {
-      return;
-    }
     beginLandingAnalytics();
     trackLandingViewed(config);
     const stopIdle = runWhenIdle(() => {
@@ -64,13 +59,8 @@ function useLandingPostHogClient(
   }, [config]);
 }
 
-function useLandingPageSignals(
-  config: LandingBrowserAnalyticsConfig | null,
-): void {
+function useLandingPageSignals(config: LandingBrowserAnalyticsConfig): void {
   useEffect(() => {
-    if (config == null) {
-      return;
-    }
     if (config.apiKey === "" && !config.debug) {
       return;
     }

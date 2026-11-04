@@ -6,7 +6,6 @@ import {
   resetLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
 import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
-import { LandingAnalyticsConfigProvider } from "#/domains/landing/landing-analytics-config-provider.mod";
 import { LandingAnalyticsRuntime } from "#/domains/landing/landing-analytics-runtime.mod";
 import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import {
@@ -70,11 +69,7 @@ function setupRuntime() {
 test("the runtime starts PostHog only after the browser is idle", () => {
   const { config, idleCallbacks } = setupRuntime();
 
-  renderComponent(
-    <LandingAnalyticsConfigProvider config={config}>
-      <LandingAnalyticsRuntime />
-    </LandingAnalyticsConfigProvider>,
-  );
+  renderComponent(<LandingAnalyticsRuntime config={config} />);
 
   expect(startLandingPostHog).not.toHaveBeenCalled();
   const [startWhenIdle] = idleCallbacks;
@@ -90,11 +85,7 @@ test("the runtime queues landing_viewed until PostHog configures the tracker", (
   const { config } = setupRuntime();
   const sink = { capture: vi.fn() };
 
-  renderComponent(
-    <LandingAnalyticsConfigProvider config={config}>
-      <LandingAnalyticsRuntime />
-    </LandingAnalyticsConfigProvider>,
-  );
+  renderComponent(<LandingAnalyticsRuntime config={config} />);
   configureLandingAnalytics({
     debug: false,
     sink,
@@ -116,9 +107,7 @@ test("unmounting cancels the idle start and clears the tracker and the PostHog i
   const sink = { capture: vi.fn() };
 
   const { unmount } = renderComponent(
-    <LandingAnalyticsConfigProvider config={config}>
-      <LandingAnalyticsRuntime />
-    </LandingAnalyticsConfigProvider>,
+    <LandingAnalyticsRuntime config={config} />,
   );
   setPostHogBrowserInstance(posthog);
   unmount();

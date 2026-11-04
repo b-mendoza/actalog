@@ -22,7 +22,7 @@ import { LandingSkipLink } from "#/domains/landing/landing-skip-link.mod";
 export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
   return (
     <div className="landing min-h-dvh">
-      <LandingAnalyticsRuntimeSlot />
+      <LandingAnalyticsRuntimeSlot config={props.analytics} />
       <LandingSkipLink />
       <LandingHeader contactUrl={props.contactUrl} />
       <main className="landing" id={MAIN_ELEMENT_ID} tabIndex={MAIN_TAB_INDEX}>
@@ -52,10 +52,12 @@ const LandingAnalyticsRuntime = lazy(async () => {
   return { default: module.LandingAnalyticsRuntime };
 });
 
-function LandingAnalyticsRuntimeSlot() {
+function LandingAnalyticsRuntimeSlot(
+  props: Readonly<{ config: LandingPageData["analytics"] }>,
+) {
   return (
     <Suspense fallback={null}>
-      <LandingAnalyticsRuntime />
+      <LandingAnalyticsRuntime config={props.config} />
     </Suspense>
   );
 }

@@ -23,6 +23,7 @@ function IndexRoute() {
   const data = Route.useLoaderData();
   return (
     <LandingPage
+      analytics={data.analytics}
       contactUrl={data.contactUrl}
       isEarlyAccessAvailable={data.isEarlyAccessAvailable}
       privacyContactEmail={data.privacyContactEmail}
