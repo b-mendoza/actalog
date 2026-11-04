@@ -4,7 +4,7 @@ This file records the backend's chosen patterns and their reasons.
 Follow these conventions in new and changed code.
 Report code that disagrees with a convention. Do not copy that pattern.
 
-## Failed responses and private data
+## Response-write errors
 
 - Log response-write errors in the handler. The handler owns the request context and logger.
 
@@ -14,16 +14,7 @@ Report code that disagrees with a convention. Do not copy that pattern.
 
 ## Tests
 
-- Compare the full ordered list of log records with `require.Equal`. An exact list keeps log output deterministic and also rejects an extra false-success record. Capture each record into a test struct that has only the fields the test checks. The capture handler skips all other attributes.
-
-For a health request, require the exact ordered record list:
-
-```go
-require.Equal(t, []serverLogRecord{
-	{Message: "request started", Path: "/api/health"},
-	{Message: "request completed", Path: "/api/health", Status: http.StatusOK},
-}, records)
-```
+- Compare the full ordered log-record list with `require.Equal`. This rejects extra records and changes in record order. Capture only the fields that the test checks.
 
 - Test endpoint responses through the real handler. Keep each endpoint and its payload type explicit instead of selecting them with an enum or boolean. Helper-only tests do not cover endpoint wiring.
 - Inject a short timeout and coordinate goroutines with channels. Use deadlines to detect a stuck test, not to prove that work finishes at a particular speed. Machine load must not decide correctness.
