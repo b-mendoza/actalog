@@ -81,7 +81,7 @@ const getDiagnosticMessages = (
     );
   }
   return parsed.diagnostics
-    .filter((message) => message.code === `bedrock(${ruleId})`)
+    .filter((message) => message.code === `actalog(${ruleId})`)
     .toSorted((left, right) =>
       FILE_ORDER.compare(left.filename, right.filename),
     )
@@ -91,7 +91,7 @@ const getDiagnosticMessages = (
 for (const [ruleId, fixtureFile, expectedNegativeMessages] of fixtureCases) {
   void test(`${ruleId} ${fixtureFile}`, (context: TestContext) => {
     const positivePath = path.join(
-      "oxlint-plugin-bedrock",
+      "oxlint-plugin-actalog",
       "fixtures",
       "positive",
       fixtureFile,
@@ -100,7 +100,7 @@ for (const [ruleId, fixtureFile, expectedNegativeMessages] of fixtureCases) {
     context.assert.deepStrictEqual(positiveMessages, []);
     if (expectedNegativeMessages.length === EMPTY_MESSAGE_COUNT) return;
     const negativePath = path.join(
-      "oxlint-plugin-bedrock",
+      "oxlint-plugin-actalog",
       "fixtures",
       "negative",
       fixtureFile,

@@ -1,4 +1,5 @@
 export const PLUGIN_NAMES = {
+  Actalog: "actalog",
   BetterTailwindcss: "better-tailwindcss",
   CorePolicy: "core-policy",
   E18e: "e18e",
@@ -6,7 +7,6 @@ export const PLUGIN_NAMES = {
   ESLintReact: "@eslint-react",
   ImportX: "import-x",
   JSXA11yX: "jsx-a11y-x",
-  Bedrock: "bedrock",
   Neverthrow: "neverthrow",
   Node: "n",
   NoUnsanitized: "no-unsanitized",

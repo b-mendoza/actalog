@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "oxlint-plugin-bedrock/fixtures/{positive,negative}/**/*.{ts,tsx,mts,cts}"
+    "oxlint-plugin-actalog/fixtures/{positive,negative}/**/*.{ts,tsx,mts,cts}"
   ]
 }

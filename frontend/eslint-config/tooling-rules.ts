@@ -13,7 +13,7 @@ export const toolingRules = defineConfig(
       "scripts/**/*.ts",
       "vite.config.ts",
       "vitest.config.ts",
-      "oxlint-plugin-bedrock/**/*.ts",
+      "oxlint-plugin-actalog/**/*.ts",
     ],
     languageOptions: {
       globals: globals.node,
@@ -30,7 +30,7 @@ export const toolingRules = defineConfig(
     },
   },
   {
-    files: ["oxlint-plugin-bedrock/index.ts"],
+    files: ["oxlint-plugin-actalog/index.ts"],
     rules: {
       // definePlugin returns the plugin unchanged and provides its type contract.
       [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
@@ -40,7 +40,7 @@ export const toolingRules = defineConfig(
     },
   },
   {
-    files: ["oxlint-plugin-bedrock/rules/*.ts"],
+    files: ["oxlint-plugin-actalog/rules/*.ts"],
     rules: {
       // Shared message templates keep diagnostics consistent and testable.
       [`${PLUGIN_NAMES.CorePolicy}/rule-contract`]: [

@@ -16,7 +16,7 @@ import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 
 export default definePlugin({
   meta: {
-    name: "bedrock",
+    name: "actalog",
   },
   rules: {
     "no-discarded-result": noDiscardedResult,

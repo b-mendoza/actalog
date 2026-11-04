@@ -1,4 +1,4 @@
-# Bedrock Oxlint plugin
+# Actalog Oxlint plugin
 
 ## Checks
 

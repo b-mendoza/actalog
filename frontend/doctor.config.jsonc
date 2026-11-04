@@ -14,7 +14,7 @@
     "files": [
       ".output/**",
       "coverage/**",
-      "oxlint-plugin-bedrock/**",
+      "oxlint-plugin-actalog/**",
       "src/routeTree.gen.ts",
     ],
   },
