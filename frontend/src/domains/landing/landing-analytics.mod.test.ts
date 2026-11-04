@@ -30,10 +30,6 @@ afterEach(() => {
   resetLandingAnalytics();
 });
 
-test("the taxonomy keeps hero_variant as a property, not an event name", () => {
-  expect(LANDING_EVENT_NAMES).not.toContain("hero_variant");
-});
-
 test("every landing event name is snake_case and listed in the taxonomy", () => {
   expect(LANDING_EVENT_NAMES).toStrictEqual([
     "landing_viewed",
@@ -139,30 +135,17 @@ test("the tracker sends a taxonomy event when a project token is present", () =>
   });
 });
 
-test("the tracker rejects blocked PII property keys", () => {
-  expect(
-    areLandingEventPropertiesSafe({
-      destination_host: "docs.claude.com",
-      href: "https://docs.claude.com/path",
-      link_id: "claude_checkpoints",
-    }),
-  ).toBe(false);
-  expect(
-    areLandingEventPropertiesSafe({
-      email: "name@company.com",
-      form: "waitlist",
-    }),
-  ).toBe(false);
-  expect(
-    areLandingEventPropertiesSafe({
-      message: "free text from a field",
-      name: "visitor",
-      question: "why",
-      url: "https://actalog.example/?email=name@company.com",
-      value: "name@company.com",
-    }),
-  ).toBe(false);
-});
+test.each(["email", "href", "message", "name", "question", "url", "value"])(
+  "the tracker rejects the blocked PII property key %s",
+  (blockedKey) => {
+    expect(
+      areLandingEventPropertiesSafe({
+        form: "waitlist",
+        [blockedKey]: "plain-text",
+      }),
+    ).toBe(false);
+  },
+);
 
 test("the tracker rejects a string value that contains an email", () => {
   expect(
