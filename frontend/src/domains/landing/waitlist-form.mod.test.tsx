@@ -14,6 +14,7 @@ import {
   EMAIL_FIELD_LABEL,
   EMAIL_INVALID_ERROR,
   FOUNDER_X_LABEL,
+  HONEYPOT_FIELD_LABEL,
   HONEYPOT_FIELD_NAME,
   WAITLIST_SUBMIT_LABEL,
 } from "#/domains/landing/landing-labels.mod";
@@ -174,5 +175,20 @@ test("an unavailable waitlist form does not pretend to accept", async () => {
     form: "waitlist",
   });
   expect(requestEarlyAccess).not.toHaveBeenCalled();
-  expect(HONEYPOT_FIELD_NAME).toBe("company_website");
+});
+
+test("the waitlist honeypot stays out of the accessibility tree and tab order", () => {
+  renderComponent(<WaitlistForm isAvailable privacyContactEmail="" />);
+
+  expect(
+    screen.queryByRole("textbox", { name: HONEYPOT_FIELD_LABEL }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
+    "tabindex",
+    "-1",
+  );
+  expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
+    "name",
+    HONEYPOT_FIELD_NAME,
+  );
 });

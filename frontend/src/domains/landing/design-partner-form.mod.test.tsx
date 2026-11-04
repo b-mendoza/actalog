@@ -14,6 +14,8 @@ import {
   EMAIL_EMPTY_ERROR,
   EMAIL_FIELD_LABEL,
   FRAMEWORK_EMPTY_ERROR,
+  HONEYPOT_FIELD_LABEL,
+  HONEYPOT_FIELD_NAME,
   LAST_INCIDENT_EMPTY_ERROR,
   LAST_INCIDENT_FIELD_LABEL,
   PRIMARY_CTA_LABEL,
@@ -211,4 +213,22 @@ test("an unavailable design-partner form does not pretend to accept", async () =
     form: "design_partner",
   });
   expect(requestEarlyAccess).not.toHaveBeenCalled();
+});
+
+test("the design-partner honeypot stays out of the accessibility tree and tab order", () => {
+  renderComponent(
+    <DesignPartnerForm contactUrl="" isAvailable privacyContactEmail="" />,
+  );
+
+  expect(
+    screen.queryByRole("textbox", { name: HONEYPOT_FIELD_LABEL }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
+    "tabindex",
+    "-1",
+  );
+  expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
+    "name",
+    HONEYPOT_FIELD_NAME,
+  );
 });

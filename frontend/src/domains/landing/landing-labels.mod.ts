@@ -43,7 +43,7 @@ export const EARLY_ACCESS_UNAVAILABLE_STATUS =
 export const EARLY_ACCESS_SAVE_FAILED_STATUS =
   "We could not save that. Try again, or reach us on X or LinkedIn.";
 export const EARLY_ACCESS_SUBMITTING_STATUS = "Sending…";
-export const HONEYPOT_FIELD_LABEL = "Company website";
+export const HONEYPOT_FIELD_LABEL = "Leave this field empty";
 export const HONEYPOT_FIELD_NAME = "company_website";
 export const WAITLIST_EMAIL_HINT = "Work email is fine.";
 export const DESIGN_PARTNER_EMAIL_HINT =

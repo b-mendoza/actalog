@@ -233,7 +233,10 @@ function readPartnerSubmitLabel(isSubmitting: boolean): string {
 
 function PartnerHoneypotField() {
   return (
-    <div className="absolute -left-[10000px] h-px w-px overflow-hidden">
+    <div
+      aria-hidden="true"
+      className="absolute -left-[10000px] h-px w-px overflow-hidden"
+    >
       <label htmlFor="partner-company-website">{HONEYPOT_FIELD_LABEL}</label>
       <input
         autoComplete="off"

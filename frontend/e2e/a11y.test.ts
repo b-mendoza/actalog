@@ -6,6 +6,7 @@ import {
   EMAIL_EMPTY_ERROR,
   EMAIL_FIELD_LABEL,
   FRAMEWORK_EMPTY_ERROR,
+  HONEYPOT_FIELD_LABEL,
   LAST_INCIDENT_EMPTY_ERROR,
   LAST_INCIDENT_FIELD_LABEL,
   NOT_FOUND_HEADING,
@@ -21,6 +22,7 @@ const NARROW_VIEWPORT_WIDTH = 320;
 const PHONE_VIEWPORT_WIDTH = 390;
 const NARROW_VIEWPORT_HEIGHT = 640;
 const LANDING_TABLE_REGION_COUNT = 2;
+const EMPTY_COUNT = 0;
 const HERO_HEADING_PATTERN = /Undo for your AI agents\./v;
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 
@@ -166,6 +168,15 @@ test("the theme toggle follows a system theme change", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the honeypot fields stay out of the accessibility tree", async ({
+  page,
+}) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(
+    page.getByRole("textbox", { name: HONEYPOT_FIELD_LABEL }),
+  ).toHaveCount(EMPTY_COUNT);
 });
 
 test("the dark waitlist error state has no detectable WCAG A or AA violations", async ({

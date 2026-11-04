@@ -204,7 +204,10 @@ function WaitlistAvailableForm(
           </p>
         )}
       </div>
-      <div className="absolute -left-[10000px] h-px w-px overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="absolute -left-[10000px] h-px w-px overflow-hidden"
+      >
         <label htmlFor="waitlist-company-website">{HONEYPOT_FIELD_LABEL}</label>
         <input
           autoComplete="off"
