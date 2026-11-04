@@ -17,9 +17,17 @@ The backend is a Go HTTP service with one health route. `main.go` defines the ro
 
 | Package | Responsibility |
 | --- | --- |
-| `lint/nohiddentestsignal` | Reports test skips and `time.Sleep` calls in Go test files. |
+| `lint/httpclienttimeout` | Reports production HTTP clients without an overall timeout. |
+| `lint/nodeferfunclit` | Reports deferred calls of function literals. |
 | `lint/noemptyinterface` | Reports `any`, literal empty interfaces, and named types or aliases that resolve to empty interfaces in application code. |
-| `lint/cmd/analyzers` | Runs both analyzers on the service root and all packages under `internal/`. |
+| `lint/noerrortextresponse` | Reports error text in calls that write HTTP responses. |
+| `lint/nohiddentestsignal` | Reports test skips and `time.Sleep` calls in Go test files. |
+| `lint/nolocalfunclit` | Reports function literals stored in plain variables. |
+| `lint/nonillogger` | Reports nil checks on `*slog.Logger` values. |
+| `lint/nopanicvalue` | Reports uses of recovered panic values except nil comparisons and repeated panics. |
+| `lint/notestpackagevar` | Reports test code that writes package variables. |
+| `lint/nourltext` | Reports HTTP URLs built by joining text. |
+| `lint/cmd/analyzers` | Runs all ten analyzers on the service root and all packages under `internal/`. Its test runs each analyzer against its own test data. |
 
 Stock `golangci-lint` checks all packages, including analyzer code. The module owns Task, lefthook, and the lint tools as Go tools. [Taskfile.yml](../Taskfile.yml) defines the commands. The `go` directive in `go.mod` pins the required Go version. See [Git hooks](../../docs/architecture.md#git-hooks).
 
