@@ -5,22 +5,12 @@ import {
   areLandingEventPropertiesSafe,
   configureLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
-import { isAuthorizedLandingPageUrl } from "#/domains/landing/landing-site-environment.mod";
 import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import { setPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
-
-const captureGuard = {
-  authorizedHost: "",
-};
-
-export function resetLandingCaptureGuard(): void {
-  captureGuard.authorizedHost = "";
-}
 
 export async function startLandingPostHog(
   config: LandingBrowserAnalyticsConfig,
 ): Promise<void> {
-  captureGuard.authorizedHost = config.authorizedHost;
   if (config.apiKey === "") {
     disableLandingPostHog(config.debug);
     return;
@@ -90,7 +80,10 @@ function sanitizeOneCapture(
     return null;
   }
   const properties = buildSanitizedProperties(captureResult.properties);
-  return readAuthorizedCapture({ ...captureResult, properties }, properties);
+  if (!areCapturePropertiesSafe(properties)) {
+    return null;
+  }
+  return { ...captureResult, properties };
 }
 
 function buildSanitizedProperties(
@@ -128,23 +121,6 @@ function sanitizeStringValue(value: string): string {
 
 function isAbsoluteHttpUrl(value: string): boolean {
   return value.startsWith("https://") || value.startsWith("http://");
-}
-
-function readAuthorizedCapture(
-  captureResult: CaptureResult,
-  properties: Record<string, unknown>,
-): CaptureResult | null {
-  const currentUrl = properties["$current_url"];
-  if (
-    typeof currentUrl === "string" &&
-    !isAuthorizedLandingPageUrl(currentUrl, captureGuard.authorizedHost)
-  ) {
-    return null;
-  }
-  if (!areCapturePropertiesSafe(properties)) {
-    return null;
-  }
-  return captureResult;
 }
 
 function areCapturePropertiesSafe(

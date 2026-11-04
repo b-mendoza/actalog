@@ -5,7 +5,6 @@ import {
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
 import {
-  resetLandingCaptureGuard,
   sanitizeLandingCapture,
   startLandingPostHog,
 } from "#/domains/landing/landing-analytics-client.mod";
@@ -17,7 +16,6 @@ import {
 
 afterEach(() => {
   resetLandingAnalytics();
-  resetLandingCaptureGuard();
   setPostHogBrowserInstance(null);
 });
 
@@ -116,21 +114,14 @@ test("sanitizeLandingCapture removes IP, email, and query strings", () => {
   });
 });
 
-test("sanitizeLandingCapture drops a page that is not the authorized host", async () => {
+test("a non-matching authorized host does not configure a PostHog sink", async () => {
   await startLandingPostHog({
     ...disabledConfig(),
+    apiKey: "phc_test_public_token",
     authorizedHost: "actalog.com",
   });
-  const stripped = sanitizeLandingCapture({
-    event: "landing_viewed",
-    properties: {
-      $current_url: "https://preview.vercel.app/",
-    },
-    timestamp: new Date("2026-11-01T00:00:00.000Z"),
-    uuid: "00000000-0000-0000-0000-000000000000",
-  });
 
-  expect(stripped).toBeNull();
+  expect(getPostHogBrowserInstance()).toBeNull();
 });
 
 test("sanitizeLandingCapture drops a capture that still contains an email", () => {
