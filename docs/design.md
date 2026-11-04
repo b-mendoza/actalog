@@ -96,7 +96,7 @@ Payments, sent Slack or email messages, and arbitrary external API side effects 
 
 ## Policy
 
-Policy lives in `bedrock.yaml` in the project or user configuration. Each rule matches an action pattern and assigns one of four outcomes. Scope access to the task, such as one repository or database branch without production access.
+Policy lives in `actalog.yaml` in the project or user configuration. Each rule matches an action pattern and assigns one of four outcomes. Scope access to the task, such as one repository or database branch without production access.
 
 | Outcome | Meaning |
 | --- | --- |
