@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -16,7 +17,6 @@ import (
 
 	"actalog/internal/bindings"
 	"actalog/internal/config"
-	"actalog/internal/handler"
 	"actalog/internal/httpx"
 	"actalog/internal/telemetry"
 )
@@ -93,9 +93,16 @@ func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger
 
 func newServer(cfg config.Config, logger *slog.Logger, events func(ctx context.Context, event string)) *http.Server {
 	mux := http.NewServeMux()
-	health := handler.New(logger)
-
-	mux.HandleFunc("GET /api/health", health.Reachability)
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, request *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		response := struct {
+			Status string `json:"status"`
+		}{Status: "reachable"}
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			logger.ErrorContext(request.Context(), "could not write JSON response", "error", err)
+		}
+	})
 
 	return &http.Server{
 		Addr: fmt.Sprintf(":%d", cfg.Port),
