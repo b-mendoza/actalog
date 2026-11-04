@@ -1,8 +1,8 @@
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod";
+import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { WaitlistForm } from "#/domains/landing/waitlist-form.mod";
 
-export function LandingCta(props: Readonly<LandingPageData>) {
+export function LandingCta(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
   return (
     <section
       aria-labelledby="cta-heading"

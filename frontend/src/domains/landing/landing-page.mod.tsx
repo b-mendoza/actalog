@@ -15,11 +15,11 @@ import {
   MAIN_ELEMENT_ID,
   MAIN_TAB_INDEX,
 } from "#/domains/landing/landing-labels.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod";
+import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { LandingSecurity } from "#/domains/landing/landing-security.mod";
 import { LandingSkipLink } from "#/domains/landing/landing-skip-link.mod";
 
-export function LandingPage(props: Readonly<LandingPageData>) {
+export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
   return (
     <div className="landing min-h-dvh">
       <LandingAnalyticsRuntimeSlot />

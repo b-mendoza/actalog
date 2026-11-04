@@ -1,11 +1,8 @@
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
-export function getLandingPageData(): {
-  contactUrl: string;
-  isEarlyAccessAvailable: boolean;
-  privacyContactEmail: string;
-  siteUrl: string;
-} {
+export type LandingPageData = ReturnType<typeof getLandingPageData>;
+
+export function getLandingPageData() {
   const { contactUrl, earlyAccessEndpoint, privacyContactEmail, siteUrl } =
     getAppBindings();
   return {
