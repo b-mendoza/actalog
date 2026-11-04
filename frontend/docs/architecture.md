@@ -92,8 +92,9 @@ The index route renders the public Actalog landing. The server renders `/` for e
 - Health procedure tests check the outbound route and safe failure mapping.
 - Browser tRPC tests use the root router and check current PostHog IDs on repeated requests. They check that an uninitialized SDK sends neither header.
 - App binding tests check invalid tokens, an absent token as a disabled tracker, forwarding of either or both PostHog IDs, exclusion of other incoming headers, and health calls without those IDs.
-- Root route tests check that the root does not start PostHog during the first paint.
-- Browser configuration tests check the public token and analytics options from request-scoped bindings.
+- Root route tests check that `RootComponent` gives the root loader analytics configuration to `LandingAnalyticsConfigContext` for the routes below it.
+- `landing-analytics-runtime.mod.test.tsx` checks that the runtime starts PostHog only after the browser is idle. It checks that the runtime queues `landing_viewed` until PostHog configures the tracker. It checks that an unmount cancels the idle start and clears the tracker and the PostHog instance.
+- Browser configuration tests check the public token and analytics options from request-scoped bindings. They check that `ui_host` is `POSTHOG_UI_HOST`.
 - Health transport tests check the 3000 ms attempt timeout, no retry after that timeout, and the one-retry limit for status `502`. They do not test the 5000 ms total timeout or either 250 ms cap.
 - `playwright.config.ts` uses Playwright's default Chromium browser and the list and HTML reporters. The HTML reporter writes to `playwright-report/` and never opens the report on its own. The `test:e2e:report` script opens the report.
 - The config does not start services. CI builds the landing and starts `vite preview` on port 3000 before `pnpm run test:e2e`. Local runs need that preview or `pnpm run dev` on the same port.
