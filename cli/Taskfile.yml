@@ -6,7 +6,7 @@ tasks:
   build:
     desc: Compile the project into a binary
     cmds:
-      - go build -o bedrock .
+      - go build -o actalog .
 
   run:
     desc: Run the project
