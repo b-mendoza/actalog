@@ -81,9 +81,9 @@ Cumulative Layout Shift is 0 on desktop and mobile. `layout-shift-elements` is e
 
 ## First JavaScript budget
 
-The first JavaScript budget is unique `/assets/*.js` files referenced from the prerendered `index.html`. The check uses Node `gzipSync` and `brotliCompressSync`. It prints each file, the gzip and brotli totals, and the remaining gzip margin. It warns at 125,000 gzip bytes. It fails at 130,000 gzip bytes. Vite's displayed kB line is a different compressor. Do not mix it with this check.
+The first JavaScript budget is the unique `/assets/*.js` files that the TanStack Start manifest lists for the routes `__root__` and `/`. These are the files that the SSR HTML of `/` loads. The check reads the newest `nitro.json` in `.output` or `.vercel/output` to find the build output. The check uses Node `gzipSync` and `brotliCompressSync`. It prints each file, the gzip and brotli totals, and the remaining gzip margin. It warns at 125,000 gzip bytes. It fails at 130,000 gzip bytes. Vite's displayed kB line is a different compressor. Do not mix it with this check.
 
-The latest local production build is 129,761 gzip bytes and 111,620 brotli bytes. Remaining margin is 239 gzip bytes. PostHog is not in that first sum. It loads after idle time.
+The build runs this check and prints the current totals. Read the totals from your build output. The remaining margin is less than 250 gzip bytes, so a small addition to the first JavaScript can fail the build. [lighthouse/posthog-cost.json](lighthouse/posthog-cost.json) (`firstJsBudget`) records the totals of an earlier build of the prerendered page. PostHog is not in that first sum. It loads after idle time.
 
 ## Known gaps
 
