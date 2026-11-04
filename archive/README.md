@@ -1,6 +1,6 @@
 # Bedrock
 
-> Codename. The public product name is not decided yet (see [docs/ROADMAP.md](docs/ROADMAP.md#open-decisions)).
+> Actalog is the public product name (see [docs/ROADMAP.md](docs/ROADMAP.md#open-decisions)).
 
 **Undo for AI agent actions, with a signed record of what happened.**
 
