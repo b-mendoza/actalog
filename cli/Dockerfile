@@ -11,14 +11,14 @@ COPY . ./
 # -ldflags "-s -w" strips the symbol table and debug info to shrink the binary.
 RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=go-build,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /bedrock .
+    CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /actalog .
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS runtime
 WORKDIR /app
 # PORT is intentionally not pinned here: Vercel injects the port its router
 # forwards to, and the app defaults to 8080 (see internal/config) for local
 # docker-compose/pnpm runs.
-COPY --from=build /bedrock ./bedrock
+COPY --from=build /actalog ./actalog
 
 EXPOSE 8080
-ENTRYPOINT ["./bedrock"]
+ENTRYPOINT ["./actalog"]
