@@ -20,49 +20,67 @@ export const LANDING_EVENT_NAMES = [
 
 export type LandingEventName = (typeof LANDING_EVENT_NAMES)[number];
 
-export type LandingSectionId =
-  | "audience"
-  | "comparison"
-  | "coverage"
-  | "cta"
-  | "faq"
-  | "founder"
-  | "hero"
-  | "how_it_works"
-  | "incident"
-  | "security";
+export const LANDING_SECTION_IDS = [
+  "audience",
+  "comparison",
+  "coverage",
+  "cta",
+  "faq",
+  "founder",
+  "hero",
+  "how_it_works",
+  "incident",
+  "security",
+] as const;
+export const LANDING_CTA_IDS = [
+  "primary_design_partner",
+  "secondary_waitlist",
+] as const;
+export const LANDING_CTA_LOCATIONS = [
+  "design_partner",
+  "header",
+  "hero",
+] as const;
+export const LANDING_OUTBOUND_IDS = [
+  "claude_checkpoints",
+  "founder_linkedin",
+  "founder_x",
+  "git",
+  "keycard",
+  "postgres_pitr",
+  "register_replit",
+  "replit_response",
+  "rubrik_agent_cloud",
+  "rubrik_agent_rewind",
+  "rubrik_agent_rewind_announced",
+] as const;
+export const LANDING_OUTBOUND_LOCATIONS = [
+  "audience",
+  "comparison",
+  "cta",
+  "design_partner",
+  "faq",
+  "founder",
+  "incident",
+  "waitlist",
+] as const;
+export const LANDING_FAQ_IDS = [
+  "agent_overhead",
+  "framework_checkpoints",
+  "git_enough",
+  "one_person",
+  "other_tools",
+  "sent_email",
+  "snapshot_location",
+] as const;
 
-export type LandingCtaId = "primary_design_partner" | "secondary_waitlist";
-export type LandingCtaLocation = "design_partner" | "header" | "hero";
-export type LandingFaqId =
-  | "agent_overhead"
-  | "framework_checkpoints"
-  | "git_enough"
-  | "one_person"
-  | "other_tools"
-  | "sent_email"
-  | "snapshot_location";
-export type LandingOutboundId =
-  | "claude_checkpoints"
-  | "founder_linkedin"
-  | "founder_x"
-  | "git"
-  | "keycard"
-  | "postgres_pitr"
-  | "register_replit"
-  | "replit_response"
-  | "rubrik_agent_cloud"
-  | "rubrik_agent_rewind"
-  | "rubrik_agent_rewind_announced";
-export type LandingOutboundLocation =
-  | "audience"
-  | "comparison"
-  | "cta"
-  | "design_partner"
-  | "faq"
-  | "founder"
-  | "incident"
-  | "waitlist";
+export type LandingSectionId = (typeof LANDING_SECTION_IDS)[number];
+type LandingCtaId = (typeof LANDING_CTA_IDS)[number];
+type LandingCtaLocation = (typeof LANDING_CTA_LOCATIONS)[number];
+type LandingFaqId = (typeof LANDING_FAQ_IDS)[number];
+type LandingOutboundId = (typeof LANDING_OUTBOUND_IDS)[number];
+type LandingOutboundLocation = (typeof LANDING_OUTBOUND_LOCATIONS)[number];
+
 export type LandingScrollDepth =
   | typeof SCROLL_DEPTH_QUARTER
   | typeof SCROLL_DEPTH_HALF

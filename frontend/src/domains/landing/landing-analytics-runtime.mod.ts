@@ -1,16 +1,17 @@
 import { use, useEffect } from "react";
 
 import type {
-  LandingCtaId,
-  LandingCtaLocation,
-  LandingFaqId,
-  LandingOutboundId,
-  LandingOutboundLocation,
   LandingScrollDepth,
   LandingSectionId,
 } from "#/domains/landing/landing-analytics.mod";
 import {
   beginLandingAnalytics,
+  LANDING_CTA_IDS,
+  LANDING_CTA_LOCATIONS,
+  LANDING_FAQ_IDS,
+  LANDING_OUTBOUND_IDS,
+  LANDING_OUTBOUND_LOCATIONS,
+  LANDING_SECTION_IDS,
   readLandingAttribution,
   resetLandingAnalytics,
   SCROLL_DEPTH_END,
@@ -36,60 +37,6 @@ const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
   SCROLL_DEPTH_THREE_QUARTERS,
   SCROLL_DEPTH_END,
 ];
-const LANDING_SECTION_IDS: readonly LandingSectionId[] = [
-  "audience",
-  "comparison",
-  "coverage",
-  "cta",
-  "faq",
-  "founder",
-  "hero",
-  "how_it_works",
-  "incident",
-  "security",
-];
-const LANDING_CTA_IDS: readonly LandingCtaId[] = [
-  "primary_design_partner",
-  "secondary_waitlist",
-];
-const LANDING_CTA_LOCATIONS: readonly LandingCtaLocation[] = [
-  "design_partner",
-  "header",
-  "hero",
-];
-const LANDING_OUTBOUND_IDS: readonly LandingOutboundId[] = [
-  "claude_checkpoints",
-  "founder_linkedin",
-  "founder_x",
-  "git",
-  "keycard",
-  "postgres_pitr",
-  "register_replit",
-  "replit_response",
-  "rubrik_agent_cloud",
-  "rubrik_agent_rewind",
-  "rubrik_agent_rewind_announced",
-];
-const LANDING_OUTBOUND_LOCATIONS: readonly LandingOutboundLocation[] = [
-  "audience",
-  "comparison",
-  "cta",
-  "design_partner",
-  "faq",
-  "founder",
-  "incident",
-  "waitlist",
-];
-const LANDING_FAQ_IDS: readonly LandingFaqId[] = [
-  "agent_overhead",
-  "framework_checkpoints",
-  "git_enough",
-  "one_person",
-  "other_tools",
-  "sent_email",
-  "snapshot_location",
-];
-
 export function LandingAnalyticsRuntime() {
   const config = use(LandingAnalyticsConfigContext);
   useLandingPostHogClient(config);
