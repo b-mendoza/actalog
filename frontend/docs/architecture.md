@@ -50,7 +50,7 @@ The index route renders the public Actalog landing. The server renders `/` for e
 ## App bindings
 
 - Developers implement request-scoped dependency injection with `AsyncLocalStorage` in `src/shared/middlewares/app-bindings/app-bindings.mod.ts`.
-- Server code calls `getAppBindings()`. The function returns `{ httpClient, posthogDebug, posthogHost, posthogProjectToken, telemetryHttpClient }`.
+- Server code calls `getAppBindings()`. The function returns `{ captureNonProduction, contactUrl, earlyAccessEndpoint, httpClient, posthogDebug, posthogProjectToken, privacyContactEmail, siteEnvironment, siteUrl, telemetryHttpClient }`.
 - The `httpClient` binding is the request-scoped health-check Ky client.
 - The `telemetryHttpClient` binding is the request-scoped Ky client with PostHog header forwarding.
 - Both clients use the validated backend URL as `baseUrl`.
