@@ -10,9 +10,10 @@ The index route renders the public Actalog landing. The server renders `/` for e
 
 ## Browser analytics
 
-- [`src/routes/__root.tsx`](../src/routes/__root.tsx) sends the browser analytics configuration through root loader data. [`posthog-browser-config.mod.server.ts`](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) supplies it from the request-scoped bindings. It contains the public project token, the authorized host, the debug flag, the hero variant, the site environment, and the `posthog-js` options. The token is empty when capture is off.
-- `RootComponent` gives that configuration to the routes below it through `LandingAnalyticsConfigProvider`.
-- The landing queues `landing_viewed` at start and loads `posthog-js` after idle time. See [landing-analytics.md](landing-analytics.md). An empty token is a no-op. Preview and local builds do not send unless capture is enabled. Init failures do not break the page.
+- [`src/routes/index.tsx`](../src/routes/index.tsx) loads the landing data through a GET server function. `getLandingPageData()` includes `analytics` from [`posthog-browser-config.mod.server.ts`](../src/shared/config/posthog/posthog-browser-config.mod.server.ts). That configuration contains the public project token, the authorized host, the debug flag, the hero variant, the site environment, and the `posthog-js` options. The token is empty when capture is off.
+- `LandingPage` passes the analytics configuration to the lazy `LandingAnalyticsRuntime`. The root route supplies the document shell, head links, and theme script. It has no loader or analytics provider.
+- The landing queues `landing_viewed` when its runtime starts. It loads `posthog-js` after idle time. See [landing-analytics.md](landing-analytics.md). An empty token is a no-op. Preview and local builds do not send unless capture is enabled. PostHog does not start on a host other than the configured authorized host. Init failures do not break the page.
+- The tracker sends an event only when a sink exists and the event properties pass the personal-data check. Debug output uses `console.debug`. `before_send` removes personal properties and URL query strings. It does not check the host.
 - Ingest uses `/relay`. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`. It matches the US Cloud `/relay` rewrites in `vercel.json`. A move to EU Cloud must change that constant and those rewrites together.
 - The client uses cookieless mode always, never creates person profiles, turns autocapture off, and keeps session recording off. It masks personal URL properties. Web vitals stay on through an explicit `posthog-js/dist/web-vitals` import.
 - No app code calls `initializeTRPCClient` or mounts `TRPCProvider`. Only `client-runtime.mod.test.ts` creates a browser tRPC client.
@@ -92,7 +93,7 @@ The index route renders the public Actalog landing. The server renders `/` for e
 - Health procedure tests check the outbound route and safe failure mapping.
 - Browser tRPC tests use the root router and check current PostHog IDs on repeated requests. They check that an uninitialized SDK sends neither header.
 - App binding tests check invalid tokens, an absent token as a disabled tracker, forwarding of either or both PostHog IDs, exclusion of other incoming headers, and health calls without those IDs.
-- Root route tests check that `RootComponent` gives the root loader analytics configuration to `LandingAnalyticsConfigContext` for the routes below it.
+- Landing page tests pass analytics as a prop. Runtime tests pass the configuration to `LandingAnalyticsRuntime`.
 - `landing-analytics-runtime.mod.test.tsx` checks that the runtime starts PostHog only after the browser is idle. It checks that the runtime queues `landing_viewed` until PostHog configures the tracker. It checks that an unmount cancels the idle start and clears the tracker and the PostHog instance.
 - Browser configuration tests check the public token and analytics options from request-scoped bindings. They check that `ui_host` is `POSTHOG_UI_HOST`.
 - Health transport tests check the 3000 ms attempt timeout, no retry after that timeout, and the one-retry limit for status `502`. They do not test the 5000 ms total timeout or either 250 ms cap.
