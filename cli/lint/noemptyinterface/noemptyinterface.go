@@ -23,24 +23,20 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
-		constraintTerms := collectConstraintTermPositions(file)
-		reportEmptyInterfaces(pass, file, constraintTerms)
+		constraintTerms := make(map[token.Pos]struct{})
+		for node := range ast.Preorder(file) {
+			switch node := node.(type) {
+			case *ast.FuncType:
+				appendConstraintTermPositions(constraintTerms, node.TypeParams)
+			case *ast.TypeSpec:
+				appendConstraintTermPositions(constraintTerms, node.TypeParams)
+			default:
+				reportEmptyInterface(pass, node, constraintTerms)
+			}
+		}
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func collectConstraintTermPositions(file *ast.File) map[token.Pos]struct{} {
-	positions := make(map[token.Pos]struct{})
-	for node := range ast.Preorder(file) {
-		if functionType, isFunctionType := node.(*ast.FuncType); isFunctionType {
-			appendConstraintTermPositions(positions, functionType.TypeParams)
-		}
-		if typeSpecification, isTypeSpecification := node.(*ast.TypeSpec); isTypeSpecification {
-			appendConstraintTermPositions(positions, typeSpecification.TypeParams)
-		}
-	}
-	return positions
 }
 
 func appendConstraintTermPositions(positions map[token.Pos]struct{}, typeParameters *ast.FieldList) {
@@ -90,13 +86,15 @@ func typeParameterConstraintPosition(expression ast.Expr) token.Pos {
 	}
 }
 
-func reportEmptyInterfaces(pass *analysis.Pass, root ast.Node, constraintTerms map[token.Pos]struct{}) {
-	for node := range ast.Preorder(root) {
-		if identifier, isIdentifier := node.(*ast.Ident); isIdentifier && denotesEmptyInterface(identifier, pass.TypesInfo) {
-			reportDiagnostic(pass, identifier.Pos(), constraintTerms)
+func reportEmptyInterface(pass *analysis.Pass, node ast.Node, constraintTerms map[token.Pos]struct{}) {
+	switch node := node.(type) {
+	case *ast.Ident:
+		if denotesEmptyInterface(node, pass.TypesInfo) {
+			reportDiagnostic(pass, node.Pos(), constraintTerms)
 		}
-		if interfaceType, isInterfaceType := node.(*ast.InterfaceType); isInterfaceType && len(interfaceType.Methods.List) == 0 {
-			reportDiagnostic(pass, interfaceType.Interface, constraintTerms)
+	case *ast.InterfaceType:
+		if len(node.Methods.List) == 0 {
+			reportDiagnostic(pass, node.Interface, constraintTerms)
 		}
 	}
 }
