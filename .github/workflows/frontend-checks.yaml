@@ -111,7 +111,7 @@ jobs:
         run: pnpm run build
         env:
           BACKEND_URL: http://127.0.0.1:8080
-          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
 
       # Playwright does not start servers. Start the preview first.
       - name: Start the landing preview
@@ -119,7 +119,7 @@ jobs:
           pnpm exec vite preview --host 127.0.0.1 --port 3000 --strictPort > "$RUNNER_TEMP/preview-3000.log" 2>&1 &
         env:
           BACKEND_URL: http://127.0.0.1:8080
-          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
 
       - name: Wait for the landing preview
         run: curl --fail --silent --show-error --retry 60 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000
@@ -226,7 +226,7 @@ jobs:
         run: pnpm run build
         env:
           BACKEND_URL: http://127.0.0.1:8080
-          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
           POSTHOG_CAPTURE_NON_PRODUCTION: "true"
           POSTHOG_DEBUG: "true"
           POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
@@ -237,7 +237,7 @@ jobs:
           pnpm exec vite preview --host 127.0.0.1 --port 3003 --strictPort > "$RUNNER_TEMP/preview-3003.log" 2>&1 &
         env:
           BACKEND_URL: http://127.0.0.1:8080
-          EARLY_ACCESS_ENDPOINT: https://example.com/early-access
+          EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
           POSTHOG_CAPTURE_NON_PRODUCTION: "true"
           POSTHOG_DEBUG: "true"
           POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
