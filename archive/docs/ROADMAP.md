@@ -98,7 +98,7 @@ Also floated: enterprise pricing per agent seat or per protected action, plus a 
 |---|---|---|
 | **Implementation language** | Decided (MVP) | Go for the backend/CLI side and TypeScript/React for the frontend. We chose this stack for the MVP. This choice can change. Constraints: fast local CLI and proxy, solid SQL parsing, easy distribution on macOS and Linux. |
 | **Hosting** | Open | Ideas on file: Cloudflare Durable Objects for per-session coordination, R2 for snapshots, Neon/Supabase branching for DBs. MVP is local-only, so this can wait until Phase 2. |
-| **Public product name** | Open | "Bedrock" is a private codename. It also collides with AWS Bedrock (AgentCore), so it should not ship as the public name. Amazon Bedrock AgentCore payments (Aug 18, 2026, per Startup Lab) is a second collision. That second collision is unverified. CLI and config names (`bedrock run`, `bedrock.yaml`) follow whatever is chosen. |
+| **Public product name** | Decided | The product name is Actalog. It replaces the private codename "Bedrock". The codename collided with AWS Bedrock (AgentCore). Amazon Bedrock AgentCore payments (Aug 18, 2026, per Startup Lab) is a second collision. That second collision is unverified. The CLI command is `actalog run`. The config file is `actalog.yaml`. |
 | OSS boundary and license | Open | The identity and access layer will be open source. The license and remaining OSS boundary are not decided. Research suggests an OSS core (local snapshots, policy, CLI) with paid hosted record, team policies and retention. |
 | Record format | Open | Whether to publish it as an open spec from day one or after the MVP stabilizes. |
 | First paying segment | Leaning | Startups with 2 to 50 engineers giving agents cloud and DB credentials. |
