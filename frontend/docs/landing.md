@@ -24,7 +24,7 @@ A bootstrap script in the document head sets the `data-theme` attribute before t
 
 The server reads `CONTACT_URL`, `EARLY_ACCESS_ENDPOINT`, `SITE_URL`, `PRIVACY_CONTACT_EMAIL`, and the PostHog settings on each request. A change does not need a rebuild. A change to a Vercel environment variable takes effect in the next deployment, so redeploy after the change.
 
-The prerender `headers` field only affects the build request. `vercel.json` sets `Cache-Control: public, max-age=0, must-revalidate` on `/`. Hashed `/assets/*` and `/fonts/*` use `public, max-age=31536000, immutable`. Vercel drops `stale-while-revalidate`. Vercel Skew Protection is an owner setting. It is not set in this repository.
+`vercel.json` alone sets `Cache-Control: public, max-age=0, must-revalidate` on `/`. Hashed `/assets/*` and `/fonts/*` use `public, max-age=31536000, immutable`. Vercel drops `stale-while-revalidate`. Vercel Skew Protection is an owner setting. It is not set in this repository.
 
 ## Analytics on this page
 
