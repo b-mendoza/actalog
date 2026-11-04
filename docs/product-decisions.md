@@ -144,7 +144,12 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 - After 15 interviews, check all three conditions. At least 5 of 15 teams had a qualifying incident. At least 3 of 15 name a price or accept to be design partners. At least 5 of 15 had a qualifying incident with no control or a bypassed control. Choose Kill or pivot if any condition fails or most teams say existing approvals or limits are enough. Otherwise, choose Go. Do not choose Continue again.
 - Contact goal: 20 to 100 people, starting with 5. Stop rule: on Wed Nov 4, 0 conversations and fewer than 5 messages sent.
 
-## Open questions
+## Open decisions
 
-- Which surfaces let Actalog capture the state before an action without blocking the action?
-- Which single segment does Actalog serve first?
+| Decision | Status and question |
+| --- | --- |
+| License | Open. The [source boundary](#open-source-boundary-nov-3-2026) is decided, but the license is not. |
+| First paying segment | Leaning toward the startup segment above. Which single segment should Actalog serve first? |
+| Capture before action | Which surfaces let Actalog capture state before an action without blocking the action? |
+
+Technical questions stay with the [planned design](design.md#open-questions) and the [extension contract](extensions.md#open-questions).
