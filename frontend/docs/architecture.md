@@ -80,7 +80,7 @@ The frontend is frozen until Milestone 5. The index route shows an Actalog place
 - The lint checks cover ESLint rules, React Doctor findings, unused code, formatting, Oxlint rules, and TypeScript types. Knip checks unused files, dependencies, and exports. oxfmt checks formatting.
 - React Doctor scans the frontend. Its configured ignores include generated output and the Oxlint plugin. It runs without interactive input. React Doctor telemetry, scoring, and the supply-chain scan are off. Warnings and errors fail the check. These settings do not disable application telemetry.
 - `eslint.config.ts` defines preset order, the Oxlint bridge, the parser root, and rule groups. It loads configuration arrays and rule maps from `eslint-config/*-rules.ts`. Each configuration module imports its own plugins.
-- The [lint plugin reference](../oxlint-plugin-bedrock/README.md) describes custom rules and static-check limits.
+- The [lint plugin reference](../oxlint-plugin-actalog/README.md) describes custom rules and static-check limits.
 
 ## Testing status
 
