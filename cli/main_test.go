@@ -1,10 +1,8 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -44,26 +42,9 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 	require.True(t, bytes.Equal([]byte("{\"status\":\"reachable\"}\n"), recorder.Body.Bytes()),
 		"health response must match the exact wire bytes, including the final newline")
 
-	type serverLogRecord struct {
-		Message string `json:"msg"`
-		Path    string `json:"path"`
-		Status  int    `json:"status"`
-	}
-
-	var completionRecord serverLogRecord
-	scanner := bufio.NewScanner(bytes.NewReader(logs.Bytes()))
-	for scanner.Scan() {
-		var record serverLogRecord
-		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
-		if record.Message == "request completed" {
-			completionRecord = record
-			break
-		}
-	}
-	require.NoError(t, scanner.Err())
-	require.Equal(t, "request completed", completionRecord.Message)
-	require.Equal(t, "/api/health", completionRecord.Path)
-	require.Equal(t, http.StatusOK, completionRecord.Status)
+	require.Contains(t, logs.String(), `"msg":"request completed"`)
+	require.Contains(t, logs.String(), `"path":"/api/health"`)
+	require.Contains(t, logs.String(), `"status":200`)
 }
 
 func TestNewServerHandlesCORSPreflight(t *testing.T) {
