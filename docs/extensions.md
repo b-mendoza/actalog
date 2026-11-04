@@ -50,7 +50,7 @@ The manifest carries no digest. A digest inside the package cannot show that the
 
 Actalog signs each release with a detached signature over the SHA-256 digest of the package archive bytes. The signature ships beside the archive. The host verifies it against the Actalog release key bundled with the host. It loads only Actalog-signed packages.
 
-An operator can pin an expected digest with `sha256` in the package's `bedrock.yaml` entry. The host then loads it only if the digest matches.
+An operator can pin an expected digest with `sha256` in the package's `actalog.yaml` entry. The host then loads it only if the digest matches.
 
 ## Load process
 
