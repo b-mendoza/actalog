@@ -236,6 +236,7 @@ export default defineConfig(
   ...importRestrictionRules,
   globalIgnores([
     ".output/",
+    ".vercel/",
     "coverage/",
     "oxlint-plugin-actalog/fixtures/",
     "src/routeTree.gen.ts",
