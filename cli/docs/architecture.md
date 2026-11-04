@@ -2,7 +2,7 @@
 
 > **Factual reference.** This file describes the current code. The code is the source of truth. Update this file when the code changes.
 
-The backend is a Go HTTP service with one health route. `main.go` defines the route and logs response-write errors.
+The backend runs local recovery commands and a Go HTTP service with one health route. `main.go` defines the route and logs response-write errors.
 
 ## Internal package layout
 
@@ -11,7 +11,9 @@ The backend is a Go HTTP service with one health route. `main.go` defines the ro
 | `httpx` | Provides CORS and request logging middleware. |
 | `bindings` | Validates browser analytics headers. Attaches browser IDs to each request context. |
 | `telemetry` | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits. |
-| `config` | Reads and validates service and PostHog settings before startup. |
+| `config` | Reads and validates service and PostHog settings before HTTP startup. |
+| `snapshot` | Captures local Git state in retained objects and restores HEAD, index, and raw work-tree files. |
+| `pgsnapshot` | Copies local Postgres databases, saves local records, and restores the target from a retained copy. |
 
 ## Tooling layout
 
@@ -42,9 +44,14 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-The process uses the shell environment. It has no `.env` loader. [config.go](../internal/config/config.go) defines and validates backend settings.
+`main.go` dispatches local Git and Postgres recovery commands before HTTP startup.
+These commands return JSON on stdout and exit with code 0 or 1.
+They do not load HTTP configuration or create telemetry clients.
+With no arguments, the process starts the HTTP service.
 
-- `main.go` configures JSON slog logging and calls `config.Load()` before it creates telemetry clients.
+The HTTP service uses the shell environment. It has no `.env` loader. [config.go](../internal/config/config.go) defines and validates backend settings.
+
+- HTTP startup configures JSON slog logging and calls `config.Load()` before it creates telemetry clients.
 - `run` passes the telemetry logger to `newServer`.
 - `newServer` registers the health handler. It attaches request bindings before request logging, CORS, and routing. Error logs can use the validated browser IDs.
 - `runHTTPServer` starts the HTTP server in a goroutine. It waits for a server result or context cancellation.
