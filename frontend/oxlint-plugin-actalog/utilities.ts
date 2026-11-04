@@ -58,19 +58,22 @@ export const getConstDeclaratorInitializer = (
     : null;
 };
 
-export const getStaticPropertyName = (
-  node: ESTree.Node | null | undefined,
+export const getRawPropertyName = (
+  node: ESTree.Node,
+  isComputed: boolean,
 ): string | null => {
-  if (node?.type !== "MemberExpression") return null;
-  if (!node.computed && node.property.type === "Identifier") {
-    return node.property.name;
-  }
-  return node.computed &&
-    node.property.type === "Literal" &&
-    typeof node.property.value === "string"
-    ? node.property.value
+  if (!isComputed && node.type === "Identifier") return node.name;
+  return node.type === "Literal" && typeof node.value === "string"
+    ? node.value
     : null;
 };
+
+export const getStaticPropertyName = (
+  node: ESTree.Node | null | undefined,
+): string | null =>
+  node?.type === "MemberExpression"
+    ? getRawPropertyName(node.property, node.computed)
+    : null;
 
 export const isFunction = (
   node: ESTree.Node | null | undefined,
