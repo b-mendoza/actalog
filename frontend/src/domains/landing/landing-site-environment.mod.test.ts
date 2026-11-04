@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 
 import {
-  isAuthorizedLandingPageUrl,
   readAuthorizedLandingHost,
   shouldCaptureLandingAnalytics,
 } from "#/domains/landing/landing-site-environment.mod";
@@ -50,19 +49,7 @@ test("an empty token never captures", () => {
   ).toBe(false);
 });
 
-test("an authorized host accepts only that host", () => {
+test("the site URL sets the authorized host", () => {
   expect(readAuthorizedLandingHost("https://actalog.com")).toBe("actalog.com");
   expect(readAuthorizedLandingHost("")).toBe("");
-  expect(
-    isAuthorizedLandingPageUrl("https://actalog.com/path", "actalog.com"),
-  ).toBe(true);
-  expect(
-    isAuthorizedLandingPageUrl(
-      "https://preview.vercel.app/path",
-      "actalog.com",
-    ),
-  ).toBe(false);
-  expect(isAuthorizedLandingPageUrl("https://preview.vercel.app/", "")).toBe(
-    true,
-  );
 });

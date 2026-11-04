@@ -20,20 +20,3 @@ export function readAuthorizedLandingHost(siteUrl: string): string {
   }
   return new URL(siteUrl).hostname;
 }
-
-export function isAuthorizedLandingPageUrl(
-  pageUrl: string,
-  authorizedHost: string,
-): boolean {
-  if (authorizedHost === "") {
-    return true;
-  }
-  try {
-    return new URL(pageUrl).hostname === authorizedHost;
-  } catch (error: unknown) {
-    if (error instanceof TypeError) {
-      return false;
-    }
-    return false;
-  }
-}
