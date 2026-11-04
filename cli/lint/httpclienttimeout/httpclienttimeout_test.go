@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"bedrock/lint/httpclienttimeout"
+	"actalog/lint/httpclienttimeout"
 )
 
 func TestAnalyzer(t *testing.T) {

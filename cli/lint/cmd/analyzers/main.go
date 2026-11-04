@@ -4,16 +4,16 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
-	"bedrock/lint/httpclienttimeout"
-	"bedrock/lint/nodeferfunclit"
-	"bedrock/lint/noemptyinterface"
-	"bedrock/lint/noerrortextresponse"
-	"bedrock/lint/nohiddentestsignal"
-	"bedrock/lint/nolocalfunclit"
-	"bedrock/lint/nonillogger"
-	"bedrock/lint/nopanicvalue"
-	"bedrock/lint/notestpackagevar"
-	"bedrock/lint/nourltext"
+	"actalog/lint/httpclienttimeout"
+	"actalog/lint/nodeferfunclit"
+	"actalog/lint/noemptyinterface"
+	"actalog/lint/noerrortextresponse"
+	"actalog/lint/nohiddentestsignal"
+	"actalog/lint/nolocalfunclit"
+	"actalog/lint/nonillogger"
+	"actalog/lint/nopanicvalue"
+	"actalog/lint/notestpackagevar"
+	"actalog/lint/nourltext"
 )
 
 func main() {

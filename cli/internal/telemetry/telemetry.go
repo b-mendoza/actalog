@@ -16,7 +16,7 @@ import (
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/resource"
 
-	"bedrock/internal/bindings"
+	"actalog/internal/bindings"
 )
 
 const (

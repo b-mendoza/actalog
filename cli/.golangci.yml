@@ -279,7 +279,7 @@ formatters:
       # Tell gofumpt this module's path so it groups our own packages in a
       # separate import block, matching gci's localmodule section below.
       # Without this, gofumpt and gci disagree on local-import grouping.
-      module-path: bedrock
+      module-path: actalog
     gci:
       sections:
         - standard # standard library

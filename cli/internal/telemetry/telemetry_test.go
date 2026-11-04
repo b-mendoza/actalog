@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 
-	"bedrock/internal/bindings"
+	"actalog/internal/bindings"
 )
 
 func TestRecorderUsesValidatedAnonymousIdentity(t *testing.T) {

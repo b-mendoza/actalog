@@ -12,10 +12,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"bedrock/internal/bindings"
-	"bedrock/internal/config"
-	"bedrock/internal/httpx/header"
-	"bedrock/internal/httpx/mediatype"
+	"actalog/internal/bindings"
+	"actalog/internal/config"
+	"actalog/internal/httpx/header"
+	"actalog/internal/httpx/mediatype"
 )
 
 func TestRunReturnsInvalidConfiguration(t *testing.T) {

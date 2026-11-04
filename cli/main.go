@@ -14,11 +14,11 @@ import (
 
 	"go.opentelemetry.io/otel"
 
-	"bedrock/internal/bindings"
-	"bedrock/internal/config"
-	"bedrock/internal/handler"
-	"bedrock/internal/httpx"
-	"bedrock/internal/telemetry"
+	"actalog/internal/bindings"
+	"actalog/internal/config"
+	"actalog/internal/handler"
+	"actalog/internal/httpx"
+	"actalog/internal/telemetry"
 )
 
 const (

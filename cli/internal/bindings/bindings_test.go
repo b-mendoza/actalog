@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"bedrock/internal/bindings"
+	"actalog/internal/bindings"
 )
 
 func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *testing.T) {

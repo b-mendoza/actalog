@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"bedrock/internal/httpx/header"
-	"bedrock/internal/httpx/mediatype"
+	"actalog/internal/httpx/header"
+	"actalog/internal/httpx/mediatype"
 )
 
 type errorResponse struct {

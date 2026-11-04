@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"bedrock/lint/noerrortextresponse"
+	"actalog/lint/noerrortextresponse"
 )
 
 func TestAnalyzer(t *testing.T) {

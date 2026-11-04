@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"bedrock/lint/nopanicvalue"
+	"actalog/lint/nopanicvalue"
 )
 
 func TestAnalyzer(t *testing.T) {
