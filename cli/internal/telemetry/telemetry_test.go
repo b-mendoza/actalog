@@ -122,7 +122,7 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 	require.Equal(t, posthog.Properties{"$process_person_profile": false, "$session_id": "browser-session"}, exception.Properties)
 	anonymousException, ok := client.messages[1].(posthog.Exception)
 	require.True(t, ok)
-	require.Equal(t, "bedrock-backend", anonymousException.DistinctId)
+	require.Equal(t, "actalog-backend", anonymousException.DistinctId)
 	require.Equal(t, posthog.Properties{"$process_person_profile": false}, anonymousException.Properties)
 }
 
