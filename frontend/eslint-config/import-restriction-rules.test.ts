@@ -7,8 +7,8 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
-const createLinter = () =>
-  new ESLint({
+describe("effective import restrictions after the Oxlint bridge", () => {
+  const linter = new ESLint({
     cwd: path.join(import.meta.dirname, ".."),
     overrideConfigFile: path.join(
       import.meta.dirname,
@@ -26,9 +26,6 @@ const createLinter = () =>
         `${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`,
       ].includes(ruleId),
   });
-
-describe("effective import restrictions after the Oxlint bridge", () => {
-  const linter = createLinter();
 
   // Allow time for the cold load of eslint.config.ts and its plugins.
   beforeAll(async () => {
