@@ -60,9 +60,16 @@ export const appBindingsMiddleware = createMiddleware({
 
   return AppBindingsStore.run(
     {
+      captureNonProduction:
+        safeEnvironmentVariables.POSTHOG_CAPTURE_NON_PRODUCTION,
+      contactUrl: safeEnvironmentVariables.CONTACT_URL,
+      earlyAccessEndpoint: safeEnvironmentVariables.EARLY_ACCESS_ENDPOINT,
       httpClient,
       posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
       posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
+      privacyContactEmail: safeEnvironmentVariables.PRIVACY_CONTACT_EMAIL,
+      siteEnvironment: safeEnvironmentVariables.VERCEL_ENV,
+      siteUrl: safeEnvironmentVariables.SITE_URL,
       telemetryHttpClient,
     },
     options.next,
