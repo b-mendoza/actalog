@@ -2,15 +2,14 @@
 
 > **Factual reference.** This file describes the current code. The code is the source of truth. Update this file when the code changes.
 
-The backend is a Go HTTP service with one health route.
+The backend is a Go HTTP service with one health route. `main.go` defines the route and logs response-write errors.
 
 ## Internal package layout
 
 | Package | Responsibility |
 | --- | --- |
-| `handler` | Returns the health response and logs response-write errors. |
-| `httpx` | Provides CORS, request logging, and JSON error responses. The `httpx/header` and `httpx/mediatype` subpackages define HTTP constants. |
-| `bindings` | Validates browser analytics headers. Attaches browser IDs and an event callback to each request context. |
+| `httpx` | Provides CORS and request logging middleware. |
+| `bindings` | Validates browser analytics headers. Attaches browser IDs to each request context. |
 | `telemetry` | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits. |
 | `config` | Reads and validates service and PostHog settings before startup. |
 
