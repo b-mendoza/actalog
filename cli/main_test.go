@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -52,13 +51,11 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 	}
 
 	var records []serverLogRecord
-	scanner := bufio.NewScanner(bytes.NewReader(logs.Bytes()))
-	for scanner.Scan() {
+	for line := range bytes.Lines(logs.Bytes()) {
 		var record serverLogRecord
-		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		require.NoError(t, json.Unmarshal(line, &record))
 		records = append(records, record)
 	}
-	require.NoError(t, scanner.Err())
 	require.Equal(t, []serverLogRecord{
 		{Message: "request started", Path: "/api/health"},
 		{Message: "request completed", Path: "/api/health", Status: http.StatusOK},
@@ -141,13 +138,11 @@ func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 		Error   string `json:"error"`
 	}
 	var records []writeFailureLogRecord
-	scanner := bufio.NewScanner(bytes.NewReader(logs.Bytes()))
-	for scanner.Scan() {
+	for line := range bytes.Lines(logs.Bytes()) {
 		var record writeFailureLogRecord
-		require.NoError(t, json.Unmarshal(scanner.Bytes(), &record))
+		require.NoError(t, json.Unmarshal(line, &record))
 		records = append(records, record)
 	}
-	require.NoError(t, scanner.Err())
 	require.Equal(t, []writeFailureLogRecord{
 		{Level: "INFO", Message: "request started"},
 		{Level: "ERROR", Message: "could not write JSON response", Error: responseWriteErr.Error()},
