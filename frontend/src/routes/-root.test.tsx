@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/react";
-import posthog from "posthog-js";
-import { memo } from "react";
-import { afterEach, expect, test, vi } from "vitest";
+import { memo, use } from "react";
+import { expect, test, vi } from "vitest";
 
+import { LandingAnalyticsConfigContext } from "#/domains/landing/landing-analytics-config.mod";
 import { RootComponent, Route } from "#/routes/__root";
 import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/landing-browser-analytics-config.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
@@ -11,15 +11,14 @@ vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    Outlet: memo(() => <h1>Actalog</h1>),
+    Outlet: memo(() => {
+      const config = use(LandingAnalyticsConfigContext);
+      return <h1>{config?.apiKey ?? "no analytics config"}</h1>;
+    }),
   };
 });
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
-
-function setupRoot() {
+test("the root gives its loader analytics config to the routes below it", () => {
   const config: LandingBrowserAnalyticsConfig = {
     apiKey: "phc_test_public_token",
     authorizedHost: "",
@@ -41,31 +40,15 @@ function setupRoot() {
       mask_personal_data_properties: true,
       opt_out_useragent_filter: false,
       person_profiles: "never",
-      ui_host: "https://us.i.posthog.com/",
+      ui_host: "https://us.posthog.com",
     },
     siteEnvironment: "development",
   };
   vi.spyOn(Route, "useLoaderData").mockReturnValue(config);
-  const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
-  return { init };
-}
-
-test("the root does not start PostHog during the first paint", () => {
-  vi.stubEnv("DEV", false);
-  const { init } = setupRoot();
 
   renderComponent(<RootComponent />);
 
-  expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
-  expect(init).not.toHaveBeenCalled();
-});
-
-test("a development build renders the root without starting analytics", () => {
-  vi.stubEnv("DEV", true);
-  const { init } = setupRoot();
-
-  renderComponent(<RootComponent />);
-
-  expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
-  expect(init).not.toHaveBeenCalled();
+  expect(
+    screen.getByRole("heading", { name: "phc_test_public_token" }),
+  ).toBeVisible();
 });
