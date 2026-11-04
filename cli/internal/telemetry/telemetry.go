@@ -91,8 +91,8 @@ func newLogHandler(local slog.Handler, client posthog.EnqueueClient, provider ot
 	)
 }
 
-// NewRecorder constructs the workflow-event adapter for a PostHog queue.
-func NewRecorder(client posthog.EnqueueClient, local *slog.Logger) func(ctx context.Context, event string) {
+// newRecorder constructs the workflow-event adapter for a PostHog queue.
+func newRecorder(client posthog.EnqueueClient, local *slog.Logger) func(ctx context.Context, event string) {
 	return func(ctx context.Context, event string) {
 		requestBindings, _ := bindings.FromContext(ctx)
 		if requestBindings.PostHogDistinctID == "" {
