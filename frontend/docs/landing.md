@@ -16,7 +16,7 @@ Privacy text states what is stored and that we keep it until the visitor asks us
 
 The founder block is the name Bryan Mendoza and links to X and LinkedIn.
 
-The comparison table and coverage matrix use honest wording. They do not claim that nobody else can undo agent actions. Rubrik announced Agent Rewind on 12 August 2025. Rubrik Agent Cloud for Claude Code and Cowork launched on 9 June 2026, with Agent Rewind as a capability. Keycard is identity and permissions. They date the review as 1 November 2026.
+The comparison table and coverage matrix use honest wording. They do not claim that nobody else can undo agent actions. Rubrik announced Agent Rewind on 12 August 2025. Rubrik Agent Cloud for Claude Code and Cowork launched on 9 June 2026, with Agent Rewind as a capability. They describe Keycard as identity and permissions for agents, and as an alternative for the identity and permissions layer that Actalog plans. They date the review as 1 November 2026.
 
 A bootstrap script in the document head sets the `data-theme` attribute before the first paint. It uses the stored choice, or `prefers-color-scheme` when no choice is stored. When no choice is stored, the attribute follows system theme changes. A choice that another tab stores also updates the attribute. A toggle stores the choice in `localStorage`. When storage is blocked, the choice lasts for the current page only. The toggle reads the rendered `data-theme` attribute, so its state always matches the theme on screen. The accessible name of the toggle is **Dark mode**. `aria-pressed` is true in dark. The terminal block always uses dark tokens. In forced-colors, terminal tokens use system colors so text and background stay paired.
 
