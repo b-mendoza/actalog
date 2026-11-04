@@ -2,7 +2,7 @@
 
 This is the planned design, not a description of the current code. See [repository architecture](architecture.md) for current code and [product decisions](product-decisions.md) for product scope and source boundaries.
 
-Names such as `bedrock run`, `bedrock rollback`, and `bedrock.yaml` are working names. They match the current `bedrock` binary built by `cli/Taskfile.yml` and can change.
+Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working names. They match the current `actalog` binary built by `cli/Taskfile.yml` and can change.
 
 ## Design principles
 
