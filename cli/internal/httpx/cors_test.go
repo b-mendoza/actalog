@@ -9,15 +9,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"actalog/internal/httpx"
-	"actalog/internal/httpx/header"
 )
 
 func requireCORSHeaders(t *testing.T, responseHeaders http.Header) {
 	t.Helper()
 
-	require.Equal(t, "*", responseHeaders.Get(header.AccessControlAllowOrigin))
-	require.Equal(t, "GET, POST, OPTIONS", responseHeaders.Get(header.AccessControlAllowMethods))
-	require.Equal(t, header.ContentType, responseHeaders.Get(header.AccessControlAllowHeaders))
+	require.Equal(t, "*", responseHeaders.Get("Access-Control-Allow-Origin"))
+	require.Equal(t, "GET, POST, OPTIONS", responseHeaders.Get("Access-Control-Allow-Methods"))
+	require.Equal(t, "Content-Type", responseHeaders.Get("Access-Control-Allow-Headers"))
 }
 
 func TestCORSHandlesPreflightWithoutDelegating(t *testing.T) {
