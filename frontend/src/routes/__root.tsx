@@ -3,20 +3,12 @@ import type {
   TanStackDevtoolsReactPlugin,
 } from "@tanstack/react-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import {
-  createRootRoute,
-  HeadContent,
-  Outlet,
-  Scripts,
-} from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { createServerFn } from "@tanstack/react-start";
 
 import globalStyles from "#/app.css?url";
-import { LandingAnalyticsConfigProvider } from "#/domains/landing/landing-analytics-config-provider.mod";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
 import { THEME_BOOTSTRAP_SCRIPT } from "#/domains/landing/landing-theme.mod";
-import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 
 const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
   {
@@ -63,15 +55,7 @@ const BASE_LINKS: Array<React.ComponentProps<"link">> = [
   },
 ];
 
-const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
-  getPostHogBrowserConfig(),
-);
-
 export const Route = createRootRoute({
-  // The configuration is fixed for each deployment, so client navigation
-  // does not load it again.
-  staleTime: Infinity,
-  loader: async () => loadPostHogBrowserConfig(),
   head() {
     return {
       links: import.meta.env.DEV
@@ -94,20 +78,9 @@ export const Route = createRootRoute({
       ],
     };
   },
-  component: RootComponent,
   notFoundComponent: LandingNotFound,
   shellComponent: DocumentShell,
 });
-
-export function RootComponent() {
-  const analyticsConfig = Route.useLoaderData();
-
-  return (
-    <LandingAnalyticsConfigProvider config={analyticsConfig}>
-      <Outlet />
-    </LandingAnalyticsConfigProvider>
-  );
-}
 
 const DEVTOOLS_CONFIG = {
   position: "bottom-right",
