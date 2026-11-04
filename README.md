@@ -1,3 +1,8 @@
+# Actalog
+
+Actalog builds undo for AI agent actions, with a signed log of what happened.
+See [product decisions](docs/product-decisions.md) for scope and [architecture](docs/architecture.md) for the current code.
+
 ## Demo
 
 Run `go -C cli tool task demo` from the repository root.
