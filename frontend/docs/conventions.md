@@ -62,7 +62,6 @@ export const appBindingsMiddleware = createMiddleware({
     {
       httpClient,
       posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
-      posthogHost: safeEnvironmentVariables.POSTHOG_HOST,
       posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
       telemetryHttpClient,
     },
