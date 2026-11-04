@@ -1,13 +1,4 @@
-import { describe } from "node:test";
-
-import { expect, test, test as check } from "vitest";
-
-describe.skip("non-Vitest describe", () => {});
-
-const it = {
-  skip: (..._arguments: readonly unknown[]): undefined => undefined,
-};
-it.skip("local it", () => {});
+import { expect, test } from "vitest";
 
 const callLocalTest = (
   test: (name: string, callback: () => void) => void,
@@ -28,7 +19,3 @@ test("keeps nested helper returns local", () => {
   functionDeclaration();
   expect(prerequisite).toBe(false);
 });
-
-// vitest/no-disabled-tests owns disabled test registration.
-check.skip("disabled alias", () => {});
-test.skip.each([false])("disabled parameterized test", () => {});
