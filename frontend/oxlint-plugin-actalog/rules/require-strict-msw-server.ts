@@ -4,6 +4,7 @@ import { defineRule } from "@oxlint/plugins";
 import {
   getConstDeclaratorInitializer,
   getImportName,
+  getRawPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
   isFunction,
@@ -27,28 +28,19 @@ const getImportedApi = (
   return node.type === "Identifier" ? imported : null;
 };
 
-const getOptionKey = (
-  node: ESTree.Node,
-  isComputed: boolean,
-): string | null => {
-  if (!isComputed && node.type === "Identifier") return node.name;
-  return node.type === "Literal" && typeof node.value === "string"
-    ? node.value
-    : null;
-};
-
 const isStrictListen = (node: ESTree.CallExpression): boolean => {
   const [options] = node.arguments;
   if (options?.type !== "ObjectExpression") return false;
   // A later spread or dynamic key can override the strict option.
   const lastOption = options.properties.findLast((property) => {
     if (property.type === "SpreadElement") return true;
-    const key = getOptionKey(property.key, property.computed);
+    const key = getRawPropertyName(property.key, property.computed);
     return key == null || key === "onUnhandledFrame";
   });
   return (
     lastOption?.type === "Property" &&
-    getOptionKey(lastOption.key, lastOption.computed) === "onUnhandledFrame" &&
+    getRawPropertyName(lastOption.key, lastOption.computed) ===
+      "onUnhandledFrame" &&
     lastOption.value.type === "Literal" &&
     lastOption.value.value === "error"
   );
