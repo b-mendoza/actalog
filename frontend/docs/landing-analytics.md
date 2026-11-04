@@ -4,9 +4,9 @@
 
 The landing sends explicit PostHog events through `trackLandingEvent` in `landing-analytics.mod.ts`. The browser does not use autocapture. It does not send `$pageview`. Event names are snake_case. Properties never include email, names, free-text answers, or raw URLs with query strings.
 
-`/` is prerendered. `POSTHOG_PROJECT_TOKEN`, `SITE_URL`, `CONTACT_URL`, `EARLY_ACCESS_ENDPOINT`, and form visibility are fixed at build time. A change needs a rebuild and a redeploy.
+The server renders `/` for each request. It reads `POSTHOG_PROJECT_TOKEN`, `POSTHOG_DEBUG`, `POSTHOG_CAPTURE_NON_PRODUCTION`, `VERCEL_ENV`, `SITE_URL`, `CONTACT_URL`, and `EARLY_ACCESS_ENDPOINT` on each request. Form visibility follows `EARLY_ACCESS_ENDPOINT`. A change does not need a rebuild. A change to a Vercel environment variable takes effect in the next deployment, so redeploy after the change.
 
-`POSTHOG_PROJECT_TOKEN` empty disables the tracker. `POSTHOG_HOST` empty uses `https://us.i.posthog.com`. `POSTHOG_DEBUG` empty keeps debug logs off. A missing key, host, or debug flag does not break the page.
+`POSTHOG_PROJECT_TOKEN` empty disables the tracker. `POSTHOG_DEBUG` empty keeps debug logs off. A missing key or debug flag does not break the page.
 
 The client loads `posthog-js` after idle time. `landing_viewed` is queued as soon as the page starts. The idle load then flushes the queue. An ad-blocker or an init failure leaves the page working.
 
@@ -36,12 +36,14 @@ The visit to waitlist funnel is `landing_viewed` then `form_submitted` with `for
 | `form_submitted`        | The list sink stores the row, once per saved submission | `form`, `framework`                                                                                    | Waitlist conversion (`waitlist`) and design-partner applications (`design_partner`).   |
 | `form_error`            | Local validation fails, or the sink rejects the row     | `form`, `error_type`                                                                                   | `network`, `validation`, and `server` are sink failures. Other types are local checks. |
 | `form_unavailable`      | The visitor clicks the unavailable CTA or waitlist link | `form`                                                                                                 | The page did not pretend to accept. This is not a conversion metric.                   |
-| `terminal_tab_changed`  | Terminal or Record is selected and the tab changes      | `tab`                                                                                                  | Do visitors inspect the proposed record?                                               |
+| `terminal_tab_changed`  | Terminal or Log is selected and the tab changes         | `tab`                                                                                                  | Do visitors inspect the proposed log?                                                  |
 | `faq_opened`            | A FAQ item opens                                        | `question_id`                                                                                          | Which objections fire.                                                                 |
 | `theme_changed`         | The theme toggle is used                                | `theme`                                                                                                | Theme use. This is not a funnel kill metric.                                           |
 | `outbound_link_clicked` | A cited source, founder, or social link is clicked      | `link_id`, `destination_host`, `location`                                                              | Founder links use `founder`, `design_partner`, or `waitlist` by block. Host only.      |
 
 `framework` is one of `claude_code`, `cursor`, `codex`, `langgraph`, `none`, or `other`.
+
+`tab` is `terminal` for the Terminal tab and `record` for the Log tab.
 
 `comparison_viewed` is not sent. Use `section_viewed` with `section=comparison`.
 
@@ -55,13 +57,13 @@ Nothing sends `command_copied`.
 - Session replay is off
 - `mask_personal_data_properties` is on. The extra mask list includes `email`
 - Web vitals stay on. `capture_performance.web_vitals_attribution` is `false` so `posthog-js` loads the light `web-vitals` flavor while external loading is off. `before_send` strips query strings from every `http://` or `https://` string, including nested `$web_vitals` fields. A local debug init produced `$web_vitals`. Playwright's user agent looks like a bot to `posthog-js`. Debug init sets `opt_out_useragent_filter: true` so the event is kept. Production config does not set that flag.
-- Ingest still uses the first-party `/relay` path. `POSTHOG_HOST` sets `ui_host` and defaults to US Cloud
+- Ingest uses the first-party `/relay` path. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`
 - The tracker does not call `identify()`
 - `posthog-js` loads after idle time. The tRPC client does not import it. It reads the instance only after init
 
 The JavaScript SDK `ip` option has no effect. `before_send` deletes `$ip` and `email` and strips query strings from URL strings. PostHog can still store the request IP unless the project setting **Discard client IP** is on. The SDK cannot set that project setting.
 
-`vercel.json` still rewrites `/relay` to US Cloud. A change to EU Cloud needs a matching rewrite.
+`vercel.json` rewrites `/relay` to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites in `vercel.json` together.
 
 ## What Bryan must set in PostHog
 
@@ -74,6 +76,6 @@ These are project settings. The application cannot set them.
 ## Open product decisions
 
 - Consent banner versus cookieless always
-- US Cloud versus EU Cloud for `POSTHOG_HOST`
+- US Cloud versus EU Cloud. A move changes `POSTHOG_UI_HOST` and the `/relay` rewrites in `vercel.json` together
 - Event and recording retention in the PostHog project
 - Whether a later hero experiment uses a second `hero_variant`. The property exists. No second variant is wired.
