@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 const diagnosticMessage = "set Timeout on this http.Client; " +
@@ -63,11 +64,7 @@ func setsTimeout(literal *ast.CompositeLit) bool {
 }
 
 func reportNewClient(pass *analysis.Pass, call *ast.CallExpr) {
-	identifier, isIdentifier := ast.Unparen(call.Fun).(*ast.Ident)
-	if !isIdentifier || len(call.Args) != 1 {
-		return
-	}
-	if _, isBuiltin := pass.TypesInfo.Uses[identifier].(*types.Builtin); !isBuiltin || identifier.Name != "new" {
+	if len(call.Args) != 1 || typeutil.Callee(pass.TypesInfo, call) != types.Universe.Lookup("new") {
 		return
 	}
 	if isHTTPClient(pass.TypesInfo.TypeOf(call.Args[0])) {
