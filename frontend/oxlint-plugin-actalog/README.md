@@ -20,7 +20,7 @@ Directory fixtures run from their own root, so their `src/` paths match real sou
 - `require-relative-backend-path` requires a string literal or template literal with a leading single `/` on backend method calls in non-test server modules. It rejects identifiers, absolute URLs, and prefixes that start with `//` or `/\`.
 - `require-strict-msw-server` requires `listen({ onUnhandledFrame: "error" })`, `resetHandlers()` in `afterEach`, and `close()` in `afterAll` for an MSW server. MSW 3 uses `onUnhandledFrame`, not `onUnhandledRequest`. It resolves renamed and namespace imports and local server aliases.
 - `use-effect-in-custom-hook` requires direct React `useEffect` calls inside the nearest named custom hook. It rejects runtime extraction of the Effect reference. Renamed imports, static React members, and immutable namespace aliases retain their React binding. Nested callbacks need their own valid owner. Type-only uses remain allowed.
-- `use-shared-render-helper` rejects named runtime `render` imports from `@testing-library/react` and `@testing-library/react/pure` in tests. It also rejects direct `render` calls on imported namespaces from those packages. Use the shared `renderComponent` helper instead.
+- `use-shared-render-helper` rejects named runtime `render` imports from `@testing-library/react` and `@testing-library/react/pure` in tests. It also rejects direct `render` calls on imported namespaces from those packages. It uses resolved references to identify namespace imports. Use the shared `renderComponent` helper instead.
 
 ## File-name exemptions
 

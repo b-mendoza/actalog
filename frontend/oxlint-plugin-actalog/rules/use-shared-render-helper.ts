@@ -1,7 +1,8 @@
-import type { ESTree, Scope, SourceCode, Variable } from "@oxlint/plugins";
+import type { ESTree, Variable } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
 import {
+  getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
   isTestFile,
@@ -30,21 +31,6 @@ const getTestingLibraryNamespaceImportSource = (
     }
     const source = declaration.source.value;
     if (TESTING_LIBRARY_SOURCES.has(source)) return source;
-  }
-  return null;
-};
-
-const getTestingLibraryNamespaceReferenceSource = (
-  node: ESTree.IdentifierReference,
-  sourceCode: SourceCode,
-): string | null => {
-  let scope: Scope | null = sourceCode.getScope(node);
-  while (scope != null) {
-    const variable = scope.set.get(node.name);
-    if (variable != null) {
-      return getTestingLibraryNamespaceImportSource(variable);
-    }
-    scope = scope.upper;
   }
   return null;
 };
@@ -97,10 +83,14 @@ export default defineRule({
         ) {
           return;
         }
-        const source = getTestingLibraryNamespaceReferenceSource(
+        const variable = getReferencedVariable(
           node.callee.object,
           context.sourceCode,
         );
+        const source =
+          variable == null
+            ? null
+            : getTestingLibraryNamespaceImportSource(variable);
         if (source == null) return;
         context.report({
           node: node.callee,
