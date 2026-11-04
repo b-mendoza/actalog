@@ -41,11 +41,8 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, recorder.Code)
 	require.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
-	var response struct {
-		Status string `json:"status"`
-	}
-	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
-	require.Equal(t, "reachable", response.Status)
+	require.True(t, bytes.Equal([]byte("{\"status\":\"reachable\"}\n"), recorder.Body.Bytes()),
+		"health response must match the exact wire bytes, including the final newline")
 
 	type serverLogRecord struct {
 		Message string `json:"msg"`
