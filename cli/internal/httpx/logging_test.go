@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"bedrock/internal/httpx"
+	"actalog/internal/httpx"
 )
 
 func TestRequestLoggerLogsRequestLifecycle(t *testing.T) {
@@ -30,7 +30,7 @@ func TestRequestLoggerLogsRequestLifecycle(t *testing.T) {
 	}))
 
 	request := httptest.NewRequest(http.MethodPost, "/api/health?token=query-secret", bytes.NewBufferString("request-body-secret"))
-	request.Header.Set("User-Agent", "bedrock-test")
+	request.Header.Set("User-Agent", "actalog-test")
 	recorder := httptest.NewRecorder()
 	handler.ServeHTTP(recorder, request)
 
@@ -54,7 +54,7 @@ func TestRequestLoggerLogsRequestLifecycle(t *testing.T) {
 
 	require.Equal(t, "request started", started.Msg)
 	require.Equal(t, request.RemoteAddr, started.RemoteAddr)
-	require.Equal(t, "bedrock-test", started.UserAgent)
+	require.Equal(t, "actalog-test", started.UserAgent)
 
 	require.Equal(t, "request completed", completed.Msg)
 	require.NotNil(t, completed.Status, "missing status log field")

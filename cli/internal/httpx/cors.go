@@ -3,7 +3,7 @@ package httpx
 import (
 	"net/http"
 
-	"bedrock/internal/httpx/header"
+	"actalog/internal/httpx/header"
 )
 
 const (

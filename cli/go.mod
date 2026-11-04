@@ -1,4 +1,4 @@
-module bedrock
+module actalog
 
 go 1.27.3
 

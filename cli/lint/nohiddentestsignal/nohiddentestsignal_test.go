@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"bedrock/lint/nohiddentestsignal"
+	"actalog/lint/nohiddentestsignal"
 )
 
 func TestAnalyzer(t *testing.T) {

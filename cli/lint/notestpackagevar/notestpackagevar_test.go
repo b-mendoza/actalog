@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"bedrock/lint/notestpackagevar"
+	"actalog/lint/notestpackagevar"
 )
 
 func TestAnalyzer(t *testing.T) {

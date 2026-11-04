@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"bedrock/internal/httpx/header"
-	"bedrock/internal/httpx/mediatype"
+	"actalog/internal/httpx/header"
+	"actalog/internal/httpx/mediatype"
 )
 
 // Handler owns the logger used by the health endpoint.
