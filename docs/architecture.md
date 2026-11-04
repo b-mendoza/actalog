@@ -6,7 +6,7 @@
 
 | Path | Contents |
 | --- | --- |
-| `cli/` | Go module `bedrock`. It runs an HTTP health endpoint and sends telemetry. It has its own `AGENTS.md`. |
+| `cli/` | Go module `actalog`. It runs an HTTP health endpoint and sends telemetry. It has its own `AGENTS.md`. |
 | `frontend/` | TypeScript and React service with TanStack Start and Vite. It has its own `AGENTS.md`. `pnpm` manages its dependencies. |
 | `archive/` | Product intent and requirements. These files do not describe implemented behavior. |
 | `docs/` | Shared documentation. General guides are under `docs/agent/`. |
