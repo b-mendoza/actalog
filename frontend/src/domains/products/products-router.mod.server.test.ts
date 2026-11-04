@@ -37,7 +37,6 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
       },
     }),
     posthogDebug: false,
-    posthogHost: new URL("https://us.i.posthog.com"),
     posthogProjectToken: "phc_test_public_token",
     privacyContactEmail: "",
     siteEnvironment: "development",

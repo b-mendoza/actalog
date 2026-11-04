@@ -5,7 +5,6 @@ import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 const VALID_ENVIRONMENT = {
   BACKEND_URL: "https://backend.test/",
   POSTHOG_DEBUG: "false",
-  POSTHOG_HOST: "https://us.i.posthog.com",
   POSTHOG_PROJECT_TOKEN: "",
 };
 
@@ -24,13 +23,12 @@ test("a live SITE_URL keeps the origin and drops the path", () => {
   expect(parsed.SITE_URL).toBe("https://actalog.com");
 });
 
-test("a missing PostHog host and debug flag keep a safe default", () => {
+test("a missing PostHog debug flag keeps a safe default", () => {
   const parsed = environmentSchema.parse({
     BACKEND_URL: "https://backend.test/",
     POSTHOG_PROJECT_TOKEN: "",
   });
 
-  expect(parsed.POSTHOG_HOST.href).toBe("https://us.i.posthog.com/");
   expect(parsed.POSTHOG_DEBUG).toBe(false);
   expect(parsed.POSTHOG_CAPTURE_NON_PRODUCTION).toBe(false);
   expect(parsed.VERCEL_ENV).toBe("development");

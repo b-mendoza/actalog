@@ -29,7 +29,6 @@ afterAll(() => {
 beforeEach(() => {
   vi.stubEnv("BACKEND_URL", "https://backend.test/");
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "phc_test_public_token");
-  vi.stubEnv("POSTHOG_HOST", "https://us.i.posthog.com");
   vi.stubEnv("POSTHOG_DEBUG", "false");
 });
 

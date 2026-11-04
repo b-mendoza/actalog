@@ -31,7 +31,6 @@ function setupClient() {
       hooks: { beforeRequest: [() => Response.json(healthResponse)] },
     }),
     posthogDebug: false,
-    posthogHost: new URL("https://us.i.posthog.com"),
     posthogProjectToken: "phc_test_public_token",
     privacyContactEmail: "",
     siteEnvironment: "development",

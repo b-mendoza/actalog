@@ -15,7 +15,6 @@ interface AppBindingsValue {
   earlyAccessEndpoint: string;
   httpClient: KyInstance;
   posthogDebug: boolean;
-  posthogHost: URL;
   posthogProjectToken: string;
   privacyContactEmail: string;
   siteEnvironment: LandingSiteEnvironment;
@@ -44,7 +43,6 @@ export const appBindingsMiddleware = createMiddleware({
       earlyAccessEndpoint: safeEnvironmentVariables.EARLY_ACCESS_ENDPOINT,
       httpClient,
       posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
-      posthogHost: safeEnvironmentVariables.POSTHOG_HOST,
       posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
       privacyContactEmail: safeEnvironmentVariables.PRIVACY_CONTACT_EMAIL,
       siteEnvironment: safeEnvironmentVariables.VERCEL_ENV,

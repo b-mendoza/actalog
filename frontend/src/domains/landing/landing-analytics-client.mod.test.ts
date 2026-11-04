@@ -43,7 +43,7 @@ function disabledConfig(): LandingBrowserAnalyticsConfig {
       mask_personal_data_properties: true,
       opt_out_useragent_filter: false,
       person_profiles: "never",
-      ui_host: "https://us.i.posthog.com/",
+      ui_host: "https://us.posthog.com",
     },
     siteEnvironment: "development",
   };

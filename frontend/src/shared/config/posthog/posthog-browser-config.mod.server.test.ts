@@ -1,16 +1,56 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
-import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
+import { afterEach, expect, test, vi } from "vitest";
+import * as z from "zod";
+
+import {
+  getPostHogBrowserConfig,
+  POSTHOG_UI_HOST,
+} from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+
+const RELAY_REWRITE_SOURCE = "/relay/:path(.*)";
+
+const vercelRewriteDestinationSchema = z.union([
+  z.string().trim(),
+  z.object({}),
+]);
+
+const vercelRewriteSchema = z.object({
+  destination: vercelRewriteDestinationSchema,
+  source: z.string().trim(),
+});
+
+const vercelRewritesSchema = z.object({
+  rewrites: z.array(vercelRewriteSchema),
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+test("ui_host names the PostHog app in the same region as the /relay rewrite", () => {
+  const vercelJsonPath = path.join(process.cwd(), "..", "vercel.json");
+  const vercelJsonValue: unknown = JSON.parse(
+    readFileSync(vercelJsonPath, "utf-8"),
+  );
+  const parsed = vercelRewritesSchema.safeParse(vercelJsonValue);
+  expect.assert(parsed.success);
+  const relayRewrite = parsed.data.rewrites.find(
+    (rewrite) => rewrite.source === RELAY_REWRITE_SOURCE,
+  );
+  expect.assert(typeof relayRewrite?.destination === "string");
+
+  const ingestHost = new URL(relayRewrite.destination).hostname;
+  const appHost = new URL(POSTHOG_UI_HOST).hostname;
+
+  expect(ingestHost.replace(".i.posthog.com", ".posthog.com")).toBe(appHost);
+});
+
 test("a development token does not capture and still ships cookieless options", async () => {
   vi.stubEnv("BACKEND_URL", "https://backend.test/");
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "phc_test_public_token");
-  vi.stubEnv("POSTHOG_HOST", "https://eu.i.posthog.com");
   vi.stubEnv("POSTHOG_DEBUG", "true");
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
@@ -57,7 +97,7 @@ test("a development token does not capture and still ships cookieless options", 
         mask_personal_data_properties: true,
         opt_out_useragent_filter: true,
         person_profiles: "never",
-        ui_host: "https://eu.i.posthog.com/",
+        ui_host: POSTHOG_UI_HOST,
       },
       siteEnvironment: "development",
     },
@@ -99,7 +139,6 @@ test("production with a token captures and preview does not", async () => {
 test("an empty project token still returns a no-op browser configuration", async () => {
   vi.stubEnv("BACKEND_URL", "https://backend.test/");
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
-  vi.stubEnv("POSTHOG_HOST", "https://us.i.posthog.com");
   vi.stubEnv("POSTHOG_DEBUG", "false");
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);

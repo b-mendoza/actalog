@@ -1,7 +1,5 @@
 import * as z from "zod";
 
-import { DEFAULT_POSTHOG_HOST } from "#/domains/landing/landing-site-environment.mod";
-
 const HTTP_PROTOCOL = /^https?$/v;
 const HTTPS_PROTOCOL = /^https$/v;
 
@@ -28,12 +26,6 @@ const contactHttpsUrlSchema = z.url({
   protocol: HTTPS_PROTOCOL,
 });
 const MAILTO_PREFIX = "mailto:";
-
-const posthogHostHttpsSchema = z.url({
-  error:
-    "The POSTHOG_HOST value must be empty or an absolute https URL for the PostHog region, such as https://us.i.posthog.com or https://eu.i.posthog.com. Leave POSTHOG_HOST empty to use https://us.i.posthog.com.",
-  protocol: HTTPS_PROTOCOL,
-});
 
 export const environmentSchema = z
   .object({
@@ -64,31 +56,6 @@ export const environmentSchema = z
       .refine((value) => value === "" || value.startsWith("phc_"), {
         error:
           "The POSTHOG_PROJECT_TOKEN value must be empty or a PostHog project token that starts with phc_. Leave POSTHOG_PROJECT_TOKEN empty to disable landing analytics. Set it to the project token from the PostHog project settings when tracking is on. Do not add spaces before or after the token.",
-      }),
-    POSTHOG_HOST: z
-      .string({
-        error:
-          "The POSTHOG_HOST value must be empty or an absolute https URL for the PostHog region, such as https://us.i.posthog.com or https://eu.i.posthog.com. Leave POSTHOG_HOST empty to use https://us.i.posthog.com.",
-      })
-      .refine((value) => value === value.trim(), {
-        error:
-          "The POSTHOG_HOST value must be empty or an absolute https URL for the PostHog region, such as https://us.i.posthog.com or https://eu.i.posthog.com. Leave POSTHOG_HOST empty to use https://us.i.posthog.com.",
-      })
-      .trim()
-      .optional()
-      .transform((value) => value ?? "")
-      .refine(
-        (value) => value === "" || posthogHostHttpsSchema.validate(value),
-        {
-          error:
-            "The POSTHOG_HOST value must be empty or an absolute https URL for the PostHog region, such as https://us.i.posthog.com or https://eu.i.posthog.com. Leave POSTHOG_HOST empty to use https://us.i.posthog.com.",
-        },
-      )
-      .transform((value) => {
-        if (value === "") {
-          return new URL(DEFAULT_POSTHOG_HOST);
-        }
-        return new URL(value);
       }),
     POSTHOG_DEBUG: z
       .enum(["true", "false"], {

@@ -1,7 +1,5 @@
 export type LandingSiteEnvironment = "development" | "preview" | "production";
 
-export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
-
 export function shouldCaptureLandingAnalytics(input: {
   captureNonProduction: boolean;
   projectToken: string;
