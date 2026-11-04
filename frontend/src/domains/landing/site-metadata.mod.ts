@@ -1,9 +1,3 @@
-import {
-  hasPublicSiteUrl,
-  readPublicAssetUrl,
-  readPublicPageUrl,
-} from "#/domains/landing/site-url.mod";
-
 export const LANDING_DOCUMENT_TITLE = "Actalog: undo for AI agents";
 const LANDING_META_DESCRIPTION =
   "We're building undo for the AI coding agents teams already run. Early stage. Built by one developer.";
@@ -23,8 +17,8 @@ export function buildWebsiteJsonLd(siteUrl: string): string {
     "@type": "WebSite",
     name: "Actalog",
   };
-  if (hasPublicSiteUrl(siteUrl)) {
-    record["url"] = readPublicPageUrl(siteUrl);
+  if (siteUrl !== "") {
+    record["url"] = `${siteUrl}/`;
   }
   return JSON.stringify(record);
 }
@@ -35,25 +29,25 @@ export function buildOrganizationJsonLd(siteUrl: string): string {
     "@type": "Organization",
     name: "Actalog",
   };
-  if (hasPublicSiteUrl(siteUrl)) {
-    record["url"] = readPublicPageUrl(siteUrl);
-    record["logo"] = readPublicAssetUrl(siteUrl, LANDING_LOGO_PATH);
+  if (siteUrl !== "") {
+    record["url"] = `${siteUrl}/`;
+    record["logo"] = `${siteUrl}${LANDING_LOGO_PATH}`;
   }
   return JSON.stringify(record);
 }
 
 export function buildRobotsTxt(siteUrl: string): string {
-  if (!hasPublicSiteUrl(siteUrl)) {
+  if (siteUrl === "") {
     return "User-agent: *\nAllow: /\n";
   }
   return `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`;
 }
 
 export function buildSitemapXml(siteUrl: string): string {
-  if (!hasPublicSiteUrl(siteUrl)) {
+  if (siteUrl === "") {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>\n`;
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${readPublicPageUrl(siteUrl)}</loc>\n  </url>\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>${siteUrl}/</loc>\n  </url>\n</urlset>\n`;
 }
 
 export function buildLandingHead(siteUrl: string): {
@@ -61,8 +55,6 @@ export function buildLandingHead(siteUrl: string): {
   meta: Array<Record<string, string>>;
   scripts: Array<{ children: string; type: string }>;
 } {
-  const pageUrl = readPublicPageUrl(siteUrl);
-  const ogImageUrl = readPublicAssetUrl(siteUrl, LANDING_OG_IMAGE_PATH);
   const links: Array<{ href: string; rel: string }> = [];
   const meta: Array<Record<string, string>> = [
     { title: LANDING_DOCUMENT_TITLE },
@@ -85,7 +77,7 @@ export function buildLandingHead(siteUrl: string): {
     { content: LANDING_META_DESCRIPTION, name: "twitter:description" },
     { content: LANDING_OG_IMAGE_ALT, name: "twitter:image:alt" },
   ];
-  if (!hasPublicSiteUrl(siteUrl)) {
+  if (siteUrl === "") {
     meta.push({ content: "noindex, nofollow", name: "robots" });
     return {
       links,
@@ -93,6 +85,8 @@ export function buildLandingHead(siteUrl: string): {
       scripts: [],
     };
   }
+  const pageUrl = `${siteUrl}/`;
+  const ogImageUrl = `${siteUrl}${LANDING_OG_IMAGE_PATH}`;
   links.push({ href: pageUrl, rel: "canonical" });
   meta.push(
     { content: pageUrl, property: "og:url" },

@@ -8,7 +8,6 @@ import {
   buildWebsiteJsonLd,
   LANDING_DOCUMENT_TITLE,
 } from "#/domains/landing/site-metadata.mod";
-import { FORBIDDEN_PLACEHOLDER_HOST } from "#/domains/landing/site-url.mod";
 
 const JSON_LD_SCRIPT_COUNT = 2;
 const PUBLIC_SITE_URL = "https://actalog.com";
@@ -19,17 +18,25 @@ test("an unset SITE_URL emits noindex and never names a placeholder host", () =>
   expect(LANDING_DOCUMENT_TITLE).not.toContain("Bedrock");
   expect(head.links).toStrictEqual([]);
   expect(head.scripts).toStrictEqual([]);
+  expect(head.meta).not.toContainEqual({
+    content: "",
+    property: "og:url",
+  });
+  expect(head.meta).not.toContainEqual({
+    content: "",
+    property: "og:image",
+  });
   expect(head.meta).toContainEqual({
     content: "noindex, nofollow",
     name: "robots",
   });
   expect(JSON.stringify(head)).toContain("Early stage");
   expect(JSON.stringify(head)).not.toContain("signed record");
-  expect(JSON.stringify(head)).not.toContain(FORBIDDEN_PLACEHOLDER_HOST);
+  expect(JSON.stringify(head)).not.toContain("actalog.example");
   expect(buildRobotsTxt("")).toBe("User-agent: *\nAllow: /\n");
   expect(buildSitemapXml("")).not.toContain("<loc>");
-  expect(buildRobotsTxt("")).not.toContain(FORBIDDEN_PLACEHOLDER_HOST);
-  expect(buildSitemapXml("")).not.toContain(FORBIDDEN_PLACEHOLDER_HOST);
+  expect(buildRobotsTxt("")).not.toContain("actalog.example");
+  expect(buildSitemapXml("")).not.toContain("actalog.example");
 });
 
 test("a live SITE_URL publishes canonical URLs and JSON-LD", () => {
@@ -48,6 +55,10 @@ test("a live SITE_URL publishes canonical URLs and JSON-LD", () => {
     name: "robots",
   });
   expect(head.scripts).toHaveLength(JSON_LD_SCRIPT_COUNT);
+  expect(head.meta).toContainEqual({
+    content: "https://actalog.com/og.png",
+    property: "og:image",
+  });
   expect(website).toMatchObject({
     "@type": "WebSite",
     name: "Actalog",
@@ -66,5 +77,5 @@ test("a live SITE_URL publishes canonical URLs and JSON-LD", () => {
   expect(buildSitemapXml(PUBLIC_SITE_URL)).toContain(
     "<loc>https://actalog.com/</loc>",
   );
-  expect(JSON.stringify(head)).not.toContain(FORBIDDEN_PLACEHOLDER_HOST);
+  expect(JSON.stringify(head)).not.toContain("actalog.example");
 });
