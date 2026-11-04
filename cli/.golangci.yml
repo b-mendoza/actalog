@@ -65,7 +65,6 @@ linters:
     cyclop:
       max-complexity: 8
     errcheck:
-      check-type-assertions: false # forcetypeassert owns type assertions
       check-blank: true
     exhaustive:
       check:
