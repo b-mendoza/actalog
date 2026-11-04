@@ -22,7 +22,7 @@ flowchart LR
 
     subgraph Core["Actalog core"]
         ID["Session identity: keypair + claims"]
-        POL["Policy engine: bedrock.yaml"]
+        POL["Policy engine: actalog.yaml"]
         SNAP["Snapshot manager"]
         LOG["Hash-chained signed log"]
         RB["Rollback engine"]
