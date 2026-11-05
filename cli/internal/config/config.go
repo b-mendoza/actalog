@@ -3,6 +3,7 @@ package config
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/caarlos0/env/v11"
@@ -22,6 +23,23 @@ type Config struct {
 	// PostHogProjectToken is required and has no surrounding whitespace.
 	// It authenticates PostHog events, error tracking, and logs.
 	PostHogProjectToken string `env:"POSTHOG_PROJECT_TOKEN" validate:"notblank,startswith=phc_"`
+}
+
+// Local is the validated configuration for local recovery commands.
+type Local struct {
+	DataDir string `env:"ACTALOG_DATA_DIR,expand" envDefault:"${HOME}/.local/share/actalog" validate:"required,absolute"`
+}
+
+// LoadLocal parses local configuration independently of HTTP and telemetry settings.
+func LoadLocal() (Local, error) {
+	cfg, err := env.ParseAs[Local]()
+	if err != nil {
+		return Local{}, fmt.Errorf("reading environment: %w", err)
+	}
+	if err := configValidator.Struct(cfg); err != nil {
+		return Local{}, fmt.Errorf("invalid configuration: %w", err)
+	}
+	return cfg, nil
 }
 
 // Load parses and validates the environment into Config.
@@ -46,5 +64,10 @@ func newConfigValidator() *validator.Validate {
 		panic(fmt.Sprintf("registering notblank configuration validation: %v", err))
 	}
 
+	if err := configValidator.RegisterValidation("absolute", func(field validator.FieldLevel) bool {
+		return filepath.IsAbs(field.Field().String())
+	}); err != nil {
+		panic(fmt.Sprintf("registering absolute path configuration validation: %v", err))
+	}
 	return configValidator
 }

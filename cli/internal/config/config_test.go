@@ -110,3 +110,43 @@ func TestLoadMapsEnvironmentAndTrimsPostHogToken(t *testing.T) {
 		PostHogProjectToken: validPostHogProjectToken,
 	}, cfg)
 }
+
+func TestLoadLocalDefaultsToHomeDataDirectory(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("ACTALOG_DATA_DIR", "")
+	require.NoError(t, os.Unsetenv("ACTALOG_DATA_DIR"))
+	t.Setenv(portEnvKey, "invalid")
+	t.Setenv(postHogProjectTokenEnvKey, "")
+	cfg, err := config.LoadLocal()
+	require.NoError(t, err)
+	require.Equal(t, home+"/.local/share/actalog", cfg.DataDir)
+}
+
+func TestLoadLocalExpandsDataDirectory(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("ACTALOG_DATA_DIR", "${HOME}/custom")
+	cfg, err := config.LoadLocal()
+	require.NoError(t, err)
+	require.Equal(t, home+"/custom", cfg.DataDir)
+}
+
+func TestLoadLocalRejectsRelativeDataDirectory(t *testing.T) {
+	for _, path := range []string{"relative", "~/data"} {
+		t.Run(path, func(t *testing.T) {
+			t.Setenv("ACTALOG_DATA_DIR", path)
+			cfg, err := config.LoadLocal()
+			require.Equal(t, config.Local{}, cfg)
+			require.ErrorContains(t, err, "invalid configuration")
+			require.ErrorContains(t, err, "DataDir")
+		})
+	}
+}
+
+func TestLoadIgnoresInvalidLocalConfiguration(t *testing.T) {
+	setValidEnvironment(t)
+	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	_, err := config.Load()
+	require.NoError(t, err)
+}
