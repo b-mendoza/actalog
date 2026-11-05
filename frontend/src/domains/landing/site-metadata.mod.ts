@@ -7,8 +7,6 @@ const LANDING_OG_IMAGE_WIDTH = 1200;
 const LANDING_OG_IMAGE_HEIGHT = 630;
 const LANDING_LOGO_PATH = "/logo192.png";
 
-export const ROBOTS_CONTENT_TYPE = "text/plain; charset=utf-8";
-export const SITEMAP_CONTENT_TYPE = "application/xml; charset=utf-8";
 export const NOT_FOUND_DOCUMENT_TITLE = "Page not found · Actalog";
 
 export function buildWebsiteJsonLd(siteUrl: string): string {
