@@ -4,9 +4,12 @@ import { useRef, useState } from "react";
 import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
+  EMAIL_MAX_LENGTH,
+  FRAMEWORK_MAX_LENGTH,
   readEarlyAccessEmailError,
   readEarlyAccessEmailErrorType,
   readEarlyAccessField,
+  readEarlyAccessFrameworkError,
   readEarlyAccessFrameworkProperty,
   readEarlyAccessSaveErrorType,
 } from "#/domains/landing/early-access-form.mod";
@@ -122,6 +125,8 @@ function WaitlistAvailableForm(
   props: Readonly<{ privacyContactEmail: string }>,
 ) {
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [frameworkError, setFrameworkError] = useState<string | null>(null);
+  const frameworkRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isStored, setIsStored] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -183,17 +188,26 @@ function WaitlistAvailableForm(
     const framework = readEarlyAccessField(formData, "framework");
     const honeypot = readEarlyAccessField(formData, HONEYPOT_FIELD_NAME);
     const nextError = readEarlyAccessEmailError(email);
+    const nextFrameworkError = readEarlyAccessFrameworkError(
+      framework,
+      "waitlist",
+    );
     setEmailError(nextError);
-    if (nextError != null) {
+    setFrameworkError(nextFrameworkError);
+    if (nextError != null || nextFrameworkError != null) {
       setStatus("");
       trackLandingEvent({
         name: "form_error",
         properties: {
-          error_type: readEarlyAccessEmailErrorType(nextError),
+          error_type:
+            nextError == null
+              ? "validation"
+              : readEarlyAccessEmailErrorType(nextError),
           form: "waitlist",
         },
       });
-      emailRef.current?.focus();
+      const field = nextError == null ? frameworkRef.current : emailRef.current;
+      field?.focus();
       return;
     }
     submitLockRef.current = true;
@@ -258,6 +272,7 @@ function WaitlistAvailableForm(
           autoComplete="email"
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-email"
+          maxLength={EMAIL_MAX_LENGTH}
           readOnly={isStored}
           name="email"
           placeholder="name@company.com"
@@ -299,14 +314,28 @@ function WaitlistAvailableForm(
           {FRAMEWORK_FIELD_OPTIONAL_LABEL}
         </label>
         <input
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text min-h-11 w-full rounded-[6px] border px-3"
+          ref={frameworkRef}
+          aria-invalid={frameworkError != null}
+          {...(frameworkError == null
+            ? {}
+            : { "aria-describedby": "waitlist-framework-error" })}
+          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-framework"
+          maxLength={FRAMEWORK_MAX_LENGTH}
           readOnly={isStored}
           list="waitlist-frameworks"
           name="framework"
           placeholder="Claude Code, Cursor, Codex"
           type="text"
         />
+        {frameworkError != null && (
+          <p
+            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
+            id="waitlist-framework-error"
+          >
+            {frameworkError}
+          </p>
+        )}
         <datalist id="waitlist-frameworks">
           <option value="Claude Code">Claude Code</option>
           <option value="Cursor">Cursor</option>
