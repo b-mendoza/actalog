@@ -1,7 +1,6 @@
 import {
   FOUNDER_LINKEDIN_HREF,
   FOUNDER_LINKEDIN_LABEL,
-  FOUNDER_NAME,
   FOUNDER_X_HREF,
   FOUNDER_X_LABEL,
 } from "#/domains/landing/landing-labels.mod";
@@ -21,7 +20,7 @@ export function LandingFounder() {
         Who&apos;s behind this
       </h2>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        {FOUNDER_NAME}
+        Bryan Mendoza
       </p>
       <ul className="mt-4 flex flex-wrap items-center gap-4">
         <li>

@@ -3,7 +3,6 @@ import { expect, test } from "vitest";
 
 import {
   FOUNDER_LINKEDIN_LABEL,
-  FOUNDER_NAME,
   FOUNDER_X_LABEL,
   PRIMARY_CTA_X_LABEL,
   PRODUCT_NAME,
@@ -70,7 +69,7 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
     screen.getByRole("link", { name: FOUNDER_LINKEDIN_LABEL }),
   ).toBeVisible();
   expect(container).toHaveTextContent(PRODUCT_NAME);
-  expect(container).toHaveTextContent(FOUNDER_NAME);
+  expect(container).toHaveTextContent("Bryan Mendoza");
   expect(container).toHaveTextContent("teams already run");
   expect(container).not.toHaveTextContent("small teams");
   expect(container).not.toHaveTextContent("signed record");
