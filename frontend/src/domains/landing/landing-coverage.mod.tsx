@@ -1,5 +1,4 @@
-import { COVERAGE_REGION_LABEL } from "#/domains/landing/landing-labels.mod";
-import { LandingScrollRegion } from "#/domains/landing/landing-scroll-region.mod";
+import { TABLE_TAB_INDEX } from "#/domains/landing/landing-labels.mod";
 
 export function LandingCoverage() {
   return (
@@ -18,7 +17,11 @@ export function LandingCoverage() {
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
         These rows are the planned matrix. First release scope is in design.
       </p>
-      <LandingScrollRegion label={COVERAGE_REGION_LABEL}>
+      <section
+        aria-label="Coverage matrix"
+        className="landing-focusable mt-8 overflow-x-auto"
+        tabIndex={TABLE_TAB_INDEX}
+      >
         <table className="w-full min-w-[480px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
           <caption className="sr-only">
             Planned coverage for files, database rows, git state, and outside
@@ -63,7 +66,7 @@ export function LandingCoverage() {
             </tr>
           </tbody>
         </table>
-      </LandingScrollRegion>
+      </section>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
         The first supported database is not decided yet.
       </p>

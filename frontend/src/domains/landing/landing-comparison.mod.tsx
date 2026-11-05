@@ -1,5 +1,4 @@
-import { COMPARISON_REGION_LABEL } from "#/domains/landing/landing-labels.mod";
-import { LandingScrollRegion } from "#/domains/landing/landing-scroll-region.mod";
+import { TABLE_TAB_INDEX } from "#/domains/landing/landing-labels.mod";
 
 export function LandingComparison() {
   return (
@@ -20,7 +19,11 @@ export function LandingComparison() {
         part of it. Here is what each one covers and where we think a gap
         remains for teams that ship AI coding agents with write access.
       </p>
-      <LandingScrollRegion label={COMPARISON_REGION_LABEL}>
+      <section
+        aria-label="Honest comparison"
+        className="landing-focusable mt-8 overflow-x-auto"
+        tabIndex={TABLE_TAB_INDEX}
+      >
         <table className="w-full min-w-[720px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
           <caption className="sr-only">
             Comparison of git, framework checkpoints, database backups, Rubrik
@@ -214,7 +217,7 @@ export function LandingComparison() {
             </tr>
           </tbody>
         </table>
-      </LandingScrollRegion>
+      </section>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
         We are testing whether that gap is a real pain. If it is not for you,
         keep using what you have.
