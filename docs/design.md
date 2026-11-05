@@ -2,7 +2,9 @@
 
 This is the planned design, not a description of the current code. See [repository architecture](architecture.md) for current code and [product decisions](product-decisions.md) for product scope.
 
-Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working names. They match the current `actalog` binary built by `cli/Taskfile.yml` and can change.
+Proposed commands in this document are design examples, not a list of current commands.
+[Taskfile.yml](../cli/Taskfile.yml) defines the build and demo tasks.
+[Command dispatch](../cli/main.go) defines the current CLI.
 
 ## Interception
 
@@ -25,11 +27,27 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 ### Local filesystem and git
 
-- Before writes or deletes, use a copy-on-write snapshot of the affected paths. For tracked files, `git stash` or a worktree is another option.
+- Use native Git stash objects, private refs, and bundles for Git snapshots. Keep bundle and record copies outside the project.
+- Never capture Git-ignored untracked files. Honor Git defaults.
+- Apply saved Git changes on top of current state. Do not move HEAD or force an overwrite of conflicting work.
+- Let Git report conflicts for an agent or user to resolve. Native apply can update or remove clean tracked files as part of the saved change.
 - Protect writes and deletes inside `.git` regardless of policy. Block them or take a snapshot. Classify history rewrites, ref deletion, and force pushes as high risk.
-- Restore the exact pre-action state of the affected paths on rollback.
+- For filesystem actions outside Git, plan capture and recovery for the affected paths separately.
 
-[Git recovery](git-recovery.md) describes the current local Git method and its limits.
+[Git recovery](git-recovery.md) describes the current local method and its limits.
+It does not provide a full restore of all pre-action repository state.
+
+### Remote snapshot storage
+
+Add a paid remote store for Git bundles and their JSON records.
+Keep the UUID snapshot ID and stash commit SHA in the stored record.
+Use the SHA to check the imported private ref.
+Keep local copies independent of the project's Git directory.
+This lets snapshots survive project deletion.
+The remote store will let users retrieve snapshots on another device.
+A clone may still need prerequisite commits from its Git remote.
+
+Remote upload, download, and cross-device storage are planned, not built.
 
 ### Postgres
 
@@ -48,9 +66,19 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply [host validation](#policy) and the [MVP adapter exclusions](product-decisions.md#mvp-scope).
 
+## Settings hierarchy
+
+Use dashboard settings as the defaults.
+Repository or directory settings override those defaults.
+This gives users one default policy with local control where needed.
+The settings hierarchy and policy storage are planned, not built.
+The current local CLI reads only its data-directory setting through [local configuration](../cli/internal/config/config.go).
+
 ## Policy
 
-Policy lives in `actalog.yaml` in the project or user configuration. Each rule matches an action pattern and assigns one of four outcomes. Scope access to the task, such as one repository or database branch without production access.
+Evaluate policy from the effective settings after applying the hierarchy.
+Each rule matches an action pattern and assigns one of four outcomes.
+Scope access to the task, such as one repository or database branch without production access.
 
 | Outcome               | Selection                                                                                                                                                                                                                                                   | Effect                                                          |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -142,4 +170,8 @@ The [build order](product-decisions.md#build-order) defines later identity and a
 
 ## Deployment
 
-The MVP is local. The CLI, proxy, policy, snapshots, and log stay on the developer's machine. Postgres and S3/R2 snapshot operations use provider APIs. See [Phase 2](product-decisions.md#phase-2-developers-and-teams) for later hosted features.
+The MVP runs locally.
+The CLI, proxy, policy, local snapshot copies, and log stay on the developer's machine.
+Postgres and S3/R2 snapshot operations use provider APIs.
+The [remote snapshot store](#remote-snapshot-storage) is a later paid service.
+See [Phase 2](product-decisions.md#phase-2-developers-and-teams) for other planned hosted features.
