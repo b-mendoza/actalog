@@ -113,10 +113,6 @@ html[data-theme="dark"] {
   --color-terminal-signed: #3dd68c;
   --color-terminal-error: #f87171;
   --color-terminal-border: #71717a;
-  --color-terminal-add-bg: #0f2a1c;
-  --color-terminal-add-sign: #3dd68c;
-  --color-terminal-del-bg: #2d1214;
-  --color-terminal-del-sign: #f87171;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,10 +136,6 @@ html[data-theme="dark"] {
     --color-terminal-signed: LinkText;
     --color-terminal-error: LinkText;
     --color-terminal-border: CanvasText;
-    --color-terminal-add-bg: Canvas;
-    --color-terminal-add-sign: CanvasText;
-    --color-terminal-del-bg: Canvas;
-    --color-terminal-del-sign: CanvasText;
   }
 
   .landing :focus-visible {
@@ -161,9 +153,7 @@ html[data-theme="dark"] {
   }
 
   .landing .text-terminal-text,
-  .landing .text-terminal-muted,
-  .landing .text-terminal-add-sign,
-  .landing .text-terminal-del-sign {
+  .landing .text-terminal-muted {
     color: CanvasText;
   }
 
@@ -183,11 +173,6 @@ html[data-theme="dark"] {
   .landing .border-terminal-border,
   .landing .border-terminal-accent {
     border-color: CanvasText;
-  }
-
-  .landing .bg-terminal-add-bg,
-  .landing .bg-terminal-del-bg {
-    background-color: Canvas;
   }
 }
 
