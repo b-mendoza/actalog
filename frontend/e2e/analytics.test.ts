@@ -1,3 +1,5 @@
+import { gunzipSync } from "node:zlib";
+
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
@@ -10,6 +12,11 @@ import {
 } from "#/domains/landing/landing-labels.mod";
 
 const RELAY_WAIT_MS = 10_000;
+// RFC 1952 gzip header bytes ID1 and ID2.
+const GZIP_ID1 = 31;
+const GZIP_ID2 = 139;
+const GZIP_MAGIC_BYTES = Buffer.from([GZIP_ID1, GZIP_ID2]);
+const GZIP_MAGIC_OFFSET = 0;
 const PAGE_QUERY_MARKER = "e2e-check";
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 
@@ -91,7 +98,19 @@ async function stubPostHogRelay(page: Page): Promise<string[]> {
   const relayBodies: string[] = [];
   // eslint-disable-next-line actalog/no-e2e-network-mock -- This suite stubs /relay so a dummy token does not write to PostHog US Cloud.
   await page.route("**/relay/**", async (route) => {
-    relayBodies.push(route.request().postData() ?? route.request().url());
+    const body = route.request().postDataBuffer();
+    if (body == null) {
+      relayBodies.push(route.request().url());
+    } else if (
+      body
+        .subarray(GZIP_MAGIC_OFFSET, GZIP_MAGIC_BYTES.length)
+        .equals(GZIP_MAGIC_BYTES)
+    ) {
+      // The SDK gzips request bodies by default. Decode them so the checks see every payload.
+      relayBodies.push(gunzipSync(body).toString("utf-8"));
+    } else {
+      relayBodies.push(body.toString("utf-8"));
+    }
     await route.fulfill({
       body: "{}",
       contentType: "application/json",
