@@ -2,8 +2,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import { createMiddleware, createServerOnlyFn } from "@tanstack/react-start";
 import type { KyInstance } from "ky";
+import type * as z from "zod";
 
-import type { LandingSiteEnvironment } from "#/domains/landing/landing-site-environment.mod";
 import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 import { createHttpClient } from "#/shared/libs/ky/http-client.mod.server";
 import { createTelemetryHttpClient } from "#/shared/libs/ky/telemetry-http-client.mod.server";
@@ -17,7 +17,7 @@ interface AppBindingsValue {
   posthogDebug: boolean;
   posthogProjectToken: string;
   privacyContactEmail: string;
-  siteEnvironment: LandingSiteEnvironment;
+  siteEnvironment: z.output<typeof environmentSchema>["VERCEL_ENV"];
   siteUrl: string;
   telemetryHttpClient: KyInstance;
 }
