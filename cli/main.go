@@ -34,26 +34,34 @@ const (
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "pg" {
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		code := runPostgres(ctx, os.Args[2:], os.Stdout)
-		stop()
-		os.Exit(code)
-	}
-	if len(os.Args) > 1 && (os.Args[1] == "snapshot" || os.Args[1] == "rollback") {
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		code := runLocal(ctx, os.Args[1:], os.Stdout)
-		stop()
-		os.Exit(code)
-	}
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, logger)
+	code := dispatch(ctx, os.Args[1:], os.Stdout)
 	stop()
-	if err != nil {
-		os.Exit(1)
+	os.Exit(code)
+}
+
+func dispatch(ctx context.Context, args []string, output io.Writer) int {
+	if len(args) == 0 {
+		logger := slog.New(slog.NewJSONHandler(output, nil))
+		slog.SetDefault(logger)
+		if err := run(ctx, logger); err != nil {
+			return 1
+		}
+		return 0
+	}
+	switch args[0] {
+	case "pg":
+		return runPostgres(ctx, args[1:], output)
+	case "snapshot", "rollback":
+		return runLocal(ctx, args, output)
+	default:
+		result := snapshot.NewResult("usage")
+		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"}
+		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
+		if err := json.NewEncoder(output).Encode(result); err != nil {
+			return 1
+		}
+		return 1
 	}
 }
 
@@ -169,8 +177,9 @@ func postgresCommand(ctx context.Context, args []string) pgsnapshot.Result {
 }
 
 func postgresUsage() pgsnapshot.Result {
-	result := pgsnapshot.NewResult("pg")
+	result := pgsnapshot.NewResult("usage")
 	result.Error = &pgsnapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog pg snapshot --url URL [--store DIR] or actalog pg rollback --url URL [--store DIR] <id>"}
+	result.Next = &pgsnapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
 	return result
 }
 

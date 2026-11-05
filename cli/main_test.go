@@ -5,15 +5,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"actalog/internal/bindings"
 	"actalog/internal/config"
+	"actalog/internal/snapshot"
 )
 
 func TestRunReturnsInvalidConfiguration(t *testing.T) {
@@ -157,4 +161,55 @@ type failingResponseWriter struct {
 
 func (writer *failingResponseWriter) Write([]byte) (int, error) {
 	return 0, writer.err
+}
+
+func TestDispatchRejectsUnknownCommandWithoutHTTPConfiguration(t *testing.T) {
+	t.Setenv("PORT", "invalid")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	var output bytes.Buffer
+	code := dispatch(context.Background(), []string{"unknown"}, &output)
+	require.Equal(t, 1, code)
+	var result snapshot.Result
+	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+	require.Equal(t, "usage", result.Operation)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Contains(t, result.Error.Message, "usage:")
+	require.NotContains(t, output.String(), "actalog stopped")
+	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
+	require.Equal(t, 1, result.SchemaVersion)
+	require.Nil(t, result.SnapshotID)
+	require.Empty(t, result.Conflicts)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NotNil(t, result.Next)
+}
+
+func TestDispatchUsageWireContract(t *testing.T) {
+	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
+	for _, args := range [][]string{
+		{"unknown"},
+		{"snapshot", "--include-ignored", "secret"},
+		{"snapshot", "extra"},
+		{"rollback"},
+		{"rollback", "--unknown"},
+		{"pg"},
+		{"pg", "unknown"},
+		{"pg", "rollback"},
+	} {
+		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			var output bytes.Buffer
+			require.Equal(t, 1, dispatch(context.Background(), args, &output))
+			var result map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+			require.ElementsMatch(t, []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}, slices.Collect(maps.Keys(result)))
+			require.JSONEq(t, `"usage"`, string(result["operation"]))
+			require.JSONEq(t, `[]`, string(result["conflicts"]))
+			var failure snapshot.CommandError
+			require.NoError(t, json.Unmarshal(result["error"], &failure))
+			require.Equal(t, "INVALID_INPUT", failure.Code)
+		})
+	}
 }
