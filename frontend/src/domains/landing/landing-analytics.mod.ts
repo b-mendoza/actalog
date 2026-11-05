@@ -162,6 +162,7 @@ export interface LandingAnalyticsConfig {
 }
 
 const UTM_MAX_LENGTH = 64;
+const UTM_TOKEN = /^[a-z0-9_.\-]+$/v;
 const AT_SIGN = "@";
 const DOT = ".";
 const EMAIL_LOCAL_MIN_INDEX = 1;
@@ -177,14 +178,14 @@ const BLOCKED_PROPERTY_KEYS = new Set([
 const DEBUG_PREFIX = "[actalog-analytics]";
 
 const landingAnalytics = {
-  debug: false,
   capture: null as LandingAnalyticsConfig["capture"],
+  debug: false,
   pendingEvents: null as LandingEvent[] | null,
 };
 
 export function resetLandingAnalytics(): void {
-  landingAnalytics.debug = false;
   landingAnalytics.capture = null;
+  landingAnalytics.debug = false;
   landingAnalytics.pendingEvents = null;
 }
 
@@ -195,9 +196,9 @@ export function beginLandingAnalytics(): void {
 export function configureLandingAnalytics(
   config: LandingAnalyticsConfig,
 ): void {
-  landingAnalytics.debug = config.debug;
   const queued = landingAnalytics.pendingEvents ?? [];
   landingAnalytics.pendingEvents = null;
+  landingAnalytics.debug = config.debug;
   landingAnalytics.capture = config.capture;
   for (const event of queued) {
     sendLandingEvent(event);
@@ -265,11 +266,7 @@ function readUtmValue(value: string | null): string | null {
     return null;
   }
   const normalized = value.trim().toLowerCase();
-  if (
-    normalized.length > UTM_MAX_LENGTH ||
-    !isUtmToken(normalized) ||
-    hasEmailAddress(normalized)
-  ) {
+  if (normalized.length > UTM_MAX_LENGTH || !UTM_TOKEN.test(normalized)) {
     return null;
   }
   return normalized;
@@ -282,26 +279,6 @@ function hasEmailAddress(value: string): boolean {
   }
   const dotIndex = value.indexOf(DOT, atIndex + EMAIL_LOCAL_MIN_INDEX);
   return dotIndex > atIndex && dotIndex < value.length - EMAIL_LOCAL_MIN_INDEX;
-}
-
-function isUtmToken(value: string): boolean {
-  for (const character of value) {
-    if (isUtmCharacter(character)) {
-      continue;
-    }
-    return false;
-  }
-  return value !== "";
-}
-
-function isUtmCharacter(character: string): boolean {
-  return (
-    (character >= "a" && character <= "z") ||
-    (character >= "0" && character <= "9") ||
-    character === DOT ||
-    character === "_" ||
-    character === "-"
-  );
 }
 
 function readReferrerHost(referrer: string): string | null {
