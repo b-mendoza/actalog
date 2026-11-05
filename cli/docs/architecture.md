@@ -11,9 +11,9 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 | `httpx` | Provides CORS and request logging middleware. |
 | `bindings` | Validates browser analytics headers. Attaches browser IDs to each request context. |
 | `telemetry` | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits. |
-| `config` | Reads and validates service and PostHog settings before HTTP startup. |
-| `snapshot` | Captures local Git state in retained objects and restores HEAD, index, and raw work-tree files. |
-| `pgsnapshot` | Copies local Postgres databases, saves local records, and restores the target from a retained copy. |
+| `config` | Validates HTTP and PostHog settings with `Load()`. Validates the local data directory separately with `LoadLocal()`. |
+| `snapshot` | Saves native Git stash objects under private refs and in external bundles. Applies saved changes without moving HEAD. |
+| `pgsnapshot` | Copies Postgres demo databases, saves local records, and replaces the target from a retained database copy. |
 
 ## Tooling layout
 
@@ -45,9 +45,12 @@ CORS middleware handles preflight requests. Request logging records the method, 
 ## Runtime
 
 `main.go` dispatches local Git and Postgres recovery commands before HTTP startup.
-These commands return JSON on stdout and exit with code 0 or 1.
-They do not load HTTP configuration or create telemetry clients.
-With no arguments, the process starts the HTTP service.
+These commands use `config.LoadLocal()` without loading HTTP configuration or creating telemetry clients.
+They return the [version 1 JSON result](../../docs/git-recovery.md#json-result-contract) on stdout.
+They exit 0 when `ok` is true and 1 when it is false.
+An output-write failure also exits 1.
+Unknown top-level commands return a usage result without loading configuration.
+Only an empty argument list starts the HTTP service.
 
 The HTTP service uses the shell environment. It has no `.env` loader. [config.go](../internal/config/config.go) defines and validates backend settings.
 
@@ -58,6 +61,65 @@ The HTTP service uses the shell environment. It has no `.env` loader. [config.go
 - The server uses a five-second read-header timeout. It performs a graceful shutdown on SIGINT or SIGTERM with a ten-second timeout.
 - After the HTTP server stops, telemetry closes the PostHog client and the OpenTelemetry logger provider.
 - [Dockerfile](../Dockerfile) builds and runs the service.
+
+## Git recovery
+
+[Capture](../internal/snapshot/capture.go) creates a native stash with tracked changes and non-ignored untracked files.
+It retains the stash commit under a private UUID ref and applies it back with the staged state.
+It verifies index entries and work-tree bytes before saving the external bundle and record.
+It then drops its temporary stash-list entry.
+The drop is not atomic with concurrent native stash writes.
+
+[Rollback](../internal/snapshot/rollback.go) applies changes without moving HEAD.
+It can import a missing private ref from the bundle.
+It reports conflicts instead of forcing an overwrite of conflicting work.
+Native apply can update or remove clean tracked files as part of the saved change.
+It does not restore files that were unchanged at capture time.
+See [Git recovery](../../docs/git-recovery.md) for storage paths, preflight checks, locks, and failure limits.
+
+## Postgres recovery demo
+
+[Postgres recovery](../internal/pgsnapshot/pgsnapshot.go) uses database copies on the same server.
+It does not export a database backup to the local store.
+Local records and unsigned logs live under the data directory's `postgres/` subdirectory.
+A record is `<uuid>.json`; the log is `log.jsonl`.
+Records contain `id`, `time`, `host`, `port`, and `database`, but no credentials.
+Rollback validates the record against the target host, port, and database.
+
+[Target validation](../internal/pgsnapshot/target.go) requires a database name that starts with `actalog_demo_`.
+It connects to the `postgres` maintenance database, not the target.
+It rejects invalid URLs before connecting.
+The URL must supply a host, user, and database.
+Only `sslmode` is accepted in the URL query.
+Its supported values are `disable` and `require`.
+The default is `require`.
+
+Before changing a target, recovery checks its database attributes.
+It refuses a target owned by another role, a non-null database ACL, or database-level settings.
+This includes role-specific settings for that database.
+These checks cover attributes that the demo cannot restore.
+They do not make the demo a general database backup system.
+
+Snapshot disconnects target clients and copies the target to `actalog_snap_<uuid>`.
+It creates that database with `ALLOW_CONNECTIONS false`.
+It then saves the local record.
+The snapshot ID equals the capture attempt's operation ID.
+
+Rollback checks that the snapshot database exists.
+It allows an absent target so a failed restore can be retried.
+It disables connections to the snapshot and ends sessions on both databases.
+It uses `DROP DATABASE IF EXISTS` for the target, then creates it from the snapshot template.
+It retains the snapshot database for another rollback.
+A failure after the drop can leave the target absent.
+Rollback is not atomic and discards target changes made after capture.
+New target connections can still race with recovery.
+Each operation has a 30-second context timeout.
+
+The [demo script](../scripts/demo-postgres-undo.sh) uses the target `actalog_demo_fixture` in a temporary Docker container.
+Its readiness probe uses TCP.
+It checks row counts, content checksums, a trigger, a cascading foreign key, and repeat rollback.
+It removes the container and temporary files on exit.
+Use this workflow only for disposable demo data.
 
 ## PostHog telemetry
 
