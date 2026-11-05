@@ -2,37 +2,7 @@ export const LANDING_DOCUMENT_TITLE = "Actalog: undo for AI agents";
 const LANDING_META_DESCRIPTION =
   "We're building undo for the AI coding agents teams already run. Early stage. Built by one developer.";
 const LANDING_OG_IMAGE_PATH = "/og.png";
-const LANDING_OG_IMAGE_ALT = "Actalog: undo for AI agents";
-const LANDING_OG_IMAGE_WIDTH = 1200;
-const LANDING_OG_IMAGE_HEIGHT = 630;
-const LANDING_LOGO_PATH = "/logo192.png";
-
 export const NOT_FOUND_DOCUMENT_TITLE = "Page not found · Actalog";
-
-export function buildWebsiteJsonLd(siteUrl: string): string {
-  const record: Record<string, string> = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Actalog",
-  };
-  if (siteUrl !== "") {
-    record["url"] = `${siteUrl}/`;
-  }
-  return JSON.stringify(record);
-}
-
-export function buildOrganizationJsonLd(siteUrl: string): string {
-  const record: Record<string, string> = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Actalog",
-  };
-  if (siteUrl !== "") {
-    record["url"] = `${siteUrl}/`;
-    record["logo"] = `${siteUrl}${LANDING_LOGO_PATH}`;
-  }
-  return JSON.stringify(record);
-}
 
 export function buildRobotsTxt(siteUrl: string): string {
   if (siteUrl === "") {
@@ -61,19 +31,19 @@ export function buildLandingHead(siteUrl: string): {
     { content: LANDING_META_DESCRIPTION, property: "og:description" },
     { content: "website", property: "og:type" },
     { content: "Actalog", property: "og:site_name" },
-    { content: LANDING_OG_IMAGE_ALT, property: "og:image:alt" },
+    { content: LANDING_DOCUMENT_TITLE, property: "og:image:alt" },
     {
-      content: String(LANDING_OG_IMAGE_WIDTH),
+      content: "1200",
       property: "og:image:width",
     },
     {
-      content: String(LANDING_OG_IMAGE_HEIGHT),
+      content: "630",
       property: "og:image:height",
     },
     { content: "summary_large_image", name: "twitter:card" },
     { content: LANDING_DOCUMENT_TITLE, name: "twitter:title" },
     { content: LANDING_META_DESCRIPTION, name: "twitter:description" },
-    { content: LANDING_OG_IMAGE_ALT, name: "twitter:image:alt" },
+    { content: LANDING_DOCUMENT_TITLE, name: "twitter:image:alt" },
   ];
   if (siteUrl === "") {
     meta.push({ content: "noindex, nofollow", name: "robots" });
@@ -95,9 +65,23 @@ export function buildLandingHead(siteUrl: string): {
     links,
     meta,
     scripts: [
-      { children: buildWebsiteJsonLd(siteUrl), type: "application/ld+json" },
       {
-        children: buildOrganizationJsonLd(siteUrl),
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Actalog",
+          url: pageUrl,
+        }),
+        type: "application/ld+json",
+      },
+      {
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Actalog",
+          url: pageUrl,
+          logo: `${siteUrl}/logo192.png`,
+        }),
         type: "application/ld+json",
       },
     ],

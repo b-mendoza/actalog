@@ -2,10 +2,8 @@ import { expect, test } from "vitest";
 
 import {
   buildLandingHead,
-  buildOrganizationJsonLd,
   buildRobotsTxt,
   buildSitemapXml,
-  buildWebsiteJsonLd,
   LANDING_DOCUMENT_TITLE,
 } from "#/domains/landing/site-metadata.mod";
 
@@ -41,10 +39,10 @@ test("an unset SITE_URL emits noindex and never names a placeholder host", () =>
 
 test("a live SITE_URL publishes canonical URLs and JSON-LD", () => {
   const head = buildLandingHead(PUBLIC_SITE_URL);
-  const website: unknown = JSON.parse(buildWebsiteJsonLd(PUBLIC_SITE_URL));
-  const organization: unknown = JSON.parse(
-    buildOrganizationJsonLd(PUBLIC_SITE_URL),
-  );
+  const [websiteScript, organizationScript] = head.scripts;
+  expect.assert(websiteScript != null && organizationScript != null);
+  const website: unknown = JSON.parse(websiteScript.children);
+  const organization: unknown = JSON.parse(organizationScript.children);
 
   expect(head.links).toContainEqual({
     href: "https://actalog.com/",
