@@ -1,5 +1,3 @@
-import { UNDO_COMMAND_CAPTION } from "#/domains/landing/landing-labels.mod";
-
 const HOW_IT_WORKS_COMMAND = "actalog run -- <your-agent>";
 const HOW_IT_WORKS_UNDO_COMMAND = "actalog undo <snapshot-id>";
 const HOW_IT_WORKS_PRE_TAB_INDEX = 0;
@@ -49,7 +47,7 @@ export function LandingHowItWorks() {
               className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
               id="how-it-works-undo-caption"
             >
-              {UNDO_COMMAND_CAPTION}
+              Illustrative, name not final
             </figcaption>
             <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
               {HOW_IT_WORKS_UNDO_COMMAND}
