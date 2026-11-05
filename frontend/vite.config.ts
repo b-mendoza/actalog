@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
+import { checkLandingBundle } from "./scripts/check-landing-bundle.ts";
+
 export default defineConfig({
   css: {
     transformer: "lightningcss",
@@ -13,7 +15,7 @@ export default defineConfig({
     devtools(),
     tailwindcss(),
     tanstackStart(),
-    nitro(),
+    nitro({ hooks: { compiled: checkLandingBundle } }),
     react({
       compiler: true,
     }),

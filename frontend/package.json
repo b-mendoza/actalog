@@ -7,8 +7,7 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "build": "vite build && node scripts/check-landing-bundle.ts",
-    "check:bundle": "node scripts/check-landing-bundle.ts",
+    "build": "vite build",
     "check:fixtures": "node oxlint-plugin-actalog/check-fixtures.ts",
     "clean:hard": "node scripts/hard-clean.ts",
     "clean:soft": "node scripts/soft-clean.ts",
