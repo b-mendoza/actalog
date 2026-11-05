@@ -170,8 +170,7 @@ func postgresCommand(ctx context.Context, args []string) pgsnapshot.Result {
 
 func postgresUsage() pgsnapshot.Result {
 	result := pgsnapshot.NewResult("pg")
-	message := "usage: actalog pg snapshot --url URL [--store DIR] or actalog pg rollback --url URL [--store DIR] <id>"
-	result.Error = &message
+	result.Error = &pgsnapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog pg snapshot --url URL [--store DIR] or actalog pg rollback --url URL [--store DIR] <id>"}
 	return result
 }
 

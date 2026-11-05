@@ -25,10 +25,10 @@ type target struct {
 func parseTarget(value string) (target, error) {
 	parsed, err := url.Parse(value)
 	if err != nil {
-		return target{}, errors.New("invalid Postgres URL")
+		return target{}, &CommandError{Code: "INVALID_INPUT", Message: "invalid Postgres URL"}
 	}
 	if validationErr := validateURL(parsed); validationErr != nil {
-		return target{}, validationErr
+		return target{}, &CommandError{Code: "INVALID_INPUT", Message: validationErr.Error()}
 	}
 	database := strings.TrimPrefix(parsed.Path, "/")
 	if validationErr := validateDatabase(database); validationErr != nil {
@@ -36,7 +36,7 @@ func parseTarget(value string) (target, error) {
 	}
 	config, err := maintenanceConfig(parsed)
 	if err != nil {
-		return target{}, err
+		return target{}, &CommandError{Code: "INVALID_INPUT", Message: err.Error()}
 	}
 	return target{host: strings.ToLower(config.Host), port: config.Port, database: database, config: config}, nil
 }
@@ -99,10 +99,10 @@ func maintenanceConfig(parsed *url.URL) (*pgx.ConnConfig, error) {
 
 func validateDatabase(name string) error {
 	if name == "" || len(name) > maxDatabaseBytes || strings.ContainsAny(name, "/\x00") {
-		return errors.New("database name must contain 1 to 63 bytes without a slash or NUL")
+		return &CommandError{Code: "INVALID_INPUT", Message: "database name must contain 1 to 63 bytes without a slash or NUL"}
 	}
 	if name == "postgres" || name == "template0" || name == "template1" || strings.HasPrefix(name, "actalog_snap_") {
-		return errors.New("system and snapshot databases cannot be targets")
+		return &CommandError{Code: "INVALID_INPUT", Message: "system and snapshot databases cannot be targets"}
 	}
 	return nil
 }

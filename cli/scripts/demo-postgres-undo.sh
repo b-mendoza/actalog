@@ -45,7 +45,7 @@ cat "$demo_dir/before"
 echo '=== Save the database ==='
 snapshot_json="$("$demo_dir/actalog" pg snapshot --url "$url" --store "$demo_dir/store")"
 printf '%s\n' "$snapshot_json"
-snapshot_id="$(printf '%s\n' "$snapshot_json" | sed -n 's/.*"snapshot_id":"\([a-f0-9]*\)".*/\1/p')"
+snapshot_id="$(printf '%s\n' "$snapshot_json" | sed -n 's/.*"snapshot_id":"\([a-f0-9-]*\)".*/\1/p')"
 test -n "$snapshot_id"
 
 echo '=== Break the database ==='

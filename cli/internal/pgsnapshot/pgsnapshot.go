@@ -20,18 +20,38 @@ const (
 	directoryMode    = 0o700
 	idBytes          = 16
 	operationTimeout = 30 * time.Second
+	uuidVersion      = 0x40
+	uuidVariant      = 0x80
+	uuidVersionMask  = 0xf0
+	uuidVariantMask  = 0xc0
 )
 
 // Result separates database effects from the local audit log outcome.
 type Result struct {
-	OK          bool    `json:"ok"`
-	Operation   string  `json:"operation"`
-	OperationID string  `json:"operation_id"`
-	SnapshotID  string  `json:"snapshot_id"`
-	Effect      string  `json:"effect"`
-	Error       *string `json:"error"`
-	Log         string  `json:"log"`
-	Next        string  `json:"next"`
+	SchemaVersion int           `json:"schema_version"`
+	OK            bool          `json:"ok"`
+	Operation     string        `json:"operation"`
+	OperationID   string        `json:"operation_id"`
+	SnapshotID    *string       `json:"snapshot_id"`
+	Effect        string        `json:"effect"`
+	Error         *CommandError `json:"error"`
+	Conflicts     []string      `json:"conflicts"`
+	Log           string        `json:"log"`
+	Next          *Next         `json:"next"`
+}
+
+// CommandError reports a stable code and a human-readable message.
+type CommandError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (failure *CommandError) Error() string { return failure.Message }
+
+// Next describes the next action for the caller.
+type Next struct {
+	Action  string `json:"action"`
+	Message string `json:"message"`
 }
 
 // Record identifies a database copy without storing credentials.
@@ -47,13 +67,20 @@ type Record struct {
 func NewResult(operation string) Result {
 	bytes := make([]byte, idBytes)
 	rand.Read(bytes)
-	return Result{Operation: operation, OperationID: hex.EncodeToString(bytes), Effect: "none", Log: "not_attempted", Next: "Inspect the database before retrying."}
+	bytes[6] = (bytes[6] &^ uuidVersionMask) | uuidVersion
+	bytes[8] = (bytes[8] &^ uuidVariantMask) | uuidVariant
+	id := fmt.Sprintf("%x-%x-%x-%x-%x", bytes[:4], bytes[4:6], bytes[6:8], bytes[8:10], bytes[10:])
+	return Result{SchemaVersion: 1, Operation: operation, OperationID: id, Effect: "none", Conflicts: []string{}, Log: "not_attempted", Next: &Next{Action: "inspect_state", Message: "Inspect the database before retrying."}}
 }
 
 func validateID(id string) error {
-	decoded, err := hex.DecodeString(id)
-	if err != nil || len(decoded) != idBytes || strings.ToLower(id) != id {
-		return errors.New("snapshot id must be 32 lowercase hex characters")
+	decoded, err := hex.DecodeString(strings.ReplaceAll(id, "-", ""))
+	if err != nil || len(decoded) != idBytes {
+		return &CommandError{Code: "INVALID_INPUT", Message: "snapshot id must be a lowercase UUID v4"}
+	}
+	canonical := fmt.Sprintf("%x-%x-%x-%x-%x", decoded[:4], decoded[4:6], decoded[6:8], decoded[8:10], decoded[10:])
+	if id != canonical || decoded[6]&uuidVersionMask != uuidVersion || decoded[8]&uuidVariantMask != uuidVariant {
+		return &CommandError{Code: "INVALID_INPUT", Message: "snapshot id must be a lowercase UUID v4"}
 	}
 	return nil
 }
@@ -73,7 +100,7 @@ func (record Record) validate(destination target, id string) error {
 
 // Snapshot creates a retained database copy and a local record.
 func Snapshot(ctx context.Context, targetURL string, storeDir string) (Result, error) {
-	result := NewResult("snapshot")
+	result := NewResult("pg.snapshot")
 	destination, err := parseTarget(targetURL)
 	if err != nil {
 		return finish(storeDir, result, err)
@@ -106,7 +133,7 @@ func (destination target) capture(ctx context.Context, connection *pgx.Conn, sto
 
 func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn, root *os.Root, result Result) (Result, error) {
 	record := Record{ID: result.OperationID, Time: time.Now().UTC().Format(time.RFC3339), Host: destination.host, Port: destination.port, Database: destination.database}
-	result.SnapshotID = record.ID
+	result.SnapshotID = &record.ID
 	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.database); err != nil {
 		return result, errors.New("cannot disconnect target database clients")
 	}
@@ -122,14 +149,14 @@ func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn
 	if err = root.WriteFile(record.ID+".json", data, privateMode); err != nil {
 		return result, fmt.Errorf("database copy took effect but the record could not be saved: %w", err)
 	}
-	result.Next = "actalog pg rollback --url <URL> --store <DIR> " + record.ID
+	result.Next = &Next{Action: "inspect_state", Message: "actalog pg rollback --url <URL> " + record.ID}
 	return result, nil
 }
 
 // Rollback replaces a target with its retained copy. The copy remains reusable.
 func Rollback(ctx context.Context, targetURL string, storeDir string, id string) (Result, error) {
-	result := NewResult("rollback")
-	result.SnapshotID = id
+	result := NewResult("pg.rollback")
+	result.SnapshotID = &id
 	destination, err := parseTarget(targetURL)
 	if err != nil {
 		return finish(storeDir, result, err)
@@ -161,11 +188,17 @@ func Rollback(ctx context.Context, targetURL string, storeDir string, id string)
 func readRecord(storeDir string, id string) (Record, error) {
 	root, err := os.OpenRoot(storeDir)
 	if err != nil {
-		return Record{}, fmt.Errorf("unknown snapshot: %w", err)
+		if errors.Is(err, os.ErrNotExist) {
+			return Record{}, &CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "unknown snapshot"}
+		}
+		return Record{}, fmt.Errorf("cannot read snapshot record: %w", err)
 	}
 	data, readErr := root.ReadFile(id + ".json")
 	if err = errors.Join(readErr, root.Close()); err != nil {
-		return Record{}, fmt.Errorf("unknown snapshot: %w", err)
+		if errors.Is(err, os.ErrNotExist) {
+			return Record{}, &CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "unknown snapshot"}
+		}
+		return Record{}, fmt.Errorf("cannot read snapshot record: %w", err)
 	}
 	var record Record
 	if err = json.Unmarshal(data, &record); err != nil {
@@ -180,7 +213,7 @@ func (destination target) restore(ctx context.Context, connection *pgx.Conn, rec
 		return result, errors.New("cannot check the snapshot database")
 	}
 	if !exists {
-		return result, errors.New("snapshot database does not exist")
+		return result, &CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "snapshot database does not exist"}
 	}
 	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.database); err != nil {
 		return result, errors.New("cannot disconnect target database clients")
@@ -194,16 +227,22 @@ func (destination target) restore(ctx context.Context, connection *pgx.Conn, rec
 		return result, errors.New("target database was dropped but could not be restored; the snapshot database remains")
 	}
 	result.Effect = "completed"
-	result.Next = "Check restored table counts and constraints."
+	result.Next = &Next{Action: "inspect_state", Message: "Check restored table counts and constraints."}
 	return result, nil
 }
 
 func finish(storeDir string, result Result, operationErr error) (Result, error) {
 	result.OK = operationErr == nil
 	result.Log = "written"
+	result.Error = nil
 	if operationErr != nil {
-		message := operationErr.Error()
-		result.Error = &message
+		result.Error = &CommandError{Code: "OPERATION_FAILED", Message: operationErr.Error()}
+	}
+	if failure, ok := errors.AsType[*CommandError](operationErr); ok {
+		result.Error = &CommandError{Code: failure.Code, Message: operationErr.Error()}
+	}
+	if result.Error != nil && result.Error.Code == "INVALID_INPUT" {
+		result.Next = &Next{Action: "correct_input", Message: "Correct the command input before retrying."}
 	}
 	logErr := appendLog(storeDir, result)
 	if logErr == nil {
@@ -214,8 +253,11 @@ func finish(storeDir string, result Result, operationErr error) (Result, error) 
 	if result.Effect == "completed" {
 		combined = fmt.Errorf("the change took effect but logging failed: %w", combined)
 	}
-	message := combined.Error()
-	result.Error = &message
+	if result.Error == nil {
+		result.Error = &CommandError{Code: "LOG_FAILED", Message: combined.Error()}
+	} else {
+		result.Error.Message = combined.Error()
+	}
 	return result, combined
 }
 
