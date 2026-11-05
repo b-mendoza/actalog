@@ -5,6 +5,8 @@ import {
 } from "#/domains/landing/landing-labels.mod";
 
 export const EMAIL_MAX_LENGTH = 254;
+export const FRAMEWORK_MAX_LENGTH = 120;
+export const INCIDENT_MAX_LENGTH = 2000;
 
 const EMAIL_LENGTH_ERROR = `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`;
 
