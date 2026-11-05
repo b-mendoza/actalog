@@ -11,6 +11,7 @@ import {
   vi,
 } from "vitest";
 
+import { getLandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import {
   appBindingsMiddleware,
   getAppBindings,
@@ -37,29 +38,64 @@ afterEach(() => {
   server.resetHandlers();
 });
 
-test("an empty project token disables browser analytics and still starts the request", async () => {
-  vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
-  const handler = appBindingsMiddleware.options.server;
-  expect.assert(handler != null);
-  const tokens: string[] = [];
-  const completed = new Error("The request started");
+const PUBLIC_TOKEN = "phc_test_public_token";
 
-  await expect(
-    handler({
-      request: new Request("https://frontend.test/"),
-      pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-      context: undefined,
-      handlerType: "router",
-      next: vi.fn<() => Promise<never>>(() => {
-        tokens.push(getAppBindings().posthogProjectToken);
-        throw completed;
+test.each(
+  [
+    ["development", "false", PUBLIC_TOKEN, "", ""],
+    ["production", "false", PUBLIC_TOKEN, "https://actalog.com", PUBLIC_TOKEN],
+    ["preview", "false", PUBLIC_TOKEN, "", ""],
+    ["preview", "true", PUBLIC_TOKEN, "", PUBLIC_TOKEN],
+    ["production", "true", "", "", ""],
+    ["development", "false", "", "", ""],
+  ].map(([siteEnvironment, captureNonProduction, token, siteUrl, apiKey]) => ({
+    apiKey,
+    captureNonProduction,
+    siteEnvironment,
+    siteUrl,
+    token,
+  })),
+)(
+  "landing data keeps the capture policy for $siteEnvironment, override $captureNonProduction, token $token",
+  async ({ siteEnvironment, captureNonProduction, token, siteUrl, apiKey }) => {
+    vi.stubEnv("POSTHOG_PROJECT_TOKEN", token);
+    vi.stubEnv("POSTHOG_CAPTURE_NON_PRODUCTION", captureNonProduction);
+    vi.stubEnv("POSTHOG_DEBUG", "true");
+    vi.stubEnv("VERCEL_ENV", siteEnvironment);
+    vi.stubEnv("SITE_URL", siteUrl);
+    vi.stubEnv("ALLOW_NOINDEX_BUILD", "true");
+    const handler = appBindingsMiddleware.options.server;
+    expect.assert(handler != null);
+    const loaded: Array<ReturnType<typeof getLandingPageData>["analytics"]> =
+      [];
+    const completed = new Error("The request started");
+
+    await expect(
+      handler({
+        request: new Request("https://frontend.test/"),
+        pathname: "/",
+        // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
+        context: undefined,
+        handlerType: "router",
+        next: vi.fn<() => Promise<never>>(() => {
+          expect(getAppBindings().posthogProjectToken).toBe(token);
+          loaded.push(getLandingPageData().analytics);
+          throw completed;
+        }),
       }),
-    }),
-  ).rejects.toBe(completed);
+    ).rejects.toBe(completed);
 
-  expect(tokens).toStrictEqual([""]);
-});
+    expect(loaded).toStrictEqual([
+      {
+        apiKey,
+        authorizedHost: siteUrl === "" ? "" : "actalog.com",
+        debug: true,
+        heroVariant: "control",
+        siteEnvironment,
+      },
+    ]);
+  },
+);
 
 test.each([
   { name: "a personal API key", token: "phx_secret_personal_key" },
