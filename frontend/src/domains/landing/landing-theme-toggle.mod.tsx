@@ -1,14 +1,18 @@
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
-import { THEME_LABEL } from "#/domains/landing/landing-labels.mod";
-import { useThemePreference } from "#/domains/landing/landing-theme.mod";
+import {
+  useThemePreference,
+  writeTheme,
+} from "#/domains/landing/landing-theme.mod";
+
+const THEME_LABEL = "Dark mode";
 
 export function LandingThemeToggle() {
-  const { onToggleTheme, theme } = useThemePreference();
+  const theme = useThemePreference();
   const nextTheme = theme === "dark" ? "light" : "dark";
   const isDark = theme === "dark";
 
   const onClick = (): void => {
-    onToggleTheme();
+    writeTheme(nextTheme);
     trackLandingEvent({
       name: "theme_changed",
       properties: { theme: nextTheme },

@@ -1,7 +1,6 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { THEME_LABEL } from "#/domains/landing/landing-labels.mod";
 import {
   THEME_STORAGE_KEY,
   writeTheme,
@@ -19,16 +18,16 @@ test("the theme toggle writes the opposite stored theme", async () => {
   writeTheme("light");
   const { user } = renderComponent(<LandingThemeToggle />);
 
-  await user.click(screen.getByRole("button", { name: THEME_LABEL }));
+  await user.click(screen.getByRole("button", { name: "Dark mode" }));
 
   expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
   expect(document.documentElement.dataset["theme"]).toBe("dark");
-  expect(screen.getByRole("button", { name: THEME_LABEL })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Dark mode" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  expect(screen.getByRole("button", { name: THEME_LABEL })).toHaveTextContent(
-    THEME_LABEL,
+  expect(screen.getByRole("button", { name: "Dark mode" })).toHaveTextContent(
+    "Dark mode",
   );
 });
 
@@ -42,7 +41,7 @@ test("a theme change in another tab updates the page and the toggle", () => {
   });
 
   expect(document.documentElement.dataset["theme"]).toBe("dark");
-  expect(screen.getByRole("button", { name: THEME_LABEL })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Dark mode" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -60,7 +59,7 @@ test("a system theme change updates the page and the toggle", () => {
   });
 
   expect(document.documentElement.dataset["theme"]).toBe("dark");
-  expect(screen.getByRole("button", { name: THEME_LABEL })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Dark mode" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -78,7 +77,7 @@ test("a system theme change keeps a stored choice", () => {
   });
 
   expect(document.documentElement.dataset["theme"]).toBe("light");
-  expect(screen.getByRole("button", { name: THEME_LABEL })).toHaveAttribute(
+  expect(screen.getByRole("button", { name: "Dark mode" })).toHaveAttribute(
     "aria-pressed",
     "false",
   );

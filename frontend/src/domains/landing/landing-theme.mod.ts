@@ -21,16 +21,12 @@ export const THEME_BOOTSTRAP_SCRIPT = `(() => {
   document.documentElement.setAttribute("data-theme", theme);
 })();`;
 
-function isThemeName(value: string | null): value is ThemeName {
-  return value === "light" || value === "dark";
-}
-
 export function readStoredTheme(): ThemeName | null {
   // Blocked site data makes storage access throw a SecurityError
   // DOMException, as the bootstrap script expects.
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (isThemeName(stored)) {
+    if (stored === "light" || stored === "dark") {
       return stored;
     }
     return null;
@@ -60,15 +56,11 @@ export function readResolvedTheme(): ThemeName {
 // The rendered data-theme attribute is the snapshot, so the toggle state
 // always matches the theme on screen.
 function readRenderedTheme(): ThemeName {
-  const rendered = document.documentElement.dataset["theme"] ?? null;
-  if (isThemeName(rendered)) {
+  const rendered = document.documentElement.dataset["theme"];
+  if (rendered === "light" || rendered === "dark") {
     return rendered;
   }
   return readResolvedTheme();
-}
-
-function readServerTheme(): ThemeName {
-  return "light";
 }
 
 export function writeTheme(theme: ThemeName): void {
@@ -102,19 +94,6 @@ function subscribeTheme(onStoreChange: () => void): () => void {
   };
 }
 
-export function useThemePreference(): {
-  onToggleTheme: () => void;
-  theme: ThemeName;
-} {
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    readRenderedTheme,
-    readServerTheme,
-  );
-
-  const onToggleTheme = (): void => {
-    writeTheme(theme === "dark" ? "light" : "dark");
-  };
-
-  return { onToggleTheme, theme };
+export function useThemePreference(): ThemeName {
+  return useSyncExternalStore(subscribeTheme, readRenderedTheme, () => "light");
 }
