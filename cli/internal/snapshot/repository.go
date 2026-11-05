@@ -3,6 +3,8 @@ package snapshot
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,219 +12,220 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"unicode/utf8"
+	"time"
 )
 
 type repository struct {
-	path string
-	root *os.Root
+	path      string
+	gitDir    string
+	commonDir string
 }
 
-func (repo repository) git(ctx context.Context, index string, input []byte, args ...string) ([]byte, error) {
-	commandArgs := []string{"-C", repo.path, "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "user.name=actalog", "-c", "user.email=actalog@localhost"}
-	// An explicit environment prevents inherited Git path overrides and lazy fetches.
-	//nolint:gosec // Git takes separate arguments; callers validate paths and refs before mutations.
-	command := exec.CommandContext(ctx, "git", append(commandArgs, args...)...)
-	command.Env = []string{"PATH=/usr/bin:/bin:/usr/local/bin", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_NO_REPLACE_OBJECTS=1", "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0", "LC_ALL=C"}
-	if index != "" {
-		command.Env = append(command.Env, "GIT_INDEX_FILE="+index)
+func (repo repository) git(ctx context.Context, args ...string) ([]byte, error) {
+	return repo.gitInput(ctx, nil, args...)
+}
+
+func (repo repository) gitInput(ctx context.Context, input []byte, args ...string) ([]byte, error) {
+	const gitTimeout = 30 * time.Second
+	commandCtx, cancel := context.WithTimeout(ctx, gitTimeout)
+	defer cancel()
+	commandArgs := []string{"-C", repo.path, "-c", "user.name=Actalog", "-c", "user.email=actalog@localhost"}
+	if repo.gitDir != "" {
+		commandArgs = append(commandArgs, "--git-dir="+repo.gitDir, "--work-tree="+repo.path)
 	}
+	//nolint:gosec // Git arguments are separate; refs and object IDs are constructed or validated.
+	command := exec.CommandContext(commandCtx, "git", append(commandArgs, args...)...)
+	command.WaitDelay = 2 * time.Second
+	command.Env = gitEnvironment(command.Environ())
 	command.Stdin = bytes.NewReader(input)
-	var stderr bytes.Buffer
+	var stdout, stderr bytes.Buffer
+	command.Stdout = &stdout
 	command.Stderr = &stderr
-	output, err := command.Output()
+	err := command.Run()
 	if err != nil {
-		return nil, fmt.Errorf("git %s: %s: %w", strings.Join(args, " "), strings.TrimSpace(stderr.String()), err)
+		return stdout.Bytes(), fmt.Errorf("git %s: %s: %w", strings.Join(args, " "), strings.TrimSpace(stderr.String()), err)
 	}
-	return output, nil
+	return stdout.Bytes(), nil
 }
 
 func openRepository(ctx context.Context, path string) (repository, error) {
 	repo := repository{path: path}
-	output, err := repo.git(ctx, "", nil, "rev-parse", "--show-toplevel")
+	root, err := repo.git(ctx, "rev-parse", "--show-toplevel")
 	if err != nil {
 		return repo, fmt.Errorf("requires a non-bare repository with a work tree: %w", err)
 	}
-	repo.path, err = filepath.EvalSymlinks(strings.TrimSpace(string(output)))
+	repo.path, err = filepath.EvalSymlinks(strings.TrimSpace(string(root)))
 	if err != nil {
 		return repo, err
 	}
-	root, err := os.OpenRoot(repo.path)
+	gitDir, err := repo.git(ctx, "rev-parse", "--absolute-git-dir")
 	if err != nil {
 		return repo, err
 	}
-	repo.root = root
-	if err = repo.preflight(ctx); err != nil {
-		return repository{}, errors.Join(err, root.Close())
+	repo.gitDir = strings.TrimSpace(string(gitDir))
+	commonDir, err := repo.git(ctx, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil {
+		return repo, err
 	}
-	return repo, nil
+	repo.commonDir, err = filepath.EvalSymlinks(strings.TrimSpace(string(commonDir)))
+	return repo, err
 }
 
 func (repo repository) preflight(ctx context.Context) error {
-	if err := repo.safePath(".git"); err != nil {
-		return err
-	}
-	info, err := repo.root.Lstat(".git")
-	if err != nil {
-		return err
-	}
-	if !info.IsDir() {
-		return errors.New("linked worktrees and external Git directories are not supported")
-	}
-	if _, err = repo.git(ctx, "", nil, "rev-parse", "--verify", "HEAD^{commit}"); err != nil {
+	if _, err := repo.git(ctx, "rev-parse", "--verify", "HEAD^{commit}"); err != nil {
 		return fmt.Errorf("requires an existing HEAD commit: %w", err)
 	}
-	if err := repo.checkMarkers(); err != nil {
-		return err
-	}
-	if err := repo.safePath(storePath + "/snapshots"); err != nil {
-		return err
-	}
-	if err := repo.safePath(lockPath); err != nil {
-		return err
-	}
-	return repo.root.MkdirAll(storePath+"/snapshots", directoryMode)
-}
-
-func (repo repository) checkMarkers() error {
-	markers := []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-apply", "rebase-merge", "sequencer", "index.lock", "HEAD.lock", "info/grafts"}
+	markers := []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-apply", "rebase-merge", "sequencer", "BISECT_START", "index.lock"}
 	for _, marker := range markers {
-		_, err := repo.root.Lstat(".git/" + marker)
+		_, err := os.Lstat(filepath.Join(repo.gitDir, marker))
+		if err == nil {
+			return fmt.Errorf("repository has an active Git state: %s", marker)
+		}
 		if !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("repository has an active or unsupported Git state: %s", marker)
-		}
-	}
-	return nil
-}
-
-func validatePath(path string) error {
-	if path == "" || filepath.IsAbs(path) || strings.ContainsRune(path, '\x00') {
-		return fmt.Errorf("invalid repository-relative path %q", path)
-	}
-	return validatePathParts(path)
-}
-
-func validatePathParts(path string) error {
-	for part := range strings.SplitSeq(filepath.ToSlash(path), "/") {
-		if part == ".." || strings.EqualFold(part, ".git") {
-			return fmt.Errorf("unsafe repository path %q", path)
-		}
-	}
-	if filepath.Clean(path) == "." || !utf8.ValidString(path) {
-		return errors.New("cannot select the repository root")
-	}
-	return nil
-}
-
-func (repo repository) safePath(path string) error {
-	parts := strings.Split(filepath.Clean(path), string(filepath.Separator))
-	current := ""
-	for _, part := range parts {
-		current = filepath.Join(current, part)
-		info, err := repo.root.Lstat(current)
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if err != nil {
 			return err
 		}
-		if info.Mode()&os.ModeSymlink != 0 {
-			return fmt.Errorf("symlink in protected path %q", current)
+	}
+	paths, err := repo.git(ctx, "diff", "--name-only", "--diff-filter=U", "-z")
+	if err != nil {
+		return err
+	}
+	if len(paths) > 0 {
+		return errors.New("repository has unmerged index entries")
+	}
+	return repo.checkBytePreservation(ctx)
+}
+
+func (repo repository) lock() (func() error, error) {
+	dir := filepath.Join(repo.commonDir, "actalog")
+	if err := privateDirectory(dir); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(dir, "operation.lock")
+	//nolint:gosec // The lock path is constructed under the Git directory discovered from this repository.
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, privateMode)
+	if err != nil {
+		return nil, fmt.Errorf("cannot acquire operation lock %s: %w", path, err)
+	}
+	if err := file.Close(); err != nil {
+		return nil, errors.Join(err, os.Remove(path))
+	}
+	return func() error { return os.Remove(path) }, nil
+}
+
+func (repo repository) state(ctx context.Context) (string, error) {
+	index, err := repo.git(ctx, "ls-files", "--stage", "-z")
+	if err != nil {
+		return "", err
+	}
+	paths, err := repo.git(ctx, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return "", err
+	}
+	root, err := os.OpenRoot(repo.path)
+	if err != nil {
+		return "", err
+	}
+	state, readErr := worktreeState(root, index, paths)
+	return state, errors.Join(readErr, root.Close())
+}
+
+func worktreeState(root *os.Root, index []byte, paths []byte) (string, error) {
+	hash := sha256.New()
+	if _, err := hash.Write(index); err != nil {
+		return "", err
+	}
+	for path := range strings.SplitSeq(string(paths), "\x00") {
+		if path == "" {
+			continue
+		}
+		data, err := stateEntry(root, path)
+		if err != nil {
+			return "", err
+		}
+		if _, err := fmt.Fprintf(hash, "%d:%s%d:%s", len(path), path, len(data), data); err != nil {
+			return "", err
 		}
 	}
-	return nil
+	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
-func (repo repository) captureFile(ctx context.Context, path string) (Entry, bool, error) {
-	if err := validatePath(path); err != nil {
-		return Entry{}, false, err
-	}
-	if err := repo.safePath(filepath.Dir(path)); err != nil {
-		return Entry{}, false, err
-	}
-	info, err := repo.root.Lstat(path)
+func stateEntry(root *os.Root, path string) ([]byte, error) {
+	info, err := root.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return Entry{}, false, nil
+		return []byte("missing"), nil
 	}
 	if err != nil {
-		return Entry{}, false, err
+		return nil, err
 	}
-	mode, data, err := repo.fileBytes(path, info)
-	if err != nil {
-		return Entry{}, false, err
-	}
-	output, err := repo.git(ctx, "", data, "hash-object", "--no-filters", "-w", "--stdin")
-	return Entry{Path: path, Mode: mode, Blob: strings.TrimSpace(string(output))}, true, err
-}
-
-func (repo repository) fileBytes(path string, info fs.FileInfo) (string, []byte, error) {
 	if info.Mode()&os.ModeSymlink != 0 {
-		target, err := repo.root.Readlink(path)
-		return "120000", []byte(target), err
-	}
-	if !info.Mode().IsRegular() {
-		return "", nil, fmt.Errorf("unsupported file kind at %q", path)
-	}
-	mode := "100644"
-	const executeBits = 0o111
-	if info.Mode()&executeBits != 0 {
-		mode = "100755"
-	}
-	data, err := repo.root.ReadFile(path)
-	return mode, data, err
-}
-
-func (repo repository) buildWorktree(ctx context.Context, entries []Entry, index string) (string, error) {
-	if _, err := repo.git(ctx, index, nil, "read-tree", "--empty"); err != nil {
-		return "", err
-	}
-	var list strings.Builder
-	for _, entry := range entries {
-		list.WriteString(entry.Mode + " " + entry.Blob + "\t" + entry.Path + "\x00")
-	}
-	if _, err := repo.git(ctx, index, []byte(list.String()), "update-index", "-z", "--index-info"); err != nil {
-		return "", err
-	}
-	tree, err := repo.git(ctx, index, nil, "write-tree")
-	return strings.TrimSpace(string(tree)), err
-}
-
-func decodeEntry(line string) (Entry, error) {
-	header, path, found := strings.Cut(line, "\t")
-	fields := strings.Fields(header)
-	if !found || len(fields) != 3 || fields[1] != "blob" {
-		return Entry{}, errors.New("invalid snapshot tree entry")
-	}
-	if err := validatePath(path); err != nil {
-		return Entry{}, err
-	}
-	switch fields[0] {
-	case "100644", "100755", "120000":
-	default:
-		return Entry{}, errors.New("unsupported snapshot file mode")
-	}
-	if err := validateObjectID(fields[2]); err != nil {
-		return Entry{}, err
-	}
-	return Entry{Path: path, Mode: fields[0], Blob: fields[2]}, nil
-}
-
-func (repo repository) checkDestination(path string) error {
-	if err := validatePath(path); err != nil {
-		return err
-	}
-	if err := repo.safePath(filepath.Dir(path)); err != nil {
-		return err
-	}
-	info, err := repo.root.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
+		target, linkErr := root.Readlink(path)
+		return []byte("link:" + target), linkErr
 	}
 	if info.IsDir() {
-		return fmt.Errorf("restore collision: %q is a directory; inspect it before recovery", path)
+		return []byte("directory"), nil
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("unsupported file kind at %s", path)
+	}
+	data, err := root.ReadFile(path)
+	const executeBits = 0o111
+	return append(fmt.Appendf(nil, "%s:%o:", info.Mode().Type(), info.Mode().Perm()&executeBits), data...), err
+}
+
+func gitEnvironment(inherited []string) []string {
+	environment := make([]string, 0, len(inherited)+1)
+	for _, entry := range inherited {
+		name, _, _ := strings.Cut(entry, "=")
+		switch name {
+		case "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM", "GIT_PREFIX", "GIT_INTERNAL_SUPER_PREFIX", "LC_ALL":
+			continue
+		default:
+			environment = append(environment, entry)
+		}
+	}
+	return append(environment, "LC_ALL=C")
+}
+
+func (repo repository) checkBytePreservation(ctx context.Context) error {
+	autocrlf, err := repo.git(ctx, "config", "--default", "false", "--get", "core.autocrlf")
+	if err != nil {
+		return err
+	}
+	switch strings.ToLower(strings.TrimSpace(string(autocrlf))) {
+	case "false", "no", "off", "0":
+	default:
+		return errors.New("native stash cannot guarantee original bytes with core.autocrlf enabled")
+	}
+	symlinks, err := repo.git(ctx, "config", "--type=bool", "--default", "true", "--get", "core.symlinks")
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(symlinks)) != "true" {
+		return errors.New("native stash cannot preserve symlinks with core.symlinks disabled")
+	}
+	paths, err := repo.git(ctx, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return err
+	}
+	attributes, err := repo.gitInput(ctx, paths, "check-attr", "-z", "--all", "--stdin")
+	if err != nil {
+		return err
+	}
+	return checkAttributes(attributes)
+}
+
+func checkAttributes(attributes []byte) error {
+	fields := strings.Split(strings.TrimSuffix(string(attributes), "\x00"), "\x00")
+	const attributeFields = 3
+	for index := 0; index+attributeFields <= len(fields); index += attributeFields {
+		name, value := fields[index+1], fields[index+2]
+		if value == "unset" || value == "unspecified" {
+			continue
+		}
+		switch name {
+		case "filter", "working-tree-encoding", "ident", "text", "eol", "crlf":
+			return fmt.Errorf("native stash cannot guarantee original bytes for %s with Git attribute %s=%s", fields[index], name, value)
+		}
 	}
 	return nil
 }

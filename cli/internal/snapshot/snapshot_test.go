@@ -1,11 +1,11 @@
 package snapshot
 
 import (
-	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -14,7 +14,7 @@ import (
 
 func runGit(t *testing.T, path string, args ...string) string {
 	t.Helper()
-	//nolint:gosec // Test arguments address only the fresh temporary repository.
+	//nolint:gosec // Arguments address only the temporary test repository.
 	command := exec.CommandContext(t.Context(), "git", append([]string{"-C", path}, args...)...)
 	output, err := command.CombinedOutput()
 	require.NoError(t, err, "%s", output)
@@ -23,225 +23,542 @@ func runGit(t *testing.T, path string, args ...string) string {
 
 func newTestRepo(t *testing.T) string {
 	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	path := t.TempDir()
 	runGit(t, path, "init", "-b", "main")
 	runGit(t, path, "config", "user.name", "Test")
 	runGit(t, path, "config", "user.email", "test@example.invalid")
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("first\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("base\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("*.secret\n"), 0o600))
 	runGit(t, path, "add", ".")
-	runGit(t, path, "commit", "-m", "first")
-	require.NoError(t, os.WriteFile(filepath.Join(path, "second.txt"), []byte("second\n"), 0o600))
-	runGit(t, path, "add", ".")
-	runGit(t, path, "commit", "-m", "second")
+	runGit(t, path, "commit", "-m", "base")
 	return path
+}
+
+func TestCapturePreservesSeparateStates(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("staged\n"), 0o600))
+	runGit(t, path, "add", "file.txt")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("unstaged\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("loose\x00bytes\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("ignored\r\n"), 0o600))
+	staged := runGit(t, path, "diff", "--cached", "--binary")
+	status := runGit(t, path, "status", "--porcelain=v1")
+	stashes := runGit(t, path, "stash", "list")
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	require.True(t, result.OK)
+	require.Equal(t, "git.snapshot", result.Operation)
+	require.Equal(t, result.OperationID, *result.SnapshotID)
+	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, *result.SnapshotID)
+	require.Equal(t, staged, runGit(t, path, "diff", "--cached", "--binary"))
+	require.Equal(t, status, runGit(t, path, "status", "--porcelain=v1"))
+	require.Equal(t, stashes, runGit(t, path, "stash", "list"))
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err := os.ReadFile(filepath.Join(path, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "unstaged\n", string(content))
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err = os.ReadFile(filepath.Join(path, "loose.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "loose\x00bytes\n", string(content))
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err = os.ReadFile(filepath.Join(path, "keep.secret"))
+	require.NoError(t, err)
+	require.Equal(t, "ignored\r\n", string(content))
+}
+
+func TestSnapshotStoresPrivateBundleAndRecord(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("ignored\n"), 0o600))
+	head := runGit(t, path, "rev-parse", "HEAD")
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	recordPath := filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID, "record.json")
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	raw, err := os.ReadFile(recordPath)
+	require.NoError(t, err)
+	var record Record
+	require.NoError(t, json.Unmarshal(raw, &record))
+	require.Equal(t, 1, record.Version)
+	require.Equal(t, strings.TrimSpace(head), record.Head)
+	require.Equal(t, "refs/heads/main", record.Branch)
+	require.NotNil(t, record.StashCommit)
+	ref := "refs/actalog/snapshots/" + *result.SnapshotID
+	require.Equal(t, *record.StashCommit, strings.TrimSpace(runGit(t, path, "rev-parse", ref)))
+	require.NotContains(t, runGit(t, path, "ls-tree", "-r", ref+"^3"), "keep.secret")
+	require.FileExists(t, filepath.Join(filepath.Dir(recordPath), "snapshot.bundle"))
+	info, err := os.Stat(recordPath)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 }
 
 func TestRollbackRestoresSeparateStates(t *testing.T) {
 	path := newTestRepo(t)
+	dataDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("staged\n"), 0o600))
 	runGit(t, path, "add", "file.txt")
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("unstaged\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("keep\n"), 0o600))
-	head, branch, staged := runGit(t, path, "rev-parse", "HEAD"), runGit(t, path, "symbolic-ref", "HEAD"), runGit(t, path, "diff", "--cached")
-	//nolint:gosec // Read only the fresh temporary test repository.
-	indexBefore, err := os.ReadFile(filepath.Join(path, ".git", "index"))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("loose\x00bytes\n"), 0o600))
+	staged := runGit(t, path, "diff", "--cached", "--binary")
+	status := runGit(t, path, "status", "--porcelain=v1")
+	head := runGit(t, path, "rev-parse", "HEAD")
+	result, err := Snapshot(t.Context(), path, dataDir)
 	require.NoError(t, err)
-	record, err := Snapshot(t.Context(), path, nil)
+	runGit(t, path, "reset", "--hard")
+	runGit(t, path, "clean", "-fd")
+	restored, err := Rollback(t.Context(), path, dataDir, *result.SnapshotID)
 	require.NoError(t, err)
-	//nolint:gosec // Read only the fresh temporary test repository.
-	indexAfter, err := os.ReadFile(filepath.Join(path, ".git", "index"))
+	require.True(t, restored.OK)
+	require.Equal(t, "completed", restored.Effect)
+	require.Equal(t, head, runGit(t, path, "rev-parse", "HEAD"))
+	require.Equal(t, staged, runGit(t, path, "diff", "--cached", "--binary"))
+	require.Equal(t, status, runGit(t, path, "status", "--porcelain=v1"))
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err := os.ReadFile(filepath.Join(path, "loose.txt"))
 	require.NoError(t, err)
-	require.Equal(t, indexBefore, indexAfter)
-	runGit(t, path, "reset", "--hard", "HEAD~1")
-	require.NoError(t, os.Remove(filepath.Join(path, "file.txt")))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "junk.txt"), []byte("junk"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("bad"), 0o600))
-	runGit(t, path, "add", ".")
-	result, err := Rollback(t.Context(), path, record.SnapshotID)
+	require.Equal(t, "loose\x00bytes\n", string(content))
+	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID, "snapshot.bundle"))
+}
+
+func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	result, err := Snapshot(t.Context(), path, dataDir)
 	require.NoError(t, err)
 	require.Equal(t, "completed", result.Effect)
+	require.NoFileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID, "snapshot.bundle"))
+	before := runGit(t, path, "rev-parse", "HEAD")
+	restored, err := Rollback(t.Context(), path, dataDir, *result.SnapshotID)
+	require.NoError(t, err)
+	require.True(t, restored.OK)
+	require.Equal(t, "none", restored.Effect)
+	require.Equal(t, before, runGit(t, path, "rev-parse", "HEAD"))
+	require.Contains(t, restored.Next.Message, "no saved changes")
+}
+
+func TestRollbackReportsConflictsAfterHeadMoves(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	runGit(t, path, "reset", "--hard")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("new head\n"), 0o600))
+	runGit(t, path, "add", ".")
+	runGit(t, path, "commit", "-m", "conflict")
+	head := runGit(t, path, "rev-parse", "HEAD")
+	result, err := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.Error(t, err)
+	require.False(t, result.OK)
+	require.Equal(t, "MERGE_CONFLICTS", result.Error.Code)
+	require.Equal(t, "partial", result.Effect)
+	require.Equal(t, []string{"file.txt"}, result.Conflicts)
+	require.Equal(t, "resolve_conflicts", result.Next.Action)
 	require.Equal(t, head, runGit(t, path, "rev-parse", "HEAD"))
-	require.Equal(t, branch, runGit(t, path, "symbolic-ref", "HEAD"))
-	require.Equal(t, staged, runGit(t, path, "diff", "--cached"))
-	//nolint:gosec // Read only the fresh temporary test repository.
+}
+
+func TestRollbackDoesNotOverwriteLocalChanges(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("local\n"), 0o600))
+	before := runGit(t, path, "diff", "--binary")
+	result, err := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.Error(t, err)
+	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, before, runGit(t, path, "diff", "--binary"))
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
 	content, err := os.ReadFile(filepath.Join(path, "file.txt"))
 	require.NoError(t, err)
-	require.Equal(t, "unstaged\n", string(content))
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err = os.ReadFile(filepath.Join(path, "loose.txt"))
-	require.NoError(t, err)
-	require.Equal(t, "keep\n", string(content))
-	require.FileExists(t, filepath.Join(path, "second.txt"))
-	require.NoFileExists(t, filepath.Join(path, "junk.txt"))
+	require.Equal(t, "local\n", string(content))
 }
 
-func TestUnknownSnapshotDoesNotChangeRepository(t *testing.T) {
+func TestRollbackInFreshCloneUsesBundle(t *testing.T) {
 	path := newTestRepo(t)
-	before := runGit(t, path, "status", "--porcelain=v1") + runGit(t, path, "rev-parse", "HEAD") + runGit(t, path, "write-tree")
-	result, err := Rollback(t.Context(), path, strings.Repeat("a", 32))
-	require.ErrorContains(t, err, "snapshot")
-	require.Equal(t, "none", result.Effect)
-	require.Equal(t, before, runGit(t, path, "status", "--porcelain=v1")+runGit(t, path, "rev-parse", "HEAD")+runGit(t, path, "write-tree"))
-}
-
-func TestRollbackTwiceRestoresSameState(t *testing.T) {
-	path := newTestRepo(t)
-	record, err := Snapshot(t.Context(), path, nil)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
 	require.NoError(t, err)
-	require.Equal(t, record.OperationID, record.SnapshotID)
-	runGit(t, path, "reset", "--hard", "HEAD~1")
-	_, err = Rollback(t.Context(), path, record.SnapshotID)
+	clone := filepath.Join(t.TempDir(), "clone")
+	runGit(t, path, "clone", "--no-local", path, clone)
+	result, err := Rollback(t.Context(), clone, dataDir, *saved.SnapshotID)
 	require.NoError(t, err)
-	before := runGit(t, path, "status", "--porcelain=v1") + runGit(t, path, "rev-parse", "HEAD") + runGit(t, path, "write-tree")
-	_, err = Rollback(t.Context(), path, record.SnapshotID)
-	require.NoError(t, err)
-	require.Equal(t, before, runGit(t, path, "status", "--porcelain=v1")+runGit(t, path, "rev-parse", "HEAD")+runGit(t, path, "write-tree"))
-}
-
-func TestIgnoredSelectionAndRawBytes(t *testing.T) {
-	path := newTestRepo(t)
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("*.secret\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "actalog.yaml"), []byte("snapshot:\n  include_ignored:\n    - keep.secret\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("saved\r\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "outside.secret"), []byte("outside"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt filter=case\n"), 0o600))
-	runGit(t, path, "config", "filter.case.smudge", "tr a-z A-Z")
-	record, err := Snapshot(context.Background(), path, nil)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("changed"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "outside.secret"), []byte("untouched"), 0o600))
-	_, err = Rollback(t.Context(), path, record.SnapshotID)
-	require.NoError(t, err)
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err := os.ReadFile(filepath.Join(path, "keep.secret"))
-	require.NoError(t, err)
-	require.Equal(t, "saved\r\n", string(content))
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err = os.ReadFile(filepath.Join(path, "outside.secret"))
-	require.NoError(t, err)
-	require.Equal(t, "untouched", string(content))
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err = os.ReadFile(filepath.Join(path, "file.txt"))
-	require.NoError(t, err)
-	require.Equal(t, "first\n", string(content))
-}
-
-func TestRollbackReportsCompletedChangeWhenLogFails(t *testing.T) {
-	path := newTestRepo(t)
-	head := runGit(t, path, "rev-parse", "HEAD")
-	record, err := Snapshot(t.Context(), path, nil)
-	require.NoError(t, err)
-	logPath := filepath.Join(path, ".git", "actalog", "log.jsonl")
-	require.NoError(t, os.Remove(logPath))
-	require.NoError(t, os.Mkdir(logPath, directoryMode))
-	runGit(t, path, "reset", "--hard", "HEAD~1")
-	result, err := Rollback(t.Context(), path, record.SnapshotID)
-	require.ErrorContains(t, err, "the change took effect")
-	require.False(t, result.OK)
-	require.Equal(t, "completed", result.Effect)
-	require.Equal(t, "failed", result.Log)
-	require.Equal(t, head, runGit(t, path, "rev-parse", "HEAD"))
-}
-
-func TestRollbackRestoresExecutableAndSymlink(t *testing.T) {
-	path := newTestRepo(t)
-	require.NoError(t, os.WriteFile(filepath.Join(path, "executable"), []byte("saved executable\n"), 0o600))
-	//nolint:gosec // The fixture must be executable to test restoration of mode 0755.
-	require.NoError(t, os.Chmod(filepath.Join(path, "executable"), 0o755))
-	require.NoError(t, os.Symlink("file.txt", filepath.Join(path, "link")))
-	saved, err := Snapshot(t.Context(), path, nil)
-	require.NoError(t, err)
-	require.NoError(t, os.Chmod(filepath.Join(path, "executable"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "executable"), []byte("changed\n"), 0o600))
-	require.NoError(t, os.Remove(filepath.Join(path, "link")))
-	require.NoError(t, os.Symlink("second.txt", filepath.Join(path, "link")))
-	result, err := Rollback(t.Context(), path, saved.SnapshotID)
-	require.NoError(t, err)
-	require.Equal(t, "completed", result.Effect)
-	info, err := os.Stat(filepath.Join(path, "executable"))
-	require.NoError(t, err)
-	require.Equal(t, os.FileMode(0o755), info.Mode().Perm())
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err := os.ReadFile(filepath.Join(path, "executable"))
-	require.NoError(t, err)
-	require.Equal(t, "saved executable\n", string(content))
-	info, err = os.Lstat(filepath.Join(path, "link"))
-	require.NoError(t, err)
-	require.NotZero(t, info.Mode()&os.ModeSymlink)
-	target, err := os.Readlink(filepath.Join(path, "link"))
-	require.NoError(t, err)
-	require.Equal(t, "file.txt", target)
-}
-
-func TestRollbackRestoresSelectedDirectory(t *testing.T) {
-	path := newTestRepo(t)
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("selected/\n*.secret\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "actalog.yaml"), []byte("snapshot:\n  include_ignored:\n    - selected\n"), 0o600))
-	require.NoError(t, os.Mkdir(filepath.Join(path, "selected"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "selected", "modified"), []byte("saved\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "selected", "deleted"), []byte("restore\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "outside.secret"), []byte("outside\n"), 0o600))
-	saved, err := Snapshot(t.Context(), path, nil)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(path, "selected", "modified"), []byte("changed\n"), 0o600))
-	require.NoError(t, os.Remove(filepath.Join(path, "selected", "deleted")))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "selected", "created"), []byte("remove\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "outside.secret"), []byte("untouched\n"), 0o600))
-	result, err := Rollback(t.Context(), path, saved.SnapshotID)
-	require.NoError(t, err)
-	require.Equal(t, "completed", result.Effect)
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err := os.ReadFile(filepath.Join(path, "selected", "modified"))
+	require.True(t, result.OK)
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err := os.ReadFile(filepath.Join(clone, "file.txt"))
 	require.NoError(t, err)
 	require.Equal(t, "saved\n", string(content))
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err = os.ReadFile(filepath.Join(path, "selected", "deleted"))
-	require.NoError(t, err)
-	require.Equal(t, "restore\n", string(content))
-	require.NoFileExists(t, filepath.Join(path, "selected", "created"))
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err = os.ReadFile(filepath.Join(path, "outside.secret"))
-	require.NoError(t, err)
-	require.Equal(t, "untouched\n", string(content))
 }
 
-func TestRollbackRecordCannotExpandIgnoredScope(t *testing.T) {
+func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 	path := newTestRepo(t)
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("*.secret\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "outside.secret"), []byte("untouched\n"), 0o600))
-	saved, err := Snapshot(t.Context(), path, nil)
-	require.NoError(t, err)
-	recordPath := filepath.Join(path, storePath, "snapshots", saved.SnapshotID+".json")
-	//nolint:gosec // Read only the fresh temporary test repository.
-	data, err := os.ReadFile(recordPath)
-	require.NoError(t, err)
-	var record struct {
-		Record
-		IncludeIgnored []Selection `json:"include_ignored"`
+	for _, test := range []struct {
+		id   string
+		code string
+	}{
+		{id: "0d94f260-179c-4385-a0af-a7dc3d820afa", code: "SNAPSHOT_NOT_FOUND"},
+		{id: "../../record", code: "INVALID_INPUT"},
+	} {
+		t.Run(test.code, func(t *testing.T) {
+			result, err := Rollback(t.Context(), path, t.TempDir(), test.id)
+			require.Error(t, err)
+			require.Equal(t, test.code, result.Error.Code)
+			require.Equal(t, "none", result.Effect)
+		})
 	}
-	require.NoError(t, json.Unmarshal(data, &record))
-	record.IncludeIgnored = []Selection{{Path: "outside.secret"}}
-	data, err = json.Marshal(record)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(recordPath, data, 0o600))
-	result, err := Rollback(t.Context(), path, saved.SnapshotID)
-	require.NoError(t, err)
-	require.Equal(t, "completed", result.Effect)
-	//nolint:gosec // Read only the fresh temporary test repository.
-	content, err := os.ReadFile(filepath.Join(path, "outside.secret"))
-	require.NoError(t, err)
-	require.Equal(t, "untouched\n", string(content))
 }
 
-func TestSnapshotRejectsOperationLock(t *testing.T) {
+func TestSnapshotRejectsHeldLock(t *testing.T) {
 	path := newTestRepo(t)
-	_, err := Snapshot(t.Context(), path, nil)
+	require.NoError(t, os.MkdirAll(filepath.Join(path, ".git", "actalog"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "actalog", "operation.lock"), []byte("held"), 0o600))
+	result, err := Snapshot(t.Context(), path, t.TempDir())
+	require.Error(t, err)
+	require.Equal(t, "LOCK_HELD", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+}
+
+func TestCaptureKeepsForeignStash(t *testing.T) {
+	path := newTestRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("foreign\n"), 0o600))
+	runGit(t, path, "stash", "push", "-u", "-m", "foreign")
+	before := runGit(t, path, "stash", "list", "--format=%H %gs")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("ours\n"), 0o600))
+	result, err := Snapshot(t.Context(), path, t.TempDir())
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(path, lockPath), []byte("active"), privateMode))
-	before := runGit(t, path, "rev-parse", "HEAD") + runGit(t, path, "status", "--porcelain=v1")
-	record, err := Snapshot(t.Context(), path, nil)
-	require.ErrorContains(t, err, "operation lock")
-	require.Equal(t, "none", record.Effect)
-	require.Equal(t, before, runGit(t, path, "rev-parse", "HEAD")+runGit(t, path, "status", "--porcelain=v1"))
-	require.FileExists(t, filepath.Join(path, lockPath))
+	require.True(t, result.OK)
+	require.Equal(t, before, runGit(t, path, "stash", "list", "--format=%H %gs"))
+}
+
+func TestSnapshotReportsLogFailureWithoutLosingRecord(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dataDir, "git", "log.jsonl"), 0o700))
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.Error(t, err)
+	require.False(t, result.OK)
+	require.Equal(t, "LOG_FAILED", result.Error.Code)
+	require.Equal(t, "failed", result.Log)
+	require.Equal(t, "completed", result.Effect)
+	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID, "record.json"))
+}
+
+func TestRollbackReportsPartialUntrackedCollision(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved loose\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	runGit(t, path, "reset", "--hard")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("current loose\n"), 0o600))
+	result, err := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.Error(t, err)
+	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
+	require.Equal(t, "partial", result.Effect)
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err := os.ReadFile(filepath.Join(path, "loose.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "current loose\n", string(content))
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err = os.ReadFile(filepath.Join(path, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "saved\n", string(content))
+}
+
+func TestRollbackIndexFallbackRetainsUnstagedChange(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("one\ntwo\nthree\nfour\nfive\nsix\nseven\n"), 0o600))
+	runGit(t, path, "add", "file.txt")
+	runGit(t, path, "commit", "-m", "multiline base")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("one\nstaged\nthree\nfour\nfive\nsix\nseven\n"), 0o600))
+	runGit(t, path, "add", "file.txt")
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	runGit(t, path, "reset", "--hard")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("one\ntwo\nthree\nmoved\nfive\nsix\nseven\n"), 0o600))
+	runGit(t, path, "add", "file.txt")
+	runGit(t, path, "commit", "-m", "change nearby patch context")
+	result, err := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.NoError(t, err)
+	require.True(t, result.OK)
+	require.Equal(t, "completed", result.Effect)
+	require.Contains(t, result.Next.Message, "staged state was not restored")
+	//nolint:gosec // Read only a file in the fresh temporary test repository or store.
+	content, err := os.ReadFile(filepath.Join(path, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "one\nstaged\nthree\nmoved\nfive\nsix\nseven\n", string(content))
+	require.Empty(t, runGit(t, path, "diff", "--cached"))
+}
+
+func TestSnapshotRejectsActiveGitStates(t *testing.T) {
+	for _, marker := range []string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
+		t.Run(marker, func(t *testing.T) {
+			path := newTestRepo(t)
+			require.NoError(t, os.WriteFile(filepath.Join(path, ".git", marker), []byte("active"), 0o600))
+			result, err := Snapshot(t.Context(), path, t.TempDir())
+			require.Error(t, err)
+			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+			require.Equal(t, "none", result.Effect)
+			require.NoDirExists(t, filepath.Join(path, ".git", "actalog"))
+		})
+	}
+}
+
+func TestSnapshotRejectsUnbornAndBareRepositories(t *testing.T) {
+	for _, bare := range []bool{false, true} {
+		t.Run(strconv.FormatBool(bare), func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+			path := t.TempDir()
+			args := []string{"init", "-b", "main"}
+			if bare {
+				args = append(args, "--bare")
+			}
+			runGit(t, path, args...)
+			result, err := Snapshot(t.Context(), path, t.TempDir())
+			require.Error(t, err)
+			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+			require.Equal(t, "none", result.Effect)
+		})
+	}
+}
+
+func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dataDir, "git", "log.jsonl"), 0o700))
+	result, err := Rollback(t.Context(), path, dataDir, "0d94f260-179c-4385-a0af-a7dc3d820afa")
+	require.Error(t, err)
+	require.False(t, result.OK)
+	require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
+	require.Equal(t, "failed", result.Log)
+}
+
+func TestBundleReportsMissingRemotePrerequisite(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	head := strings.TrimSpace(runGit(t, path, "rev-parse", "HEAD"))
+	runGit(t, path, "update-ref", "refs/remotes/origin/main", head)
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	other := t.TempDir()
+	runGit(t, other, "init", "-b", "main")
+	runGit(t, other, "config", "user.name", "Test")
+	runGit(t, other, "config", "user.email", "test@example.invalid")
+	require.NoError(t, os.WriteFile(filepath.Join(other, "different"), []byte("unrelated\n"), 0o600))
+	runGit(t, other, "add", ".")
+	runGit(t, other, "commit", "-m", "unrelated history")
+	result, err := Rollback(t.Context(), other, dataDir, *saved.SnapshotID)
+	require.Error(t, err)
+	require.Equal(t, "none", result.Effect)
+	require.Contains(t, result.Error.Message, head)
+	require.Contains(t, result.Error.Message, "from the remote")
+	require.NoFileExists(t, filepath.Join(other, "file.txt"))
+}
+
+func TestCaptureHonorsGlobalExcludesWithoutUserIdentity(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	global := filepath.Join(t.TempDir(), "gitconfig")
+	excludes := filepath.Join(t.TempDir(), "ignore")
+	require.NoError(t, os.WriteFile(excludes, []byte("private.txt\n"), 0o600))
+	t.Setenv("GIT_CONFIG_GLOBAL", global)
+	runGit(t, path, "config", "--global", "core.excludesFile", excludes)
+	runGit(t, path, "config", "--unset", "user.name")
+	runGit(t, path, "config", "--unset", "user.email")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "private.txt"), []byte("private\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	ref := "refs/actalog/snapshots/" + *saved.SnapshotID
+	require.Equal(t, "Actalog <actalog@localhost>", strings.TrimSpace(runGit(t, path, "show", "-s", "--format=%an <%ae>", ref)))
+	require.NotContains(t, runGit(t, path, "ls-tree", "-r", ref), "private.txt")
+	//nolint:gosec // Read only the private file in the temporary repository.
+	content, err := os.ReadFile(filepath.Join(path, "private.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "private\n", string(content))
+}
+
+func TestLocalRefusalCanRestoreUntrackedFiles(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved loose\n"), 0o600))
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	runGit(t, path, "reset", "--hard")
+	runGit(t, path, "clean", "-fd")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("current\n"), 0o600))
+	result, err := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.Error(t, err)
+	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
+	require.Equal(t, "partial", result.Effect)
+	require.FileExists(t, filepath.Join(path, "loose.txt"))
+	//nolint:gosec // Read only the file in the fresh temporary repository.
+	content, err := os.ReadFile(filepath.Join(path, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "current\n", string(content))
+}
+
+func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
+	path := newTestRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	dataDir := filepath.Join(path, ".git", "local-data")
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.Error(t, err)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NoDirExists(t, dataDir)
+	require.Empty(t, runGit(t, path, "stash", "list"))
+}
+
+func TestRollbackPreservesIgnoredFileAtStagedAddition(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "added.txt"), []byte("snapshot\n"), 0o600))
+	runGit(t, path, "add", "added.txt")
+	saved, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	runGit(t, path, "reset", "--hard")
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("added.txt\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "added.txt"), []byte("current ignored\n"), 0o600))
+	result, err := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.Error(t, err)
+	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	//nolint:gosec // Read only a fixture in this temporary repository.
+	content, err := os.ReadFile(filepath.Join(path, "added.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "current ignored\n", string(content))
+}
+
+func TestRefCreationFailureRestoresCapturedState(t *testing.T) {
+	path := newTestRepo(t)
+	runGit(t, path, "update-ref", "refs/actalog/snapshots", "HEAD")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	before := runGit(t, path, "diff", "--binary")
+	result, err := Snapshot(t.Context(), path, t.TempDir())
+	require.Error(t, err)
+	require.False(t, result.OK)
+	require.Equal(t, before, runGit(t, path, "diff", "--binary"))
+	require.Contains(t, runGit(t, path, "stash", "list"), result.OperationID)
+}
+
+func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
+	path := newTestRepo(t)
+	other := newTestRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("selected\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(other, "file.txt"), []byte("other\n"), 0o600))
+	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
+	t.Setenv("GIT_WORK_TREE", other)
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(other, ".git", "index"))
+	dataDir := t.TempDir()
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.NoError(t, err)
+	record, err := loadRecord(dataDir, *result.SnapshotID)
+	require.NoError(t, err)
+	canonical, err := filepath.EvalSymlinks(path)
+	require.NoError(t, err)
+	require.Equal(t, canonical, record.RepoPath)
+}
+
+func TestSnapshotRejectsStoreInsideWorkTree(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := filepath.Join(path, "data")
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.Error(t, err)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.NoDirExists(t, dataDir)
+}
+
+func TestSnapshotRejectsByteChangingGitSettings(t *testing.T) {
+	for _, setting := range []string{"autocrlf", "attributes"} {
+		t.Run(setting, func(t *testing.T) {
+			path := newTestRepo(t)
+			if setting == "autocrlf" {
+				runGit(t, path, "config", "core.autocrlf", "true")
+			} else {
+				require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt text eol=crlf\n"), 0o600))
+			}
+			require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+			result, err := Snapshot(t.Context(), path, t.TempDir())
+			require.Error(t, err)
+			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+			require.Equal(t, "none", result.Effect)
+			//nolint:gosec // Read only a fixture in this temporary repository.
+			content, err := os.ReadFile(filepath.Join(path, "file.txt"))
+			require.NoError(t, err)
+			require.Equal(t, "saved\n", string(content))
+			require.Empty(t, runGit(t, path, "stash", "list"))
+		})
+	}
+}
+
+func TestSnapshotRejectsSpecialFileWithoutReadingIt(t *testing.T) {
+	path := newTestRepo(t)
+	file := filepath.Join(path, "file.txt")
+	require.NoError(t, os.Remove(file))
+	//nolint:gosec // mkfifo creates only the named fixture inside this temporary repository.
+	output, err := exec.CommandContext(t.Context(), "mkfifo", file).CombinedOutput()
+	require.NoError(t, err, "%s", output)
+	result, err := Snapshot(t.Context(), path, t.TempDir())
+	require.ErrorContains(t, err, "unsupported file kind")
+	require.False(t, result.OK)
+	require.Equal(t, "none", result.Effect)
+	require.NoFileExists(t, filepath.Join(path, ".git", "actalog", "operation.lock"))
+}
+
+func TestUnsupportedTargetDoesNotCreateInRepositoryStore(t *testing.T) {
+	path := newTestRepo(t)
+	runGit(t, path, "config", "core.autocrlf", "true")
+	dataDir := filepath.Join(path, ".git", "store")
+	result, err := Snapshot(t.Context(), path, dataDir)
+	require.Error(t, err)
+	require.False(t, result.OK)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NoDirExists(t, dataDir)
+}
+
+func TestSnapshotRejectsDisabledSymlinks(t *testing.T) {
+	path := newTestRepo(t)
+	require.NoError(t, os.Symlink("file.txt", filepath.Join(path, "link")))
+	runGit(t, path, "add", "link")
+	runGit(t, path, "commit", "-m", "symlink")
+	runGit(t, path, "config", "core.symlinks", "false")
+	require.NoError(t, os.Remove(filepath.Join(path, "link")))
+	require.NoError(t, os.Symlink("another.txt", filepath.Join(path, "link")))
+	result, err := Snapshot(t.Context(), path, t.TempDir())
+	require.Error(t, err)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	target, err := os.Readlink(filepath.Join(path, "link"))
+	require.NoError(t, err)
+	require.Equal(t, "another.txt", target)
+}
+
+func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
+	path := newTestRepo(t)
+	linked := filepath.Join(t.TempDir(), "linked")
+	runGit(t, path, "worktree", "add", "-b", "linked", linked)
+	require.NoError(t, os.MkdirAll(filepath.Join(path, ".git", "actalog"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "actalog", "operation.lock"), []byte("held"), 0o600))
+	result, err := Snapshot(t.Context(), linked, t.TempDir())
+	require.Error(t, err)
+	require.Equal(t, "LOCK_HELD", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
 }

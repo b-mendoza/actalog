@@ -175,11 +175,16 @@ func postgresUsage() pgsnapshot.Result {
 }
 
 func runLocal(ctx context.Context, args []string, output io.Writer) int {
-	var result snapshot.Result
-	if args[0] == "snapshot" {
-		result = snapshotCommand(ctx, args[1:])
-	} else {
-		result = rollbackCommand(ctx, args[1:])
+	result := snapshot.NewResult("usage")
+	cfg, err := config.LoadLocal()
+	switch {
+	case err != nil:
+		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: err.Error()}
+		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
+	case args[0] == "snapshot":
+		result = snapshotCommand(ctx, args[1:], cfg)
+	default:
+		result = rollbackCommand(ctx, args[1:], cfg)
 	}
 	if err := json.NewEncoder(output).Encode(result); err != nil {
 		return 1
@@ -190,37 +195,36 @@ func runLocal(ctx context.Context, args []string, output io.Writer) int {
 	return 0
 }
 
-func snapshotCommand(ctx context.Context, args []string) snapshot.Result {
+func snapshotCommand(ctx context.Context, args []string, cfg config.Local) snapshot.Result {
 	flags := flag.NewFlagSet("snapshot", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
-	var ignored []string
-	flags.Func("include-ignored", "ignored file or directory to capture", func(value string) error {
-		ignored = append(ignored, value)
-		return nil
-	})
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
-		result := snapshot.NewResult("snapshot")
-		message := "usage: actalog snapshot [--repo PATH] [--include-ignored PATH]"
-		result.Error = &message
+		result := snapshot.NewResult("usage")
+		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog snapshot [--repo PATH]"}
+		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
 		return result
 	}
-	result, err := snapshot.Snapshot(ctx, *path, ignored)
-	result.OK = err == nil
+	result, err := snapshot.Snapshot(ctx, *path, cfg.DataDir)
+	if err != nil {
+		result.OK = false
+	}
 	return result
 }
 
-func rollbackCommand(ctx context.Context, args []string) snapshot.Result {
+func rollbackCommand(ctx context.Context, args []string, cfg config.Local) snapshot.Result {
 	flags := flag.NewFlagSet("rollback", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
-		result := snapshot.NewResult("rollback")
-		message := "usage: actalog rollback [--repo PATH] <id>"
-		result.Error = &message
+		result := snapshot.NewResult("usage")
+		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog rollback [--repo PATH] <id>"}
+		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
 		return result
 	}
-	result, err := snapshot.Rollback(ctx, *path, flags.Arg(0))
-	result.OK = err == nil
+	result, err := snapshot.Rollback(ctx, *path, cfg.DataDir, flags.Arg(0))
+	if err != nil {
+		result.OK = false
+	}
 	return result
 }

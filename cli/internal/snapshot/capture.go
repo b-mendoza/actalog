@@ -2,226 +2,225 @@ package snapshot
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
-
-	"go.yaml.in/yaml/v3"
 )
 
-func (repo repository) capture(ctx context.Context, supplied []string, id string) (Record, error) {
-	record := Record{RepoPath: repo.path, Time: time.Now().UTC().Format(time.RFC3339), ID: id}
-	head, err := repo.git(ctx, "", nil, "rev-parse", "HEAD")
+// Snapshot saves a native stash, restores user state, then retains a durable copy.
+func Snapshot(ctx context.Context, repoPath string, dataDir string) (Result, error) {
+	result := NewResult("git.snapshot")
+	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
-		return record, err
+		result.fail("UNSUPPORTED_TARGET", err)
+		return result, err
 	}
-	record.Head = strings.TrimSpace(string(head))
-	branch, branchErr := repo.git(ctx, "", nil, "symbolic-ref", "-q", "HEAD")
-	record.Branch = "detached"
-	if branchErr == nil {
-		record.Branch = strings.TrimSpace(string(branch))
+	if err := repo.checkStore(dataDir); err != nil {
+		result.fail("INVALID_INPUT", err)
+		return result, err
 	}
-	selections, err := repo.selections(supplied)
-	if err != nil {
-		return record, err
-	}
-	workspace, err := os.MkdirTemp(filepath.Join(repo.path, storePath), "capture-")
-	if err != nil {
-		return record, err
-	}
-	record, err = repo.buildSnapshot(ctx, record, selections, workspace)
-	return record, errors.Join(err, os.RemoveAll(workspace))
+	return repo.lockedCapture(ctx, dataDir, result)
 }
 
-func (repo repository) buildSnapshot(ctx context.Context, record Record, selections []Selection, workspace string) (Record, error) {
-	indexTree, err := repo.captureIndex(ctx, workspace)
-	if err != nil {
-		return record, err
+func (repo repository) lockedCapture(ctx context.Context, dataDir string, result Result) (Result, error) {
+	if err := repo.preflight(ctx); err != nil {
+		result.fail("UNSUPPORTED_TARGET", err)
+		return finish(dataDir, result, err)
 	}
-	paths, err := repo.scope(ctx, selections)
+	unlock, err := repo.lock()
 	if err != nil {
-		return record, err
-	}
-	var entries []Entry
-	for _, path := range paths {
-		entry, exists, captureErr := repo.captureFile(ctx, path)
-		if captureErr != nil {
-			return record, captureErr
+		code := "OPERATION_FAILED"
+		if errors.Is(err, fs.ErrExist) {
+			code = "LOCK_HELD"
 		}
-		if exists {
-			entries = append(entries, entry)
-		}
+		result.fail(code, err)
+		return finish(dataDir, result, err)
 	}
-	worktreeTree, err := repo.buildWorktree(ctx, entries, filepath.Join(workspace, "worktree-index"))
-	if err != nil {
-		return record, err
+	result, err = repo.capture(ctx, dataDir, result)
+	cleanupErr := unlock()
+	if cleanupErr != nil && err == nil {
+		result.fail("OPERATION_FAILED", cleanupErr)
 	}
-	top := "040000 tree " + indexTree + "\tindex\n040000 tree " + worktreeTree + "\tworktree\n"
-	return repo.publishSnapshot(ctx, record, selections, top)
+	return finish(dataDir, result, errors.Join(err, cleanupErr))
 }
 
-func (repo repository) captureIndex(ctx context.Context, workspace string) (string, error) {
-	index, err := repo.root.ReadFile(".git/index")
+func (repo repository) capture(ctx context.Context, dataDir string, result Result) (Result, error) {
+	before, err := repo.state(ctx)
+	if err != nil {
+		result.fail("OPERATION_FAILED", err)
+		return result, err
+	}
+	record, err := repo.captureRecord(ctx, result.OperationID)
+	if err != nil {
+		result.fail("OPERATION_FAILED", err)
+		return result, err
+	}
+	result, record, err = repo.captureStash(ctx, result, record)
+	if err != nil {
+		return result, err
+	}
+	if err = repo.verifyState(ctx, before); err != nil {
+		result.Effect = "partial"
+		result.fail("OPERATION_FAILED", err)
+		return result, err
+	}
+	result.Effect = "partial"
+	dir := recordDirectory(dataDir, record.ID)
+	err = repo.persistSnapshot(ctx, dir, record)
+	if err != nil {
+		result.fail("OPERATION_FAILED", err)
+		return result, err
+	}
+	result.SnapshotID = &record.ID
+	result.Effect = "completed"
+	if record.StashCommit != nil {
+		result.Next = repo.dropStash(ctx, *record.StashCommit)
+	}
+	return result, nil
+}
+
+func (repo repository) verifyState(ctx context.Context, before string) error {
+	after, err := repo.state(ctx)
+	if err != nil {
+		return err
+	}
+	if before != after {
+		return errors.New("git did not restore the original index and work-tree bytes; inspect the retained stash before further changes")
+	}
+	return nil
+}
+
+func (repo repository) captureStash(ctx context.Context, result Result, record Record) (Result, Record, error) {
+	result.Effect = "unknown"
+	output, err := repo.git(ctx, "stash", "push", "--include-untracked", "--message", "actalog snapshot "+record.ID)
+	if err != nil {
+		result.fail("OPERATION_FAILED", err)
+		return result, record, err
+	}
+	if strings.Contains(string(output), "No local changes to save") {
+		return result, record, nil
+	}
+	return repo.retainStash(ctx, result, record)
+}
+
+func (repo repository) captureRecord(ctx context.Context, id string) (Record, error) {
+	head, err := repo.git(ctx, "rev-parse", "HEAD")
+	if err != nil {
+		return Record{}, err
+	}
+	branch, err := repo.git(ctx, "symbolic-ref", "-q", "HEAD")
+	branchName := "detached"
+	if err == nil {
+		branchName = strings.TrimSpace(string(branch))
+	}
+	return Record{Version: 1, ID: id, Time: time.Now().UTC().Format(time.RFC3339), RepoPath: repo.path, Head: strings.TrimSpace(string(head)), Branch: branchName}, nil
+}
+
+func (repo repository) retainStash(ctx context.Context, result Result, record Record) (Result, Record, error) {
+	sha, err := repo.findCapture(ctx, "actalog snapshot "+record.ID)
+	if err != nil {
+		result.Effect = "partial"
+		result.fail("OPERATION_FAILED", err)
+		return result, record, err
+	}
+	record.StashCommit = &sha
+	ref := "refs/actalog/snapshots/" + record.ID
+	_, refErr := repo.git(ctx, "update-ref", ref, sha, "")
+	_, applyErr := repo.git(ctx, "stash", "apply", "--index", sha)
+	if applyErr != nil {
+		err = errors.Join(refErr, applyErr)
+		result.Effect = "partial"
+		result.fail("OPERATION_FAILED", err)
+		result.Next = &Next{Action: "inspect_state", Message: "The stash entry was kept. Inspect the repository, then consider: " + recoveryCommand(sha)}
+		return result, record, err
+	}
+	if refErr != nil {
+		result.Effect = "partial"
+		result.fail("OPERATION_FAILED", refErr)
+		result.Next = &Next{Action: "inspect_state", Message: "The original state was restored. The stash entry is kept because its private ref could not be saved: " + sha}
+		return result, record, refErr
+	}
+	return result, record, nil
+}
+
+func (repo repository) findCapture(ctx context.Context, message string) (string, error) {
+	output, err := repo.git(ctx, "stash", "list", "--format=%H%x00%gs")
 	if err != nil {
 		return "", err
 	}
-	copyPath := filepath.Join(workspace, "index-copy")
-	relative, err := filepath.Rel(repo.path, copyPath)
-	if err != nil {
-		return "", err
-	}
-	if writeErr := repo.root.WriteFile(relative, index, privateMode); writeErr != nil {
-		return "", writeErr
-	}
-	tree, err := repo.git(ctx, copyPath, nil, "write-tree")
-	return strings.TrimSpace(string(tree)), err
-}
-
-func (repo repository) publishSnapshot(ctx context.Context, record Record, selections []Selection, top string) (Record, error) {
-	data, err := json.Marshal(selections)
-	if err != nil {
-		return record, err
-	}
-	selectionBlob, err := repo.git(ctx, "", data, "hash-object", "--no-filters", "-w", "--stdin")
-	if err != nil {
-		return record, err
-	}
-	top += "100644 blob " + strings.TrimSpace(string(selectionBlob)) + "\tinclude_ignored\n"
-	tree, err := repo.git(ctx, "", []byte(top), "mktree")
-	if err != nil {
-		return record, err
-	}
-	commit, err := repo.git(ctx, "", []byte("actalog snapshot\n"), "commit-tree", strings.TrimSpace(string(tree)), "-p", record.Head)
-	if err != nil {
-		return record, err
-	}
-	record.StateCommit = strings.TrimSpace(string(commit))
-	record.StateRef = "refs/actalog/snapshots/" + record.ID
-	if _, refErr := repo.git(ctx, "", nil, "update-ref", record.StateRef, record.StateCommit, ""); refErr != nil {
-		return record, refErr
-	}
-	data, err = json.Marshal(record)
-	if err != nil {
-		return record, err
-	}
-	err = repo.root.WriteFile(storePath+"/snapshots/"+record.ID+".json", data, privateMode)
-	return record, err
-}
-
-type localConfig struct {
-	Snapshot struct {
-		IncludeIgnored []string `yaml:"include_ignored"`
-	} `yaml:"snapshot"`
-}
-
-func (repo repository) configuredSelection() ([]string, error) {
-	var config localConfig
-	data, err := repo.root.ReadFile("actalog.yaml")
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	if err := yaml.Unmarshal(data, &config); err != nil {
-		return nil, fmt.Errorf("invalid actalog.yaml: %w", err)
-	}
-	return config.Snapshot.IncludeIgnored, nil
-}
-
-func (repo repository) selections(supplied []string) ([]Selection, error) {
-	paths, err := repo.configuredSelection()
-	if err != nil {
-		return nil, err
-	}
-	if supplied != nil {
-		paths = supplied
-	}
-	selections := make([]Selection, 0, len(paths))
-	for _, path := range paths {
-		selection, err := repo.selectedPath(path)
-		if err != nil {
-			return nil, err
+	for line := range strings.SplitSeq(strings.TrimSpace(string(output)), "\n") {
+		sha, subject, found := strings.Cut(line, "\x00")
+		_, text, hasPrefix := strings.Cut(subject, ": ")
+		if found && hasPrefix && text == message {
+			return sha, validateObjectID(sha)
 		}
-		selections = append(selections, selection)
 	}
-	return selections, nil
+	return "", errors.New("cannot find the new stash entry by its exact snapshot message; inspect git stash list")
 }
 
-func (repo repository) selectedPath(path string) (Selection, error) {
-	if err := validatePath(path); err != nil {
-		return Selection{}, err
+func (repo repository) persistSnapshot(ctx context.Context, dir string, record Record) error {
+	if err := privateDirectory(filepath.Dir(filepath.Dir(filepath.Dir(dir)))); err != nil {
+		return err
 	}
-	clean := filepath.Clean(path)
-	if err := repo.safePath(filepath.Dir(clean)); err != nil {
-		return Selection{}, err
+	if err := privateDirectory(filepath.Dir(filepath.Dir(dir))); err != nil {
+		return err
 	}
-	info, err := repo.root.Lstat(clean)
-	if err != nil {
-		return Selection{}, err
+	if err := privateDirectory(filepath.Dir(dir)); err != nil {
+		return err
 	}
-	return Selection{Path: clean, Directory: info.IsDir()}, nil
+	if err := privateDirectory(dir); err != nil {
+		return err
+	}
+	if record.StashCommit != nil {
+		if err := repo.writeBundle(ctx, dir, "refs/actalog/snapshots/"+record.ID); err != nil {
+			return err
+		}
+	}
+	if err := writeRecord(filepath.Join(dir, "record.json"), record); err != nil {
+		return err
+	}
+	return syncDirectory(filepath.Dir(dir))
 }
 
-func (repo repository) scope(ctx context.Context, selections []Selection) ([]string, error) {
-	output, err := repo.git(ctx, "", nil, "ls-files", "-z", "-c", "-o", "--exclude-standard")
-	if err != nil {
-		return nil, err
-	}
-	paths := strings.Split(strings.TrimSuffix(string(output), "\x00"), "\x00")
-	head, err := repo.git(ctx, "", nil, "ls-tree", "-rz", "--name-only", "HEAD")
-	if err != nil {
-		return nil, err
-	}
-	paths = append(paths, strings.Split(strings.TrimSuffix(string(head), "\x00"), "\x00")...)
-	for _, selection := range selections {
-		selected, walkErr := repo.selectionFiles(selection)
-		if walkErr != nil {
-			return nil, walkErr
-		}
-		paths = append(paths, selected...)
-	}
-	paths = slices.DeleteFunc(paths, func(path string) bool { return path == "" })
-	slices.Sort(paths)
-	return slices.Compact(paths), nil
-}
-
-func (repo repository) selectionFiles(selection Selection) ([]string, error) {
-	if err := validatePath(selection.Path); err != nil {
-		return nil, err
-	}
-	if err := repo.safePath(filepath.Dir(selection.Path)); err != nil {
-		return nil, err
-	}
-	if !selection.Directory {
-		return []string{selection.Path}, nil
-	}
-	if err := repo.safePath(selection.Path); err != nil {
-		return nil, err
-	}
-	return repo.walkSelection(selection.Path)
-}
-
-func (repo repository) walkSelection(selectedPath string) ([]string, error) {
-	var paths []string
-	err := fs.WalkDir(repo.root.FS(), selectedPath, func(path string, entry fs.DirEntry, walkErr error) error {
-		if errors.Is(walkErr, fs.ErrNotExist) {
-			return nil
-		}
-		if walkErr != nil {
-			return walkErr
-		}
-		if entry.IsDir() {
-			return nil
-		}
-		paths = append(paths, path)
+func (repo repository) dropStash(ctx context.Context, sha string) *Next {
+	selector, err := repo.stashSelector(ctx, sha)
+	if err == nil && selector == "" {
 		return nil
-	})
-	return paths, err
+	}
+	if err == nil {
+		err = repo.dropSelectedStash(ctx, selector, sha)
+	}
+	if err == nil {
+		return nil
+	}
+	return &Next{Action: "inspect_state", Message: fmt.Sprintf("The snapshot is saved. Its extra stash entry %s could not be dropped; inspect git stash list. %s", sha, err)}
+}
+
+func (repo repository) stashSelector(ctx context.Context, sha string) (string, error) {
+	output, err := repo.git(ctx, "stash", "list", "--format=%H%x00%gd")
+	if err != nil {
+		return "", err
+	}
+	for line := range strings.SplitSeq(strings.TrimSpace(string(output)), "\n") {
+		entry, selector, found := strings.Cut(line, "\x00")
+		if found && entry == sha {
+			return selector, nil
+		}
+	}
+	return "", nil
+}
+
+func (repo repository) dropSelectedStash(ctx context.Context, selector string, sha string) error {
+	current, err := repo.git(ctx, "rev-parse", "--verify", selector)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(string(current)) != sha {
+		return errors.New("stash list changed before the drop")
+	}
+	_, err = repo.git(ctx, "stash", "drop", selector)
+	return err
 }
