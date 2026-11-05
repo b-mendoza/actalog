@@ -3,7 +3,7 @@ module actalog
 go 1.27.3
 
 require (
-	github.com/caarlos0/env/v11 v11.4.1
+	github.com/caarlos0/env/v11 v11.4.2
 	github.com/go-playground/validator/v10 v10.30.5
 	github.com/posthog/posthog-go v1.39.0
 	github.com/stretchr/testify v1.12.1
