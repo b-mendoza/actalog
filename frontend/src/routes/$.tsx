@@ -7,7 +7,6 @@ export const Route = createFileRoute("/$")({
   beforeLoad() {
     throw notFound();
   },
-  component: LandingNotFound,
   head() {
     return {
       meta: [
