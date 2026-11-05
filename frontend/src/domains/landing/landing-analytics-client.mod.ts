@@ -107,7 +107,9 @@ function buildSanitizedProperties(
 
 function sanitizeUnknownValue(value: unknown): unknown {
   if (typeof value === "string") {
-    return sanitizeStringValue(value);
+    return value.startsWith("https://") || value.startsWith("http://")
+      ? stripUrlQuery(value)
+      : value;
   }
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeUnknownValue(item));
@@ -116,17 +118,6 @@ function sanitizeUnknownValue(value: unknown): unknown {
     return buildSanitizedProperties(value);
   }
   return value;
-}
-
-function sanitizeStringValue(value: string): string {
-  if (!isAbsoluteHttpUrl(value)) {
-    return value;
-  }
-  return stripUrlQuery(value);
-}
-
-function isAbsoluteHttpUrl(value: string): boolean {
-  return value.startsWith("https://") || value.startsWith("http://");
 }
 
 function areCapturePropertiesSafe(
