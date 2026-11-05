@@ -64,7 +64,33 @@ export function ProposedTerminal() {
           tabIndex={PRE_TAB_INDEX}
         >
           <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
-            {isRecord ? <RecordPanelCode /> : <TerminalPanelCode />}
+            {isRecord ? (
+              <code>
+                <span className="text-terminal-signed">run_7f3a</span>
+                {
+                  "\naction      a risky write\nresult      illustrative mock\nsignature   planned"
+                }
+              </code>
+            ) : (
+              <code>
+                <span className="text-terminal-muted">
+                  $ actalog run -- claude
+                </span>
+                {"\n"}
+                <span className="text-terminal-snapshot">● snapshot</span>
+                {"  snap_01  before a risky write\n"}
+                <span className="text-terminal-error">✗ agent</span>
+                {"     a write that should be undone\n"}
+                <span className="text-terminal-muted">
+                  $ actalog undo snap_01
+                </span>
+                {"\n"}
+                <span className="text-terminal-accent">↺ rollback</span>
+                {"  snap_01\n"}
+                <span className="text-terminal-muted">· log</span>
+                {"       illustrative mock"}
+              </code>
+            )}
           </pre>
         </section>
       </figure>
@@ -85,36 +111,6 @@ function showTerminalPanel(
     name: "terminal_tab_changed",
     properties: { tab: nextPanel },
   });
-}
-
-function TerminalPanelCode() {
-  return (
-    <code>
-      <span className="text-terminal-muted">$ actalog run -- claude</span>
-      {"\n"}
-      <span className="text-terminal-snapshot">● snapshot</span>
-      {"  snap_01  before a risky write\n"}
-      <span className="text-terminal-error">✗ agent</span>
-      {"     a write that should be undone\n"}
-      <span className="text-terminal-muted">$ actalog undo snap_01</span>
-      {"\n"}
-      <span className="text-terminal-accent">↺ rollback</span>
-      {"  snap_01\n"}
-      <span className="text-terminal-muted">· log</span>
-      {"       illustrative mock"}
-    </code>
-  );
-}
-
-function RecordPanelCode() {
-  return (
-    <code>
-      <span className="text-terminal-signed">run_7f3a</span>
-      {
-        "\naction      a risky write\nresult      illustrative mock\nsignature   planned"
-      }
-    </code>
-  );
 }
 
 function terminalTabClass(isSelected: boolean): string {
