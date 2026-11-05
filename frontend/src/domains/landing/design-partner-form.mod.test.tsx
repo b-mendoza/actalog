@@ -1,8 +1,11 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
-import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
+import type {
+  EarlyAccessInput,
+  EarlyAccessResult,
+} from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
   EMAIL_MAX_LENGTH,
@@ -84,6 +87,59 @@ test("an empty design-partner submit shows field errors and moves focus", async 
     error_type: "empty_email",
     form: "design_partner",
   });
+});
+
+test("pending design-partner edits cannot change the saved values", async () => {
+  const response = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
+  const input: EarlyAccessInput = {
+    email: "first@company.com",
+    form: "design_partner",
+    framework: "Claude Code",
+    honeypot: "",
+    incident: "The agent dropped a staging table.",
+  };
+  const { user } = renderComponent(
+    <DesignPartnerForm contactUrl="" isAvailable privacyContactEmail="" />,
+  );
+  const email = screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL });
+  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const incident = screen.getByRole("textbox", {
+    name: LAST_INCIDENT_FIELD_LABEL,
+  });
+  await user.type(email, input.email);
+  await user.type(framework, input.framework);
+  await user.type(incident, input.incident);
+  await user.click(screen.getByRole("button", { name: PRIMARY_CTA_LABEL }));
+
+  await user.type(email, "changed");
+  await user.type(framework, "changed");
+  await user.type(incident, "changed");
+  expect(email).toHaveValue(input.email);
+  expect(framework).toHaveValue(input.framework);
+  expect(incident).toHaveValue(input.incident);
+  expect(email).toHaveAttribute("readonly");
+  expect(framework).toHaveAttribute("readonly");
+  expect(incident).toHaveAttribute("readonly");
+  expect(email).not.toBeDisabled();
+  expect(framework).not.toBeDisabled();
+  expect(incident).not.toBeDisabled();
+  expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
+
+  await act(async () => {
+    response.resolve({ stored: true });
+    await response.promise;
+  });
+
+  expect(screen.getByRole("status")).toHaveTextContent(
+    EARLY_ACCESS_STORED_STATUS,
+  );
+  expect(email).toHaveValue(input.email);
+  expect(framework).toHaveValue(input.framework);
+  expect(incident).toHaveValue(input.incident);
+  expect(email).toHaveAttribute("readonly");
+  expect(framework).toHaveAttribute("readonly");
+  expect(incident).toHaveAttribute("readonly");
 });
 
 test.each([

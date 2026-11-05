@@ -112,6 +112,7 @@ function DesignPartnerAvailableForm(
   const [incidentError, setIncidentError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isStored, setIsStored] = useState(false);
+  const isReadOnly = isSubmitting || isStored;
   const emailRef = useRef<HTMLInputElement>(null);
   const frameworkRef = useRef<HTMLInputElement>(null);
   const incidentRef = useRef<HTMLTextAreaElement>(null);
@@ -287,7 +288,7 @@ function DesignPartnerAvailableForm(
           maxLength={EMAIL_MAX_LENGTH}
           name="email"
           placeholder="name@company.com"
-          readOnly={isStored}
+          readOnly={isReadOnly}
           type="email"
         />
         <p
@@ -334,7 +335,7 @@ function DesignPartnerAvailableForm(
           maxLength={FRAMEWORK_MAX_LENGTH}
           name="framework"
           placeholder="Claude Code, Cursor, Codex"
-          readOnly={isStored}
+          readOnly={isReadOnly}
           type="text"
           {...(frameworkError == null
             ? {}
@@ -364,7 +365,7 @@ function DesignPartnerAvailableForm(
           id="partner-incident"
           maxLength={INCIDENT_MAX_LENGTH}
           name="incident"
-          readOnly={isStored}
+          readOnly={isReadOnly}
           {...(incidentError == null
             ? {}
             : { "aria-describedby": "partner-incident-error" })}
@@ -379,7 +380,7 @@ function DesignPartnerAvailableForm(
         )}
       </div>
       <button
-        aria-disabled={isSubmitting || isStored}
+        aria-disabled={isReadOnly}
         className="landing-focusable bg-actalog-accent text-actalog-primary-fg inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] px-5 text-[length:0.875rem] leading-[1.43] font-medium"
         type="submit"
       >
