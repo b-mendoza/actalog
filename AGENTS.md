@@ -1,6 +1,6 @@
 # Agent guide for Actalog
 
-Follow [product decisions](docs/product-decisions.md) for product intent, scope, and product text. [Planned design](docs/design.md) defines technical requirements, not current behavior. See [architecture](docs/architecture.md) for the current code layout.
+Follow [product decisions](docs/product-decisions.md) for product intent, scope, and product text. [Planned design](docs/design.md) defines technical requirements, not current behavior. The [hot-swap database demo](docs/hot-swap-database-demo.md) is a planned local demo. It is not current behavior. See [architecture](docs/architecture.md) for the current code layout.
 
 ## Work
 
