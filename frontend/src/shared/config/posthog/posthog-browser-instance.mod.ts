@@ -1,6 +1,6 @@
 import type { PostHog } from "posthog-js";
 
-const posthogBrowser = {
+export const posthogBrowser = {
   instance: null as PostHog | null,
 };
 

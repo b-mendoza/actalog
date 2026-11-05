@@ -2,7 +2,7 @@ import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import { parse, stringify } from "devalue";
 
-import { getPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
+import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
 import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
 
 export const trpcContext = createTRPCContext<AppRouter>();
@@ -25,7 +25,7 @@ export const initializeTRPCClient = (trpcURL: URL) => {
 };
 
 function readPostHogRequestHeaders(): Headers {
-  const posthog = getPostHogBrowserInstance();
+  const posthog = posthogBrowser.instance;
   if (posthog == null) {
     return new Headers();
   }
