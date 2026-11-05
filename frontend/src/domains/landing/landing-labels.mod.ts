@@ -7,7 +7,6 @@ export const PAGE_UPDATED_LABEL = "Last updated 1 November 2026";
 export const PAGE_UPDATED_DATETIME = "2026-11-01";
 export const COVERAGE_LINK_LABEL = "Read what it cannot undo";
 export const MAIN_ELEMENT_ID = "main";
-export const MAIN_TAB_INDEX = -1;
 export const TABLE_TAB_INDEX = 0;
 export const WAITLIST_HEADING = "Get notified when it works with your stack";
 export const DESIGN_PARTNER_HEADING = "Help shape it";

@@ -11,10 +11,7 @@ import { LandingHeader } from "#/domains/landing/landing-header.mod";
 import { LandingHero } from "#/domains/landing/landing-hero.mod";
 import { LandingHowItWorks } from "#/domains/landing/landing-how-it-works.mod";
 import { LandingIncident } from "#/domains/landing/landing-incident.mod";
-import {
-  MAIN_ELEMENT_ID,
-  MAIN_TAB_INDEX,
-} from "#/domains/landing/landing-labels.mod";
+import { MAIN_ELEMENT_ID } from "#/domains/landing/landing-labels.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { LandingSecurity } from "#/domains/landing/landing-security.mod";
 
@@ -31,7 +28,7 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
         Skip to content
       </a>
       <LandingHeader contactUrl={props.contactUrl} />
-      <main className="landing" id={MAIN_ELEMENT_ID} tabIndex={MAIN_TAB_INDEX}>
+      <main className="landing" id={MAIN_ELEMENT_ID} tabIndex={-1}>
         <LandingHero contactUrl={props.contactUrl} />
         <LandingIncident />
         <LandingHowItWorks />

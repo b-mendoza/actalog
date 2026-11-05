@@ -1,6 +1,5 @@
 import {
   MAIN_ELEMENT_ID,
-  MAIN_TAB_INDEX,
   PRODUCT_NAME,
 } from "#/domains/landing/landing-labels.mod";
 
@@ -11,7 +10,7 @@ export function LandingNotFound() {
         aria-labelledby="not-found-heading"
         className="mx-auto flex w-full max-w-[680px] flex-col gap-6 px-4 py-16 md:px-6 md:py-24"
         id={MAIN_ELEMENT_ID}
-        tabIndex={MAIN_TAB_INDEX}
+        tabIndex={-1}
       >
         <h1
           className="text-[length:2.25rem] leading-[1.07] font-semibold tracking-[-0.02em] wrap-anywhere"
