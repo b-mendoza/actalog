@@ -1,7 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
+import type {
+  EarlyAccessInput,
+  EarlyAccessResult,
+} from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
   EMAIL_MAX_LENGTH,
@@ -95,6 +98,51 @@ test.each(["not-an-email", "name@@company.com"])(
     expect(requestEarlyAccess).not.toHaveBeenCalled();
   },
 );
+
+test("pending waitlist edits cannot change the saved values", async () => {
+  const response = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
+  const input: EarlyAccessInput = {
+    email: "first@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    honeypot: "",
+    incident: "",
+  };
+  const { user } = renderComponent(
+    <WaitlistForm isAvailable privacyContactEmail="" />,
+  );
+  const email = screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL });
+  const framework = screen.getByRole("combobox", {
+    name: FRAMEWORK_FIELD_OPTIONAL_LABEL,
+  });
+  await user.type(email, input.email);
+  await user.type(framework, input.framework);
+  await user.click(screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }));
+
+  await user.type(email, "changed");
+  await user.type(framework, "changed");
+  expect(email).toHaveValue(input.email);
+  expect(framework).toHaveValue(input.framework);
+  expect(email).toHaveAttribute("readonly");
+  expect(framework).toHaveAttribute("readonly");
+  expect(email).not.toBeDisabled();
+  expect(framework).not.toBeDisabled();
+  expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
+
+  await act(async () => {
+    response.resolve({ stored: true });
+    await response.promise;
+  });
+
+  expect(screen.getByRole("status")).toHaveTextContent(
+    EARLY_ACCESS_STORED_STATUS,
+  );
+  expect(email).toHaveValue(input.email);
+  expect(framework).toHaveValue(input.framework);
+  expect(email).toHaveAttribute("readonly");
+  expect(framework).toHaveAttribute("readonly");
+});
 
 test.each([
   {

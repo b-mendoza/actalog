@@ -129,6 +129,7 @@ function WaitlistAvailableForm(
   const frameworkRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isStored, setIsStored] = useState(false);
+  const isReadOnly = isSubmitting || isStored;
   const emailRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLOutputElement>(null);
   const hasStartedRef = useRef(false);
@@ -273,7 +274,7 @@ function WaitlistAvailableForm(
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-email"
           maxLength={EMAIL_MAX_LENGTH}
-          readOnly={isStored}
+          readOnly={isReadOnly}
           name="email"
           placeholder="name@company.com"
           type="email"
@@ -322,7 +323,7 @@ function WaitlistAvailableForm(
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-framework"
           maxLength={FRAMEWORK_MAX_LENGTH}
-          readOnly={isStored}
+          readOnly={isReadOnly}
           list="waitlist-frameworks"
           name="framework"
           placeholder="Claude Code, Cursor, Codex"
@@ -344,7 +345,7 @@ function WaitlistAvailableForm(
         </datalist>
       </div>
       <button
-        aria-disabled={isSubmitting || isStored}
+        aria-disabled={isReadOnly}
         className="landing-focusable border-actalog-input-border text-actalog-text inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] border px-5 text-[length:0.875rem] leading-[1.43] font-medium"
         type="submit"
       >
