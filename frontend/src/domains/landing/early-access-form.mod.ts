@@ -6,16 +6,6 @@ import {
 
 const EMAIL_AT_MIN_INDEX = 1;
 const EMAIL_DOMAIN_LABEL_MIN_LENGTH = 1;
-const STATUS_FOCUS_DELAY_MS = 0;
-
-export function focusEarlyAccessStatus(statusRef: {
-  current: HTMLElement | null;
-}): void {
-  setTimeout(() => {
-    statusRef.current?.focus();
-  }, STATUS_FOCUS_DELAY_MS);
-}
-
 export function readEarlyAccessField(formData: FormData, name: string): string {
   const value = formData.get(name);
   if (typeof value === "string") {

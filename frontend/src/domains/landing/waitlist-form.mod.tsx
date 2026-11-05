@@ -1,9 +1,9 @@
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 
+import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
-  focusEarlyAccessStatus,
   readEarlyAccessEmailError,
   readEarlyAccessEmailErrorType,
   readEarlyAccessField,
@@ -49,6 +49,20 @@ export function WaitlistForm(
 }
 
 function WaitlistUnavailable(props: Readonly<{ privacyContactEmail: string }>) {
+  const hasFiredRef = useRef(false);
+
+  const onContact = (): void => {
+    if (hasFiredRef.current) {
+      return;
+    }
+    hasFiredRef.current = true;
+    trackLandingEvent({
+      name: "form_unavailable",
+      properties: { form: "waitlist" },
+    });
+  };
+
+  const privacyMailto = readPrivacyMailtoHref(props.privacyContactEmail);
   return (
     <section
       aria-labelledby="waitlist-heading"
@@ -64,10 +78,42 @@ function WaitlistUnavailable(props: Readonly<{ privacyContactEmail: string }>) {
       <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
         {EARLY_ACCESS_UNAVAILABLE_STATUS}
       </p>
-      <WaitlistUnavailableContacts />
-      <WaitlistUnavailablePrivacy
-        privacyContactEmail={props.privacyContactEmail}
-      />
+      <ul className="flex flex-wrap items-center gap-4">
+        <li>
+          <a
+            className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
+            data-landing-outbound="founder_x"
+            data-landing-outbound-location="waitlist"
+            href={FOUNDER_X_HREF}
+            rel="noreferrer"
+            onClick={onContact}
+          >
+            {FOUNDER_X_LABEL}
+          </a>
+        </li>
+        <li>
+          <a
+            className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
+            data-landing-outbound="founder_linkedin"
+            data-landing-outbound-location="waitlist"
+            href={FOUNDER_LINKEDIN_HREF}
+            rel="noreferrer"
+            onClick={onContact}
+          >
+            {FOUNDER_LINKEDIN_LABEL}
+          </a>
+        </li>
+      </ul>
+      {privacyMailto == null ? null : (
+        <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
+          <a
+            className="landing-focusable landing-inline-link"
+            href={privacyMailto}
+          >
+            {props.privacyContactEmail}
+          </a>
+        </p>
+      )}
     </section>
   );
 }
@@ -97,6 +143,36 @@ function WaitlistAvailableForm(
     });
   };
 
+  const save = async (input: EarlyAccessInput): Promise<void> => {
+    const result = await requestEarlyAccess(input);
+    setIsSubmitting(false);
+    if (result.stored) {
+      setIsStored(true);
+      setStatus(EARLY_ACCESS_STORED_STATUS);
+      trackLandingEvent({
+        name: "form_submitted",
+        properties: {
+          form: "waitlist",
+          framework: readEarlyAccessFrameworkProperty(input.framework, "none"),
+        },
+      });
+    } else {
+      submitLockRef.current = false;
+      setStatus(EARLY_ACCESS_SAVE_FAILED_STATUS);
+      trackLandingEvent({
+        name: "form_error",
+        properties: {
+          error_type: readEarlyAccessSaveErrorType(result.reason),
+          form: "waitlist",
+        },
+      });
+    }
+    const statusFocusDelayMs = 0;
+    setTimeout(() => {
+      statusRef.current?.focus();
+    }, statusFocusDelayMs);
+  };
+
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (isStored || submitLockRef.current) {
@@ -122,15 +198,12 @@ function WaitlistAvailableForm(
     }
     submitLockRef.current = true;
     setIsSubmitting(true);
-    void submitWaitlistRow({
+    void save({
       email,
+      form: "waitlist",
       framework,
       honeypot,
-      setIsStored,
-      setIsSubmitting,
-      setStatus,
-      statusRef,
-      submitLockRef,
+      incident: "",
     });
   };
 
@@ -183,11 +256,7 @@ function WaitlistAvailableForm(
           aria-describedby={emailDescribedBy}
           aria-invalid={emailError != null}
           autoComplete="email"
-          className={
-            emailError == null
-              ? "landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text min-h-11 w-full rounded-[6px] border px-3"
-              : "landing-focusable landing-placeholder border-actalog-error bg-actalog-surface text-actalog-text min-h-11 w-full rounded-[6px] border px-3"
-          }
+          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-email"
           readOnly={isStored}
           name="email"
@@ -263,109 +332,4 @@ function WaitlistAvailableForm(
       </output>
     </form>
   );
-}
-
-function WaitlistUnavailableContacts() {
-  const hasFiredRef = useRef(false);
-
-  const onContact = (): void => {
-    if (hasFiredRef.current) {
-      return;
-    }
-    hasFiredRef.current = true;
-    trackLandingEvent({
-      name: "form_unavailable",
-      properties: { form: "waitlist" },
-    });
-  };
-
-  return (
-    <ul className="flex flex-wrap items-center gap-4">
-      <li>
-        <a
-          className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
-          data-landing-outbound="founder_x"
-          data-landing-outbound-location="waitlist"
-          href={FOUNDER_X_HREF}
-          rel="noreferrer"
-          onClick={onContact}
-        >
-          {FOUNDER_X_LABEL}
-        </a>
-      </li>
-      <li>
-        <a
-          className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
-          data-landing-outbound="founder_linkedin"
-          data-landing-outbound-location="waitlist"
-          href={FOUNDER_LINKEDIN_HREF}
-          rel="noreferrer"
-          onClick={onContact}
-        >
-          {FOUNDER_LINKEDIN_LABEL}
-        </a>
-      </li>
-    </ul>
-  );
-}
-
-function WaitlistUnavailablePrivacy(
-  props: Readonly<{ privacyContactEmail: string }>,
-) {
-  const privacyMailto = readPrivacyMailtoHref(props.privacyContactEmail);
-  if (privacyMailto == null) {
-    return null;
-  }
-  return (
-    <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
-      <a className="landing-focusable landing-inline-link" href={privacyMailto}>
-        {props.privacyContactEmail}
-      </a>
-    </p>
-  );
-}
-
-async function submitWaitlistRow(input: {
-  email: string;
-  framework: string;
-  honeypot: string;
-  setIsStored: (isStored: boolean) => void;
-  setIsSubmitting: (isSubmitting: boolean) => void;
-  setStatus: (status: string) => void;
-  statusRef: { current: HTMLElement | null };
-  submitLockRef: { current: boolean };
-}): Promise<void> {
-  const { setIsStored, setIsSubmitting, setStatus, statusRef, submitLockRef } =
-    input;
-  const result = await requestEarlyAccess({
-    email: input.email,
-    form: "waitlist",
-    framework: input.framework,
-    honeypot: input.honeypot,
-    incident: "",
-  });
-  setIsSubmitting(false);
-  if (!result.stored) {
-    submitLockRef.current = false;
-    setStatus(EARLY_ACCESS_SAVE_FAILED_STATUS);
-    trackLandingEvent({
-      name: "form_error",
-      properties: {
-        error_type: readEarlyAccessSaveErrorType(result.reason),
-        form: "waitlist",
-      },
-    });
-    focusEarlyAccessStatus(statusRef);
-    return;
-  }
-  setIsStored(true);
-  setStatus(EARLY_ACCESS_STORED_STATUS);
-  trackLandingEvent({
-    name: "form_submitted",
-    properties: {
-      form: "waitlist",
-      framework: readEarlyAccessFrameworkProperty(input.framework, "none"),
-    },
-  });
-  focusEarlyAccessStatus(statusRef);
 }
