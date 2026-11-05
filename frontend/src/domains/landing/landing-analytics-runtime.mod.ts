@@ -221,17 +221,12 @@ function captureSectionEntry(
 
 function observeLandingScroll(): () => void {
   const seen = new Set<LandingScrollDepth>();
-  let isArmed = false;
   const onScroll = (): void => {
-    if (!isArmed) {
-      return;
-    }
     captureScrollMarks(seen);
   };
-  // eslint-disable-next-line unicorn/prefer-observer-apis -- Scroll percent is a document metric. IntersectionObserver watches elements.
-  window.addEventListener("scroll", onScroll, { passive: true });
   const armId = setTimeout(() => {
-    isArmed = true;
+    // eslint-disable-next-line unicorn/prefer-observer-apis -- Scroll percent is a document metric. IntersectionObserver watches elements.
+    window.addEventListener("scroll", onScroll, { passive: true });
     captureScrollMarks(seen);
   }, SCROLL_LOAD_DEBOUNCE_MS);
   return () => {
