@@ -53,7 +53,6 @@ export const FOUNDER_LINKEDIN_HREF = "https://linkedin.com/in/bemendoza";
 export const FOUNDER_X_LABEL = "Bryan on X";
 export const FOUNDER_LINKEDIN_LABEL = "Bryan on LinkedIn";
 export const HERO_VARIANT = "control";
-export const NOT_FOUND_HEADING = "Page not found";
 
 export function readPrivacyRemovalLine(privacyContactEmail: string): string {
   if (privacyContactEmail === "") {

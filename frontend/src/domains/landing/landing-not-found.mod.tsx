@@ -1,7 +1,6 @@
 import {
   MAIN_ELEMENT_ID,
   MAIN_TAB_INDEX,
-  NOT_FOUND_HEADING,
   PRODUCT_NAME,
 } from "#/domains/landing/landing-labels.mod";
 
@@ -18,7 +17,7 @@ export function LandingNotFound() {
           className="text-[length:2.25rem] leading-[1.07] font-semibold tracking-[-0.02em] wrap-anywhere"
           id="not-found-heading"
         >
-          {NOT_FOUND_HEADING}
+          Page not found
         </h1>
         <p className="max-w-[68ch] text-base leading-[1.625]">
           That URL is not part of this site.
