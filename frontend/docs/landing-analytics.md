@@ -4,11 +4,11 @@
 
 The landing sends explicit PostHog events through `trackLandingEvent` in `landing-analytics.mod.ts`. The browser does not use autocapture. It does not send `$pageview`. Event names are snake_case. Properties never include email, names, free-text answers, or raw URLs with query strings.
 
-The server renders `/` for each request. The middleware validates the environment settings and puts them in request-scoped bindings. The index loader calls a GET server function. `getLandingPageData()` returns the public analytics configuration with the landing data. `LandingPage` passes it to the lazy `LandingAnalyticsRuntime`. Form visibility follows the list sink setting. A change does not need a rebuild. A change to a Vercel environment variable takes effect in the next deployment, so redeploy after the change.
+See the [runtime reference](../../docs/architecture.md#frontend-runtime) for server data flow and SDK loading. See [page behavior](landing.md#what-the-page-does) for form availability and deployment settings.
 
-`POSTHOG_PROJECT_TOKEN` empty disables the tracker. `POSTHOG_DEBUG` empty keeps debug logs off. A missing key or debug flag does not break the page.
+An empty or omitted `POSTHOG_PROJECT_TOKEN` disables capture. Omitting `POSTHOG_DEBUG` keeps debug logs off. Optional Boolean flags accept `"true"` or `"false"`, not an explicit empty string. The [environment schema](../src/shared/config/env/environment.mod.server.ts) owns this contract.
 
-The client loads `posthog-js` after idle time. The runtime queues `landing_viewed` when it starts. SDK startup then configures the tracker and processes the queue. The tracker sends only when a sink exists. Debug output uses `console.debug`. An ad-blocker or an init failure leaves the page working.
+The runtime queues `landing_viewed` when it starts. SDK startup configures the tracker and processes the queue. Events need a capture callback and safe properties before the tracker sends them. Debug output uses `console.debug`.
 
 Every event also gets `site_env` and `hero_variant` from `posthog.register`. `hero_variant` is property plumbing. It is always `control` today. It is not an A/B test.
 
@@ -56,10 +56,9 @@ Nothing sends `command_copied`.
 - Autocapture, pageview, pageleave, and exception capture are off
 - Session replay is off
 - `mask_personal_data_properties` is on. The extra mask list includes `email`
-- Web vitals stay on. `capture_performance.web_vitals_attribution` is `false` so `posthog-js` loads the light `web-vitals` flavor while external loading is off. `before_send` strips query strings from every `http://` or `https://` string, including nested `$web_vitals` fields. Playwright's user agent looks like a bot to `posthog-js`. `opt_out_useragent_filter` follows `POSTHOG_DEBUG` in every environment, so debug init keeps the event.
+- Web vitals stay on through an explicit `posthog-js/dist/web-vitals` import. `capture_performance.web_vitals_attribution` is `false`, and external dependency loading is off. `before_send` strips query strings from every `http://` or `https://` string, including nested `$web_vitals` fields. Playwright's user agent looks like a bot to `posthog-js`. `opt_out_useragent_filter` follows `POSTHOG_DEBUG` in every environment, so debug init keeps the event.
 - Ingest uses the first-party `/relay` path. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`
 - The tracker does not call `identify()`
-- `posthog-js` loads after idle time. The tRPC client does not import it. It reads the instance only after init
 
 The JavaScript SDK `ip` option has no effect. `before_send` deletes `$ip` and `email` and strips query strings from URL strings. PostHog can still store the request IP unless the project setting **Discard client IP** is on. The SDK cannot set that project setting.
 
@@ -73,9 +72,4 @@ These are project settings. The application cannot set them.
 2. Turn on **Discard client IP**.
 3. After a public domain exists, add that host to authorized URLs. Set `SITE_URL` to that origin.
 
-## Open product decisions
-
-- Consent banner versus cookieless always
-- US Cloud versus EU Cloud. A move changes `POSTHOG_UI_HOST` and the `/relay` rewrites in `vercel.json` together
-- Event and recording retention in the PostHog project
-- Whether a later hero experiment uses a second `hero_variant`. The property exists. No second variant is wired.
+See the [open owner questions](landing.md#open-questions-for-bryan) for consent, region, retention, and a possible hero experiment.
