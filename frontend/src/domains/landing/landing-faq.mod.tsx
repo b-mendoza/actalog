@@ -1,9 +1,3 @@
-const KEYCARD_HREF = "https://www.keycard.ai";
-const RUBRIK_AGENT_CLOUD_HREF =
-  "https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code";
-const RUBRIK_AGENT_REWIND_ANNOUNCED_HREF =
-  "https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry";
-
 export function LandingFaq() {
   return (
     <section
@@ -106,7 +100,7 @@ export function LandingFaq() {
               className="landing-focusable landing-inline-link"
               data-landing-outbound="rubrik_agent_rewind_announced"
               data-landing-outbound-location="faq"
-              href={RUBRIK_AGENT_REWIND_ANNOUNCED_HREF}
+              href="https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry"
             >
               announced Agent Rewind on 12 August 2025
             </a>
@@ -115,7 +109,7 @@ export function LandingFaq() {
               className="landing-focusable landing-inline-link"
               data-landing-outbound="rubrik_agent_cloud"
               data-landing-outbound-location="faq"
-              href={RUBRIK_AGENT_CLOUD_HREF}
+              href="https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code"
             >
               Rubrik Agent Cloud for Claude Code and Cowork
             </a>
@@ -124,7 +118,7 @@ export function LandingFaq() {
               className="landing-focusable landing-inline-link"
               data-landing-outbound="keycard"
               data-landing-outbound-location="faq"
-              href={KEYCARD_HREF}
+              href="https://www.keycard.ai"
             >
               Keycard
             </a>{" "}
