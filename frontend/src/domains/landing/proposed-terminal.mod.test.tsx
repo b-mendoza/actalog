@@ -6,11 +6,6 @@ import {
   configureLandingAnalytics,
   resetLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
-import {
-  RECORD_TAB_LABEL,
-  TERMINAL_CAPTION,
-  TERMINAL_TAB_LABEL,
-} from "#/domains/landing/landing-labels.mod";
 import { ProposedTerminal } from "#/domains/landing/proposed-terminal.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
@@ -35,17 +30,18 @@ const RECORD_ID_TEXT = "run_7f3a";
 test("the proposed terminal starts on the command panel", () => {
   renderComponent(<ProposedTerminal />);
 
-  expect(screen.getByText(TERMINAL_CAPTION)).toBeVisible();
-  expect(
-    screen.getByRole("button", { name: TERMINAL_TAB_LABEL }),
-  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Illustrative mock, not real output.")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Terminal" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(
     screen.getByText(TERMINAL_COMMAND_TEXT, { exact: false }),
   ).toBeVisible();
   const emptyMatchCount = 0;
-  expect(screen.getAllByText(TERMINAL_CAPTION).length).toBeGreaterThan(
-    emptyMatchCount,
-  );
+  expect(
+    screen.getAllByText("Illustrative mock, not real output.").length,
+  ).toBeGreaterThan(emptyMatchCount);
   expect(
     screen.getByRole("region", {
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
@@ -57,7 +53,7 @@ test("a selected terminal tab does not emit again", async () => {
   const sink = listenLandingEvents();
   const { user } = renderComponent(<ProposedTerminal />);
 
-  await user.click(screen.getByRole("button", { name: TERMINAL_TAB_LABEL }));
+  await user.click(screen.getByRole("button", { name: "Terminal" }));
 
   expect(sink.capture).not.toHaveBeenCalled();
 });
@@ -66,11 +62,12 @@ test("the log panel replaces the command text", async () => {
   const sink = listenLandingEvents();
   const { user } = renderComponent(<ProposedTerminal />);
 
-  await user.click(screen.getByRole("button", { name: RECORD_TAB_LABEL }));
+  await user.click(screen.getByRole("button", { name: "Log" }));
 
-  expect(
-    screen.getByRole("button", { name: RECORD_TAB_LABEL }),
-  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Log" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(screen.getByText(RECORD_ID_TEXT, { exact: false })).toBeVisible();
   expect(
     screen.getByRole("region", {

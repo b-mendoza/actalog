@@ -44,10 +44,7 @@ export const EMAIL_INVALID_ERROR =
 export const FRAMEWORK_EMPTY_ERROR = "Say which agent or framework you use.";
 export const LAST_INCIDENT_EMPTY_ERROR =
   "Describe the last agent mistake that cost you time.";
-export const TERMINAL_CAPTION = "Illustrative mock, not real output.";
 export const SECURITY_NAV_LABEL = "Snapshot storage and limits";
-export const TERMINAL_TAB_LABEL = "Terminal";
-export const RECORD_TAB_LABEL = "Log";
 export const FOUNDER_X_HREF = "https://x.com/beMendoza_";
 export const FOUNDER_LINKEDIN_HREF = "https://linkedin.com/in/bemendoza";
 export const FOUNDER_X_LABEL = "Bryan on X";
