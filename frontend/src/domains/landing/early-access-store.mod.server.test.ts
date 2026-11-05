@@ -11,8 +11,8 @@ import {
   vi,
 } from "vitest";
 
-import type { EarlyAccessRecord } from "#/domains/landing/early-access-store.mod.server";
-import { storeEarlyAccessRecord } from "#/domains/landing/early-access-store.mod.server";
+import type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
+import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 const server = setupServer();
@@ -37,10 +37,11 @@ afterEach(() => {
 });
 
 test("an empty list endpoint does not store a row", async () => {
-  const record: EarlyAccessRecord = {
+  const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
+    honeypot: "",
     incident: "",
   };
   const handler = appBindingsMiddleware.options.server;
@@ -56,7 +57,7 @@ test("an empty list endpoint does not store a row", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(record);
+        const result = await saveEarlyAccess(input);
         wasStored = result.stored;
         throw completed;
       }),
@@ -73,10 +74,11 @@ test("a rejected list sink does not store a row", async () => {
       HttpResponse.json({ ok: false }, { status: 500 }),
     ),
   );
-  const record: EarlyAccessRecord = {
+  const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
+    honeypot: "",
     incident: "",
   };
   const handler = appBindingsMiddleware.options.server;
@@ -92,7 +94,7 @@ test("a rejected list sink does not store a row", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(record);
+        const result = await saveEarlyAccess(input);
         reason = result.stored ? null : result.reason;
         throw completed;
       }),
@@ -107,10 +109,11 @@ test("a network failure from the list sink is a network reason", async () => {
   server.use(
     http.post("https://lists.test/early-access", () => HttpResponse.error()),
   );
-  const record: EarlyAccessRecord = {
+  const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
+    honeypot: "",
     incident: "",
   };
   const handler = appBindingsMiddleware.options.server;
@@ -126,7 +129,7 @@ test("a network failure from the list sink is a network reason", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(record);
+        const result = await saveEarlyAccess(input);
         reason = result.stored ? null : result.reason;
         throw completed;
       }),
@@ -136,7 +139,7 @@ test("a network failure from the list sink is a network reason", async () => {
   expect(reason).toBe("network");
 });
 
-test("a configured list endpoint stores the accepted row", async () => {
+test("a configured list endpoint stores a valid row without the honeypot", async () => {
   vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
   const bodies: unknown[] = [];
   const handlerResponse = vi.fn<HttpResponseResolver>(async ({ request }) => {
@@ -144,10 +147,11 @@ test("a configured list endpoint stores the accepted row", async () => {
     return HttpResponse.json({ ok: true });
   });
   server.use(http.post("https://lists.test/early-access", handlerResponse));
-  const record: EarlyAccessRecord = {
+  const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
+    honeypot: "",
     incident: "",
   };
   const handler = appBindingsMiddleware.options.server;
@@ -163,7 +167,7 @@ test("a configured list endpoint stores the accepted row", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(async () => {
-        const result = await storeEarlyAccessRecord(record);
+        const result = await saveEarlyAccess(input);
         wasStored = result.stored;
         throw completed;
       }),
@@ -180,4 +184,26 @@ test("a configured list endpoint stores the accepted row", async () => {
       incident: "",
     },
   ]);
+});
+
+test.each([
+  {
+    email: "name@company.com",
+    honeypot: "https://spam.test",
+    name: "a filled honeypot is rejected",
+  },
+  { email: "not-an-email", honeypot: "", name: "an invalid email is rejected" },
+])("$name", async ({ email, honeypot }) => {
+  const input: EarlyAccessInput = {
+    email,
+    form: "waitlist",
+    framework: "",
+    honeypot,
+    incident: "",
+  };
+
+  await expect(saveEarlyAccess(input)).resolves.toStrictEqual({
+    reason: "invalid",
+    stored: false,
+  });
 });

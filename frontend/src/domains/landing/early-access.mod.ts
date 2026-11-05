@@ -1,12 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 
-export interface EarlyAccessInput {
-  email: string;
-  form: "design_partner" | "waitlist";
-  framework: string;
-  honeypot: string;
-  incident: string;
-}
+import type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
+
+export type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
 
 export type EarlyAccessResult =
   | { stored: true }
@@ -15,15 +11,9 @@ export type EarlyAccessResult =
 const submitEarlyAccess = createServerFn({ method: "POST" })
   .validator((data: EarlyAccessInput) => data)
   .handler(async ({ data }) => {
-    const input =
-      await import("#/domains/landing/early-access-input.mod.server");
-    const parsed = input.parseEarlyAccessInput(data);
-    if (parsed == null) {
-      return { reason: "invalid", stored: false } as const;
-    }
     const store =
       await import("#/domains/landing/early-access-store.mod.server");
-    return store.storeEarlyAccessRecord(parsed);
+    return store.saveEarlyAccess(data);
   });
 
 export async function requestEarlyAccess(
