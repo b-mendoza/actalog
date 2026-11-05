@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -197,6 +198,7 @@ func TestDispatchUsageWireContract(t *testing.T) {
 		{"rollback", "--unknown"},
 		{"pg"},
 		{"pg", "unknown"},
+		{"pg", "snapshot", "--store", "other"},
 		{"pg", "rollback"},
 	} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
@@ -212,4 +214,37 @@ func TestDispatchUsageWireContract(t *testing.T) {
 			require.Equal(t, "INVALID_INPUT", failure.Code)
 		})
 	}
+}
+
+func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
+	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	for _, args := range [][]string{{"snapshot"}, {"rollback", "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}} {
+		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			var output bytes.Buffer
+			require.Equal(t, 1, dispatch(context.Background(), args, &output))
+			var result snapshot.Result
+			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+			require.Equal(t, "usage", result.Operation)
+			require.False(t, result.OK)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "INVALID_INPUT", result.Error.Code)
+			require.Contains(t, result.Error.Message, "configuration")
+			require.Equal(t, "none", result.Effect)
+		})
+	}
+}
+
+func TestDispatchLocalCommandIgnoresHTTPConfiguration(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig"))
+	t.Setenv("PORT", "invalid")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(context.Background(), []string{"snapshot", "--repo", t.TempDir()}, &output))
+	var result snapshot.Result
+	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+	require.Equal(t, "git.snapshot", result.Operation)
+	require.NotNil(t, result.Error)
+	require.NotContains(t, result.Error.Message, "configuration")
 }

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -50,9 +51,7 @@ func dispatch(ctx context.Context, args []string, output io.Writer) int {
 		return 0
 	}
 	switch args[0] {
-	case "pg":
-		return runPostgres(ctx, args[1:], output)
-	case "snapshot", "rollback":
+	case "snapshot", "rollback", "pg":
 		return runLocal(ctx, args, output)
 	default:
 		result := snapshot.NewResult("usage")
@@ -141,8 +140,21 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 	}
 }
 
-func runPostgres(ctx context.Context, args []string, output io.Writer) int {
-	result := postgresCommand(ctx, args)
+func runPostgres(ctx context.Context, args []string, cfg config.Local, output io.Writer) int {
+	var result pgsnapshot.Result
+	valid := false
+	if len(args) > 0 {
+		result, valid = postgresCommand(ctx, args, cfg)
+	}
+	if !valid {
+		result := snapshot.NewResult("usage")
+		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog pg snapshot --url URL or actalog pg rollback --url URL <id>"}
+		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
+		if err := json.NewEncoder(output).Encode(result); err != nil {
+			return 1
+		}
+		return 1
+	}
 	if err := json.NewEncoder(output).Encode(result); err != nil {
 		return 1
 	}
@@ -152,35 +164,27 @@ func runPostgres(ctx context.Context, args []string, output io.Writer) int {
 	return 0
 }
 
-func postgresCommand(ctx context.Context, args []string) pgsnapshot.Result {
-	if len(args) == 0 {
-		return postgresUsage()
-	}
+func postgresCommand(ctx context.Context, args []string, cfg config.Local) (pgsnapshot.Result, bool) {
 	flags := flag.NewFlagSet("pg", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	url := flags.String("url", "", "target database URL")
-	store := flags.String("store", ".actalog/postgres", "local snapshot record directory")
 	if err := flags.Parse(args[1:]); err != nil {
-		return postgresUsage()
+		return pgsnapshot.Result{}, false
 	}
-	if args[0] == "snapshot" && flags.NArg() == 0 {
-		result, err := pgsnapshot.Snapshot(ctx, *url, *store)
-		result.OK = err == nil
-		return result
+	var result pgsnapshot.Result
+	var err error
+	switch {
+	case args[0] == "snapshot" && flags.NArg() == 0:
+		result, err = pgsnapshot.Snapshot(ctx, *url, filepath.Join(cfg.DataDir, "postgres"))
+	case args[0] == "rollback" && flags.NArg() == 1:
+		result, err = pgsnapshot.Rollback(ctx, *url, filepath.Join(cfg.DataDir, "postgres"), flags.Arg(0))
+	default:
+		return pgsnapshot.Result{}, false
 	}
-	if args[0] == "rollback" && flags.NArg() == 1 {
-		result, err := pgsnapshot.Rollback(ctx, *url, *store, flags.Arg(0))
-		result.OK = err == nil
-		return result
+	if err != nil {
+		result.OK = false
 	}
-	return postgresUsage()
-}
-
-func postgresUsage() pgsnapshot.Result {
-	result := pgsnapshot.NewResult("usage")
-	result.Error = &pgsnapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog pg snapshot --url URL [--store DIR] or actalog pg rollback --url URL [--store DIR] <id>"}
-	result.Next = &pgsnapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
-	return result
+	return result, true
 }
 
 func runLocal(ctx context.Context, args []string, output io.Writer) int {
@@ -190,6 +194,8 @@ func runLocal(ctx context.Context, args []string, output io.Writer) int {
 	case err != nil:
 		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: err.Error()}
 		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
+	case args[0] == "pg":
+		return runPostgres(ctx, args[1:], cfg, output)
 	case args[0] == "snapshot":
 		result = snapshotCommand(ctx, args[1:], cfg)
 	default:
