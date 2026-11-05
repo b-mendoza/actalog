@@ -132,13 +132,20 @@ func (destination target) capture(ctx context.Context, connection *pgx.Conn, sto
 }
 
 func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn, root *os.Root, result Result) (Result, error) {
+	exists, attributesErr := destination.checkDatabaseAttributes(ctx, connection)
+	if attributesErr != nil {
+		return result, attributesErr
+	}
+	if !exists {
+		return result, errors.New("target database does not exist")
+	}
 	record := Record{ID: result.OperationID, Time: time.Now().UTC().Format(time.RFC3339), Host: destination.host, Port: destination.port, Database: destination.database}
 	result.SnapshotID = &record.ID
 	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.database); err != nil {
 		return result, errors.New("cannot disconnect target database clients")
 	}
 	result.Effect = "unknown"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()+" ALLOW_CONNECTIONS false"); err != nil {
 		return result, errors.New("database copy failed; inspect the server before retrying")
 	}
 	result.Effect = "completed"
@@ -208,27 +215,63 @@ func readRecord(storeDir string, id string) (Record, error) {
 }
 
 func (destination target) restore(ctx context.Context, connection *pgx.Conn, record Record, result Result) (Result, error) {
-	var exists bool
-	if err := connection.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_database WHERE datname = $1)", "actalog_snap_"+record.ID).Scan(&exists); err != nil {
-		return result, errors.New("cannot check the snapshot database")
-	}
-	if !exists {
-		return result, &CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "snapshot database does not exist"}
-	}
-	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.database); err != nil {
-		return result, errors.New("cannot disconnect target database clients")
+	if err := destination.prepareRestore(ctx, connection, "actalog_snap_"+record.ID); err != nil {
+		return result, err
 	}
 	result.Effect = "unknown"
-	if _, err := connection.Exec(ctx, "DROP DATABASE "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
 		return result, errors.New("cannot drop target database; inspect the server before retrying")
 	}
 	result.Effect = "partial"
 	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.database}.Sanitize()+" TEMPLATE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()); err != nil {
-		return result, errors.New("target database was dropped but could not be restored; the snapshot database remains")
+		return result, errors.New("target database could not be restored; the snapshot database remains")
 	}
 	result.Effect = "completed"
 	result.Next = &Next{Action: "inspect_state", Message: "Check restored table counts and constraints."}
 	return result, nil
+}
+
+func (destination target) prepareRestore(ctx context.Context, connection *pgx.Conn, snapshotDatabase string) error {
+	var exists bool
+	if err := connection.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_database WHERE datname = $1)", snapshotDatabase).Scan(&exists); err != nil {
+		return errors.New("cannot check the snapshot database")
+	}
+	if !exists {
+		return &CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "snapshot database does not exist"}
+	}
+	if _, err := destination.checkDatabaseAttributes(ctx, connection); err != nil {
+		return err
+	}
+	if _, err := connection.Exec(ctx, "ALTER DATABASE "+pgx.Identifier{snapshotDatabase}.Sanitize()+" WITH ALLOW_CONNECTIONS false"); err != nil {
+		return errors.New("cannot prevent connections to the snapshot database")
+	}
+	var disconnected bool
+	if err := connection.QueryRow(ctx, `SELECT COALESCE(bool_and(pg_terminate_backend(pid, 5000)), true)
+		FROM pg_stat_activity WHERE datname IN ($1, $2) AND pid <> pg_backend_pid()`, destination.database, snapshotDatabase).Scan(&disconnected); err != nil {
+		return errors.New("cannot disconnect target or snapshot database clients")
+	}
+	if !disconnected {
+		return errors.New("target or snapshot database clients remain connected")
+	}
+	return nil
+}
+
+func (destination target) checkDatabaseAttributes(ctx context.Context, connection *pgx.Conn) (bool, error) {
+	var restorable bool
+	err := connection.QueryRow(ctx, `SELECT pg_get_userbyid(datdba) = current_user
+		AND datacl IS NULL
+		AND NOT EXISTS (SELECT FROM pg_db_role_setting WHERE setdatabase = pg_database.oid)
+		FROM pg_database WHERE datname = $1`, destination.database).Scan(&restorable)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, errors.New("cannot check target database settings")
+	}
+	if !restorable {
+		return true, &CommandError{Code: "UNSUPPORTED_TARGET", Message: "target database has settings this demo cannot restore"}
+	}
+	return true, nil
 }
 
 func finish(storeDir string, result Result, operationErr error) (Result, error) {
