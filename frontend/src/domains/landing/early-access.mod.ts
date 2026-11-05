@@ -21,10 +21,8 @@ export async function requestEarlyAccess(
 ): Promise<EarlyAccessResult> {
   try {
     return await submitEarlyAccess({ data: input });
-  } catch (error: unknown) {
-    if (error instanceof Error) {
-      return { reason: "network", stored: false };
-    }
+    // eslint-disable-next-line preserve-caught-error -- This adapter resolves transport failures to a network result without exposing their cause.
+  } catch {
     return { reason: "network", stored: false };
   }
 }
