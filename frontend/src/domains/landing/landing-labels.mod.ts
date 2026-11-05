@@ -5,7 +5,6 @@ export const SECONDARY_CTA_LABEL = "Join the waitlist";
 export const WAITLIST_SUBMIT_LABEL = "Tell me when it is ready";
 export const SKIP_TO_CONTENT_LABEL = "Skip to content";
 export const THEME_LABEL = "Dark mode";
-export const FOOTER_STATUS = "Actalog is early stage.";
 export const PAGE_UPDATED_LABEL = "Last updated 1 November 2026";
 export const PAGE_UPDATED_DATETIME = "2026-11-01";
 export const COVERAGE_LINK_LABEL = "Read what it cannot undo";
