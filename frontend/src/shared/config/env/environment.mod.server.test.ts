@@ -39,6 +39,39 @@ test("a missing PostHog debug flag keeps a safe default", () => {
   expect(parsed.VERCEL_ENV).toBe("development");
 });
 
+test.each([
+  {
+    variable: "POSTHOG_DEBUG",
+    message:
+      "The POSTHOG_DEBUG value must be true or false. Empty values are not accepted. Omit POSTHOG_DEBUG to keep debug logs off.",
+  },
+  {
+    variable: "POSTHOG_CAPTURE_NON_PRODUCTION",
+    message:
+      "The POSTHOG_CAPTURE_NON_PRODUCTION value must be true or false. Empty values are not accepted. Omit POSTHOG_CAPTURE_NON_PRODUCTION so preview and local builds do not send events.",
+  },
+  {
+    variable: "VERCEL_ENV",
+    message:
+      "The VERCEL_ENV value must be development, preview, or production. Empty values are not accepted. Omit VERCEL_ENV for local development.",
+  },
+  {
+    variable: "ALLOW_NOINDEX_BUILD",
+    message:
+      "The ALLOW_NOINDEX_BUILD value must be true or false. Empty values are not accepted. Omit ALLOW_NOINDEX_BUILD to require SITE_URL in production. Set ALLOW_NOINDEX_BUILD=true only to ship a production build that stays noindex.",
+  },
+])(
+  "$variable rejects an empty value and explains how to fix it",
+  ({ variable, message }) => {
+    expect(() =>
+      environmentSchema.parse({
+        ...VALID_ENVIRONMENT,
+        [variable]: "",
+      }),
+    ).toThrow(message);
+  },
+);
+
 test("SITE_URL rejects the placeholder host", () => {
   expect(() =>
     environmentSchema.parse({

@@ -60,21 +60,21 @@ export const environmentSchema = z
     POSTHOG_DEBUG: z
       .enum(["true", "false"], {
         error:
-          "The POSTHOG_DEBUG value must be empty, true, or false. Leave POSTHOG_DEBUG empty to keep debug logs off.",
+          "The POSTHOG_DEBUG value must be true or false. Empty values are not accepted. Omit POSTHOG_DEBUG to keep debug logs off.",
       })
       .optional()
       .transform((value) => value === "true"),
     POSTHOG_CAPTURE_NON_PRODUCTION: z
       .enum(["true", "false"], {
         error:
-          "The POSTHOG_CAPTURE_NON_PRODUCTION value must be empty, true, or false. Leave it empty so preview and local builds do not send events.",
+          "The POSTHOG_CAPTURE_NON_PRODUCTION value must be true or false. Empty values are not accepted. Omit POSTHOG_CAPTURE_NON_PRODUCTION so preview and local builds do not send events.",
       })
       .optional()
       .transform((value) => value === "true"),
     VERCEL_ENV: z
       .enum(["development", "preview", "production"], {
         error:
-          "The VERCEL_ENV value must be empty, production, preview, or development. Leave VERCEL_ENV empty for local development.",
+          "The VERCEL_ENV value must be development, preview, or production. Empty values are not accepted. Omit VERCEL_ENV for local development.",
       })
       .optional()
       .transform((value) => value ?? "development"),
@@ -162,7 +162,7 @@ export const environmentSchema = z
     ALLOW_NOINDEX_BUILD: z
       .enum(["true", "false"], {
         error:
-          "The ALLOW_NOINDEX_BUILD value must be empty, true, or false. Set ALLOW_NOINDEX_BUILD=true only to ship a production build that stays noindex.",
+          "The ALLOW_NOINDEX_BUILD value must be true or false. Empty values are not accepted. Omit ALLOW_NOINDEX_BUILD to require SITE_URL in production. Set ALLOW_NOINDEX_BUILD=true only to ship a production build that stays noindex.",
       })
       .optional()
       .transform((value) => value === "true"),
