@@ -15,7 +15,7 @@ export function LandingCoverage() {
         What Actalog can and can&apos;t undo
       </h2>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        These rows are the planned matrix. First release scope is in design.
+        These are planned targets for the first release.
       </p>
       <section
         aria-label="Coverage matrix"
@@ -24,8 +24,8 @@ export function LandingCoverage() {
       >
         <table className="w-full min-w-[480px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
           <caption className="sr-only">
-            Planned coverage for files, database rows, git state, and outside
-            effects
+            Planned coverage for local files, git state, Postgres databases, S3
+            or Cloudflare R2 objects, and outside effects
           </caption>
           <thead>
             <tr className="border-actalog-divider border-b">
@@ -46,13 +46,19 @@ export function LandingCoverage() {
             </tr>
             <tr className="border-actalog-divider border-b">
               <th className="p-3 align-top font-medium" scope="row">
-                Local database rows
+                Git state
               </th>
               <td className="p-3 align-top">Planned</td>
             </tr>
             <tr className="border-actalog-divider border-b">
               <th className="p-3 align-top font-medium" scope="row">
-                Git state
+                Postgres databases on Neon or Supabase
+              </th>
+              <td className="p-3 align-top">Planned</td>
+            </tr>
+            <tr className="border-actalog-divider border-b">
+              <th className="p-3 align-top font-medium" scope="row">
+                Objects in S3 or Cloudflare R2
               </th>
               <td className="p-3 align-top">Planned</td>
             </tr>
@@ -68,14 +74,14 @@ export function LandingCoverage() {
         </table>
       </section>
       <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-        The first supported database is not decided yet.
+        A database restore can lose data and cause downtime.
       </p>
       <p className="mt-3 max-w-[68ch] text-base leading-[1.625]">
         If an action cannot be undone, such as a payment, the plan is to hold it
         for your approval before it runs. The signed log would then record it.
       </p>
       <p className="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
-        <time dateTime="2026-11-01">Last updated 1 November 2026</time>.
+        <time dateTime="2026-11-05">Last updated 5 November 2026</time>.
       </p>
     </section>
   );

@@ -208,8 +208,8 @@ export function LandingComparison() {
               </td>
               <td className="p-3 align-top">
                 Cannot undo outside effects such as a sent email. The plan is to
-                hold those actions for approval. Early. The first stacks are not
-                decided yet.
+                hold those actions for approval. The planned first stack is
+                Claude Code, git, and Postgres.
               </td>
               <td className="p-3 align-top">
                 Only if the gap between the tools above is a real pain for you.
