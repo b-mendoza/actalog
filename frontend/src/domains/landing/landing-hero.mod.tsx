@@ -1,8 +1,5 @@
 import {
   COVERAGE_LINK_LABEL,
-  HERO_HEADING,
-  HERO_LEAD,
-  HERO_STATUS,
   PAGE_UPDATED_DATETIME,
   PAGE_UPDATED_LABEL,
   readPrimaryCtaHref,
@@ -23,13 +20,16 @@ export function LandingHero(props: Readonly<{ contactUrl: string }>) {
           className="min-h-[4.8rem] text-[length:2.25rem] leading-[1.07] font-semibold tracking-[-0.02em] wrap-anywhere md:min-h-[7.5rem] md:text-[length:3.5rem]"
           id="hero-heading"
         >
-          {HERO_HEADING}
+          Undo for your AI agents.
         </h1>
         <p className="max-w-[68ch] text-[length:1.125rem] leading-[1.5] md:text-[length:1.25rem]">
-          {HERO_LEAD}
+          We&apos;re building undo for the AI coding agents teams already run:
+          snapshot before a risky action, roll it back when it goes wrong, and
+          keep a signed log of what happened.
         </p>
         <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
-          {HERO_STATUS}
+          Early stage: the undo layer is in design. We are looking for design
+          partners.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <a

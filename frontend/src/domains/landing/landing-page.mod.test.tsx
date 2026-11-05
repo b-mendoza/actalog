@@ -5,8 +5,6 @@ import {
   FOUNDER_LINKEDIN_LABEL,
   FOUNDER_NAME,
   FOUNDER_X_LABEL,
-  HERO_HEADING,
-  HERO_STATUS,
   PRIMARY_CTA_X_LABEL,
   PRODUCT_NAME,
   SECONDARY_CTA_LABEL,
@@ -47,7 +45,7 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   );
 
   expect(
-    screen.getByRole("heading", { level: 1, name: HERO_HEADING }),
+    screen.getByRole("heading", { level: 1, name: "Undo for your AI agents." }),
   ).toBeVisible();
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(
     HEADING_ONE_COUNT,
@@ -58,7 +56,11 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   expect(
     screen.getAllByRole("link", { name: SECONDARY_CTA_LABEL }),
   ).toHaveLength(SECONDARY_CTA_LINK_COUNT);
-  expect(screen.getByText(HERO_STATUS)).toBeVisible();
+  expect(
+    screen.getByText(
+      "Early stage: the undo layer is in design. We are looking for design partners.",
+    ),
+  ).toBeVisible();
   expect(
     screen.getByRole("heading", { name: "You may already have part of this" }),
   ).toBeVisible();
