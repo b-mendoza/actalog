@@ -1,8 +1,4 @@
 import {
-  COVERAGE_NAV_LABEL,
-  HOME_LINK_LABEL,
-  HOW_IT_WORKS_NAV_LABEL,
-  PRIMARY_NAV_LABEL,
   PRODUCT_NAME,
   readPrimaryCtaHref,
   readPrimaryCtaLabel,
@@ -15,20 +11,20 @@ export function LandingHeader(props: Readonly<{ contactUrl: string }>) {
     <header className="border-actalog-divider border-b">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:px-6">
         <a
-          aria-label={HOME_LINK_LABEL}
+          aria-label="Actalog home"
           className="landing-focusable text-base leading-[1.625] font-semibold"
           href="/"
         >
           {PRODUCT_NAME}
         </a>
-        <nav aria-label={PRIMARY_NAV_LABEL} className="w-full md:flex-1">
+        <nav aria-label="Primary" className="w-full md:flex-1">
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <li>
               <a
                 className="landing-focusable inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
                 href="#how-it-works"
               >
-                {HOW_IT_WORKS_NAV_LABEL}
+                How it works
               </a>
             </li>
             <li>
@@ -36,7 +32,7 @@ export function LandingHeader(props: Readonly<{ contactUrl: string }>) {
                 className="landing-focusable inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
                 href="#coverage"
               >
-                {COVERAGE_NAV_LABEL}
+                Coverage
               </a>
             </li>
             <li>
