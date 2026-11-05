@@ -4,8 +4,14 @@ import {
   EMAIL_INVALID_ERROR,
 } from "#/domains/landing/landing-labels.mod";
 
-const EMAIL_AT_MIN_INDEX = 1;
-const EMAIL_DOMAIN_LABEL_MIN_LENGTH = 1;
+export const EMAIL_MAX_LENGTH = 254;
+
+const EMAIL_LENGTH_ERROR = `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`;
+
+// Match Zod's default email rule without adding Zod to the first client bundle.
+const EMAIL_PATTERN =
+  /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+\-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/v;
+
 export function readEarlyAccessField(formData: FormData, name: string): string {
   const value = formData.get(name);
   if (typeof value === "string") {
@@ -18,10 +24,13 @@ export function readEarlyAccessEmailError(email: string): string | null {
   if (email === "") {
     return EMAIL_EMPTY_ERROR;
   }
-  if (isEarlyAccessEmailShape(email)) {
-    return null;
+  if (!EMAIL_PATTERN.test(email)) {
+    return EMAIL_INVALID_ERROR;
   }
-  return EMAIL_INVALID_ERROR;
+  if (email.length > EMAIL_MAX_LENGTH) {
+    return EMAIL_LENGTH_ERROR;
+  }
+  return null;
 }
 
 export function readEarlyAccessEmailErrorType(
@@ -66,17 +75,4 @@ export function readEarlyAccessSaveErrorType(
     return "network";
   }
   return "server";
-}
-
-function isEarlyAccessEmailShape(email: string): boolean {
-  const atIndex = email.indexOf("@");
-  if (atIndex < EMAIL_AT_MIN_INDEX) {
-    return false;
-  }
-  const domain = email.slice(atIndex + EMAIL_AT_MIN_INDEX);
-  const dotIndex = domain.indexOf(".");
-  return (
-    dotIndex >= EMAIL_DOMAIN_LABEL_MIN_LENGTH &&
-    dotIndex < domain.length - EMAIL_DOMAIN_LABEL_MIN_LENGTH
-  );
 }
