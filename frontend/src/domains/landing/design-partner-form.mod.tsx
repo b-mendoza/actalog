@@ -4,9 +4,14 @@ import { useRef, useState } from "react";
 import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
+  EMAIL_MAX_LENGTH,
+  FRAMEWORK_MAX_LENGTH,
+  INCIDENT_MAX_LENGTH,
+  readDesignPartnerIncidentError,
   readEarlyAccessEmailError,
   readEarlyAccessEmailErrorType,
   readEarlyAccessField,
+  readEarlyAccessFrameworkError,
   readEarlyAccessFrameworkProperty,
   readEarlyAccessSaveErrorType,
 } from "#/domains/landing/early-access-form.mod";
@@ -122,15 +127,22 @@ function DesignPartnerAvailableForm(
   const onValidationFailure = (
     nextEmailError: string | null,
     nextFrameworkError: string | null,
+    nextIncidentError: string | null,
   ): void => {
     let errorType: Extract<
       LandingEvent,
       { name: "form_error" }
-    >["properties"]["error_type"] = "empty_incident";
+    >["properties"]["error_type"] =
+      nextIncidentError === LAST_INCIDENT_EMPTY_ERROR
+        ? "empty_incident"
+        : "validation";
     let field: HTMLInputElement | HTMLTextAreaElement | null =
       incidentRef.current;
     if (nextFrameworkError != null) {
-      errorType = "empty_framework";
+      errorType =
+        nextFrameworkError === FRAMEWORK_EMPTY_ERROR
+          ? "empty_framework"
+          : "validation";
       field = frameworkRef.current;
     }
     if (nextEmailError != null) {
@@ -185,9 +197,11 @@ function DesignPartnerAvailableForm(
     const incident = readEarlyAccessField(formData, "incident");
     const honeypot = readEarlyAccessField(formData, HONEYPOT_FIELD_NAME);
     const nextEmailError = readEarlyAccessEmailError(email);
-    const nextFrameworkError = framework === "" ? FRAMEWORK_EMPTY_ERROR : null;
-    const nextIncidentError =
-      incident.trim() === "" ? LAST_INCIDENT_EMPTY_ERROR : null;
+    const nextFrameworkError = readEarlyAccessFrameworkError(
+      framework,
+      "design_partner",
+    );
+    const nextIncidentError = readDesignPartnerIncidentError(incident);
     setEmailError(nextEmailError);
     setFrameworkError(nextFrameworkError);
     setIncidentError(nextIncidentError);
@@ -197,7 +211,11 @@ function DesignPartnerAvailableForm(
       nextIncidentError != null
     ) {
       setStatus("");
-      onValidationFailure(nextEmailError, nextFrameworkError);
+      onValidationFailure(
+        nextEmailError,
+        nextFrameworkError,
+        nextIncidentError,
+      );
       return;
     }
     submitLockRef.current = true;
@@ -266,6 +284,7 @@ function DesignPartnerAvailableForm(
           autoComplete="email"
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="partner-email"
+          maxLength={EMAIL_MAX_LENGTH}
           name="email"
           placeholder="name@company.com"
           readOnly={isStored}
@@ -312,6 +331,7 @@ function DesignPartnerAvailableForm(
           aria-invalid={frameworkError != null}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="partner-framework"
+          maxLength={FRAMEWORK_MAX_LENGTH}
           name="framework"
           placeholder="Claude Code, Cursor, Codex"
           readOnly={isStored}
@@ -342,6 +362,7 @@ function DesignPartnerAvailableForm(
           aria-invalid={incidentError != null}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-24 w-full rounded-[6px] border px-3 py-2"
           id="partner-incident"
+          maxLength={INCIDENT_MAX_LENGTH}
           name="incident"
           readOnly={isStored}
           {...(incidentError == null

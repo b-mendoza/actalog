@@ -2,6 +2,8 @@ import type { LandingFormFramework } from "#/domains/landing/landing-analytics.m
 import {
   EMAIL_EMPTY_ERROR,
   EMAIL_INVALID_ERROR,
+  FRAMEWORK_EMPTY_ERROR,
+  LAST_INCIDENT_EMPTY_ERROR,
 } from "#/domains/landing/landing-labels.mod";
 
 export const EMAIL_MAX_LENGTH = 254;
@@ -9,6 +11,8 @@ export const FRAMEWORK_MAX_LENGTH = 120;
 export const INCIDENT_MAX_LENGTH = 2000;
 
 const EMAIL_LENGTH_ERROR = `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`;
+const FRAMEWORK_LENGTH_ERROR = `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`;
+const INCIDENT_LENGTH_ERROR = `Use an incident description with ${INCIDENT_MAX_LENGTH} characters or fewer.`;
 
 // Match Zod's default email rule without adding Zod to the first client bundle.
 const EMAIL_PATTERN =
@@ -77,4 +81,31 @@ export function readEarlyAccessSaveErrorType(
     return "network";
   }
   return "server";
+}
+
+export function readEarlyAccessFrameworkError(
+  framework: string,
+  form: "design_partner" | "waitlist",
+): string | null {
+  const trimmed = framework.trim();
+  if (trimmed.length > FRAMEWORK_MAX_LENGTH) {
+    return FRAMEWORK_LENGTH_ERROR;
+  }
+  if (form === "design_partner" && trimmed === "") {
+    return FRAMEWORK_EMPTY_ERROR;
+  }
+  return null;
+}
+
+export function readDesignPartnerIncidentError(
+  incident: string,
+): string | null {
+  const trimmed = incident.trim();
+  if (trimmed.length > INCIDENT_MAX_LENGTH) {
+    return INCIDENT_LENGTH_ERROR;
+  }
+  if (trimmed === "") {
+    return LAST_INCIDENT_EMPTY_ERROR;
+  }
+  return null;
 }

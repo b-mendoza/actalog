@@ -1,8 +1,14 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
+import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import {
+  EMAIL_MAX_LENGTH,
+  FRAMEWORK_MAX_LENGTH,
+  INCIDENT_MAX_LENGTH,
+} from "#/domains/landing/early-access-form.mod";
 import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
 import {
   configureLandingAnalytics,
@@ -14,6 +20,7 @@ import {
   EARLY_ACCESS_UNAVAILABLE_STATUS,
   EMAIL_EMPTY_ERROR,
   EMAIL_FIELD_LABEL,
+  EMAIL_INVALID_ERROR,
   FRAMEWORK_EMPTY_ERROR,
   HONEYPOT_FIELD_LABEL,
   HONEYPOT_FIELD_NAME,
@@ -23,6 +30,8 @@ import {
   PRIMARY_CTA_X_LABEL,
 } from "#/domains/landing/landing-labels.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
+
+const ONE_EXTRA_CHARACTER = 1;
 
 vi.mock(import("#/domains/landing/early-access.mod"), () => ({
   requestEarlyAccess: vi.fn(),
@@ -76,6 +85,64 @@ test("an empty design-partner submit shows field errors and moves focus", async 
     form: "design_partner",
   });
 });
+
+test.each([
+  {
+    field: EMAIL_FIELD_LABEL,
+    value: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
+    error: `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
+  },
+  {
+    field: EMAIL_FIELD_LABEL,
+    value: "name@@company.com",
+    error: EMAIL_INVALID_ERROR,
+  },
+  {
+    field: FRAMEWORK_FIELD_NAME,
+    value: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER),
+    error: `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
+  },
+  {
+    field: LAST_INCIDENT_FIELD_LABEL,
+    value: "x".repeat(INCIDENT_MAX_LENGTH + ONE_EXTRA_CHARACTER),
+    error: `Use an incident description with ${INCIDENT_MAX_LENGTH} characters or fewer.`,
+  },
+  {
+    field: FRAMEWORK_FIELD_NAME,
+    value: " ".repeat(ONE_EXTRA_CHARACTER),
+    error: FRAMEWORK_EMPTY_ERROR,
+  },
+])(
+  "invalid design-partner $field value $value shows a field correction",
+  async ({ field, value, error }) => {
+    vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
+    const { user } = renderComponent(
+      <DesignPartnerForm contactUrl="" isAvailable privacyContactEmail="" />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+      "name@company.com",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+      "Claude Code",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: LAST_INCIDENT_FIELD_LABEL }),
+      "The agent dropped a staging table.",
+    );
+    const input = screen.getByRole("textbox", { name: field });
+    // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+    fireEvent.change(input, { target: { value } });
+    await user.click(screen.getByRole("button", { name: PRIMARY_CTA_LABEL }));
+
+    expect(screen.getByText(error)).toBeVisible();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(expect.stringContaining(error));
+    expect(input).toHaveFocus();
+    expect(requestEarlyAccess).not.toHaveBeenCalled();
+  },
+);
 
 test("a stored design-partner submit counts as a conversion once", async () => {
   vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
@@ -231,5 +298,42 @@ test("the design-partner honeypot stays out of the accessibility tree and tab or
   expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
     "name",
     HONEYPOT_FIELD_NAME,
+  );
+});
+
+test("design-partner fields accept the limits and prevent further typing", async () => {
+  vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
+  const input: EarlyAccessInput = {
+    email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length)}.com`,
+    form: "design_partner",
+    framework: "x".repeat(FRAMEWORK_MAX_LENGTH),
+    honeypot: "",
+    incident: "x".repeat(INCIDENT_MAX_LENGTH),
+  };
+  const { user } = renderComponent(
+    <DesignPartnerForm contactUrl="" isAvailable privacyContactEmail="" />,
+  );
+  const email = screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL });
+  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const incident = screen.getByRole("textbox", {
+    name: LAST_INCIDENT_FIELD_LABEL,
+  });
+  await user.click(email);
+  await user.paste(input.email);
+  await user.type(email, "x");
+  await user.click(framework);
+  await user.paste(input.framework);
+  await user.type(framework, "x");
+  await user.click(incident);
+  await user.paste(input.incident);
+  await user.type(incident, "x");
+  expect(email).toHaveValue(input.email);
+  expect(framework).toHaveValue(input.framework);
+  expect(incident).toHaveValue(input.incident);
+  await user.click(screen.getByRole("button", { name: PRIMARY_CTA_LABEL }));
+
+  expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    EARLY_ACCESS_STORED_STATUS,
   );
 });
