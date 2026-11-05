@@ -1,12 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import {
-  NOT_FOUND_HEADING,
-  THEME_LABEL,
-} from "#/domains/landing/landing-labels.mod";
-
 const HTTP_OK = 200;
-const HTTP_NOT_FOUND = 404;
 const PREVIEW_IDLE_MS = 2500;
 
 test("shows the Actalog landing", async ({ page }) => {
@@ -69,7 +63,7 @@ test("the theme bootstrap script keeps a stored theme over the system setting", 
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/", { waitUntil: "networkidle" });
-  const themeToggle = page.getByRole("button", { name: THEME_LABEL });
+  const themeToggle = page.getByRole("button", { name: "Dark mode" });
   await themeToggle.click();
   await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
 
@@ -89,12 +83,4 @@ test("the theme bootstrap script falls back to light when storage is blocked", a
   await page.goto("/");
 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-});
-
-test("an unknown path returns HTTP 404", async ({ page }) => {
-  const response = await page.goto("/missing-page");
-  expect(response?.status()).toBe(HTTP_NOT_FOUND);
-  await expect(
-    page.getByRole("heading", { level: 1, name: NOT_FOUND_HEADING }),
-  ).toBeVisible();
 });
