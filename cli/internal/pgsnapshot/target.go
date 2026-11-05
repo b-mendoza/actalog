@@ -101,8 +101,8 @@ func validateDatabase(name string) error {
 	if name == "" || len(name) > maxDatabaseBytes || strings.ContainsAny(name, "/\x00") {
 		return &CommandError{Code: "INVALID_INPUT", Message: "database name must contain 1 to 63 bytes without a slash or NUL"}
 	}
-	if name == "postgres" || name == "template0" || name == "template1" || strings.HasPrefix(name, "actalog_snap_") {
-		return &CommandError{Code: "INVALID_INPUT", Message: "system and snapshot databases cannot be targets"}
+	if !strings.HasPrefix(name, "actalog_demo_") {
+		return &CommandError{Code: "UNSUPPORTED_TARGET", Message: "database name must start with actalog_demo_"}
 	}
 	return nil
 }
