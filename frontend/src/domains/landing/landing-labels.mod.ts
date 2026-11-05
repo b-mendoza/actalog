@@ -3,7 +3,6 @@ export const PRIMARY_CTA_LABEL = "Talk about your last incident";
 export const PRIMARY_CTA_X_LABEL = "Talk about your last incident on X";
 export const SECONDARY_CTA_LABEL = "Join the waitlist";
 export const WAITLIST_SUBMIT_LABEL = "Tell me when it is ready";
-export const SKIP_TO_CONTENT_LABEL = "Skip to content";
 export const PAGE_UPDATED_LABEL = "Last updated 1 November 2026";
 export const PAGE_UPDATED_DATETIME = "2026-11-01";
 export const COVERAGE_LINK_LABEL = "Read what it cannot undo";
