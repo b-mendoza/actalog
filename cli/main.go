@@ -57,7 +57,10 @@ func dispatch(ctx context.Context, args []string, output io.Writer) int {
 		result := snapshot.NewResult("usage")
 		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"}
 		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
-		if err := json.NewEncoder(output).Encode(result); err != nil {
+		encoder := json.NewEncoder(output)
+		// Keep <, >, and & literal so agents read messages as written.
+		encoder.SetEscapeHTML(false)
+		if err := encoder.Encode(result); err != nil {
 			return 1
 		}
 		return 1
@@ -150,12 +153,18 @@ func runPostgres(ctx context.Context, args []string, cfg config.Local, output io
 		result := snapshot.NewResult("usage")
 		result.Error = &snapshot.CommandError{Code: "INVALID_INPUT", Message: "usage: actalog pg snapshot --url URL or actalog pg rollback --url URL <id>"}
 		result.Next = &snapshot.Next{Action: "correct_input", Message: "Correct the input, then retry the command."}
-		if err := json.NewEncoder(output).Encode(result); err != nil {
+		encoder := json.NewEncoder(output)
+		// Keep <, >, and & literal so agents read messages as written.
+		encoder.SetEscapeHTML(false)
+		if err := encoder.Encode(result); err != nil {
 			return 1
 		}
 		return 1
 	}
-	if err := json.NewEncoder(output).Encode(result); err != nil {
+	encoder := json.NewEncoder(output)
+	// Keep <, >, and & literal so agents read messages as written.
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(result); err != nil {
 		return 1
 	}
 	if !result.OK {
@@ -201,7 +210,10 @@ func runLocal(ctx context.Context, args []string, output io.Writer) int {
 	default:
 		result = rollbackCommand(ctx, args[1:], cfg)
 	}
-	if err := json.NewEncoder(output).Encode(result); err != nil {
+	encoder := json.NewEncoder(output)
+	// Keep <, >, and & literal so agents read messages as written.
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(result); err != nil {
 		return 1
 	}
 	if !result.OK {
