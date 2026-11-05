@@ -104,29 +104,6 @@ html[data-theme="dark"] {
   --actalog-badge-signed-bg: #0e2a1d;
 }
 
-html[data-theme="light"] {
-  color-scheme: light;
-  --actalog-bg: #ffffff;
-  --actalog-surface: #f6f6f7;
-  --actalog-text: #18181b;
-  --actalog-text-secondary: #52525b;
-  --actalog-accent: #b45309;
-  --actalog-primary-fg: #ffffff;
-  --actalog-snapshot: #0369a1;
-  --actalog-signed: #047857;
-  --actalog-error: #b91c1c;
-  --actalog-input-border: #767680;
-  --actalog-divider: #e4e4e7;
-  --actalog-diff-add-bg: #e6f4ec;
-  --actalog-diff-add-sign: #047857;
-  --actalog-diff-del-bg: #fbe9e9;
-  --actalog-diff-del-sign: #b91c1c;
-  --actalog-badge-snapshot-bg: #e0f0fa;
-  --actalog-badge-rollback-bg: #fdf0e1;
-  --actalog-badge-rollback-fg: #92400e;
-  --actalog-badge-signed-bg: #e3f4ec;
-}
-
 @theme {
   --font-geist-sans:
     "Geist Sans", "Geist Sans Fallback", ui-sans-serif, system-ui, sans-serif;
