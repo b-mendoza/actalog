@@ -15,7 +15,14 @@ export default defineConfig({
     devtools(),
     tailwindcss(),
     tanstackStart(),
-    nitro({ hooks: { compiled: checkLandingBundle } }),
+    nitro({
+      modules: [
+        (nitroInstance) => {
+          // Keep the preset's compiled hook, which writes deployment files.
+          nitroInstance.hooks.hook("compiled", checkLandingBundle);
+        },
+      ],
+    }),
     react({
       compiler: true,
     }),

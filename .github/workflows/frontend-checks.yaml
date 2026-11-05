@@ -62,12 +62,25 @@ jobs:
         uses: $/.github/actions/frontend/setup-env
 
       # Vercel sets BACKEND_URL only at runtime, so this build sets none. A
-      # build that needs BACKEND_URL fails here. VERCEL=1 selects the Nitro
-      # Vercel preset, so the bundle check in the build reads .vercel/output.
+      # build that needs BACKEND_URL fails here. Select the Nitro preset
+      # explicitly because GitHub Actions takes priority in auto-detection.
       - name: Build the landing like Vercel
-        run: pnpm run build
+        run: |
+          pnpm run build
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { statSync } from "node:fs";
+          import { resolve } from "node:path";
+          import { getBuildInfo } from "nitro/builder";
+
+          const { buildInfo, outputDir } = await getBuildInfo(process.cwd());
+          assert.equal(buildInfo?.preset, "vercel", "The build must use the Nitro Vercel preset.");
+          assert.equal(outputDir, resolve(".vercel/output"), "The build must write to .vercel/output.");
+          assert.ok(statSync(".vercel/output/config.json").isFile(), "The Vercel output must contain config.json.");
+          NODE
         env:
           VERCEL: "1"
+          NITRO_PRESET: vercel
 
   landing-e2e:
     name: Run landing Playwright and axe
