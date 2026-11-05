@@ -1,5 +1,10 @@
-import { expect, test } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
+import { expect, test } from "vitest";
+import * as z from "zod";
+
+import { POSTHOG_UI_HOST } from "#/domains/landing/landing-analytics-client.mod";
 import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 
 const VALID_ENVIRONMENT = {
@@ -88,4 +93,38 @@ test("CONTACT_URL rejects a value that is not https or mailto", () => {
       CONTACT_URL: "cal.com/actalog/intro",
     }),
   ).toThrow("CONTACT_URL");
+});
+
+const RELAY_REWRITE_SOURCE = "/relay/:path(.*)";
+
+const vercelRewriteDestinationSchema = z.union([
+  z.string().trim(),
+  z.object({}),
+]);
+
+const vercelRewriteSchema = z.object({
+  destination: vercelRewriteDestinationSchema,
+  source: z.string().trim(),
+});
+
+const vercelRewritesSchema = z.object({
+  rewrites: z.array(vercelRewriteSchema),
+});
+
+test("ui_host names the PostHog app in the same region as the /relay rewrite", () => {
+  const vercelJsonPath = path.join(process.cwd(), "..", "vercel.json");
+  const vercelJsonValue: unknown = JSON.parse(
+    readFileSync(vercelJsonPath, "utf-8"),
+  );
+  const parsed = vercelRewritesSchema.safeParse(vercelJsonValue);
+  expect.assert(parsed.success);
+  const relayRewrite = parsed.data.rewrites.find(
+    (rewrite) => rewrite.source === RELAY_REWRITE_SOURCE,
+  );
+  expect.assert(typeof relayRewrite?.destination === "string");
+
+  const ingestHost = new URL(relayRewrite.destination).hostname;
+  const appHost = new URL(POSTHOG_UI_HOST).hostname;
+
+  expect(ingestHost.replace(".i.posthog.com", ".posthog.com")).toBe(appHost);
 });
