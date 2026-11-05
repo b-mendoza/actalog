@@ -21,277 +21,245 @@ const RULE_IDS = {
 };
 const SYNTAX_RULE_IDS = new Set(Object.values(RULE_IDS));
 
-type SyntaxCase = readonly [
+type SyntaxCase = [
   name: string,
   filePath: string,
-  code: string,
   ruleIds: readonly string[],
+  code?: string,
 ];
 
 const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and a server TSX module",
     "src/state.mod.server.tsx",
-    "let value = 0;",
     [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
+    "let value = 0;",
   ],
   [
     "rejects network mocks and local object types in end-to-end tests",
     "e2e/policy.test.ts",
-    "page.route('/api', handler); interface Body {}",
     [RULE_IDS.E2ENetworkMock, RULE_IDS.TestObjectType],
+    "page.route('/api', handler); interface Body {}",
   ],
   [
     "rejects default rule exports and local object types in rule tests",
     "oxlint-plugin-actalog/rules/policy.test.ts",
-    "export default {}; interface Body {}",
     [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
+    "export default {}; interface Body {}",
   ],
   [
     "allows factories and Error instances",
     "src/policy.mod.ts",
-    "export const createService = () => ({ run: () => true });\nexport const createServiceError = (message: string, cause: unknown) => new Error(message, { cause });",
     [],
+    "export const createService = () => ({ run: () => true });\nexport const createServiceError = (message: string, cause: unknown) => new Error(message, { cause });",
   ],
   [
     "rejects class declarations, expressions, and Error subclasses",
     "src/policy.mod.ts",
-    "export class Service {}\nexport const ServiceExpression = class {};\nexport class ServiceError extends Error {}",
     [
       RULE_IDS.RestrictedSyntax,
       RULE_IDS.RestrictedSyntax,
       RULE_IDS.RestrictedSyntax,
     ],
+    "export class Service {}\nexport const ServiceExpression = class {};\nexport class ServiceError extends Error {}",
   ],
   [
     "allows behavior hook names, lifecycle near-matches, and non-function names",
     "src/policy.mod.ts",
-    'export function useWindowResize() {}\nexport function useMountain() {}\nexport const useMountedState = () => {};\nexport const useOnceMore = 1;\nexport const useMount = "event";',
     [],
+    'export function useWindowResize() {}\nexport function useMountain() {}\nexport const useMountedState = () => {};\nexport const useOnceMore = 1;\nexport const useMount = "event";',
   ],
   [
     "rejects lifecycle hook names and their suffixes",
     "src/policy.mod.ts",
-    "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
     [
       RULE_IDS.RestrictedSyntax,
       RULE_IDS.RestrictedSyntax,
       RULE_IDS.RestrictedSyntax,
       RULE_IDS.RestrictedSyntax,
     ],
+    "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
   ],
   [
     "rejects switch statements",
     "src/policy.mod.ts",
-    "export const pick = (key: string) => {\n  switch (key) {\n    default:\n      return key;\n  }\n};",
     [RULE_IDS.RestrictedSyntax],
+    "export const pick = (key: string) => {\n  switch (key) {\n    default:\n      return key;\n  }\n};",
   ],
   [
     "rejects dynamic imports of TanStack Query",
     "src/policy.mod.ts",
-    'export const loadQuery = () => import("@tanstack/react-query");',
     [RULE_IDS.RestrictedSyntax],
+    'export const loadQuery = () => import("@tanstack/react-query");',
   ],
   [
     "rejects immediately invoked function and arrow expressions",
     "src/policy.mod.ts",
-    "(function () {})();\n(() => {})();",
     [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+    "(function () {})();\n(() => {})();",
   ],
   [
     "allows other dynamic imports, called named functions, and passed callbacks",
     "src/policy.mod.ts",
+    [],
     'export const loadZod = () => import("zod");\nconst run = () => [1].map((value) => value);\nrun();',
-    [],
   ],
-  ["allows module names outside src", "outside.ts", "export {};", []],
-  [
-    "allows server test names",
-    "src/plain.mod.server.test.ts",
-    "export {};",
-    [],
-  ],
-  ["allows the router entry file", "src/router.tsx", "export {};", []],
-  ["allows route file names", "src/routes/index.tsx", "export {};", []],
-  ["allows the start entry file", "src/start.ts", "export {};", []],
-  [
-    "allows the test setup file",
-    "src/tests/setup-test-environment.ts",
-    "export {};",
-    [],
-  ],
+  ["allows module names outside src", "outside.ts", []],
+  ["allows server test names", "src/plain.mod.server.test.ts", []],
+  ["allows the router entry file", "src/router.tsx", []],
+  ["allows route file names", "src/routes/index.tsx", []],
+  ["allows the start entry file", "src/start.ts", []],
+  ["allows the test setup file", "src/tests/setup-test-environment.ts", []],
   [
     "rejects source names without mod",
     "src/a-plain.ts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects TSX modules without JSX",
     "src/b-empty.mod.tsx",
-    "export {};",
     [RULE_IDS.ModuleJSX],
   ],
   [
     "rejects the test.server suffix order",
     "src/d-test.mod.test.server.ts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects nested router names without mod",
     "src/nested/router.tsx",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects other setup names without mod",
     "src/tests/other-setup.ts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects test helper names without mod",
     "src/tests/utils/helper.ts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects classes and lifecycle hook names in tooling",
     "eslint-config/constants.ts",
-    "class Service {}\nconst useMount = () => {};",
     [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+    "class Service {}\nconst useMount = () => {};",
   ],
   [
     "rejects webServer in the Playwright config",
     "playwright.config.ts",
-    "export default { webServer: {} };",
     [RULE_IDS.PlaywrightWebServer],
+    "export default { webServer: {} };",
   ],
   [
     "rejects mutable state and missing mod in database server modules",
     "src/shared/database/store.server.ts",
-    "let value = 0;",
     [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
+    "let value = 0;",
   ],
   [
     "rejects mutable state in middleware modules",
     "src/shared/middlewares/state.mod.ts",
-    "let value = 0;",
     [RULE_IDS.ServerModuleState],
+    "let value = 0;",
   ],
   [
     "rejects mutable state in API routes",
     "src/routes/api/state.ts",
-    "var value = 0;",
     [RULE_IDS.ServerModuleState],
+    "var value = 0;",
   ],
   [
     "keeps filename and test policies in server tests",
     "src/shared/database/store.server.test.ts",
-    "interface Body {}\nexpect(value instanceof Error);",
     [
       RULE_IDS.ModuleFileName,
       RULE_IDS.TestObjectType,
       RULE_IDS.TestInstanceofAssertion,
     ],
+    "interface Body {}\nexpect(value instanceof Error);",
   ],
   [
     "keeps state and test policies in middleware tests",
     "src/shared/middlewares/state.mod.test.ts",
-    "let value = 0;\ntype Body = {};\nexpect(value instanceof Error);",
     [
       RULE_IDS.ServerModuleState,
       RULE_IDS.TestObjectType,
       RULE_IDS.TestInstanceofAssertion,
     ],
+    "let value = 0;\ntype Body = {};\nexpect(value instanceof Error);",
   ],
   [
     "allows mutable state in client modules",
     "src/policy.mod.ts",
-    "let value = 0;",
     [],
+    "let value = 0;",
   ],
   [
     "rejects missing mod in ordinary server names",
     "src/store.server.ts",
-    "let value = 0;",
     [RULE_IDS.ModuleFileName],
+    "let value = 0;",
   ],
   [
     "rejects try statements in server modules",
     "src/policy.mod.server.ts",
-    "try {} catch {}",
     [RULE_IDS.ServerTryCatch],
+    "try {} catch {}",
   ],
   [
     "allows object types outside tests",
     "src/policy.mod.ts",
-    "interface Body {}",
     [],
+    "interface Body {}",
   ],
   [
     "rejects local object types in tooling tests",
     "eslint-config/policy.test.ts",
-    "interface Body {}",
     [RULE_IDS.TestObjectType],
+    "interface Body {}",
   ],
   [
     "keeps test policies for mts files",
     "src/policy.test.mts",
-    "interface Body {}",
     [RULE_IDS.ModuleFileName, RULE_IDS.TestObjectType],
+    "interface Body {}",
   ],
-  ["allows TSX tests without JSX", "src/policy.mod.test.tsx", "export {};", []],
+  ["allows TSX tests without JSX", "src/policy.mod.test.tsx", []],
   [
     "rejects declaration names without mod",
     "src/policy.d.ts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects CJS names without mod",
     "src/policy.cts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects ESM names without mod",
     "src/policy.mts",
-    "export {};",
     [RULE_IDS.ModuleFileName],
   ],
-  ["allows JavaScript names without mod", "src/policy.js", "export {};", []],
-  [
-    "allows route test names without mod",
-    "src/routes/-policy.test.tsx",
-    "export {};",
-    [],
-  ],
+  ["allows JavaScript names without mod", "src/policy.js", []],
+  ["allows route test names without mod", "src/routes/-policy.test.tsx", []],
   [
     "allows kebab-case folder and file names",
     "src/good-folder/good-file.mod.ts",
-    "export {};",
     [],
   ],
   [
     "rejects deep PascalCase folder names",
     "src/shared/libs/BadFolder/nested/good-file.mod.ts",
-    "export {};",
     [RULE_IDS.FilenameCase],
   ],
   [
     "rejects PascalCase folder names outside src",
     "eslint-config/BadFolder/good-file.ts",
-    "export {};",
     [RULE_IDS.FilenameCase],
   ],
-  [
-    "allows route folder names",
-    "src/routes/BadFolder/index.tsx",
-    "export {};",
-    [],
-  ],
+  ["allows route folder names", "src/routes/BadFolder/index.tsx", []],
 ];
 
 describe("effective syntax and filename policies after the Oxlint bridge", () => {
@@ -316,9 +284,9 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     expect(await linter.isPathIgnored("src/routeTree.gen.ts")).toBe(true);
   });
 
-  it.each(cases)(
+  it.each<SyntaxCase>(cases)(
     "%s in %s",
-    async (...[_name, filePath, code, ruleIds]: SyntaxCase) => {
+    async (...[_name, filePath, ruleIds, code = "export {};"]: SyntaxCase) => {
       const [result] = await linter.lintText(code, { filePath });
 
       expect.assert(result != null);
