@@ -1,16 +1,6 @@
 import { COMPARISON_REGION_LABEL } from "#/domains/landing/landing-labels.mod";
 import { LandingScrollRegion } from "#/domains/landing/landing-scroll-region.mod";
 
-const CLAUDE_CHECKPOINTS_HREF = "https://code.claude.com/docs/en/checkpointing";
-const GIT_HREF = "https://git-scm.com/docs/git";
-const KEYCARD_HREF = "https://www.keycard.ai";
-const POSTGRES_PITR_HREF =
-  "https://www.postgresql.org/docs/current/continuous-archiving.html";
-const RUBRIK_AGENT_CLOUD_HREF =
-  "https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code";
-const RUBRIK_AGENT_REWIND_ANNOUNCED_HREF =
-  "https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry";
-
 export function LandingComparison() {
   return (
     <section
@@ -65,7 +55,7 @@ export function LandingComparison() {
                   className="landing-focusable landing-inline-link"
                   data-landing-outbound="git"
                   data-landing-outbound-location="comparison"
-                  href={GIT_HREF}
+                  href="https://git-scm.com/docs/git"
                 >
                   Git
                 </a>
@@ -88,7 +78,7 @@ export function LandingComparison() {
                   className="landing-focusable landing-inline-link"
                   data-landing-outbound="claude_checkpoints"
                   data-landing-outbound-location="comparison"
-                  href={CLAUDE_CHECKPOINTS_HREF}
+                  href="https://code.claude.com/docs/en/checkpointing"
                 >
                   Claude Code checkpoints
                 </a>
@@ -116,7 +106,7 @@ export function LandingComparison() {
                   className="landing-focusable landing-inline-link"
                   data-landing-outbound="postgres_pitr"
                   data-landing-outbound-location="comparison"
-                  href={POSTGRES_PITR_HREF}
+                  href="https://www.postgresql.org/docs/current/continuous-archiving.html"
                 >
                   Database backups / PITR
                 </a>
@@ -144,7 +134,7 @@ export function LandingComparison() {
                     className="landing-focusable landing-inline-link"
                     data-landing-outbound="rubrik_agent_rewind_announced"
                     data-landing-outbound-location="comparison"
-                    href={RUBRIK_AGENT_REWIND_ANNOUNCED_HREF}
+                    href="https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry"
                   >
                     announced 12 August 2025
                   </a>
@@ -154,7 +144,7 @@ export function LandingComparison() {
                     className="landing-focusable landing-inline-link"
                     data-landing-outbound="rubrik_agent_cloud"
                     data-landing-outbound-location="comparison"
-                    href={RUBRIK_AGENT_CLOUD_HREF}
+                    href="https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code"
                   >
                     Agent Cloud for Claude Code and Cowork, 9 June 2026
                   </a>
@@ -183,7 +173,7 @@ export function LandingComparison() {
                   className="landing-focusable landing-inline-link"
                   data-landing-outbound="keycard"
                   data-landing-outbound-location="comparison"
-                  href={KEYCARD_HREF}
+                  href="https://www.keycard.ai"
                 >
                   Keycard
                 </a>
