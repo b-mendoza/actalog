@@ -52,6 +52,7 @@ test("PostHog init keeps the cookieless privacy options", async () => {
   });
 
   expect(init).toHaveBeenCalledExactlyOnceWith("phc_test_public_token", {
+    advanced_disable_flags: true,
     api_host: "/relay",
     autocapture: false,
     before_send: sanitizeLandingCapture,
@@ -68,6 +69,7 @@ test("PostHog init keeps the cookieless privacy options", async () => {
     mask_personal_data_properties: true,
     opt_out_useragent_filter: true,
     person_profiles: "never",
+    save_campaign_params: false,
     ui_host: POSTHOG_UI_HOST,
   });
 });

@@ -30,6 +30,7 @@ export async function startLandingPostHog(
     await import("posthog-js/dist/web-vitals");
     const { default: posthog } = await import("posthog-js");
     posthog.init(config.apiKey, {
+      advanced_disable_flags: true,
       api_host: "/relay",
       autocapture: false,
       before_send: sanitizeLandingCapture,
@@ -46,6 +47,7 @@ export async function startLandingPostHog(
       mask_personal_data_properties: true,
       opt_out_useragent_filter: config.debug,
       person_profiles: "never",
+      save_campaign_params: false,
       ui_host: POSTHOG_UI_HOST,
     });
     posthog.register({

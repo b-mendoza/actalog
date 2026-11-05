@@ -53,6 +53,8 @@ Nothing sends `command_copied`.
 
 - `cookieless_mode: "always"`
 - `person_profiles: "never"`
+- `advanced_disable_flags: true` prevents `/flags` requests. These requests do not pass through `before_send`. The setting also stops the remote config request, so the SDK keeps its default gzip compression for event bodies.
+- `save_campaign_params: false` disables automatic SDK campaign capture. `readLandingAttribution` validates the campaign properties for `landing_viewed`.
 - Autocapture, pageview, pageleave, and exception capture are off
 - Session replay is off
 - `mask_personal_data_properties` is on. The extra mask list includes `email`
