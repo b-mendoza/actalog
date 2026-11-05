@@ -140,8 +140,8 @@ Repoint a pooler or proxy.
     it, some connections go to the old target and some to the new.
     The docs recommend `PAUSE` when everything must switch at once.
   - `KILL` drops connections immediately.
-  https://www.pgbouncer.org/usage.html ,
-  https://www.pgbouncer.org/faq.html
+    https://www.pgbouncer.org/usage.html ,
+    https://www.pgbouncer.org/faq.html
 - Swap pattern [I]: `PAUSE app; (edit ini to restored host/db)
   RELOAD; RESUME app;` Clients see added latency, not errors, as long
   as the pause is shorter than client timeouts.
@@ -160,9 +160,9 @@ Blue/green, branching, point-in-time restore, then repoint.
     Downtime is "usually under one minute."
   - Physical replication for the same major version, logical for
     major upgrades.
-  https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html ,
-  https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html ,
-  https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-replication-type.html
+    https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html ,
+    https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html ,
+    https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-replication-type.html
 - [S] January 2026 AWS update: single-Region switchover is
   "typically five seconds or lower," and about 2 s or lower with the
   AWS Advanced JDBC Driver.
@@ -187,8 +187,8 @@ Blue/green, branching, point-in-time restore, then repoint.
   - Sequences are not replicated in PostgreSQL 18 and earlier.
     PostgreSQL 19 adds `FOR ALL SEQUENCES` and
     `ALTER SUBSCRIPTION ... REFRESH SEQUENCES`.
-  https://www.postgresql.org/docs/current/logical-replication-restrictions.html ,
-  https://www.postgresql.org/docs/19/logical-replication-sequences.html
+    https://www.postgresql.org/docs/current/logical-replication-restrictions.html ,
+    https://www.postgresql.org/docs/19/logical-replication-sequences.html
 
 ## Caveats and failure modes
 
