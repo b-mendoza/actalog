@@ -4,7 +4,6 @@ import { expect, test } from "@playwright/test";
 import {
   EARLY_ACCESS_SAVE_FAILED_STATUS,
   EMAIL_FIELD_LABEL,
-  HERO_HEADING,
   HONEYPOT_FIELD_NAME,
   LAST_INCIDENT_FIELD_LABEL,
   PRIMARY_CTA_LABEL,
@@ -20,7 +19,9 @@ test("a debug token sends $web_vitals through the relay without the page query",
   const relayBodies = await stubPostHogRelay(page);
 
   await page.goto(`/?ref=${PAGE_QUERY_MARKER}`);
-  await expect(page.getByRole("heading", { name: HERO_HEADING })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Undo for your AI agents." }),
+  ).toBeVisible();
 
   await expect
     .poll(() => relayBodies.some((body) => body.includes("$web_vitals")), {
