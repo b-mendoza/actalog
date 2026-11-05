@@ -31,6 +31,20 @@ The goal is a system of record for agent identity, permissions, and actions, not
 
 The source boundary is decided. The license is not.
 
+## Recovery decisions
+
+These decisions define the recovery product.
+See [Git recovery](git-recovery.md) and [backend architecture](../cli/docs/architecture.md#postgres-recovery-demo) for current behavior and limits.
+
+1. Use native Git stash objects, refs, and bundles instead of custom snapshot trees. Reuse Git's tested behavior.
+2. Apply Git rollback on top of current state. Never move HEAD or force an overwrite of conflicting work. Do not delete files to clear a conflict. Let Git report conflicts for the agent or user to resolve. This protects current work from data loss. Agents can resolve conflicts well. Native apply can update or remove clean tracked files as part of the saved change.
+3. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name.
+4. Keep durable snapshots outside the project's Git directory. They must survive project deletion. Add paid remote or cloud storage later so users can restore on another device. Remote storage is planned, not built.
+5. Use a random UUID v4 as the snapshot ID. Use it for the private ref and bundle directory. Store the stash commit SHA in the record as an integrity check. This separates snapshot identity from Git content identity.
+6. Treat agents as first-class callers. Return one stable JSON result with error codes and structured next actions. Agents must not need to parse prose to choose the next action.
+7. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
+8. Limit Postgres demo targets to `actalog_demo_*` databases. Refuse database-level attributes that the demo cannot restore. This limits destructive tests to named demo targets and avoids silent loss of those attributes. Maintenance and snapshot databases remain necessary for recovery.
+
 ## Names and terms
 
 The public name is Actalog. "Bedrock" was the codename.
@@ -75,7 +89,7 @@ One constraint remains open: which surfaces let Actalog capture state before an 
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
 1. **Session and interception, week 1.** Build the [interception flow](design.md#interception) for Cursor and Claude Code, including Claude Code shell hooks and [session identity](design.md#agent-identity). Write every intercepted action to a local log. An unsigned log is enough at this milestone.
-2. **Policy engine, week 2.** Build the `actalog.yaml` parser and the [policy rules and defaults](design.md#policy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
+2. **Policy engine, week 2.** Build the [settings hierarchy](design.md#settings-hierarchy) and [policy rules and defaults](design.md#policy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
 3. **Local filesystem and git snapshots, week 3.** Build [local snapshots and git protection](design.md#local-filesystem-and-git) and [CLI rollback](design.md#timeline-and-rollback) for these targets.
 4. **Postgres and S3/R2, weeks 4 to 5.** Build the [database](design.md#postgres) and [object storage](design.md#s3--r2) snapshot and restore mechanisms.
 5. **Signed log, timeline, and demo, weeks 5 to 6.** Complete the [signed log](design.md#signed-log), local verify command, and [timeline UI](design.md#timeline-and-rollback). Add Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. A planned local cutover design for that replay is in the [hot-swap database demo](hot-swap-database-demo.md).
