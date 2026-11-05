@@ -7,11 +7,8 @@ import {
 } from "#/domains/landing/landing-analytics.mod";
 import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
 import { LandingAnalyticsRuntime } from "#/domains/landing/landing-analytics-runtime.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
-import {
-  getPostHogBrowserInstance,
-  setPostHogBrowserInstance,
-} from "#/shared/config/posthog/posthog-browser-instance.mod";
+import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 vi.mock(import("#/domains/landing/landing-analytics-client.mod"), () => ({
@@ -23,7 +20,7 @@ const NO_IDLE_TIME_LEFT_MS = 0;
 
 afterEach(() => {
   resetLandingAnalytics();
-  setPostHogBrowserInstance(null);
+  posthogBrowser.instance = null;
   vi.mocked(startLandingPostHog).mockReset();
 });
 
@@ -38,29 +35,11 @@ function setupRuntime() {
     }),
   );
   vi.stubGlobal("cancelIdleCallback", cancelIdle);
-  const config: LandingBrowserAnalyticsConfig = {
+  const config: LandingPageData["analytics"] = {
     apiKey: "",
     authorizedHost: "",
     debug: false,
     heroVariant: "control",
-    options: {
-      api_host: "/relay",
-      autocapture: false,
-      capture_exceptions: false,
-      capture_pageleave: false,
-      capture_pageview: false,
-      capture_performance: { web_vitals: true, web_vitals_attribution: false },
-      cookieless_mode: "always",
-      custom_personal_data_properties: ["email"],
-      debug: false,
-      defaults: "2026-08-30",
-      disable_external_dependency_loading: true,
-      disable_session_recording: true,
-      mask_personal_data_properties: true,
-      opt_out_useragent_filter: false,
-      person_profiles: "never",
-      ui_host: "https://us.posthog.com",
-    },
     siteEnvironment: "development",
   };
   return { cancelIdle, config, idleCallbacks };
@@ -83,15 +62,15 @@ test("the runtime starts PostHog only after the browser is idle", () => {
 
 test("the runtime queues landing_viewed until PostHog configures the tracker", () => {
   const { config } = setupRuntime();
-  const sink = { capture: vi.fn() };
+  const capture = vi.fn<() => void>();
 
   renderComponent(<LandingAnalyticsRuntime config={config} />);
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture,
   });
 
-  expect(sink.capture).toHaveBeenCalledExactlyOnceWith("landing_viewed", {
+  expect(capture).toHaveBeenCalledExactlyOnceWith("landing_viewed", {
     hero_variant: "control",
     referrer_host: null,
     site_env: "development",
@@ -104,19 +83,19 @@ test("the runtime queues landing_viewed until PostHog configures the tracker", (
 
 test("unmounting cancels the idle start and clears the tracker and the PostHog instance", () => {
   const { cancelIdle, config } = setupRuntime();
-  const sink = { capture: vi.fn() };
+  const capture = vi.fn<() => void>();
 
   const { unmount } = renderComponent(
     <LandingAnalyticsRuntime config={config} />,
   );
-  setPostHogBrowserInstance(posthog);
+  posthogBrowser.instance = posthog;
   unmount();
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture,
   });
 
   expect(cancelIdle).toHaveBeenCalledExactlyOnceWith(IDLE_ID);
-  expect(getPostHogBrowserInstance()).toBeNull();
-  expect(sink.capture).not.toHaveBeenCalled();
+  expect(posthogBrowser.instance).toBeNull();
+  expect(capture).not.toHaveBeenCalled();
 });

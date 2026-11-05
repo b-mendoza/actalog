@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
+import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
 import {
   configureLandingAnalytics,
   resetLandingAnalytics,
@@ -18,10 +19,12 @@ afterEach(() => {
 });
 
 function listenLandingEvents() {
-  const sink = { capture: vi.fn() };
+  const sink = {
+    capture: vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>(),
+  };
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture: sink.capture,
   });
   return sink;
 }

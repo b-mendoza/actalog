@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
 import {
   configureLandingAnalytics,
   resetLandingAnalytics,
@@ -33,10 +34,12 @@ afterEach(() => {
 });
 
 function listenLandingEvents() {
-  const sink = { capture: vi.fn() };
+  const sink = {
+    capture: vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>(),
+  };
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture: sink.capture,
   });
   return sink;
 }

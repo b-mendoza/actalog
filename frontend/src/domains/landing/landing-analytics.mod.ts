@@ -151,16 +151,14 @@ export type LandingEvent =
       };
     };
 
-export interface LandingAnalyticsSink {
-  capture: (
-    eventName: LandingEventName,
-    properties: Record<string, boolean | number | string | null>,
-  ) => void;
-}
-
 export interface LandingAnalyticsConfig {
+  capture:
+    | ((
+        eventName: LandingEventName,
+        properties: Record<string, boolean | number | string | null>,
+      ) => void)
+    | null;
   debug: boolean;
-  sink: LandingAnalyticsSink | null;
 }
 
 const UTM_MAX_LENGTH = 64;
@@ -180,40 +178,34 @@ const DEBUG_PREFIX = "[actalog-analytics]";
 
 const landingAnalytics = {
   debug: false,
-  phase: "off" as "off" | "pending" | "ready",
-  pendingEvents: [] as LandingEvent[],
-  sink: null as LandingAnalyticsSink | null,
+  capture: null as LandingAnalyticsConfig["capture"],
+  pendingEvents: null as LandingEvent[] | null,
 };
 
 export function resetLandingAnalytics(): void {
   landingAnalytics.debug = false;
-  landingAnalytics.phase = "off";
-  landingAnalytics.pendingEvents.length = 0;
-  landingAnalytics.sink = null;
+  landingAnalytics.capture = null;
+  landingAnalytics.pendingEvents = null;
 }
 
 export function beginLandingAnalytics(): void {
-  landingAnalytics.phase = "pending";
+  landingAnalytics.pendingEvents = [];
 }
 
 export function configureLandingAnalytics(
   config: LandingAnalyticsConfig,
 ): void {
   landingAnalytics.debug = config.debug;
-  landingAnalytics.sink = config.sink;
-  landingAnalytics.phase = "ready";
-  const queued = [...landingAnalytics.pendingEvents];
-  landingAnalytics.pendingEvents.length = 0;
+  const queued = landingAnalytics.pendingEvents ?? [];
+  landingAnalytics.pendingEvents = null;
+  landingAnalytics.capture = config.capture;
   for (const event of queued) {
     sendLandingEvent(event);
   }
 }
 
 export function trackLandingEvent(event: LandingEvent): void {
-  if (landingAnalytics.phase === "off") {
-    return;
-  }
-  if (landingAnalytics.phase === "pending") {
+  if (landingAnalytics.pendingEvents != null) {
     landingAnalytics.pendingEvents.push(event);
     return;
   }
@@ -261,10 +253,10 @@ function sendLandingEvent(event: LandingEvent): void {
     console.debug(DEBUG_PREFIX, name, properties);
   }
   if (
-    landingAnalytics.sink != null &&
+    landingAnalytics.capture != null &&
     areLandingEventPropertiesSafe(properties)
   ) {
-    landingAnalytics.sink.capture(name, properties);
+    landingAnalytics.capture(name, properties);
   }
 }
 

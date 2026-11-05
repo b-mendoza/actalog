@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 test("the tracker drops events before the landing runtime starts", () => {
-  const sink = { capture: vi.fn() };
+  const capture = vi.fn<() => void>();
 
   trackLandingEvent({
     name: "theme_changed",
@@ -23,27 +23,32 @@ test("the tracker drops events before the landing runtime starts", () => {
   });
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture,
   });
 
-  expect(sink.capture).not.toHaveBeenCalled();
+  expect(capture).not.toHaveBeenCalled();
 });
 
 test("the tracker queues events after the landing runtime starts and before init", () => {
-  const sink = { capture: vi.fn() };
+  const capture = vi.fn<() => void>();
   beginLandingAnalytics();
   trackLandingEvent({
     name: "theme_changed",
     properties: { theme: "dark" },
   });
+  trackLandingEvent({
+    name: "theme_changed",
+    properties: { theme: "light" },
+  });
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture,
   });
 
-  expect(sink.capture).toHaveBeenCalledExactlyOnceWith("theme_changed", {
-    theme: "dark",
-  });
+  expect(capture.mock.calls).toStrictEqual([
+    ["theme_changed", { theme: "dark" }],
+    ["theme_changed", { theme: "light" }],
+  ]);
 });
 
 test("the tracker is a silent no-op when the project token is missing", () => {
@@ -54,7 +59,7 @@ test("the tracker is a silent no-op when the project token is missing", () => {
   });
   configureLandingAnalytics({
     debug: false,
-    sink: null,
+    capture: null,
   });
 
   trackLandingEvent({
@@ -74,10 +79,10 @@ test("the tracker is a silent no-op when the project token is missing", () => {
 });
 
 test("the tracker sends a taxonomy event when a project token is present", () => {
-  const sink = { capture: vi.fn() };
+  const capture = vi.fn<() => void>();
   configureLandingAnalytics({
     debug: false,
-    sink,
+    capture,
   });
 
   trackLandingEvent({
@@ -88,7 +93,7 @@ test("the tracker sends a taxonomy event when a project token is present", () =>
     },
   });
 
-  expect(sink.capture).toHaveBeenCalledExactlyOnceWith("form_error", {
+  expect(capture).toHaveBeenCalledExactlyOnceWith("form_error", {
     error_type: "invalid_email",
     form: "waitlist",
   });
@@ -153,7 +158,7 @@ test("debug logging writes the event name without sending when the token is miss
   });
   configureLandingAnalytics({
     debug: true,
-    sink: null,
+    capture: null,
   });
 
   trackLandingEvent({

@@ -21,8 +21,8 @@ import {
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
 import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
-import { setPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
+import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
 const IDLE_TIMEOUT_MS = 2000;
 const SECTION_VIEW_START = 0;
@@ -38,13 +38,13 @@ const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
 ];
 export function LandingAnalyticsRuntime({
   config,
-}: Readonly<{ config: LandingBrowserAnalyticsConfig }>) {
+}: Readonly<{ config: LandingPageData["analytics"] }>) {
   useLandingPostHogClient(config);
   useLandingPageSignals(config);
   return null;
 }
 
-function useLandingPostHogClient(config: LandingBrowserAnalyticsConfig): void {
+function useLandingPostHogClient(config: LandingPageData["analytics"]): void {
   useEffect(() => {
     beginLandingAnalytics();
     trackLandingViewed(config);
@@ -54,12 +54,12 @@ function useLandingPostHogClient(config: LandingBrowserAnalyticsConfig): void {
     return () => {
       stopIdle();
       resetLandingAnalytics();
-      setPostHogBrowserInstance(null);
+      posthogBrowser.instance = null;
     };
   }, [config]);
 }
 
-function useLandingPageSignals(config: LandingBrowserAnalyticsConfig): void {
+function useLandingPageSignals(config: LandingPageData["analytics"]): void {
   useEffect(() => {
     if (config.apiKey === "" && !config.debug) {
       return;
@@ -77,7 +77,7 @@ function useLandingPageSignals(config: LandingBrowserAnalyticsConfig): void {
   }, [config]);
 }
 
-function trackLandingViewed(config: LandingBrowserAnalyticsConfig): void {
+function trackLandingViewed(config: LandingPageData["analytics"]): void {
   trackLandingEvent({
     name: "landing_viewed",
     properties: {

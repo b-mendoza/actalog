@@ -12,7 +12,7 @@ import {
   SECONDARY_CTA_LABEL,
 } from "#/domains/landing/landing-labels.mod";
 import { LandingPage } from "#/domains/landing/landing-page.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
+import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 const HEADING_ONE_COUNT = 1;
@@ -26,30 +26,12 @@ const IN_DESIGN_PATTERN = /in design/giv;
 const TEAMS_SHIP_PATTERN =
   /teams that ship AI coding agents with write access/gv;
 
-function disabledConfig(): LandingBrowserAnalyticsConfig {
+function disabledConfig(): LandingPageData["analytics"] {
   return {
     apiKey: "",
     authorizedHost: "",
     debug: false,
     heroVariant: "control",
-    options: {
-      api_host: "/relay",
-      autocapture: false,
-      capture_exceptions: false,
-      capture_pageleave: false,
-      capture_pageview: false,
-      capture_performance: { web_vitals: true, web_vitals_attribution: false },
-      cookieless_mode: "always",
-      custom_personal_data_properties: ["email"],
-      debug: false,
-      defaults: "2026-08-30",
-      disable_external_dependency_loading: true,
-      disable_session_recording: true,
-      mask_personal_data_properties: true,
-      opt_out_useragent_filter: false,
-      person_profiles: "never",
-      ui_host: "https://us.posthog.com",
-    },
     siteEnvironment: "development",
   };
 }

@@ -1,15 +1,18 @@
-import type { BeforeSendFn, CaptureResult, PostHog } from "posthog-js";
+import type { BeforeSendFn } from "posthog-js";
 
-import type { LandingAnalyticsSink } from "#/domains/landing/landing-analytics.mod";
 import {
   areLandingEventPropertiesSafe,
   configureLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
-import type { LandingBrowserAnalyticsConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
-import { setPostHogBrowserInstance } from "#/shared/config/posthog/posthog-browser-instance.mod";
+import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
+
+// The PostHog app host for the US Cloud /relay rewrites in vercel.json. A move
+// to EU Cloud must change this constant and those rewrites together.
+export const POSTHOG_UI_HOST = "https://us.posthog.com";
 
 export async function startLandingPostHog(
-  config: LandingBrowserAnalyticsConfig,
+  config: LandingPageData["analytics"],
 ): Promise<void> {
   if (config.apiKey === "") {
     disableLandingPostHog(config.debug);
@@ -27,55 +30,50 @@ export async function startLandingPostHog(
     await import("posthog-js/dist/web-vitals");
     const { default: posthog } = await import("posthog-js");
     posthog.init(config.apiKey, {
-      ...config.options,
+      api_host: "/relay",
+      autocapture: false,
       before_send: sanitizeLandingCapture,
+      capture_exceptions: false,
+      capture_pageleave: false,
+      capture_pageview: false,
+      capture_performance: { web_vitals: true, web_vitals_attribution: false },
+      cookieless_mode: "always",
+      custom_personal_data_properties: ["email"],
+      debug: config.debug,
+      defaults: "2026-08-30",
+      disable_external_dependency_loading: true,
+      disable_session_recording: true,
+      mask_personal_data_properties: true,
+      opt_out_useragent_filter: config.debug,
+      person_profiles: "never",
+      ui_host: POSTHOG_UI_HOST,
     });
     posthog.register({
       hero_variant: config.heroVariant,
       site_env: config.siteEnvironment,
     });
-    setPostHogBrowserInstance(posthog);
+    posthogBrowser.instance = posthog;
     configureLandingAnalytics({
+      capture(eventName, properties) {
+        try {
+          posthog.capture(eventName, properties);
+        } catch (error: unknown) {
+          if (error instanceof Error) {
+            posthogBrowser.instance = posthog;
+          }
+        }
+      },
       debug: config.debug,
-      sink: createPostHogSink(posthog),
     });
   } catch (error: unknown) {
     disableLandingPostHog(config.debug);
     if (error instanceof Error) {
-      setPostHogBrowserInstance(null);
+      posthogBrowser.instance = null;
     }
   }
 }
 
 export const sanitizeLandingCapture: BeforeSendFn = (captureResult) => {
-  return sanitizeOneCapture(captureResult);
-};
-
-function disableLandingPostHog(isDebugEnabled: boolean): void {
-  setPostHogBrowserInstance(null);
-  configureLandingAnalytics({
-    debug: isDebugEnabled,
-    sink: null,
-  });
-}
-
-function createPostHogSink(posthog: PostHog): LandingAnalyticsSink {
-  return {
-    capture(eventName, properties) {
-      try {
-        posthog.capture(eventName, properties);
-      } catch (error: unknown) {
-        if (error instanceof Error) {
-          setPostHogBrowserInstance(posthog);
-        }
-      }
-    },
-  };
-}
-
-function sanitizeOneCapture(
-  captureResult: CaptureResult,
-): CaptureResult | null {
   if (!isPropertyRecord(captureResult.properties)) {
     return null;
   }
@@ -84,6 +82,14 @@ function sanitizeOneCapture(
     return null;
   }
   return { ...captureResult, properties };
+};
+
+function disableLandingPostHog(isDebugEnabled: boolean): void {
+  posthogBrowser.instance = null;
+  configureLandingAnalytics({
+    capture: null,
+    debug: isDebugEnabled,
+  });
 }
 
 function buildSanitizedProperties(
