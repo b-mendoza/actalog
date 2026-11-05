@@ -272,15 +272,7 @@ function readListedValue<Value extends string>(
   value: string | undefined,
   allowed: readonly Value[],
 ): Value | null {
-  if (value == null) {
-    return null;
-  }
-  for (const candidate of allowed) {
-    if (candidate === value) {
-      return candidate;
-    }
-  }
-  return null;
+  return allowed.find((candidate) => candidate === value) ?? null;
 }
 
 function readDestinationHost(href: string): string | null {
