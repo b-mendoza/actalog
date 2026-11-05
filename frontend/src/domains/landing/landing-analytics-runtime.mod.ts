@@ -202,10 +202,7 @@ function captureSectionEntry(
   entry: IntersectionObserverEntry,
   seen: Set<LandingSectionId>,
 ): void {
-  if (
-    !isSectionVisibleEnough(entry) ||
-    !(entry.target instanceof HTMLElement)
-  ) {
+  if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
     return;
   }
   const section = readListedValue(
@@ -220,10 +217,6 @@ function captureSectionEntry(
     name: "section_viewed",
     properties: { section },
   });
-}
-
-function isSectionVisibleEnough(entry: IntersectionObserverEntry): boolean {
-  return entry.isIntersecting;
 }
 
 function observeLandingScroll(): () => void {
