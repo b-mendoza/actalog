@@ -191,22 +191,6 @@ Blue/green, branching, point-in-time restore, then repoint.
     https://www.postgresql.org/docs/current/logical-replication-restrictions.html ,
     https://www.postgresql.org/docs/19/logical-replication-sequences.html
 
-## Caveats and failure modes
-
-| Risk | Notes |
-| --- | --- |
-| In-flight transactions | [S] An ACCESS EXCLUSIVE rename waits for them, and new queries queue behind it. Use `lock_timeout`. PgBouncer `PAUSE` waits for transactions in transaction mode. (docs above) |
-| Writes lost between snapshot and swap | [I] Restoring a snapshot taken before the bad action discards every legitimate write made after it. Use a write freeze to prevent this loss. Otherwise, replay or merge good writes. pgVolvra reverses only the recorded changes. It avoids this loss (see [Prior art](#prior-art)). [S] The Codex #59060 reporter names exactly this gap: "we have a gap between backup snapshot and now". https://github.com/openai/codex/issues/59060 |
-| Sequences / identity | [S] Not carried by logical replication in PostgreSQL 18 and earlier. RDS bumps them on switchover. [I] A restored table copy can reissue IDs that were already used. Run `setval` to `max(current, restored)` before the swap. |
-| Table copy rules | [S] `LIKE ... INCLUDING ALL` copies defaults, CHECK and not-null constraints, indexes, and identity specifications. It creates a new sequence for each identity column. https://www.postgresql.org/docs/16/sql-createtable.html [I] A copied `serial` default still uses the original table's sequence. That dependency blocks `DROP TABLE orders`. `CASCADE` removes the copy's default. This demo requires identity columns. See [serial support #55](https://github.com/b-mendoza/actalog/issues/55). |
-| Foreign keys, views, triggers | [I, from PostgreSQL semantics: dependencies bind to OIDs, not names] Foreign keys and views keep pointing at the renamed old table (`orders_bad`), not at the new `orders`. Recreate them in the same transaction, or swap the whole schema or database instead of one table. |
-| Extensions, grants, RLS policies | [I] These need to exist on the restored copy. `CREATE TABLE ... (LIKE ...)` does not copy grants or policies by default. Verify. |
-| Prepared statements / cached plans | [I] Cached plans are tied to the relation and get invalidated or re-planned after DDL. Poolers in transaction mode plus server-side prepared statements can error. Test it. |
-| Pool draining | [S] PgBouncer `PAUSE` / `RECONNECT` / `WAIT_CLOSE` semantics above. For SQLite, connections must be closed before the rename (hotswap and rqlite both do this). |
-| Replication lag | [S] RDS guardrails block switchover on lag or long writes. |
-| Cache invalidation | [I] Application caches (Redis, ORM identity maps, CDN) can still hold the bad or deleted state after a swap, so flush them as part of the cutover. |
-| SQLite WAL | [S] `-wal` and `-shm` sidecars, same-filesystem rename, and do not use symlinks. (sqlite.work, hotswap) |
-
 ## How this maps to agent mistakes
 
 - [S] Codex #59060 (opened 2026-11-03 in UTC; title claims $10,000+).
@@ -297,20 +281,26 @@ Measure four numbers and say they are not measured yet:
 - p50 and p99 latency during the swap, including queued requests
 - Writes lost after the snapshot
 
-## Honest limits [I]
+## Limits
 
-- External side effects cannot be undone: emails sent, payments,
-  webhooks, third-party API calls, leaked secrets.
-- Host and config damage (the #59060 case) is outside a database
-  swap.
-- A snapshot swap loses legitimate writes after the snapshot unless
-  they are replayed. That is why row-level undo is a separate
-  technique.
-- Schema-wide dependencies (foreign keys, views) make single-table
-  swaps fragile.
-- Managed services impose their own minimums (for example RDS
-  "typically ≤5 s" is still downtime).
-- The demo has to say that it is a local prototype.
+| Constraint | Required qualification or action |
+| --- | --- |
+| Rename locks | [S] `ALTER TABLE ... RENAME` takes an ACCESS EXCLUSIVE lock. It waits behind active queries; new queries queue. [Lock references][E02], [lock modes][E03], [rename example][E04]. Set `SET LOCAL lock_timeout = '2s'` so the swap fails fast instead of stalling traffic. |
+| Pooler pauses | [S] Transaction-mode `PAUSE` waits for the active transaction. [Pooler evidence][E16]. [I] A pause adds latency without errors only while it stays below client timeouts. |
+| Gradual switching | [S] Gradual reconnect can serve both targets. `KILL` drops connections immediately. [Pooler evidence][E16]. |
+| Intervening writes | [I] Snapshot restore discards legitimate writes made after the snapshot. Freeze writes, replay or merge good writes, or use row-level undo. Bad `UPDATE` or `DELETE` amid good writes favors row-level reversal. |
+| Sequence values | [S] PostgreSQL through 18 does not replicate sequences logically; RDS bumps them on switchover. [PostgreSQL][E25], [RDS][E22]. [I] A restored copy can reissue used IDs. Apply the pre-swap `setval` rule above. |
+| Table copies | [S] `LIKE ... INCLUDING ALL` copies defaults, CHECK/not-null constraints, indexes, and identity specifications. Each identity column gets a new sequence. [PostgreSQL 16][E28]. |
+| `serial` copies | [I] A copied `serial` default still uses the original sequence. This blocks `DROP TABLE orders`; `CASCADE` removes the copied default. Use identity columns. Keep [serial support #55][E29] separate. |
+| Foreign keys, views, triggers | [I] Dependencies bind to OIDs, not names. Foreign keys and views retain dependencies on `orders_bad`. Recreate dependencies in the same transaction, or swap the schema or database. Check triggers too. |
+| Extensions, grants, RLS | [I] Verify these on the restored copy. `LIKE` does not copy grants or policies by default. |
+| Prepared statements | [I] DDL invalidates or replans relation-bound cached plans. Test server-side prepared statements with transaction pooling for errors. |
+| Connections and lag | [S] Drain pool connections; close SQLite connections before rename. [Pooler][E16], [hotswap][E08], [rqlite][E10]. [S] RDS guards against replication lag and long writes. [RDS][E18]. |
+| Application caches | [I] Flush stale Redis, ORM identity-map, or CDN state as part of cutover. |
+| SQLite files | [S] Account for WAL/SHM sidecars. Atomic rename requires the same filesystem. Do not use symlinks. Naive replacement can corrupt data; open connections hold locks. [File replacement][E11], [hotswap][E08]. |
+| Damage scope | [I] Database swaps address `DROP`, `TRUNCATE`, unqualified `DELETE`, and wiped SQLite files. They do not repair fstab, systemd, host, or container damage. Use prevention or filesystem/VM snapshots for that scope. |
+| External effects | [I] A database swap cannot undo sent email, payments, webhooks, third-party API effects, or leaked secrets. |
+| Local results | [I] Local results do not remove single-table dependency risks or managed-service downtime. [S] The RDS claim of typically five seconds or lower still includes downtime. [AWS update][E21]. |
 
 ## Prior art
 
@@ -380,3 +370,17 @@ These items stay [U] as in the research pass:
 - An official Cursor docs statement on what checkpoints cover.
 - Supabase point-in-time restore and branching (not researched).
 - The hotswap "microseconds" claim (author's statement).
+
+[E02]: https://www.postgresql.org/docs/current/sql-altertable.html
+[E03]: https://www.postgresql.org/docs/current/explicit-locking.html
+[E04]: https://inletdb.com/migrations/postgres-rename-table/
+[E08]: https://github.com/rubymonolith/hotswap
+[E10]: https://github.com/rqlite/rqlite/blob/f9d5a860/db/swappable_db.go
+[E11]: https://sqlite.work/strategies-for-zero-downtime-sqlite-database-replacement-in-live-web-applications/
+[E16]: https://www.pgbouncer.org/usage.html
+[E18]: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html
+[E21]: https://aws.amazon.com/about-aws/whats-new/2026/01/amazon-rds-blue-green-deployments-reduces-downtime/
+[E22]: https://aws.amazon.com/blogs/database/new-fully-managed-blue-green-deployment-in-amazon-aurora-postgresql-and-amazon-rds-for-postgresql/
+[E25]: https://www.postgresql.org/docs/current/logical-replication-restrictions.html
+[E28]: https://www.postgresql.org/docs/16/sql-createtable.html
+[E29]: https://github.com/b-mendoza/actalog/issues/55
