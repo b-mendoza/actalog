@@ -12,6 +12,7 @@
     "actalog/no-silent-test-prerequisite": "error",
     "actalog/no-test-instanceof-assertion": "error",
     "actalog/no-test-object-type": "error",
+    "actalog/no-test-type-assertion-import": "error",
     "actalog/prefetch-route-data-without-waiting": "error",
     "actalog/require-backend-request-signal": "error",
     "actalog/require-colocated-test": "error",
