@@ -44,26 +44,24 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 ### What cannot be snapshotted
 
-Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply the [validation and ownership decisions](product-decisions.md#validation-and-ownership) and the [MVP adapter exclusions](product-decisions.md#mvp-scope).
+Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply [host validation](#policy) and the [MVP adapter exclusions](product-decisions.md#mvp-scope).
 
 ## Policy
 
 Policy lives in `actalog.yaml` in the project or user configuration. Each rule matches an action pattern and assigns one of four outcomes. Scope access to the task, such as one repository or database branch without production access.
 
-| Outcome               | Meaning                                                               |
-| --------------------- | --------------------------------------------------------------------- |
-| `allow`               | Run the action and log it.                                            |
-| `snapshot-then-allow` | Snapshot the target, run the action, and log it with the snapshot ID. |
-| `require-approval`    | Hold the action until a human approves.                               |
-| `deny`                | Stop the action and log the denial. Do not snapshot or execute it.    |
+| Outcome               | Selection                                                                                                                                                                                                                                                   | Effect                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `allow`               | The action matches the delegated task and risk is low.                                                                                                                                                                                                      | Run and log the action.                                         |
+| `snapshot-then-allow` | Validation allows a reversible destructive action. The MVP defaults to this outcome for reversible deletes, overwrites, and bulk operations.                                                                                                                | Snapshot the target. Run the action and log its snapshot ID.    |
+| `require-approval`    | The action matches the task but risk is high or its outcome is uncertain. Fail closed if validation cannot run, returns an error, or cannot reach a confident decision. The MVP defaults to this outcome for production connection strings and credentials. | Hold the action until a human approves.                         |
+| `deny`                | The action does not match the delegated task.                                                                                                                                                                                                               | Stop and log the denial. Do not snapshot or execute the action. |
 
-If a rule does not match, try the next policy rule. The illustrative policy shape uses `version: 1`, `session.require_initiator: true`, and `default: allow`. Its `rules` entries use `match` and `action`. Match fields include `target`, `op`, `path`, `sql`, `env`, and `irreversible`. Example targets are `fs`, `postgres`, and `s3`. Example operations are `delete`, `overwrite`, and `delete_version`. Example values are the path `.git/**`, the SQL classes `DROP`, `TRUNCATE`, and `DELETE_WITHOUT_WHERE`, and `env: production`. These are not a final schema.
+If a rule does not match, try the next policy rule. The illustrative policy shape uses `version: 1`, `session.require_initiator: true`, and `default: allow`. Its `rules` entries use `match` and `action`. Match fields include `target`, `op`, `path`, `sql`, `env`, and `irreversible`. This is not a final schema.
 
-MVP safe defaults:
+For each action, apply the [validation and ownership decisions](product-decisions.md#validation-and-ownership). Neither a policy `allow` nor `snapshot-then-allow` bypasses host validation. Keep any stricter policy outcome.
 
-- Deletes, overwrites, and bulk operations use `snapshot-then-allow`.
-- Production connection strings and credentials use `require-approval`.
-- Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
+Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
 
 ## Timeline and rollback
 
