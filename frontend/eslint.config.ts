@@ -193,7 +193,7 @@ export default defineConfig(
   ...toolingRules,
   ...testRules,
   // The bridge turns off ESLint rules that map to enabled native Oxlint rules.
-  // actalog/* and core-policy/* stay enabled in ESLint.
+  // actalog/* stays enabled in ESLint.
   ...oxlintConfigs,
   {
     // Keep this block after the bridge, even when .oxlintrc.json enables these rules.
