@@ -15,11 +15,9 @@ git init -q -b main
 git config user.name 'Demo'
 git config user.email 'demo@example.invalid'
 printf 'first version\n' > notes.txt
-git add notes.txt
-git commit -qm 'First commit'
 printf 'second file\n' > second.txt
-git add second.txt
-git commit -qm 'Second commit'
+git add notes.txt second.txt
+git commit -qm 'Base commit'
 printf 'staged version\n' > notes.txt
 git add notes.txt
 printf 'unstaged version\n' > notes.txt
