@@ -43,21 +43,7 @@ export const toolingRules = defineConfig(
     files: ["oxlint-plugin-actalog/rules/*.ts"],
     rules: {
       // Shared message templates keep diagnostics consistent and testable.
-      [`${PLUGIN_NAMES.CorePolicy}/rule-contract`]: [
-        SEVERITY_LEVELS.Error,
-        {
-          selector:
-            "CallExpression[callee.object.name='context']:matches([callee.property.name='report'], [callee.property.value='report']) > ObjectExpression > Property:matches([key.name='message'], [key.value='message'])",
-          message:
-            "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
-        },
-        {
-          selector:
-            "ExportDefaultDeclaration:not([declaration.type='CallExpression'][declaration.callee.name='defineRule'])",
-          message:
-            "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
-        },
-      ],
+      [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
       // defineRule returns each rule unchanged and types its visitor callbacks.
       [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
         SEVERITY_LEVELS.Error,
