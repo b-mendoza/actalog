@@ -240,8 +240,10 @@ Local Docker Compose. Planned only. No numbers yet.
    `GENERATED ALWAYS AS IDENTITY`, not `serial`.
 2. Before the agent runs a statement classified as destructive
    (`DROP` / `TRUNCATE` / `DELETE` without `WHERE`), the demo harness
-   takes a pre-action copy (`CREATE TABLE orders_snap AS TABLE orders`
-   plus indexes, or `pg_dump -t` / a template database).
+   takes a pre-action copy:
+   `CREATE TABLE orders_snap (LIKE orders INCLUDING ALL);`
+   `INSERT INTO orders_snap OVERRIDING SYSTEM VALUE SELECT * FROM orders;`
+   Alternatives are `pg_dump -t` or a template database.
 3. Path 1, prevention: the harness blocks `DROP TABLE orders` and
    shows the denial on screen with the agent identity and the reason.
    Zero impact.
