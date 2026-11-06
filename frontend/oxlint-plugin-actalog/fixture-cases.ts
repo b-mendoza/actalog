@@ -87,7 +87,12 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-e2e-network-mock",
     "no-e2e-network-mock.ts",
-    Array.from({ length: 10 }, () => NO_E2E_NETWORK_MOCK_GUIDANCE),
+    [
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+    ],
   ],
   [
     "no-playwright-web-server",

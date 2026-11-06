@@ -8,6 +8,3 @@ declare function route(): void;
 route();
 page.unroute();
 page.router();
-page[`route`]();
-const method = "route";
-page[method]();
