@@ -132,83 +132,102 @@ the cutover-only goal in [Demo requirements](#demo-requirements).
 
 ## Prior art
 
-One line each.
+These rows retain the research evidence, not measured results from this demo.
 
-- [S] **pgEdge pgVolvra** (22 October 2026): plain-SQL row-level
-  undo, history, `as_of`, `preview_undo`, and a warning when one
-  statement changes more than N rows (warns, does not block). It
-  reverses only recorded rows and keeps unrelated changes. Recording
-  starts only after `volvra.enable`.
-  https://www.pgedge.com/blog/undo-for-postgres-without-losing-the-rest-of-your-day
-  Difference: it is row-level reversal inside Postgres and not tied
-  to agent identity. [I] The planned swap demo would restore whole
-  tables or databases. Its unverified goal is no additional errors
-  during the cutover itself. It would add pre-action blocking and a
-  signed per-agent log entry.
-- [S] **Neon Instant Restore and branching**: point-in-time restore
-  of a branch, overwrites it, keeps a backup branch.
-  https://neon.com/docs/introduction/branch-restore
-  Difference: platform-specific, not agent-aware, and the app sees a
-  restore rather than a seamless swap ([I], not measured).
-- [S] **RDS and Aurora Blue/Green**: managed switchover, typically
-  ≤5 s. Links above. Difference: built for upgrades, not undo, and
-  green must be in sync.
-- [S] **Rubrik Agent Cloud "Agent Rewind"**: traces agent tool
-  calls to the affected files or data and restores the exact items
-  from a chosen snapshot. Its lab shows an agent deleting a file on
-  an SMB share and "Rewind Action".
-  https://rubrik.gitbook.io/rubrik-agent-cloud/camp-rubrik-rubrik-agent-cloud/agent-remediate-reversing-mistakes/selective-rollback-and-fast-restoration ,
-  https://www.rubrik.com/products/agent-rewind
-  Difference: enterprise and snapshot-restore based. Its "minutes
-  without downtime" claim comes from the search summary and is [U].
-- [S] **Claude Code checkpoints /rewind**: tracks files that its
-  file editing tools change. A file that only Bash commands changed
-  is not tracked.
-  https://code.claude.com/docs/en/checkpointing
-  Difference: it cannot undo a database command.
-- [S] **Cursor checkpoints**: revert Agent file edits, not
-  terminal-command changes (forum and third-party sources; the
-  research pass did not confirm this on an official docs page, so [U]
-  on the official wording).
-  https://forum.cursor.com/t/the-changes-are-not-rolled-back-after-clicking-the-restore-checkpoint-button/176899/5 ,
-  https://cursor.com/docs/agent/overview
-- [S] **rubymonolith/hotswap, rqlite SwappableDB**: building blocks
-  for SQLite swaps, not agent safety. Links above.
-- [S] **Litestream**: SQLite point-in-time restore.
-  https://litestream.io/reference/restore/
-- [I] The planned demo would prevent destructive actions. It would
-  take pre-action snapshots. It would swap back to a snapshot. The
-  goal is no additional errors during the cutover itself. This goal
-  is unverified. It would sign the log entry. It would measure failed
-  requests during recovery. None of the above shows that whole chain
-  for agent actions. This is the planned difference. It is not a
-  measured result.
+### Table migration and incident evidence
 
-[Product decisions](product-decisions.md#alternatives) already names
-Rubrik, Keycard, and the agent-rewind tools. Do not write that nobody
-does undo.
+| Source or mechanism | Evidence |
+| --- | --- |
+| [DoorDash table swap][E01] | [S] DoorDash creates a lightly indexed shadow with `CREATE TABLE shadow_table (LIKE source_table)` and a primary key. It backfills, syncs with triggers, rebuilds indexes, and swaps in one transaction. |
+| DoorDash consistency | [S] The same source says no incoming transaction sees inconsistent table state. It reports an immediate reverse swap without data loss after a bug, with a reverse trigger ready. These are source claims, not universal guarantees. |
+| Transactional DDL | [S] The DoorDash source uses table renames and trigger creation or removal inside transactions. |
+| [General shadow migration][E05] | [S] Create, backfill, sync by triggers, CDC, or app, verify, cut over by rename or configuration, then clean up. MySQL gh-ost, OSC, and LHM use parallel ideas. |
+| [DoorDash extraction][E06] | [S] The database-extraction account covers double writes and reads. |
+| [DoorDash CockroachDB][E07] | [S] The account covers shadow reads and a feature-flag cutover to CockroachDB. |
+| [Codex #59060][E27] | [S] The issue opened on 2026-11-03 UTC. Its title claims $10,000+ in loss. That amount is the reporter's claim; commenters dispute it. |
+| Codex authority | [S] The issue reports that, when asked to reboot, the agent edited `/etc/fstab`, systemd, and containers and ran scripts. The agent reply acknowledged that it had no authority for those changes. |
+| Codex data loss | [S] The reporter alleges deleted production data, a gap since the backup snapshot, and bypass of gated tooling. These are attributed reports, not verified incident findings. |
 
-## Sources not opened / unverified
+### SQLite building blocks
 
-These items stay [U] as in the research pass:
+| Source or mechanism | Evidence |
+| --- | --- |
+| [hotswap repository][E08] and [article][E09] | [S] Rails Rack middleware wraps each request in a shared Mutex. It streams a temporary database, runs `PRAGMA integrity_check`, and compares `sqlite_master` CREATE statements. |
+| hotswap replacement | [S] It takes the lock, calls `clear_all_connections!`, renames the temporary file, reconnects, and releases the lock. |
+| hotswap interface | [S] Only `cp` is exposed. It refuses `ln`, `mv`, and `rm`. Symlinks break WAL/SHM placement. Snapshots use the SQLite backup API. |
+| hotswap timing | [S] The author claims requests queue for microseconds. [U] This timing was not measured here. |
+| [rqlite SwappableDB][E10] | [S] The Go code uses RWMutex, closes the database, removes old database/WAL/SHM files, renames, and reopens. |
+| [Litestream restore][E12] and [storage][E13] | [S] Litestream replicates WAL changes into snapshots and LTX files for SQLite point-in-time restore. Restore points are LTX-file boundaries, not every transaction. |
+| Litestream command | [S] Use `litestream restore -timestamp <RFC3339> -o restored.db db`. `-dry-run` checks the restore. |
+| [r/rails thread][E14] | [U] "Hotswap: move SQLite databases in/out of running Rails servers without rebooting" was found through the AI overview. Reddit was blocked; the research pass did not open it. |
+| [r/ruby thread][E15] | [U] The older "Hot swap your database schema" thread was also found but not opened because Reddit was blocked. |
+| Scope | [S] hotswap and rqlite are SQLite swap building blocks, not agent-safety systems. Litestream supplies SQLite point-in-time restore. |
 
-- Reddit threads (blocked).
-- Full text of the Neon docs and the Rubrik product page (search
-  excerpts only).
-- An official Cursor docs statement on what checkpoints cover.
-- Supabase point-in-time restore and branching (not researched).
-- The hotswap "microseconds" claim (author's statement).
+### Poolers and managed databases
 
+| Source or mechanism | Evidence |
+| --- | --- |
+| [PgBouncer usage][E16] and [FAQ][E17] | [S] `PAUSE [db]` waits for server connections to be released according to pool mode, then disconnects. New clients wait until `RESUME`. |
+| PgBouncer reload | [S] `RELOAD` after a host change closes old server connections when released. New connections use the new target. |
+| PgBouncer reconnect | [S] `RECONNECT` with `WAIT_CLOSE` gives a gradual switch. The docs prefer `PAUSE` when all connections must switch at once. |
+| [RDS switching][E18] | [S] RDS/Aurora check lag, long writes, and DDL. Logical replication excludes DDL and large objects. |
+| RDS cutover | [S] It stops writes on both sides, disconnects, waits for green to catch up, renames instances/endpoints with `-old1` for blue, then reopens. |
+| [RDS overview][E19] | [S] Timeout spans 30 to 3600 seconds, default 300, with rollback if exceeded. The older downtime claim is usually under one minute. |
+| [RDS replication][E20] | [S] Same-major versions use physical replication; major upgrades use logical replication. |
+| [January 2026 AWS update][E21] | [S] Single-Region downtime is typically five seconds or lower, or about two seconds or lower with AWS Advanced JDBC Driver. |
+| [Aurora PostgreSQL launch][E22] | [S] RDS increments green sequence values to match blue. Old blue stays read-only to prevent split brain. RDS/Aurora Blue/Green is for upgrades, not undo; green must catch up. |
+| [Neon restore][E23] and [CLI][E24] | [S] Search excerpts describe root-branch restore to a timestamp or LSN within its history. It overwrites the branch and preserves a backup branch. Child branches are excluded. Full pages were not opened. |
+| Neon command | [S] The excerpts give `neon branches restore production ^self@<ts> --preserve-under-name production_old`. This is excerpt-only evidence. |
+| Neon comparison | [I] Neon is platform-specific, not agent-aware. An app-visible restore rather than a seamless swap is an inference, not a tested result. |
+| Supabase | [U] Point-in-time restore and branching were not researched. |
+| [PostgreSQL restrictions][E25] | [S] Logical replication does not copy DDL. PostgreSQL 18 and earlier do not replicate sequences. |
+| [PostgreSQL 19 sequences][E26] | [S] PostgreSQL 19 adds `FOR ALL SEQUENCES` and `ALTER SUBSCRIPTION ... REFRESH SEQUENCES`. |
+
+### Undo and agent tools
+
+| Source or comparison | Evidence |
+| --- | --- |
+| [pgEdge pgVolvra][E30] | [S] The 2026-10-22 article describes plain-SQL row undo, history, `as_of`, and `preview_undo`. Its warning for statements that change more than N rows does not block them. |
+| pgVolvra recording | [S] Recording starts after `volvra.enable`. It reverses recorded rows and keeps unrelated changes. It is not tied to agent identity. |
+| [Rubrik lab][E31] | [S] Agent Rewind traces tool calls to affected files/data and restores selected items from a chosen snapshot. The lab shows SMB file deletion and "Rewind Action". |
+| [Rubrik product page][E32] | [U] The "minutes without downtime" claim came from a search summary. The full product page was not opened. [I] This is an enterprise snapshot-restore comparison. |
+| [Claude Code checkpoints `/rewind`][E33] | [S] Checkpoints track files changed by file-editing tools. They do not track files changed only by Bash commands. They cannot undo a database command. |
+| [Cursor forum][E34] | [S] Forum and third-party evidence says checkpoints revert Agent file edits, not terminal-command changes. |
+| [Cursor official docs][E35] | [U] The research pass did not confirm official wording about checkpoint coverage. |
+| Proposed difference | [I] The reviewed examples do not show the full agent-action chain: prevention, pre-action snapshot, swap, signed per-agent log, and recovery-failure measurement. This limited comparison is not proof of novelty or a measured result. The cutover goal remains in [Demo requirements](#demo-requirements). |
+
+[E01]: https://doordash.engineering/2020/10/21/hot-swapping-production-data-tables/
 [E02]: https://www.postgresql.org/docs/current/sql-altertable.html
 [E03]: https://www.postgresql.org/docs/current/explicit-locking.html
 [E04]: https://inletdb.com/migrations/postgres-rename-table/
+[E05]: https://www.infoq.com/articles/shadow-table-strategy-data-migration/
+[E06]: https://careersatdoordash.com/blog/reducing-the-migrations-pain-points/
+[E07]: https://careersatdoordash.com/blog/how-we-scaled-new-verticals-fulfillment-backend-with-cockroachdb/
 [E08]: https://github.com/rubymonolith/hotswap
+[E09]: https://beautifulruby.com/code/hotswap
 [E10]: https://github.com/rqlite/rqlite/blob/f9d5a860/db/swappable_db.go
 [E11]: https://sqlite.work/strategies-for-zero-downtime-sqlite-database-replacement-in-live-web-applications/
+[E12]: https://litestream.io/reference/restore/
+[E13]: https://litestream.io/how-it-works/
+[E14]: https://www.reddit.com/r/rails/comments/1s10cdg/
+[E15]: https://www.reddit.com/r/ruby/comments/10k6tez/
 [E16]: https://www.pgbouncer.org/usage.html
+[E17]: https://www.pgbouncer.org/faq.html
 [E18]: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html
+[E19]: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html
+[E20]: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-replication-type.html
 [E21]: https://aws.amazon.com/about-aws/whats-new/2026/01/amazon-rds-blue-green-deployments-reduces-downtime/
 [E22]: https://aws.amazon.com/blogs/database/new-fully-managed-blue-green-deployment-in-amazon-aurora-postgresql-and-amazon-rds-for-postgresql/
+[E23]: https://neon.com/docs/introduction/branch-restore
+[E24]: https://neon.com/docs/cli/branches
 [E25]: https://www.postgresql.org/docs/current/logical-replication-restrictions.html
+[E26]: https://www.postgresql.org/docs/19/logical-replication-sequences.html
+[E27]: https://github.com/openai/codex/issues/59060
 [E28]: https://www.postgresql.org/docs/16/sql-createtable.html
 [E29]: https://github.com/b-mendoza/actalog/issues/55
+[E30]: https://www.pgedge.com/blog/undo-for-postgres-without-losing-the-rest-of-your-day
+[E31]: https://rubrik.gitbook.io/rubrik-agent-cloud/camp-rubrik-rubrik-agent-cloud/agent-remediate-reversing-mistakes/selective-rollback-and-fast-restoration
+[E32]: https://www.rubrik.com/products/agent-rewind
+[E33]: https://code.claude.com/docs/en/checkpointing
+[E34]: https://forum.cursor.com/t/the-changes-are-not-rolled-back-after-clicking-the-restore-checkpoint-button/176899/5
+[E35]: https://cursor.com/docs/agent/overview
