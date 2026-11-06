@@ -9,6 +9,8 @@ const NO_SERVER_TRY_CATCH_GUIDANCE =
   "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.";
 const NO_SERVER_MODULE_STATE_GUIDANCE =
   "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
+const REQUIRE_MODULE_FILE_NAME_GUIDANCE =
+  "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.";
 
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
@@ -48,12 +50,8 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "require-module-file-name",
     "require-module-file-name",
-    [
-      "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
-    ],
-    [
-      "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
-    ],
+    Array.from({ length: 1 }, () => REQUIRE_MODULE_FILE_NAME_GUIDANCE),
+    Array.from({ length: 1 }, () => REQUIRE_MODULE_FILE_NAME_GUIDANCE),
   ],
   [
     "require-module-jsx",
