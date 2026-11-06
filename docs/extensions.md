@@ -42,16 +42,16 @@ If `append` errors, keep the local log. Retry non-conflict failures a limited nu
 
 The host refuses a package without a valid manifest. One package implements one `kind`. An integration that needs two extension points ships two packages. The host calls only hooks listed in the manifest.
 
-| Field | Meaning |
-| --- | --- |
-| `name` | Stable lowercase identifier. Use a reverse-domain or scoped name. |
-| `version` | Extension semantic version. |
-| `host_api` | Host interface version the package targets. |
-| `kind` | One of `identity_provider`, `permission_policy`, `action_type`, `target_adapter`, `receipt_sink`. |
-| `entry` | Path to the loadable module inside the package. |
-| `summary` | One-line description. |
-| `capabilities` | Requested host capabilities. An empty list requests none. |
-| `hooks` | Lifecycle hooks the extension implements. |
+| Field          | Meaning                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`         | Stable lowercase identifier. Use a reverse-domain or scoped name.                                                                                      |
+| `version`      | Extension semantic version.                                                                                                                            |
+| `host_api`     | Host interface version the package targets.                                                                                                            |
+| `kind`         | One of `identity_provider`, `permission_policy`, `action_type`, `target_adapter`, `receipt_sink`.                                                      |
+| `entry`        | Path to the loadable module inside the package.                                                                                                        |
+| `summary`      | One-line description.                                                                                                                                  |
+| `capabilities` | Requested host capabilities. An empty list requests none.                                                                                              |
+| `hooks`        | Lifecycle hooks the extension implements.                                                                                                              |
 | `irreversible` | Boolean for `kind: action_type` only. See the [irreversible-action floor](#action-types-and-target-adapters) for its meaning and absent-field default. |
 
 ## Package integrity
@@ -96,6 +96,7 @@ Log each outcome. Use the delivery status log for sink outcomes, not the signed 
 ## Versioning and compatibility
 
 The host defines a `host_api` semantic version.
+
 - Patch increments keep the same types and hook names.
 - Minor increments may add fields or hooks. Extensions that target the prior minor version keep working.
 - Major increments may break the interface. The host refuses extensions that target another major version.

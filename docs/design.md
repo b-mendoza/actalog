@@ -9,6 +9,7 @@ Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working 
 The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#mvp-scope) defines the supported harnesses.
 
 The proxy runs as an MCP server in front of the configured target MCP servers. The harness talks only to the proxy. For each tool call, the host:
+
 1. Classifies the target system, operation, resource, and whether the action is destructive.
 2. Evaluates the policy.
 3. Takes a snapshot, executes, queues for approval, or denies the action.
@@ -48,16 +49,17 @@ Payments, sent Slack or email messages, and arbitrary external API side effects 
 
 Policy lives in `actalog.yaml` in the project or user configuration. Each rule matches an action pattern and assigns one of four outcomes. Scope access to the task, such as one repository or database branch without production access.
 
-| Outcome | Meaning |
-| --- | --- |
-| `allow` | Run the action and log it. |
+| Outcome               | Meaning                                                               |
+| --------------------- | --------------------------------------------------------------------- |
+| `allow`               | Run the action and log it.                                            |
 | `snapshot-then-allow` | Snapshot the target, run the action, and log it with the snapshot ID. |
-| `require-approval` | Hold the action until a human approves. |
-| `deny` | Stop the action and log the denial. Do not snapshot or execute it. |
+| `require-approval`    | Hold the action until a human approves.                               |
+| `deny`                | Stop the action and log the denial. Do not snapshot or execute it.    |
 
 If a rule does not match, try the next policy rule. The illustrative policy shape uses `version: 1`, `session.require_initiator: true`, and `default: allow`. Its `rules` entries use `match` and `action`. Match fields include `target`, `op`, `path`, `sql`, `env`, and `irreversible`. Example targets are `fs`, `postgres`, and `s3`. Example operations are `delete`, `overwrite`, and `delete_version`. Example values are the path `.git/**`, the SQL classes `DROP`, `TRUNCATE`, and `DELETE_WITHOUT_WHERE`, and `env: production`. These are not a final schema.
 
 MVP safe defaults:
+
 - Deletes, overwrites, and bulk operations use `snapshot-then-allow`.
 - Production connection strings and credentials use `require-approval`.
 - Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
@@ -105,11 +107,11 @@ A public blockchain could timestamp a checkpoint without one private witness and
 
 Should the signature wrapper use JSON Web Signature or raw Ed25519? Separately, should Actalog use COSE Receipts?
 
-| Building block | Relevant rule or limit | Source |
-| --- | --- | --- |
-| JSON Web Signature | Standard signed content in JSON. | [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515) |
-| Ed25519 in JWS | Use the fully specified `Ed25519` algorithm. | [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037), [RFC 9864](https://www.rfc-editor.org/rfc/rfc9864) |
-| COSE Receipts | RFC 9942 is Standards Track. No choice yet. The SCITT architecture is RFC 9943. | [RFC 9942](https://www.rfc-editor.org/rfc/rfc9942), [RFC 9943](https://www.rfc-editor.org/rfc/rfc9943) |
+| Building block     | Relevant rule or limit                                                          | Source                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| JSON Web Signature | Standard signed content in JSON.                                                | [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)                                                     |
+| Ed25519 in JWS     | Use the fully specified `Ed25519` algorithm.                                    | [RFC 8037](https://www.rfc-editor.org/rfc/rfc8037), [RFC 9864](https://www.rfc-editor.org/rfc/rfc9864) |
+| COSE Receipts      | RFC 9942 is Standards Track. No choice yet. The SCITT architecture is RFC 9943. | [RFC 9942](https://www.rfc-editor.org/rfc/rfc9942), [RFC 9943](https://www.rfc-editor.org/rfc/rfc9943) |
 
 RFC 8037 puts Ed25519 in JOSE. RFC 9864 updates it, deprecates `EdDSA`, and registers the fully specified `Ed25519` algorithm.
 
@@ -119,14 +121,14 @@ Should mismatch reports be public, customer-only, or both? What retry and failur
 
 Every action has an owner. No action is recorded without the session claims. Every log entry and snapshot traces back to them.
 
-| Claim | Meaning |
-| --- | --- |
-| `agent_id` | Stable identifier for the configured agent |
-| `model` | Model reported by the harness |
-| `harness` | Agent harness used for the session |
-| `initiator` | Human who started the session |
-| `session_key` | Public key of the per-session keypair |
-| `scope` | Policy and resources the session may use |
+| Claim         | Meaning                                    |
+| ------------- | ------------------------------------------ |
+| `agent_id`    | Stable identifier for the configured agent |
+| `model`       | Model reported by the harness              |
+| `harness`     | Agent harness used for the session         |
+| `initiator`   | Human who started the session              |
+| `session_key` | Public key of the per-session keypair      |
+| `scope`       | Policy and resources the session may use   |
 
 The [build order](product-decisions.md#build-order) defines later identity and access requirements.
 
