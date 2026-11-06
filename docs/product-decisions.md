@@ -70,7 +70,7 @@ One constraint remains open: which surfaces let Actalog capture state before an 
 4. **Postgres and S3/R2, weeks 4 to 5.** Build the [database](design.md#postgres) and [object storage](design.md#s3--r2) snapshot and restore mechanisms.
 5. **Signed log, timeline, and demo, weeks 5 to 6.** Complete the [signed log](design.md#signed-log), local verify command, and [timeline UI](design.md#timeline-and-rollback). Add Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. A planned local cutover design for that replay is in the [hot-swap database demo](hot-swap-database-demo.md).
 
-Exit only when every in-scope harness and target works, including reversal of destructive actions. Check the [local verification guarantees and limits](design.md#local-verification-mvp). Apply the irreversible-action rule above.
+Exit only when every in-scope harness and target works, including reversal of destructive actions. Check the [local verification guarantees and limits](design.md#local-verification-mvp).
 
 ### Phase 2: Developers and teams
 
