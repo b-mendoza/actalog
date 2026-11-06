@@ -76,11 +76,11 @@ export const fixtureCases: readonly FixtureCase[] = [
   ["require-module-jsx", "require-module-jsx", [REQUIRE_MODULE_JSX_GUIDANCE]],
   [
     "require-rule-contract",
-    "require-rule-contract",
+    "require-rule-contract.ts",
     [
-      REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
-      ...Array.from({ length: 5 }, () => REQUIRE_RULE_CONTRACT_GUIDANCE),
-      REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_GUIDANCE,
       REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
     ],
   ],
