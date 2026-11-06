@@ -10,11 +10,11 @@ The index route renders the public Actalog landing. The server renders `/` for e
 
 ## Browser analytics
 
-- [`src/routes/__root.tsx`](../src/routes/__root.tsx) sends a public project token, region host, and debug flag through root loader data. [`posthog-browser-config.mod.server.ts`](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) supplies those values.
+- [`src/routes/__root.tsx`](../src/routes/__root.tsx) sends the browser analytics configuration through root loader data: the public PostHog token, the debug flag, and the `posthog-js` options. [`posthog-browser-config.mod.server.ts`](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) supplies those values.
 - The landing queues `landing_viewed` at start and loads `posthog-js` after idle time. See [landing-analytics.md](landing-analytics.md). An empty token is a no-op. Preview and local builds do not send unless capture is enabled. Init failures do not break the page.
-- Ingest still uses `/relay`. `POSTHOG_HOST` sets `ui_host` and may be empty.
+- Ingest still uses `/relay`. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`, which matches the US Cloud `/relay` rewrites.
 - The client uses cookieless mode always, never creates person profiles, turns autocapture off, and keeps session recording off. It masks personal URL properties. Web vitals stay on through an explicit `posthog-js/dist/web-vitals` import.
-- The browser tRPC client does not import `posthog-js`. It reads the instance that the landing sets after idle init. It sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` when those APIs work. Cookieless mode can omit the session ID. An uninitialized SDK sends neither header.
+- No app code creates the browser tRPC client or mounts `TRPCProvider`. Only `client-runtime.mod.test.ts` creates one. The browser tRPC client does not import `posthog-js`. It reads the instance that the landing sets after idle init. It sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` when those APIs work. Cookieless mode can omit the session ID. An uninitialized SDK sends neither header.
 - The request-scoped `telemetryHttpClient` forwards these two incoming headers unchanged. It does not forward other incoming headers. The client remains available for future backend event calls. No current tRPC procedure uses it.
 - The health client does not forward the PostHog headers.
 - The frontend has no PostHog server SDK or browser Logs integration. The `/relay` proxy runs only on Vercel.
@@ -48,7 +48,7 @@ The index route renders the public Actalog landing. The server renders `/` for e
 ## App bindings
 
 - Developers implement request-scoped dependency injection with `AsyncLocalStorage` in `src/shared/middlewares/app-bindings/app-bindings.mod.ts`.
-- Server code calls `getAppBindings()`. The function returns `{ httpClient, posthogDebug, posthogHost, posthogProjectToken, telemetryHttpClient }`.
+- Server code calls `getAppBindings()`. The function returns `httpClient`, `telemetryHttpClient`, and the validated landing and PostHog settings. The PostHog settings are the public project token, the debug flag, the non-production capture flag, and the site environment.
 - The `httpClient` binding is the request-scoped health-check Ky client.
 - The `telemetryHttpClient` binding is the request-scoped Ky client with PostHog header forwarding.
 - Both clients use the validated backend URL as `baseUrl`.
