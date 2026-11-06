@@ -44,7 +44,6 @@ export const testRules = defineConfig(
     rules: {
       ...vitest.configs.recommended.rules,
 
-      // Boolean matchers do not narrow the error for later assertions.
       [`${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`]:
         SEVERITY_LEVELS.Error,
       // Explicit registration keeps test coverage independent of runtime branches.
