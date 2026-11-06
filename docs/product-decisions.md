@@ -6,12 +6,10 @@ This file defines product intent, scope, and decisions. Its text rules apply to 
 
 Actalog builds undo for AI agent actions, with a signed log of what happened. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts do not scale.
 
-The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action.
+The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer is part of the current scope.
 
 ## Product focus
 
-- Actalog leads with undo and a signed log.
-- The identity and permissions layer is part of the current scope.
 - Actalog is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
 - Actalog holds payments and other irreversible actions for approval. It also builds controls that are specific to payments.
 - Payment providers have their own checks. Actalog does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
