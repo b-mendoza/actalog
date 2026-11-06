@@ -12,8 +12,9 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 | `bindings` | Validates browser analytics headers. Attaches browser IDs to each request context. |
 | `telemetry` | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits. |
 | `config` | Validates HTTP and PostHog settings with `Load()`. Validates the local data directory separately with `LoadLocal()`. |
-| `snapshot` | Saves native Git stash objects under private refs and in external bundles. Applies saved changes without moving HEAD. |
-| `pgsnapshot` | Copies Postgres demo databases, saves local records, and replaces the target from a retained database copy. |
+| `snapshot` | Runs [Git recovery](../../docs/git-recovery.md). |
+| `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo). |
+| `recovery` | Owns the shared [JSON result model and local result log](../../docs/git-recovery.md#json-result-contract). |
 
 ## Tooling layout
 
