@@ -56,7 +56,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-server-try-catch",
     "no-server-try-catch.ts",
-    Array.from({ length: 2 }, () => NO_SERVER_TRY_CATCH_GUIDANCE),
+    [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],
   ],
   [
     "no-server-module-state",

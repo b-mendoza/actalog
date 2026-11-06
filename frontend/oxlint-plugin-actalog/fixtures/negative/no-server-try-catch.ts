@@ -1,14 +1,9 @@
 export function guarded() {
   try {
-    return "done";
-  } catch {
-    return "failed";
-  }
+  } catch {}
 }
 export function cleanup() {
   try {
-    return "done";
   } finally {
-    console.log("cleanup");
   }
 }
