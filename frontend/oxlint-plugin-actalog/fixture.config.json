@@ -15,6 +15,7 @@
     "actalog/require-module-file-name": "error",
     "actalog/require-module-jsx": "error",
     "actalog/require-relative-backend-path": "error",
+    "actalog/require-rule-contract": "error",
     "actalog/require-strict-msw-server": "error",
     "actalog/use-effect-in-custom-hook": "error",
     "actalog/use-shared-render-helper": "error"
