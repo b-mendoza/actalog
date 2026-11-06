@@ -12,6 +12,7 @@
     "actalog/require-backend-request-signal": "error",
     "actalog/require-colocated-test": "error",
     "actalog/require-ky-json-schema": "error",
+    "actalog/require-module-file-name": "error",
     "actalog/require-relative-backend-path": "error",
     "actalog/require-strict-msw-server": "error",
     "actalog/use-effect-in-custom-hook": "error",

@@ -49,6 +49,16 @@ export const fixtureCases: readonly FixtureCase[] = [
       "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.",
     ],
   ],
+  [
+    "require-module-file-name",
+    "require-module-file-name",
+    [
+      "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
+    ],
+    [
+      "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
+    ],
+  ],
 
   [
     "no-discarded-result",
