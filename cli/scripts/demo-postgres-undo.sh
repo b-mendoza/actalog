@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-service_dir="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+service_dir="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 demo_dir="$(mktemp -d)"
 container=""
 export ACTALOG_DATA_DIR="$demo_dir/data"
@@ -19,7 +19,7 @@ go -C "$service_dir" build -o "$demo_dir/actalog" .
 echo '=== Start a temporary Postgres server ==='
 container="$(docker run -d --rm -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:16)"
 ready=false
-for attempt in $(seq 1 60); do
+for _ in $(seq 1 60); do
     if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then
         ready=true
         break

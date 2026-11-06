@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-service_dir="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+service_dir="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
 demo_dir="$(mktemp -d /tmp/actalog-git-demo.XXXXXX)"
 trap 'rm -rf -- "$demo_dir"' EXIT
 
