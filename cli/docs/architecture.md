@@ -11,7 +11,7 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 | `httpx` | Provides CORS and request logging middleware. |
 | `bindings` | Validates browser analytics headers. Attaches browser IDs to each request context. |
 | `telemetry` | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits. |
-| `config` | Validates HTTP and PostHog settings with `Load()`. Validates the local data directory separately with `LoadLocal()`. |
+| `config` | Validates HTTP settings, PostHog settings, and the data directory with `Load()`. Local commands require the same environment as HTTP but do not create telemetry clients. |
 | `snapshot` | Runs [Git recovery](#git-recovery). |
 | `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo). |
 | `recovery` | Owns the shared [JSON result model and local result log](#json-result-contract). |
@@ -31,11 +31,12 @@ CORS middleware handles preflight requests. Request logging records the method, 
 ## Runtime
 
 [main.go](../main.go) starts HTTP only when the argument list is empty.
-Local commands load local configuration without HTTP settings or telemetry clients.
+Local commands use `config.Load()` and require the same environment as HTTP.
+They do not create telemetry clients or start HTTP.
 An unknown top-level command returns a usage result without loading configuration.
 See the [JSON result contract](#json-result-contract) for output and exit rules.
 
-The HTTP service uses the shell environment. It has no `.env` loader.
+The CLI uses the shell environment. It has no `.env` loader.
 [config.go](../internal/config/config.go) defines and validates backend settings.
 HTTP startup validates configuration before it creates telemetry clients.
 Request bindings precede request logging, CORS, and routing, so error logs can use validated browser IDs.
@@ -153,7 +154,7 @@ Inspect completed or partial effects before retrying.
 
 | Error code | Meaning | Usual next action |
 | --- | --- | --- |
-| `INVALID_INPUT` | Invalid arguments, snapshot ID, URL, or local configuration. | `correct_input` |
+| `INVALID_INPUT` | Invalid arguments, snapshot ID, URL, or configuration. | `correct_input` |
 | `UNSUPPORTED_TARGET` | Unsupported repository state, Git settings, or Postgres target. | `inspect_state` |
 | `SNAPSHOT_NOT_FOUND` | The Git bundle, Postgres record, or Postgres snapshot database is absent. | `inspect_state` |
 | `LOCK_HELD` | Another Actalog Git operation holds the lock, or a stale lock remains. | `wait_for_lock` |
@@ -201,7 +202,7 @@ Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo
 
 ## PostHog telemetry
 
-[telemetry.go](../internal/telemetry/telemetry.go) creates both telemetry clients at startup. Telemetry is on by default and requires a valid project token.
+[telemetry.go](../internal/telemetry/telemetry.go) creates both telemetry clients at HTTP startup. Telemetry is on by default and requires a valid project token.
 
 The runtime keeps stdout JSON logging at Info level and higher. Only records sent through `runtime.Logger` enter the remote log handlers. Those handlers send all log levels to PostHog Logs. They also send Error-level records and higher as exceptions. The global slog logger stays local. Export and event queue errors stay local to prevent an export loop.
 
