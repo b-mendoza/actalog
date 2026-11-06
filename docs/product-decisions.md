@@ -57,7 +57,7 @@ The [approval rule](#product-focus) still applies to each action classified as i
 
 ## Build order
 
-Start with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. This order does not remove identity from scope.
+Start with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity from scope.
 
 ### Phase 0: Interview gate and stack
 
@@ -86,7 +86,7 @@ Exit only when every in-scope harness and target works, including reversal of de
 ### Phase 3: Agent identity
 
 - Issue, rotate, and revoke persistent agent identities. Make them portable across harnesses, clouds, and SaaS, rather than tied to one vendor's directory.
-- Record and enforce human-to-agent-to-sub-agent delegation chains. Design against the IETF drafts Attenuating Agent Tokens and OAuth Actor Chain. Keep the design flexible while the drafts change.
+- Record and enforce human-to-agent-to-sub-agent delegation chains. Design against the IETF drafts Attenuating Agent Tokens and OAuth Actor Chain. IETF delegation drafts and MCP authorization changes can invalidate early designs. Keep the design flexible while the drafts change.
 - Act as the authorization layer for MCP servers, across clients. Track Client ID Metadata Documents, which replaced Dynamic Client Registration in the July 28, 2026 MCP specification.
 
 ### Phase 4: Access management
@@ -97,11 +97,11 @@ Exit only when every in-scope harness and target works, including reversal of de
 
 ### Phase 5: System of record for agents
 
-Offer an API for sandbox and agent-SaaS vendors to embed identity and undo, with company-wide identity, policy, approvals, and audit. Address enterprise SSO, SOC 2, longer retention, and compliance exports.
+Offer an API for sandbox and agent-SaaS vendors to embed identity and undo, with company-wide identity, policy, approvals, and audit. Address enterprise SSO, SOC 2, longer retention, and compliance exports. Enterprise work also has long sales cycles.
 
 ## Segments
 
-These are hypotheses, in the proposed order. The [validation plan](#validation-plan) chooses one.
+These are hypotheses, in the proposed order. The [validation plan](#validation-plan) chooses one. Developers expect near-free tools. Validate price with interviews rather than treat a pricing model as decided.
 
 | Segment | Problem | Proposed role |
 | --- | --- | --- |
