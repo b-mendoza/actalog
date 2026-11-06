@@ -44,7 +44,6 @@ import tseslint from "typescript-eslint";
 
 import { actalogRules } from "./eslint-config/actalog-rules.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./eslint-config/constants.ts";
-import corePolicyPlugin from "./eslint-config/core-policy-rules.ts";
 import { directiveCommentRules } from "./eslint-config/directive-comment-rules.ts";
 import { importRestrictionRules } from "./eslint-config/import-restriction-rules.ts";
 import { importXRules } from "./eslint-config/import-x-rules.ts";
@@ -86,11 +85,6 @@ export default defineConfig(
   e18e.configs.recommended,
   sonarjsConfigs.recommended,
   ...actalogRules,
-  {
-    plugins: {
-      [PLUGIN_NAMES.CorePolicy]: corePolicyPlugin,
-    },
-  },
   eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
   reactYouMightNotNeedAnEffect.configs.strict,
