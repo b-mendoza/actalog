@@ -24,6 +24,7 @@
     "lint:oxlint": "oxlint --deny-warnings",
     "lint:types": "tsrs --build --pretty",
     "preview": "vite preview",
+    "preview:e2e": "node scripts/start-e2e-previews.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
