@@ -1,6 +1,6 @@
 # Extensions
 
-This is the planned extension interface. Its [source boundary](product-decisions.md#open-source-boundary-nov-3-2026) follows the product decisions. Field names can change.
+This is the planned extension interface. Its [source boundary](product-decisions.md#open-source-boundary) follows the product decisions. Field names can change.
 
 Extensions add features as separate versioned packages without changing the host.
 
@@ -124,7 +124,7 @@ Log each outcome. Use the delivery status log for sink outcomes, not the signed 
 
 ## Boundaries
 
-[Product decisions](product-decisions.md#focus-oct-29-oct-30-and-nov-1-2026) define payment scope and provider-check independence. The interface accepts a `payment` action type under [Action types and target adapters](#action-types-and-target-adapters). A payment extension can add a provider adapter or a receipt sink for a finance log. The same security rules apply.
+[Product decisions](product-decisions.md#product-focus) define payment scope and provider-check independence. The interface accepts a `payment` action type under [Action types and target adapters](#action-types-and-target-adapters). A payment extension can add a provider adapter or a receipt sink for a finance log. The same security rules apply.
 
 ## Open questions
 

@@ -93,7 +93,7 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 ### What cannot be snapshotted
 
-Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply the [product approval rule](product-decisions.md#focus-oct-29-oct-30-and-nov-1-2026) and the [MVP adapter exclusions](product-decisions.md#mvp-scope).
+Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply the [product approval rule](product-decisions.md#product-focus) and the [MVP adapter exclusions](product-decisions.md#mvp-scope).
 
 ## Policy
 
@@ -111,7 +111,7 @@ If a rule does not match, try the next policy rule. The illustrative policy shap
 MVP safe defaults:
 - Deletes, overwrites, and bulk operations use `snapshot-then-allow`.
 - Production connection strings and credentials use `require-approval`.
-- Irreversible actions use the [product approval rule](product-decisions.md#focus-oct-29-oct-30-and-nov-1-2026).
+- Irreversible actions use the [product approval rule](product-decisions.md#product-focus).
 - Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
 
 ## Timeline and rollback

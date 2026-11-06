@@ -17,7 +17,7 @@ agent's validation capability. It offers identity through a
 [signed log](design.md#signed-log). It also offers undo. Its prevention
 checks an action before the agent runs it.
 
-[Product decisions](product-decisions.md#focus-oct-29-oct-30-and-nov-1-2026)
+[Product decisions](product-decisions.md#product-focus)
 lead with undo and a signed log. Blocking is not the main control.
 Actalog is not a firewall. For destructive or irreversible tasks,
 prevention is better than recovery.
@@ -28,7 +28,7 @@ statement run, and swaps back. Undo is the safety net behind
 prevention.
 
 Identity is the signed log of which agent acted and what the swap
-reverted. The [identity and permissions layer](product-decisions.md#open-source-boundary-nov-3-2026),
+reverted. The [identity and permissions layer](product-decisions.md#open-source-boundary),
 the signed log specification, and the verifier are open source. Undo,
 extensions, and the engine that runs them are closed. This demo
 describes planned undo behavior. It does not claim that undo is open.

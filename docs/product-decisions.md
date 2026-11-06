@@ -8,7 +8,7 @@ Actalog builds undo for AI agent actions, with a signed log of what happened. Co
 
 The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action.
 
-## Focus (Oct 29, Oct 30 and Nov 1, 2026)
+## Product focus
 
 - Actalog leads with undo and a signed log.
 - The identity and permissions layer is part of the current scope.
@@ -18,7 +18,7 @@ The goal is a system of record for agent identity, permissions, and actions, not
 - Actalog builds a sandbox where an agent can run destructive or irreversible tasks in a safe and controlled way. For these tasks, prevention is better than recovery.
 - Do not write "nobody does undo". Name Rubrik and the open source and source-available tools in [Alternatives](#alternatives).
 
-## Open source boundary (Nov 3, 2026)
+## Open source boundary
 
 - These parts are open source from the first commit: the identity and permissions layer, the signed log specification and the verifier.
 - These parts are closed source: undo, extensions and their interface contract, the integrations that Actalog builds, and the engine that runs and manages them.
@@ -55,7 +55,7 @@ Out of scope:
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, hosted multi-tenant operation, and Windows.
 
-The [approval rule](#focus-oct-29-oct-30-and-nov-1-2026) still applies to each action classified as irreversible. The MVP does not claim reversal for such actions.
+The [approval rule](#product-focus) still applies to each action classified as irreversible. The MVP does not claim reversal for such actions.
 
 ## Build order
 
@@ -127,7 +127,7 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 - Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files. The enterprise recovery offer is listed in [Alternatives](#alternatives).
 - Bundled identity competes with the later phases. Use the [build order](#build-order) rather than identity alone as the first offer.
 - Tilde.run could expand beyond its sandbox.
-- Irreversible actions limit recovery. Apply the [approval and prevention decisions](#focus-oct-29-oct-30-and-nov-1-2026).
+- Irreversible actions limit recovery. Apply the [approval and prevention decisions](#product-focus).
 - Snapshot storage can be costly for large data. Use the [target-native storage design](design.md#pre-action-snapshots).
 - IETF delegation drafts and MCP authorization changes can invalidate early designs. Track them and keep the design flexible.
 - Enterprise work needs SOC 2, SSO, and long sales cycles. Start with developers and teams.
@@ -148,7 +148,7 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 
 | Decision | Status and question |
 | --- | --- |
-| License | Open. The [source boundary](#open-source-boundary-nov-3-2026) is decided, but the license is not. |
+| License | Open. The [source boundary](#open-source-boundary) is decided, but the license is not. |
 | First paying segment | Leaning toward the startup segment above. Which single segment should Actalog serve first? |
 | Capture before action | Which surfaces let Actalog capture state before an action without blocking the action? |
 
