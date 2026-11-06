@@ -179,19 +179,8 @@ export const importRestrictionRules = defineConfig(
   {
     files: testFiles,
     rules: {
-      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`]: [
+      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`]:
         SEVERITY_LEVELS.Error,
-        {
-          paths: [
-            {
-              name: "vitest",
-              importNames: ["expectTypeOf"],
-              allowTypeImports: true,
-              message: staticTypeAssertionMessage,
-            },
-          ],
-        },
-      ],
       "no-restricted-globals": [
         SEVERITY_LEVELS.Error,
         { name: "expectTypeOf", message: staticTypeAssertionMessage },
