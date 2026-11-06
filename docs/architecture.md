@@ -14,11 +14,9 @@ Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup o
 
 ## Git hooks
 
-`lefthook.yml` defines the Git hook jobs. `cli/go.mod` owns lefthook as a Go tool. Git hooks run `scripts/lefthook` from the repository root. The script builds lefthook with `go -C cli tool -n lefthook` and runs it from that root. It exits 1 when `go` fails.
+[`lefthook.yml`](../lefthook.yml) defines the Git hook jobs. They use [`scripts/lefthook`](../scripts/lefthook) to run from the repository root. The [pre-push script](../.lefthook/pre-push/reject-merge-commits) rejects pushes that add merge commits.
 
-The pre-push job rejects merge commits that the push would add. It excludes history that the destination remote already has through its advertised tips and, for a named remote, its remote-tracking refs. It allows tags and branch deletions.
-
-`scripts/test-reject-merge-commits.sh` tests the hook with pushes to temporary bare repositories. No CI job or Task runs it.
+[`scripts/test-reject-merge-commits.sh`](../scripts/test-reject-merge-commits.sh) tests the hook with pushes to temporary bare repositories. No CI job or Task runs it.
 
 ## Service integration
 
