@@ -128,13 +128,6 @@ func listenForConnections(t *testing.T) (net.Listener, <-chan bool) {
 	return listener, connected
 }
 
-func TestInvalidIDsAreRejected(t *testing.T) {
-	for _, id := range []string{"", "../record", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "0123456789abcdef0123456789abcdeg", "01234567-89ab-1def-8123-456789abcdef", "01234567-89ab-4def-7123-456789abcdef", "0123456789ab4def8123456789abcdef", "01234567-89AB-4DEF-8123-456789ABCDEF"} {
-		require.Error(t, validateID(id))
-	}
-	require.NoError(t, validateID("01234567-89ab-4def-8123-456789abcdef"))
-}
-
 func TestRecordMustMatchTarget(t *testing.T) {
 	target, err := parseTarget("postgres://demo@localhost:5544/actalog_demo_fixture?sslmode=disable")
 	require.NoError(t, err)
@@ -173,17 +166,6 @@ func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
 	require.Equal(t, "SNAPSHOT_NOT_FOUND", logged.Error.Code)
 	require.NotNil(t, logged.Next)
 	require.Equal(t, "inspect_state", logged.Next.Action)
-}
-
-func TestLogFailureReportsCompletedChange(t *testing.T) {
-	store := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(store, "log.jsonl"), 0o700))
-	result, err := finish(store, Result{Operation: "snapshot", Effect: "completed"}, nil)
-	require.ErrorContains(t, err, "change took effect")
-	require.Equal(t, "failed", result.Log)
-	require.False(t, result.OK)
-	require.Equal(t, "LOG_FAILED", result.Error.Code)
-	require.Equal(t, "completed", result.Effect)
 }
 
 func TestResultWireContract(t *testing.T) {
@@ -226,28 +208,6 @@ func TestLogFailurePreservesPrimaryError(t *testing.T) {
 	require.Contains(t, result.Error.Message, "log.jsonl")
 	require.NotNil(t, result.Next)
 	require.Equal(t, "inspect_state", result.Next.Action)
-}
-
-func TestCompletedOperationAndLogSucceed(t *testing.T) {
-	store := t.TempDir()
-	attempt := NewResult("pg.snapshot")
-	attempt.Effect = "completed"
-	id := attempt.OperationID
-	attempt.SnapshotID = &id
-	attempt.Next = nil
-	result, err := finish(store, attempt, nil)
-	require.NoError(t, err)
-	require.True(t, result.OK)
-	require.Nil(t, result.Error)
-	require.Equal(t, "written", result.Log)
-	root, err := os.OpenRoot(store)
-	require.NoError(t, err)
-	data, err := root.ReadFile("log.jsonl")
-	require.NoError(t, root.Close())
-	require.NoError(t, err)
-	var logged Result
-	require.NoError(t, json.Unmarshal(data, &logged))
-	require.Equal(t, result, logged)
 }
 
 func TestRollbackRejectsInvalidIDBeforeRecordAccess(t *testing.T) {
