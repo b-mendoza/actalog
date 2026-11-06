@@ -67,10 +67,30 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "require-rule-contract",
+    "require-rule-contract.ts",
+    [
+      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
+      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
+      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
+      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
+      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
+      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
+    ],
+  ],
+  [
     "require-module-jsx",
     "require-module-jsx-fragment.mod.tsx",
     [
       "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.",
+    ],
+  ],
+  [
+    "require-rule-contract",
+    "require-rule-contract-exports",
+    [
+      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
+      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
     ],
   ],
 

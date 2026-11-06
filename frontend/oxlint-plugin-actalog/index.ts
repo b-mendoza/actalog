@@ -14,6 +14,7 @@ import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
 import requireModuleFileName from "./rules/require-module-file-name.ts";
 import requireModuleJsx from "./rules/require-module-jsx.ts";
 import requireRelativeBackendPath from "./rules/require-relative-backend-path.ts";
+import requireRuleContract from "./rules/require-rule-contract.ts";
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
@@ -35,6 +36,7 @@ export default definePlugin({
     "require-module-file-name": requireModuleFileName,
     "require-module-jsx": requireModuleJsx,
     "require-relative-backend-path": requireRelativeBackendPath,
+    "require-rule-contract": requireRuleContract,
     "require-strict-msw-server": requireStrictMswServer,
     "use-effect-in-custom-hook": useEffectInCustomHook,
     "use-shared-render-helper": useSharedRenderHelper,
