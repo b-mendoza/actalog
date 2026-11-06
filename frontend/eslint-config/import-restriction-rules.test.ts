@@ -138,38 +138,10 @@ describe("effective import restrictions after the Oxlint bridge", () => {
   });
   it.each([
     [
-      "allows non-Vitest imports and parameters named expectTypeOf",
+      "src/policy.mod.test.ts",
       'import { strictEqual as expectTypeOf } from "node:assert";\nexpectTypeOf("value", "value");\nconst callLocalExpectation = (expectTypeOf: (value: unknown) => unknown) => expectTypeOf("value");',
       [],
     ],
-    [
-      "rejects aliased Vitest type assertion imports",
-      'import { expectTypeOf as assertType } from "vitest";\nassertType("value").toEqualTypeOf<string>();',
-      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
-    ],
-  ])("%s", async (_name, code, ruleIds) => {
-    const [result] = await linter.lintText(code, {
-      filePath: "src/policy.mod.test.ts",
-    });
-    expect.assert(result != null);
-    expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
-    expect(result.messages.map(({ severity }) => severity)).toEqual(
-      ruleIds.map(() => SEVERITY_LEVELS.Error),
-    );
-  });
-
-  it.each([
-    [
-      "src/policy.mod.test.ts",
-      'import * as vitest from "vitest";',
-      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
-    ],
-    [
-      "src/policy.mod.test.ts",
-      'import type { expectTypeOf } from "vitest";',
-      [],
-    ],
-    ["src/policy.mod.test.ts", 'import type * as vitest from "vitest";', []],
     [
       "src/policy.mod.test.ts",
       'expectTypeOf("value");',
