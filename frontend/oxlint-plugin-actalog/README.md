@@ -81,4 +81,4 @@ These restrictions do not check parent `Suspense` or error boundaries. They do n
 
 - The migrated syntax rules match syntax, not resolved bindings. Computed identifier keys match by name, even when their value differs. Template keys and aliases with other names do not match. The rule-contract check recognizes only the names `context` and `defineRule`. The `instanceof` check recognizes only a direct `expect` call.
 - The object-type rule checks the immediate alias type. It allows object literals inside unions, intersections, and arrays. Parentheses alone do not change the parsed type.
-- The migrated policy rules do not select file paths. Their ESLint configuration must supply the file scopes. The module-name rule reports unconditionally; the JSX rule checks syntax anywhere in the file.
+- The migrated policy rules do not select file paths. Their ESLint configuration must supply the file scopes. The module-name rule reports unconditionally. The JSX rule checks syntax anywhere in the file.
