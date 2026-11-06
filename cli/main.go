@@ -172,31 +172,20 @@ func runLocal(ctx context.Context, args []string) recovery.Result {
 	if err != nil {
 		return recovery.New("usage").Fail("INVALID_INPUT", err)
 	}
-	switch args[0] {
-	case "pg":
+	if args[0] == "pg" {
 		return postgresCommand(ctx, args[1:], cfg)
-	case "snapshot":
-		return snapshotCommand(ctx, args[1:], cfg)
-	default:
-		return rollbackCommand(ctx, args[1:], cfg)
 	}
-}
-
-func snapshotCommand(ctx context.Context, args []string, cfg config.Local) recovery.Result {
-	flags := flag.NewFlagSet("snapshot", flag.ContinueOnError)
+	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
-		return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH]"))
+	parseErr := flags.Parse(args[1:])
+	if args[0] == "snapshot" {
+		if parseErr != nil || flags.NArg() != 0 {
+			return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH]"))
+		}
+		return snapshot.Snapshot(ctx, *path, cfg.DataDir)
 	}
-	return snapshot.Snapshot(ctx, *path, cfg.DataDir)
-}
-
-func rollbackCommand(ctx context.Context, args []string, cfg config.Local) recovery.Result {
-	flags := flag.NewFlagSet("rollback", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	path := flags.String("repo", ".", "repository path")
-	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
+	if parseErr != nil || flags.NArg() != 1 {
 		return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog rollback [--repo PATH] <id>"))
 	}
 	return snapshot.Rollback(ctx, *path, cfg.DataDir, flags.Arg(0))
