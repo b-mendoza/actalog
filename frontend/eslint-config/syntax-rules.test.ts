@@ -98,6 +98,12 @@ const cases: readonly SyntaxCase[] = [
     "(function () {})();\n(() => {})();",
     [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
   ],
+  [
+    "allows other dynamic imports, called named functions, and passed callbacks",
+    "src/policy.mod.ts",
+    'export const loadZod = () => import("zod");\nconst run = () => [1].map((value) => value);\nrun();',
+    [],
+  ],
   ["allows module names outside src", "outside.ts", "export {};", []],
   [
     "allows server test names",
