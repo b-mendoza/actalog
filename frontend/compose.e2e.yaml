@@ -1,0 +1,55 @@
+name: actalog-e2e
+
+x-frontend: &frontend
+  environment: &environment
+    POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
+    EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
+    CONTACT_URL: https://cal.com/actalog/intro
+    PRIVACY_CONTACT_EMAIL: privacy@actalog.test
+    BACKEND_URL: http://backend.invalid:8080
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    interval: 2s
+    timeout: 5s
+    retries: 30
+    start_period: 5s
+
+services:
+  main:
+    <<: *frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: actalog-frontend-e2e:local
+    environment:
+      <<: *environment
+      VERCEL_ENV: preview
+      POSTHOG_DEBUG: "false"
+      SITE_URL: https://actalog.com
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  analytics:
+    <<: *frontend
+    # Reuse the image built by main; do not pull or build a second image.
+    image: actalog-frontend-e2e:local
+    pull_policy: never
+    environment:
+      <<: *environment
+      VERCEL_ENV: production
+      POSTHOG_DEBUG: "true"
+      SITE_URL: https://analytics.e2e.test
+    ports:
+      - "127.0.0.1:3001:3000"
