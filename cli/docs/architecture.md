@@ -174,46 +174,30 @@ It is advice for inspection and can include target error text or a suggested com
 It does not export a database backup to the local store.
 Local records and unsigned logs live under the data directory's `postgres/` subdirectory.
 A record is `<uuid>.json`; the log is `log.jsonl`.
-The [shared store rules](../../docs/git-recovery.md#json-result-contract) apply to Postgres directories and the result log.
-Records contain `id`, `time`, `host`, `port`, and `database`, but no credentials.
-Rollback validates the record against the target host, port, and database.
+Records contain no credentials.
+Rollback requires the record to match the target host, port, and database.
+The [shared result contract](#json-result-contract) also defines store and log rules.
 
 [Target validation](../internal/pgsnapshot/target.go) requires a database name that starts with `actalog_demo_`.
-It connects to the `postgres` maintenance database, not the target.
+Recovery connects to the `postgres` maintenance database, not the target.
 It rejects invalid URLs before connecting.
-The URL must supply a host, user, and database.
+A `postgres` or `postgresql` URL must supply a host, user, and database, with no fragment.
 Only `sslmode` is accepted in the URL query.
-Its supported values are `disable` and `require`.
-The default is `require`.
+Its supported values are `disable` and `require`; the default is `require`.
+The host is not restricted to loopback.
 
-Before changing a target, recovery checks its database attributes.
-It refuses a target owned by another role, a non-null database ACL, or database-level settings.
+Recovery refuses a target owned by another role, a non-null database ACL, or database-level settings.
 This includes role-specific settings for that database.
 These checks cover attributes that the demo cannot restore.
 They do not make the demo a general database backup system.
 
-Snapshot disconnects target clients and copies the target to `actalog_snap_<uuid>`.
-It creates that database with `ALLOW_CONNECTIONS false`.
-It then saves the local record.
-The snapshot ID equals the capture attempt's operation ID.
-
-Rollback checks that the snapshot database exists.
-It allows an absent target so a failed restore can be retried.
-It disables connections to the snapshot and ends sessions on both databases.
-It uses `DROP DATABASE IF EXISTS` for the target, then creates it from the snapshot template.
-It retains the snapshot database for another rollback.
-A failure after the drop can leave the target absent.
-Rollback is not atomic and discards target changes made after capture.
+Recovery disconnects database clients and retains snapshot databases named `actalog_snap_<uuid>`.
+Rollback replaces the target and discards changes made after capture.
+It is not atomic, and a failure can leave the target absent.
+An absent target does not prevent a retry.
+The snapshot remains available for another rollback.
 New target connections can still race with recovery.
-Each operation gives the connection and database work a 30-second context timeout.
-Input and record validation run before that timeout starts.
-Local result logging does not use that context.
-
-The [demo script](../scripts/demo-postgres-undo.sh) uses the target `actalog_demo_fixture` in a temporary Docker container.
-Its readiness probe uses TCP.
-It checks row counts, content checksums, a trigger, a cascading foreign key, and repeat rollback.
-It removes the container and temporary files on exit.
-Use this workflow only for disposable demo data.
+Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo data.
 
 ## PostHog telemetry
 
