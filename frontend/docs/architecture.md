@@ -6,7 +6,7 @@
 
 Developers build the frontend with [TanStack Start](https://tanstack.com/start) through `@tanstack/react-start`. They keep file-based routes under `src/routes/`. They mount tRPC at `src/routes/api/trpc.$.ts`.
 
-The index route renders the public Actalog landing. The build prerenders `/`. It does not load the backend health query. The landing client does not mount tRPC or TanStack Query. The products health procedure remains on the tRPC router for other callers. See [landing.md](landing.md).
+The index route renders the public Actalog landing. The server renders `/` for each request. It does not load the backend health query. The landing client does not mount tRPC or TanStack Query. The products health procedure remains on the tRPC router for other callers. See [landing.md](landing.md).
 
 ## Browser analytics
 
