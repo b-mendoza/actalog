@@ -1,6 +1,6 @@
 # Git recovery
 
-The [snapshot package](../cli/internal/snapshot/snapshot.go) saves local changes with native Git stash objects, private refs, and bundles.
+[Git capture](../cli/internal/snapshot/capture.go) saves local changes with native Git stash objects, private refs, and bundles.
 This file describes the current code.
 See [product decisions](product-decisions.md#recovery-decisions) for intent and [planned design](design.md) for future work.
 
@@ -60,7 +60,8 @@ Rollback does not require the old repository path or saved branch to match the c
 
 The bundle and record stay outside the project, so project deletion does not delete them.
 Keep both files when moving a snapshot.
-The store uses private directory and file permissions, but it does not encrypt the data.
+Records and bundles use file mode `0600`.
+See the [shared result contract](#json-result-contract) for directory and log rules.
 Private refs do not prevent an explicit push of those refs.
 
 ## Rollback
@@ -147,11 +148,14 @@ It does not promise file ownership, timestamps, ACLs, extended attributes, or ha
 
 ## JSON result contract
 
-[Git](../cli/internal/snapshot/snapshot.go), [Postgres](../cli/internal/pgsnapshot/pgsnapshot.go), and [command dispatch](../cli/main.go) use the same result fields.
+The [recovery package](../cli/internal/recovery/recovery.go) owns `Result`, `CommandError`, and `Next` for Git and Postgres.
+It also owns result creation with `New`, ID validation with `ValidID`, and failure mapping with `Fail`.
+[Command dispatch](../cli/main.go) alone encodes local command results on stdout and selects their exit code.
+It keeps `<`, `>`, and `&` literal in the JSON output.
 Local commands return one JSON result when stdout is writable.
-They do not start HTTP or telemetry clients.
+They use `config.LoadLocal()` without loading HTTP settings or creating telemetry clients.
 Only an empty argument list starts HTTP.
-An unknown top-level command returns a usage result.
+An unknown top-level command returns a usage result without loading configuration.
 
 | Field | Meaning |
 | --- | --- |
@@ -168,6 +172,15 @@ An unknown top-level command returns a usage result.
 
 The CLI exits 0 when `ok` is true and 1 when it is false.
 An output-write failure also exits 1.
+
+`recovery.Finish` writes the local result log for both recovery packages.
+The shared store code creates missing parent directories with mode `0700`.
+Before each log write, it checks the data directory and then the store directory below it.
+It checks each of these directories with `Lstat` and sets its mode to `0700`.
+It refuses symlinks and other non-directories at those paths.
+The log must be a regular file, not a symlink.
+Log writes set mode `0600`, sync the file, and sync the store directory.
+
 Usage errors do not append a recovery log.
 Some early Git failures also leave `log: not_attempted`.
 Other failures, including preflight and lock failures, attempt to append a result.
