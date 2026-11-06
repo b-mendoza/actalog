@@ -15,7 +15,7 @@ const RULE_IDS = {
   PlaywrightWebServer: `${PLUGIN_NAMES.CorePolicy}/playwright-web-server`,
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.CorePolicy}/test-object-type`,
-  ModuleFileName: `${PLUGIN_NAMES.CorePolicy}/module-file-name`,
+  ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
   ModuleJSX: `${PLUGIN_NAMES.CorePolicy}/module-jsx`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
 };

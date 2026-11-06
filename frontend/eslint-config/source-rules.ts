@@ -96,14 +96,8 @@ export const sourceRules = defineConfig(
       "src/**/*.mod.server.test.ts",
     ],
     rules: {
-      [`${PLUGIN_NAMES.CorePolicy}/module-file-name`]: [
+      [`${PLUGIN_NAMES.Actalog}/require-module-file-name`]:
         SEVERITY_LEVELS.Error,
-        {
-          selector: "Program",
-          message:
-            "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
-        },
-      ],
     },
   },
   {
