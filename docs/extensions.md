@@ -14,7 +14,7 @@ The host calls `evaluate` once per classified action. The policy extension retur
 
 ### Action types and target adapters
 
-An action type names an operation the host can classify. The host calls its `classify` hook when it cannot classify a call. A target adapter sends requests to one target system. The [snapshot design](design.md#pre-action-snapshots) defines the initial target families. An extension can add a type such as `payment` or an adapter for a target the host does not ship. [Product decisions](product-decisions.md#product-focus) define payment scope and provider-check independence.
+An action type names an operation the host can classify. The host calls its `classify` hook when it cannot classify a call. A target adapter sends requests to one target system. The [snapshot design](design.md#pre-action-snapshots) defines the initial target families. An extension can add a type such as `payment` or an adapter for a target the host does not ship. [Validation and ownership decisions](product-decisions.md#validation-and-ownership) define payment scope and provider-check independence.
 
 The host sets `irreversible` for built-in action types. For extension types, use the signed `action_type` manifest field. An absent field means irreversible. Always treat `payment` as irreversible. No extension result can change the flag.
 

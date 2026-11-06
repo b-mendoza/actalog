@@ -4,17 +4,22 @@ This file defines product intent, scope, and decisions. Its text rules apply to 
 
 ## Purpose and problem
 
-Actalog builds undo for AI agent actions, with a signed log of what happened. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts do not scale.
+Actalog validates AI agent actions before they run, with a signed log of what happened. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts and human monitoring do not scale.
 
-The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer is part of the current scope.
+The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, whether the next action matches the delegated task, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer is part of the current scope. The signed log records the delegated task and validation evidence. This evidence shows why the agent erred and why validation did not stop it.
 
-## Product focus
+## Validation and ownership
 
-- Actalog is not a firewall. Blocking is not its main control. It builds guardrails that reduce the risk and the impact of destructive or irreversible actions.
-- Actalog holds payments and other irreversible actions for approval. It also builds controls that are specific to payments.
-- Payment providers have their own checks. Actalog does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
-- Actalog builds a sandbox where an agent can run destructive or irreversible tasks in a safe and controlled way. For these tasks, prevention is better than recovery.
-- Do not write "nobody does undo". Name Rubrik and the open source and source-available tools in [Alternatives](#alternatives).
+- Actalog leads with prevention and validation. Before the agent acts, it checks task match. It judges the likelihood of success or failure for the operator. Teams and individuals can then delegate destructive or irreversible tasks to an agent. They can give the agent more ownership. The agent can act without active supervision. Actalog is not a firewall. Blocking is not its main control. It builds validation that reduces the risk and the impact of destructive or irreversible actions.
+- Judge risk by impact and the likelihood of success or failure. Reversibility does not lower risk. A database migration rollback can cause data loss or downtime.
+- Validation judges a simple file or database table read as low risk and lets it run.
+- Validation escalates. It starts with a fast, low-cost check. When that check cannot reach a confident decision, a slower and more expensive check runs. Improve the checks when user data shows gaps.
+- Validation asks a human only when risk is high or the outcome is uncertain. If validation cannot run, returns an error, or cannot reach a confident decision, hold the action for human approval. Constant approval prompts cause decision fatigue and mistakes.
+- A correct, on-task action can still be a failure. Buying the requested domain at a price that is too high is a failure for the operator. Validation must hold that purchase and ask a human.
+- Undo is the safety net. Recover if something still fails.
+- Actalog provides validation as a service to agents already in use. It fills gaps in their checks against the delegated task. It does not require a new frontier model. This work happens after launch. It is not model training or pre-launch testing.
+- Playgrounds, environments, and sandboxes are internal fidelity tools. A sandbox can support validation by running a destructive or irreversible task in a controlled way.
+- Actalog builds controls that are specific to payments. Payment providers have their own checks. Actalog does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
 
 ## Open source boundary
 
@@ -39,6 +44,7 @@ The public name is Actalog. "Bedrock" was the codename.
 
 - Pitch and application text describes what Actalog does and what Actalog builds.
 - Do not write that Actalog has no code. Do not write that undo works before it works.
+- Do not write "nobody does undo". Name Rubrik and the open source and source-available tools in [Alternatives](#alternatives).
 - Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
 - Sign outreach with "Bryan" only. Write "teams", not "small teams".
 - Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
