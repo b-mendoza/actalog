@@ -13,6 +13,10 @@ const REQUIRE_MODULE_FILE_NAME_GUIDANCE =
   "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.";
 const REQUIRE_MODULE_JSX_GUIDANCE =
   "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.";
+const REQUIRE_RULE_CONTRACT_GUIDANCE =
+  "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
+const REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE =
+  "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.";
 
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
@@ -64,14 +68,10 @@ export const fixtureCases: readonly FixtureCase[] = [
     "require-rule-contract",
     "require-rule-contract",
     [
-      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
-      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
-      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
-      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
-      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
-      "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.",
-      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
-      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
+      REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
+      ...Array.from({ length: 5 }, () => REQUIRE_RULE_CONTRACT_GUIDANCE),
+      REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
     ],
   ],
   [
