@@ -66,7 +66,7 @@ Out of scope:
 
 ## Build order
 
-Start with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity from scope.
+The product offer leads with validation. Early build work still starts with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from scope.
 
 The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
 
@@ -104,7 +104,7 @@ Exit only when every in-scope harness and target works, including reversal of de
 
 ### Phase 5: System of record for agents
 
-Offer an API for sandbox and agent-SaaS vendors to embed identity and undo, with company-wide identity, policy, approvals, and audit. Address enterprise SSO, SOC 2, longer retention, and compliance exports. Enterprise work also has long sales cycles.
+Offer an API for sandbox and agent-SaaS vendors to embed identity, validation, and undo, with company-wide identity, policy, approvals, and audit. Address enterprise SSO, SOC 2, longer retention, and compliance exports. Enterprise work also has long sales cycles.
 
 ## Alternatives
 
