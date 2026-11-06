@@ -5,17 +5,16 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 ## Work
 
 - Review the request before acting. Explain wrong premises and give a reason for each objection. Propose a simpler approach when one exists. Help the user learn. Follow the request when no objection remains.
-- Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`. Follow its conventions. Report conflicts instead of copying them.
+- Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`.
 - Read the relevant shared guide: [code design](docs/agent/code-design.md), [testing](docs/agent/testing.md), [workflow](docs/agent/workflow.md), or [verification](docs/agent/verification.md).
-- Choose commands from `frontend/package.json` or `cli/Taskfile.yml`. Use each service's lint configuration as its style standard.
-- Run the affected service's lint check after substantive changes and its test suite before a commit. Follow the verification guide. Escalate doubts about correctness. Do not claim success while doubt remains.
+- Use each service's lint configuration as its style standard.
+- Run the affected service's lint check after substantive changes and its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
 - Commit, push, open pull requests, or create issues only when the user asks. Stage only task paths.
 - Update branches with `git rebase`, not merge commits. After a rebase, use `git push --force-with-lease` only on your own branch.
 
 ## Writing
 
 Use ASD-STE100 in user messages and Markdown edits. Write short, active sentences with one idea each. Use simple, consistent words. Keep technical names, identifiers, commands, and code exact.
-- Treat code as the authority for factual references, not requirements. Check references against code and update wrong facts.
 - Use general guides for general practices, not specific use cases, code patterns, or implementations.
 - Keep service conventions in `<service>/docs/conventions.md`. Record each chosen pattern and its reason; a rejected alternative is optional. Check that named identifiers exist. Exclude versions, file inventories, and commands. Remove conventions that lint enforces or the project changes.
 - Keep command and environment inventories in their manifests and schemas, not guides.
