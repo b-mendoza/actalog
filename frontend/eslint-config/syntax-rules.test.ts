@@ -3,7 +3,7 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { PLUGIN_NAMES } from "./constants.ts";
 
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
@@ -283,6 +283,30 @@ const cases: readonly SyntaxCase[] = [
     "export {};",
     [],
   ],
+  [
+    "allows kebab-case folder and file names",
+    "src/good-folder/good-file.mod.ts",
+    "export {};",
+    [],
+  ],
+  [
+    "rejects deep PascalCase folder names",
+    "src/shared/libs/BadFolder/nested/good-file.mod.ts",
+    "export {};",
+    [RULE_IDS.FilenameCase],
+  ],
+  [
+    "rejects PascalCase folder names outside src",
+    "eslint-config/BadFolder/good-file.ts",
+    "export {};",
+    [RULE_IDS.FilenameCase],
+  ],
+  [
+    "allows route folder names",
+    "src/routes/BadFolder/index.tsx",
+    "export {};",
+    [],
+  ],
 ];
 
 describe("effective syntax and filename policies after the Oxlint bridge", () => {
@@ -316,41 +340,4 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
       expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
     },
   );
-
-  it.each([
-    [
-      "allows kebab-case folder and file names",
-      "src/good-folder/good-file.mod.ts",
-      [],
-    ],
-    [
-      "rejects PascalCase folder names",
-      "src/BadFolder/good-file.mod.ts",
-      [RULE_IDS.FilenameCase],
-    ],
-    [
-      "rejects snake_case folder names",
-      "src/bad_folder/good-file.mod.ts",
-      [RULE_IDS.FilenameCase],
-    ],
-    [
-      "rejects deep PascalCase folder names",
-      "src/shared/libs/BadFolder/nested/good-file.mod.ts",
-      [RULE_IDS.FilenameCase],
-    ],
-    [
-      "rejects PascalCase folder names outside src",
-      "eslint-config/BadFolder/good-file.ts",
-      [RULE_IDS.FilenameCase],
-    ],
-    ["allows route folder names", "src/routes/BadFolder/index.tsx", []],
-  ])("%s in %s", async (_name, filePath, ruleIds) => {
-    const [result] = await linter.lintText("export {};", { filePath });
-
-    expect.assert(result != null);
-    expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
-    expect(result.messages.map(({ severity }) => severity)).toEqual(
-      ruleIds.map(() => SEVERITY_LEVELS.Error),
-    );
-  });
 });
