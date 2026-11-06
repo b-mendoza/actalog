@@ -7,24 +7,22 @@ SQLite is a local prototype outside the [MVP scope](product-decisions.md#mvp-sco
 
 ## Demo requirements
 
-[I] Classify destructive actions before execution. Show two paths. The
+Classify destructive actions before execution. Show two paths. The
 prevention path denies the action. The undo path allows the action after a
-snapshot. It then restores that snapshot. Undo remains the safety net
-behind prevention.
+snapshot. It then restores that snapshot.
 
-[I] The goal is no additional errors during cutover itself. This goal is
-unverified. The period from damage through recovery can still include
-failed requests, delay, and lost writes.
+The goal is no additional errors during cutover itself. The period from
+damage through recovery can still include failed requests, delay, and lost writes.
 
 ### Postgres with PgBouncer
 
-[I] Use local Docker Compose with `postgres:16`, transaction-mode
+Use local Docker Compose with `postgres:16`, transaction-mode
 PgBouncer, and a small HTTP app that reads and writes `orders` through
 PgBouncer. Run a fixed-rate load generator such as `k6` or `hey`.
 Record status codes and latency. Define `orders.id` as
 `GENERATED ALWAYS AS IDENTITY`, not `serial`.
 
-[I] Before the agent runs a destructive statement, take a pre-action copy.
+Before the agent runs a destructive statement, take a pre-action copy.
 Cover `DROP`, `TRUNCATE`, and `DELETE` without `WHERE`. The harness stores
 the original sequence's `last_value` with this copy. Use
 `pg_get_serial_sequence('orders', 'id')` to find the sequence name.
@@ -39,12 +37,12 @@ SELECT last_value FROM orders_id_seq;
 COMMIT;
 ```
 
-[I] Alternatives are `pg_dump -t` or a template database.
+Alternatives are `pg_dump -t` or a template database.
 
-[I] On the prevention path, deny `DROP TABLE orders`. Show the agent
-identity and denial reason. Zero impact is a target, not a measured result.
+On the prevention path, deny `DROP TABLE orders`. Show the agent
+identity and denial reason. Zero impact is a target.
 
-[I] On the undo path, allow the destructive action. Observe app errors.
+On the undo path, allow the destructive action. Observe app errors.
 Have the demo harness detect the damage and restore the snapshot.
 For recovery after `DROP`, do not rename the missing table:
 
@@ -55,7 +53,7 @@ ALTER TABLE orders_snap RENAME TO orders;
 COMMIT;
 ```
 
-[I] If the damaged table still exists, use this separate swap pattern:
+If the damaged table still exists, use this separate swap pattern.
 
 ```sql
 BEGIN;
@@ -65,41 +63,41 @@ ALTER TABLE orders_snap RENAME TO orders;
 COMMIT;
 ```
 
-[I] Before the swap, use `setval` to set the restored table's sequence
+Before the swap, use `setval` to set the restored table's sequence
 to the greatest of the saved value, the live original sequence value
 when the damaged table still exists, and `max(id)` in the restored rows.
 See the sequence and dependency constraints in [Limits](#limits).
 
-[I] For a whole-database wipe, use `PAUSE app;`, edit the PgBouncer
+For a whole-database wipe, use `PAUSE app;`, edit the PgBouncer
 configuration to point to the restored host and database, then run
 `RELOAD; RESUME app;`. Apply the timeout conditions in [Limits](#limits).
 
 ### SQLite prototype
 
-[I] Use a local Rails app with `hotswap`, or a small Go or Node server
+Use a local Rails app with `hotswap`, or a small Go or Node server
 with an RWMutex. Serve reads and writes while a load generator runs.
 
-[I] Before `rm db/production.sqlite3` or `DELETE FROM items`, take a
+Before `rm db/production.sqlite3` or `DELETE FROM items`, take a
 snapshot with the SQLite backup API, for example
 `hotswap cp db/production.sqlite3 ./snap.sqlite3`. Alternatively, use
 Litestream point-in-time restore.
 
-[I] After damage, push the snapshot back. Check integrity and schema,
+After damage, push the snapshot back. Check integrity and schema,
 take the lock, close connections, rename, reconnect, then release the
 lock. Test that requests queue instead of failing. The building-block
 protocols and their evidence are in [Prior art](#prior-art).
 
-[I] Exercise file removal with open connections. The process can keep a
+Exercise file removal with open connections. The process can keep a
 deleted inode open. Do not replace this case with a closed-file test.
 
 ### Display and measurements
 
-[I] Show both paths in one split view. Include the agent terminal or
+Show both paths in one split view. Include the agent terminal or
 session, a live 2xx/5xx request graph, a swap timer, and the signed denial
 or reversal log entry. Identify the agent and the action that was denied
 or reverted.
 
-[I] Publish these actual values without improvement claims:
+Publish these actual values without improvement claims:
 
 - Swap duration:
   - Postgres table rename: lock wait plus commit.
