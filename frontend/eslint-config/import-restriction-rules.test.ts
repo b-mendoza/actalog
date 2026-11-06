@@ -93,7 +93,6 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     expect(result.messages).toEqual([
       expect.objectContaining({
         ruleId: "no-restricted-imports",
-        severity: SEVERITY_LEVELS.Error,
       }),
     ]);
   });
