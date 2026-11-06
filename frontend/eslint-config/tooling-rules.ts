@@ -59,7 +59,6 @@ export const toolingRules = defineConfig(
   {
     files: ["playwright.config.ts"],
     rules: {
-      // The operator starts both services before the end-to-end suite.
       [`${PLUGIN_NAMES.Actalog}/no-playwright-web-server`]:
         SEVERITY_LEVELS.Error,
     },
