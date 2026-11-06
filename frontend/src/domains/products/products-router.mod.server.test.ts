@@ -29,6 +29,7 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
 
   vi.mocked(getAppBindings).mockReturnValue({
     environment: environmentSchema.parse({
+      NODE_ENV: "test",
       BACKEND_URL: "https://backend.test/",
       POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
       POSTHOG_DEBUG: "false",

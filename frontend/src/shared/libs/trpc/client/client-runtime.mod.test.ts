@@ -31,6 +31,7 @@ test("browser tRPC calls send the current PostHog IDs on every request", async (
   };
   vi.mocked(getAppBindings).mockReturnValue({
     environment: environmentSchema.parse({
+      NODE_ENV: "test",
       BACKEND_URL: "https://backend.test/",
       POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
       POSTHOG_DEBUG: "false",
@@ -86,6 +87,7 @@ test("tRPC still sends a distinct ID when cookieless mode has no session", async
   };
   vi.mocked(getAppBindings).mockReturnValue({
     environment: environmentSchema.parse({
+      NODE_ENV: "test",
       BACKEND_URL: "https://backend.test/",
       POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
       POSTHOG_DEBUG: "false",
@@ -131,6 +133,7 @@ test("tRPC sends no PostHog IDs for an uninitialized browser", async () => {
   };
   vi.mocked(getAppBindings).mockReturnValue({
     environment: environmentSchema.parse({
+      NODE_ENV: "test",
       BACKEND_URL: "https://backend.test/",
       POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
       POSTHOG_DEBUG: "false",
