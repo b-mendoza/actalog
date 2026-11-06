@@ -3,18 +3,7 @@
 This is a planned local demo, not current behavior. No swap time,
 failed-request count, or latency figure has been measured.
 
-Labels: **[S]** = sourced fact with a URL, **[I]** = inference or proposal,
-**[U]** = could not verify. Research date: 2026-11-05.
-Later review fixes added PostgreSQL documentation sources and corrected
-the hotswap and pgVolvra rows.
-
-See [product focus](product-decisions.md#product-focus), the
-[signed log](design.md#signed-log), the
-[open-source boundary](product-decisions.md#open-source-boundary), and
-[alternatives](product-decisions.md#alternatives) for product rules.
-The local Postgres and PgBouncer demo does not replace the planned
-[Neon or Supabase branch path](design.md#postgres). SQLite is outside the
-[MVP scope](product-decisions.md#mvp-scope). It is a local prototype only.
+SQLite is a local prototype outside the [MVP scope](product-decisions.md#mvp-scope).
 
 ## Demo requirements
 
