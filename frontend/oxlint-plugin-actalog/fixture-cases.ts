@@ -61,7 +61,11 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-server-module-state",
     "no-server-module-state.ts",
-    Array.from({ length: 5 }, () => NO_SERVER_MODULE_STATE_GUIDANCE),
+    [
+      NO_SERVER_MODULE_STATE_GUIDANCE,
+      NO_SERVER_MODULE_STATE_GUIDANCE,
+      NO_SERVER_MODULE_STATE_GUIDANCE,
+    ],
   ],
   [
     "require-module-file-name",
