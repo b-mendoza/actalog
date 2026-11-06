@@ -46,11 +46,13 @@ The public name is Actalog. "Bedrock" was the codename.
 ## MVP scope
 
 In scope:
+
 - MCP proxy and CLI shim for Claude Code with hooks and MCP, Codex CLI, and Cursor with MCP.
 - Pre-action snapshots and reversal for local files, git, Postgres on Neon/Supabase, and S3/R2.
 - Project or user policy, a timeline UI, and a per-session signed log.
 
 Out of scope:
+
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, hosted multi-tenant operation, and Windows.
 
@@ -115,12 +117,12 @@ Complete 10 to 15 interviews before more build work.
 
 These segments are hypotheses, in the proposed order. Choose one through this validation plan. Developers expect near-free tools. Validate price with interviews rather than treat a pricing model as decided.
 
-| Segment | Problem | Proposed role |
-| --- | --- | --- |
-| Solo developers and side projects using Claude Code, Codex, or Cursor | Lost files, git history, and local databases | Adoption and community |
-| Startups with 2 to 50 engineers that give agents cloud and database credentials | Deleted production data and leaked secrets | First paying segment |
-| Agent platform builders, including sandboxes and agent SaaS | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering |
-| Media, fintech, and regulated organizations | Irreplaceable assets and compliance audits | Later, high-value contracts with long sales cycles |
+| Segment                                                                         | Problem                                                               | Proposed role                                      |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
+| Solo developers and side projects using Claude Code, Codex, or Cursor           | Lost files, git history, and local databases                          | Adoption and community                             |
+| Startups with 2 to 50 engineers that give agents cloud and database credentials | Deleted production data and leaked secrets                            | First paying segment                               |
+| Agent platform builders, including sandboxes and agent SaaS                     | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering          |
+| Media, fintech, and regulated organizations                                     | Irreplaceable assets and compliance audits                            | Later, high-value contracts with long sales cycles |
 
 The startup segment is the current preference. Which single segment should Actalog serve first?
 
