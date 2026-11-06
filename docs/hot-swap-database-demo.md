@@ -73,7 +73,7 @@ Shadow table, then a transactional rename.
 BEGIN;
 SET LOCAL lock_timeout = '2s';
 ALTER TABLE orders RENAME TO orders_bad;
-ALTER TABLE orders_restored RENAME TO orders;
+ALTER TABLE orders_snap RENAME TO orders;
 COMMIT;
 ```
 
