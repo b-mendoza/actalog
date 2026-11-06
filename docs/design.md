@@ -65,6 +65,10 @@ Run validation in steps, from fast and low-cost to slow and expensive. A step de
 
 Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
 
+Which checks form each validation step? Which inputs, rules, or models do they use? What time and cost limit applies to each step? How should an operator set limits such as a maximum price?
+
+Which user data may Actalog use to improve validation? Must the customer opt in? Which fields leave the customer's system, and how are they redacted?
+
 ## Timeline and rollback
 
 The timeline shows every action in a session, its identity claims, policy outcome, snapshot reference, and a diff where applicable. Each reversible action has a revert button. `actalog rollback <id>` reverses one action. A later extension can reverse a range, such as all actions after action N.
