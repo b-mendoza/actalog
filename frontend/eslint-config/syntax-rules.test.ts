@@ -11,7 +11,7 @@ const RULE_IDS = {
   ServerTryCatch: `${PLUGIN_NAMES.Actalog}/no-server-try-catch`,
   TestInstanceofAssertion: `${PLUGIN_NAMES.CorePolicy}/test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
-  E2ENetworkMock: `${PLUGIN_NAMES.CorePolicy}/e2e-network-mock`,
+  E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
   PlaywrightWebServer: `${PLUGIN_NAMES.CorePolicy}/playwright-web-server`,
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.CorePolicy}/test-object-type`,
