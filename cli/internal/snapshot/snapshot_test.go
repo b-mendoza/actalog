@@ -530,6 +530,27 @@ func TestSnapshotRejectsByteChangingGitSettings(t *testing.T) {
 	}
 }
 
+func TestRollbackRejectsByteChangingAttributesForAbsentSavedPath(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.new"), []byte("saved\n"), 0o600))
+	saved := Snapshot(t.Context(), path, dataDir)
+	require.Nil(t, saved.Error)
+	require.NoError(t, os.Remove(filepath.Join(path, "loose.new")))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.new text eol=crlf\n"), 0o600))
+	runGit(t, path, "add", ".gitattributes")
+	runGit(t, path, "commit", "-m", "add conversion rule")
+	before := runGit(t, path, "status", "--porcelain=v1")
+	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.NotNil(t, result.Error)
+	require.False(t, result.OK)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.Contains(t, result.Error.Message, "loose.new")
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, before, runGit(t, path, "status", "--porcelain=v1"))
+	require.NoFileExists(t, filepath.Join(path, "loose.new"))
+}
+
 func TestSnapshotRejectsSpecialFileWithoutReadingIt(t *testing.T) {
 	path := newTestRepo(t)
 	file := filepath.Join(path, "file.txt")

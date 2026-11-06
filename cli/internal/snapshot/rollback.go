@@ -144,6 +144,9 @@ func (repo repository) prepareApply(ctx context.Context, sha string) error {
 		}
 		paths = append(paths, treePaths...)
 	}
+	if attributeErr := repo.checkPathAttributes(ctx, paths); attributeErr != nil {
+		return &recovery.CommandError{Code: "UNSUPPORTED_TARGET", Message: attributeErr.Error()}
+	}
 	ignored, err := repo.git(ctx, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
 	if err != nil {
 		return err
