@@ -18,9 +18,10 @@ The local Postgres and PgBouncer demo does not replace the planned
 
 ## Demo requirements
 
-[I] Classify destructive actions before execution. Show two paths:
-prevent an action by denying it, or allow it after a snapshot and restore
-that snapshot. Undo remains the safety net behind prevention.
+[I] Classify destructive actions before execution. Show two paths. The
+prevention path denies the action. The undo path allows the action after a
+snapshot. It then restores that snapshot. Undo remains the safety net
+behind prevention.
 
 [I] The goal is no additional errors during cutover itself. This goal is
 unverified. The period from damage through recovery can still include
