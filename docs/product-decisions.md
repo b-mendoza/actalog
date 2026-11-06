@@ -96,17 +96,6 @@ Exit only when every in-scope harness and target works, including reversal of de
 
 Offer an API for sandbox and agent-SaaS vendors to embed identity and undo, with company-wide identity, policy, approvals, and audit. Address enterprise SSO, SOC 2, longer retention, and compliance exports. Enterprise work also has long sales cycles.
 
-## Segments
-
-These are hypotheses, in the proposed order. The [validation plan](#validation-plan) chooses one. Developers expect near-free tools. Validate price with interviews rather than treat a pricing model as decided.
-
-| Segment | Problem | Proposed role |
-| --- | --- | --- |
-| Solo developers and side projects using Claude Code, Codex, or Cursor | Lost files, git history, and local databases | Adoption and community |
-| Startups with 2 to 50 engineers that give agents cloud and database credentials | Deleted production data and leaked secrets | First paying segment |
-| Agent platform builders, including sandboxes and agent SaaS | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering |
-| Media, fintech, and regulated organizations | Irreplaceable assets and compliance audits | Later, high-value contracts with long sales cycles |
-
 ## Alternatives
 
 - [Rubrik Agent Cloud](https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code), announced June 9, 2026, includes Agent Rewind for Claude Code and Cowork. It offers one-click repository recovery and organization recovery. The sources checked did not describe external database or SaaS recovery.
@@ -125,6 +114,15 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 ## Validation plan
 
 Complete 10 to 15 interviews before more build work.
+
+These segments are hypotheses, in the proposed order. Choose one through this validation plan. Developers expect near-free tools. Validate price with interviews rather than treat a pricing model as decided.
+
+| Segment | Problem | Proposed role |
+| --- | --- | --- |
+| Solo developers and side projects using Claude Code, Codex, or Cursor | Lost files, git history, and local databases | Adoption and community |
+| Startups with 2 to 50 engineers that give agents cloud and database credentials | Deleted production data and leaked secrets | First paying segment |
+| Agent platform builders, including sandboxes and agent SaaS | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering |
+| Media, fintech, and regulated organizations | Irreplaceable assets and compliance audits | Later, high-value contracts with long sales cycles |
 
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
