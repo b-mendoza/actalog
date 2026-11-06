@@ -1,38 +1,46 @@
 # Extensions
 
-This is the planned extension interface. Its [source boundary](product-decisions.md#open-source-boundary) follows the product decisions. Field names can change.
-
-Extensions add features as separate versioned packages without changing the host.
+This is the planned extension interface. Field names can change. Extensions add features as separate versioned packages without changing the host.
 
 ## Extension points
 
 ### Identity providers
 
-An identity provider supplies the [session claims](design.md#agent-identity) through `issue_claims`. The host adds `session_key` from its per-session keypair. See [Load process](#load-process) for header ordering. A later provider can issue a persistent identity. The host binds each action to the supplied claims.
+An identity provider supplies the [session claims](design.md#agent-identity) through `issue_claims`. The host calls it after `on_load` and before the session header. The host adds `session_key` from its per-session keypair. See [Load process](#load-process) for header ordering. A later provider can issue a persistent identity. The host binds each action to the supplied claims.
 
 ### Permission policies
 
-A policy extension evaluates one classified action and returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. It must obey the [irreversible-action floor](#security-rules).
+The host calls `evaluate` once per classified action. The policy extension returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. It must obey the [irreversible-action floor](#action-types-and-target-adapters). If `evaluate` errors or returns an unreadable value, hold for `require-approval`. Do not return `allow`.
 
 ### Action types and target adapters
 
-An action type names an operation the host can classify. A target adapter sends requests to one target system. The [snapshot design](design.md#pre-action-snapshots) defines the initial target families. An extension can add a type such as `payment`. A separate package can add an adapter for a target the host does not ship.
+An action type names an operation the host can classify. The host calls its `classify` hook when it cannot classify a call. A target adapter sends requests to one target system. The [snapshot design](design.md#pre-action-snapshots) defines the initial target families. An extension can add a type such as `payment` or an adapter for a target the host does not ship. [Product decisions](product-decisions.md#product-focus) define payment scope and provider-check independence.
 
-The adapter's `snapshot` hook returns an ID. The host logs it and passes it to `restore`. If the adapter omits `snapshot`, the host changes `snapshot-then-allow` to `require-approval` for that target. A `deny` stays `deny`. See [snapshot limits](design.md#what-cannot-be-snapshotted).
+The host sets `irreversible` for built-in action types. For extension types, use the signed `action_type` manifest field. An absent field means irreversible. Always treat `payment` as irreversible. No extension result can change the flag.
+
+Hold every irreversible action for `require-approval`. This floor applies to `evaluate`, `classify`, and all other results. An extension may return a stricter outcome such as `deny`, but never `allow` or `snapshot-then-allow` for these actions.
+
+The host calls the adapter's `snapshot` before executing a `snapshot-then-allow` action. The hook returns an ID. The host logs it and passes it to `restore` during rollback. If the adapter omits `snapshot`, the host changes `snapshot-then-allow` to `require-approval` for that target. A `deny` stays `deny`. See [snapshot limits](design.md#what-cannot-be-snapshotted). The host calls `execute` when it runs the action. A payment extension can add a provider adapter.
+
+- If `snapshot` errors, do not run the action. Hold for `require-approval`. Tell the approver that no snapshot exists. Log the error.
+- If `execute` errors, stop the action. Log the error. Do not report success.
+- If `restore` errors, report unknown target state. Do not report a rollback. Log the error.
 
 ### Receipt sinks
 
-A receipt sink copies signed log entries to another store after the host appends them. The local signed log remains authoritative. The host sends every entry to each sink in sequence order. After a sink loads, it receives every earlier entry in the session before new entries.
+A receipt sink copies signed log entries to another store through `append`, after the host appends them. The local signed log remains authoritative. The host sends every entry to each sink in sequence order. After a sink loads, it receives every earlier entry in the session before new entries. A payment extension can add a receipt sink for a finance log.
 
 The sink must make `append` idempotent per session and sequence number. If it already holds identical signed bytes for that session and sequence number, return success without storing a second copy. If it already holds different bytes for that session and sequence number, return a conflict. Apply this rule to retries and replay of earlier entries after the sink loads.
 
 A sink copy is complete only when every delivery succeeds. Failed delivery can leave a gap. Check the copy with the [local verifier](design.md#local-verification-mvp), subject to its stated detection limits.
 
-The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. It does not send delivery status to sinks, so status never causes a sink call. On a conflict response, it records `failed` and stops retrying that entry. It retries other failed deliveries a limited number of times, records each retry as `retried`, then records `failed` and stops retrying that entry.
+The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. It does not send delivery status to sinks, so status never causes a sink call. On a conflict response, it records `failed` and stops retrying that entry.
+
+If `append` errors, keep the local log. Retry non-conflict failures a limited number of times. Record each retry as `retried`, then record `failed` and stop retrying that entry. The action result does not wait on the sink.
 
 ## Manifest
 
-The host refuses a package without a valid manifest. One package implements one `kind`. An integration that needs two extension points ships two packages.
+The host refuses a package without a valid manifest. One package implements one `kind`. An integration that needs two extension points ships two packages. The host calls only hooks listed in the manifest.
 
 | Field | Meaning |
 | --- | --- |
@@ -44,13 +52,13 @@ The host refuses a package without a valid manifest. One package implements one 
 | `summary` | One-line description. |
 | `capabilities` | Requested host capabilities. An empty list requests none. |
 | `hooks` | Lifecycle hooks the extension implements. |
-| `irreversible` | Boolean for `kind: action_type` only. See [Security rules](#security-rules) for its meaning and absent-field default. |
+| `irreversible` | Boolean for `kind: action_type` only. See the [irreversible-action floor](#action-types-and-target-adapters) for its meaning and absent-field default. |
 
 ## Package integrity
 
 The manifest carries no digest. A digest inside the package cannot show that the package is unchanged.
 
-Actalog signs each release with a detached signature over the SHA-256 digest of the package archive bytes. The signature ships beside the archive. The host verifies it against the Actalog release key bundled with the host. It loads only Actalog-signed packages.
+Review each extension's source, manifest, and requested capabilities before signing a release. Actalog signs each release with a detached signature over the SHA-256 digest of the package archive bytes. The signature ships beside the archive. The host verifies it against the Actalog release key bundled with the host. It loads only Actalog-signed packages.
 
 An operator can pin an expected digest with `sha256` in the package's `actalog.yaml` entry. The host then loads it only if the digest matches.
 
@@ -63,14 +71,27 @@ Load extensions at session start. Complete steps 2 to 7 for identity providers b
 3. Apply the [package integrity checks](#package-integrity).
 4. Check the manifest schema and its `name` and `version` against the configuration entry.
 5. Check `host_api` compatibility.
-6. Grant only operator-approved capabilities.
+6. Grant only operator-approved capabilities. Grant least privilege. Reject a call that needs a capability outside the granted list.
+
+   Pass no raw credentials, connection strings, or session private key. A brokered, task-scoped credential needs a declared capability and operator approval.
+
 7. For each identity provider, call `on_load`, then `issue_claims`.
 8. Generate the per-session keypair. Write the session header with the claims from step 7.
 9. Append a signed entry for each identity provider load and each capability grant.
 10. For each other extension, call `on_load`. Append a signed entry for each load and each capability grant.
-11. Call `on_session_start` on every remaining extension.
+11. Call `on_session_start` on every remaining extension, before the first action.
 
-The host cannot sign entries before the header exists. Keep results from steps 3 to 7 and append their entries after step 8.
+The host cannot sign entries before the header exists. Keep results from steps 3 to 7 and append their entries after step 8. Call `on_session_end` when the session closes. Call `on_unload` before the host drops the extension.
+
+- If a non-identity package fails a check in steps 3 to 5, do not load it. Refuse the session if it is required.
+- If an identity provider fails any of those checks, refuse the session even if it is not required. Do not write the header.
+- If an identity provider errors in `on_load` or `issue_claims`, refuse the session. Do not write the header.
+- If an identity provider errors in `on_session_start`, refuse the session before the first action. Log the error.
+- If another extension errors in `on_load` or `on_session_start`, refuse the session before the first action if it is required. Otherwise, drop it and do not use it for any action. Never use a partly initialized extension. Log the error.
+
+Append a signed entry for each `evaluate` decision and target adapter call. Every receipt that names an extension includes its `name`, `version`, and `host_api`. The [log contract](design.md#signed-log) defines the other entry fields.
+
+Log each outcome. Use the delivery status log for sink outcomes, not the signed log. If the session stops before the header, report the outcome to the operator instead.
 
 ## Versioning and compatibility
 
