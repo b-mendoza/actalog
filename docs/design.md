@@ -49,11 +49,7 @@ Payments, sent Slack or email messages, and arbitrary external API side effects 
 
 ## Settings hierarchy
 
-Use dashboard settings as the defaults.
-Repository or directory settings override those defaults.
-This gives users one default policy with local control where needed.
-The settings hierarchy and policy storage are planned, not built.
-The current local CLI reads only its data-directory setting through [local configuration](../cli/internal/config/config.go).
+Follow the [recovery decisions](product-decisions.md#recovery-decisions) for planned settings precedence.
 
 ## Policy
 
