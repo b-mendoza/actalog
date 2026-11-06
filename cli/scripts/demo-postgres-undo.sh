@@ -99,3 +99,21 @@ END \$\$;"
 docker exec "$container" psql -X -U postgres -d actalog_demo_fixture -At -v ON_ERROR_STOP=1 -c "$checksum_sql" > "$demo_dir/repeated"
 diff -u "$demo_dir/before" "$demo_dir/repeated"
 echo 'PASS: row counts, content checksums, trigger, foreign key, and repeat rollback match.'
+
+echo '=== Refuse a target with a finite connection limit ==='
+docker exec "$container" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'ALTER DATABASE actalog_demo_fixture CONNECTION LIMIT 5;'
+snapshot_names_sql="SELECT datname FROM pg_database WHERE starts_with(datname, 'actalog_snap_') ORDER BY datname;"
+docker exec "$container" psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$snapshot_names_sql" > "$demo_dir/snapshots-before-refusal"
+if refusal_json="$("$demo_dir/actalog" pg snapshot --url "$url")"; then
+    printf '%s\n' "$refusal_json"
+    echo 'FAIL: snapshot accepted a target with a finite connection limit.' >&2
+    exit 1
+fi
+printf '%s\n' "$refusal_json"
+printf '%s\n' "$refusal_json" | grep -Fq '"ok":false'
+printf '%s\n' "$refusal_json" | grep -Fq '"effect":"none"'
+printf '%s\n' "$refusal_json" | grep -Fq '"snapshot_id":null'
+printf '%s\n' "$refusal_json" | grep -Fq '"code":"UNSUPPORTED_TARGET","message":"target database has settings this demo cannot restore"'
+docker exec "$container" psql -X -U postgres -d postgres -At -v ON_ERROR_STOP=1 -c "$snapshot_names_sql" > "$demo_dir/snapshots-after-refusal"
+diff -u "$demo_dir/snapshots-before-refusal" "$demo_dir/snapshots-after-refusal"
+echo 'PASS: finite connection limit refused without creating a snapshot database.'
