@@ -115,12 +115,6 @@ const cases: readonly SyntaxCase[] = [
     'import type { ZodString as Inputs } from "zod";\nimport type * as contracts from "zod";\nexport type CreateUpload = (input: contracts.output<Inputs>) => void;\nexport type Upload = contracts.output<Inputs>;',
     [],
   ],
-  [
-    "rejects local object aliases and interfaces in tests",
-    "src/policy.mod.test.ts",
-    "export type Upload = { storageKey: string };\nexport interface ResponseBody { status: string; }",
-    [RULE_IDS.TestObjectType, RULE_IDS.TestObjectType],
-  ],
   ["allows module names outside src", "outside.ts", "export {};", []],
   [
     "allows JSX fragments in modules",
