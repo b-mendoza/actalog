@@ -5,7 +5,8 @@ failed-request count, or latency figure has been measured.
 
 Labels: **[S]** = sourced fact with a URL, **[I]** = inference or proposal,
 **[U]** = could not verify. Research date: 2026-11-05.
-Later review fixes added PostgreSQL documentation sources.
+Later review fixes added PostgreSQL documentation sources and corrected
+the pgVolvra row.
 
 See [product focus](product-decisions.md#product-focus), the
 [signed log](design.md#signed-log), the
@@ -202,7 +203,7 @@ These rows retain the research evidence, not measured results from this demo.
 | Source or comparison | Evidence |
 | --- | --- |
 | [pgEdge pgVolvra][E30] | [S] The 2026-10-22 article describes plain-SQL row undo, history, `as_of`, and `preview_undo`. Its warning for statements that change more than N rows does not block them. |
-| pgVolvra recording | [S] Recording starts after `volvra.enable`. It reverses recorded rows and keeps unrelated changes. It is not tied to agent identity. |
+| pgVolvra recording | [S] Recording starts after `volvra.enable`. It reverses recorded rows and keeps unrelated changes. It records the database role and an application-level actor set by the connection. `actor` and `db_user` select undo for one application identity or one database role. [I] The article does not describe agent-specific identity integration. |
 | [Rubrik lab][E31] | [S] Agent Rewind traces tool calls to affected files/data and restores selected items from a chosen snapshot. The lab shows SMB file deletion and "Rewind Action". |
 | [Rubrik product page][E32] | [U] The "minutes without downtime" claim came from a search summary. The full product page was not opened. [I] This is an enterprise snapshot-restore comparison. |
 | [Claude Code checkpoints `/rewind`][E33] | [S] Checkpoints track files changed by file-editing tools. They do not track files changed only by Bash commands. They cannot undo a database command. |
