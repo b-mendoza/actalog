@@ -189,6 +189,7 @@ The host is not restricted to loopback.
 
 Recovery refuses a target owned by another role, a non-null database ACL, or database-level settings.
 This includes role-specific settings for that database.
+Recovery also refuses a finite connection limit, disallowed connections, or a template database.
 These checks cover attributes that the demo cannot restore.
 They do not make the demo a general database backup system.
 
@@ -198,6 +199,8 @@ It is not atomic, and a failure can leave the target absent.
 An absent target does not prevent a retry.
 The snapshot remains available for another rollback.
 New target connections can still race with recovery.
+The demo does not coordinate concurrent operations.
+Run Postgres snapshot and rollback operations on one target one at a time.
 Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo data.
 
 ## PostHog telemetry
