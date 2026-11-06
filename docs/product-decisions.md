@@ -98,17 +98,15 @@ Offer an API for sandbox and agent-SaaS vendors to embed identity and undo, with
 
 ## Alternatives
 
-- [Rubrik Agent Cloud](https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code), announced June 9, 2026, includes Agent Rewind for Claude Code and Cowork. It offers one-click repository recovery and organization recovery. The sources checked did not describe external database or SaaS recovery.
-- [Keycard for Coding Agents](https://www.keycard.ai/blog/announcing-keycard-for-coding-agents/), announced March 19, 2026, checks each tool call against policy. It uses step-up authorization at policy thresholds. The sources checked showed no rollback.
+- [Rubrik Agent Cloud](https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code) includes Agent Rewind for Claude Code and Cowork. It offers one-click repository recovery and organization recovery. The sources checked did not describe external database or SaaS recovery.
+- [Keycard for Coding Agents](https://www.keycard.ai/blog/announcing-keycard-for-coding-agents/) checks each tool call against policy. It uses step-up authorization at policy thresholds. The sources checked showed no rollback.
 - [moholo-founder/agent-rewind](https://github.com/moholo-founder/agent-rewind) is an MCP interception proxy under Business Source License 1.1. Everyone can use it for non-production work. Production use outside the Additional Use Grant needs a commercial license.
 - [PHclaw/agent-rewind](https://github.com/PHclaw/agent-rewind) has an MIT license label. It is a git snapshot CLI, not an MCP proxy.
 - Other examples are belay-mcp, chronomcp, and agentsgate. Their adoption is unverified. They were listed on Oct 29, 2026 and have not been checked again.
 
 Actalog targets a readable, cross-vendor log with the state before each action, for teams that Rubrik does not serve. This market gap is a hypothesis. The [validation plan](#validation-plan) tests it.
 
-## Risks
-
-- Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files. The enterprise recovery offer is listed in [Alternatives](#alternatives).
+- Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files.
 - Tilde.run could expand beyond its sandbox.
 
 ## Validation plan
@@ -124,19 +122,13 @@ These segments are hypotheses, in the proposed order. Choose one through this va
 | Agent platform builders, including sandboxes and agent SaaS | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering |
 | Media, fintech, and regulated organizations | Irreplaceable assets and compliance audits | Later, high-value contracts with long sales cycles |
 
+The startup segment is the current preference. Which single segment should Actalog serve first?
+
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
 - Extra questions: did an approval or permission control apply to the action? If yes, did the agent follow the control or bypass it? Count a team when one of its qualifying incidents had no control or a bypassed control. Do not count an incident where the agent followed the control.
 - After 10 interviews, choose Kill or pivot if fewer than 3 of 10 teams had a qualifying incident. Also choose it if most teams say existing approvals or limits are enough. Otherwise, Go needs both conditions. At least 3 of 10 had a qualifying incident with no control or a bypassed control. At least 2 of 10 name a price or accept to be design partners. For any other result, choose Continue. Interview 5 more teams, then decide for all 15.
 - After 15 interviews, Go needs all three conditions. At least 5 of 15 teams had a qualifying incident with no control or a bypassed control. At least 3 of 15 name a price or accept to be design partners. No majority says existing approvals or limits are enough. Otherwise, choose Kill or pivot. Never choose Continue after 15.
 - Contact goal: 20 to 100 people, starting with 5.
-
-## Open decisions
-
-| Decision | Status and question |
-| --- | --- |
-| License | Open. The [source boundary](#open-source-boundary) is decided, but the license is not. |
-| First paying segment | Leaning toward the startup segment above. Which single segment should Actalog serve first? |
-| Capture before action | Which surfaces let Actalog capture state before an action without blocking the action? |
 
 Technical questions stay with the [planned design](design.md#open-questions) and the [extension contract](extensions.md#open-questions).
