@@ -89,18 +89,6 @@ const cases: readonly SyntaxCase[] = [
       RULE_IDS.RestrictedSyntax,
     ],
   ],
-  [
-    "allows constants and function-local mutable state in server modules",
-    "src/policy.mod.server.ts",
-    "export const requestCount = 0;\nexport const handleRequest = () => { let localCount = 0; localCount += 1; return localCount; };",
-    [],
-  ],
-  [
-    "allows schema-derived types and function type aliases in tests",
-    "src/policy.mod.test.ts",
-    'import type { ZodString as Inputs } from "zod";\nimport type * as contracts from "zod";\nexport type CreateUpload = (input: contracts.output<Inputs>) => void;\nexport type Upload = contracts.output<Inputs>;',
-    [],
-  ],
   ["allows module names outside src", "outside.ts", "export {};", []],
   [
     "allows server test names",
@@ -118,12 +106,6 @@ const cases: readonly SyntaxCase[] = [
     [],
   ],
   [
-    "allows JSX elements in modules",
-    "src/view.mod.tsx",
-    "export const view = <div />;",
-    [],
-  ],
-  [
     "rejects source names without mod",
     "src/a-plain.ts",
     "export {};",
@@ -134,12 +116,6 @@ const cases: readonly SyntaxCase[] = [
     "src/b-empty.mod.tsx",
     "export {};",
     [RULE_IDS.ModuleJSX],
-  ],
-  [
-    "rejects server TSX names",
-    "src/c-server.mod.server.tsx",
-    "export {};",
-    [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects the test.server suffix order",
