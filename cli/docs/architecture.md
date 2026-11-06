@@ -68,6 +68,7 @@ The HTTP service uses the shell environment. It has no `.env` loader. [config.go
 It does not export a database backup to the local store.
 Local records and unsigned logs live under the data directory's `postgres/` subdirectory.
 A record is `<uuid>.json`; the log is `log.jsonl`.
+The [shared store rules](../../docs/git-recovery.md#json-result-contract) apply to Postgres directories and the result log.
 Records contain `id`, `time`, `host`, `port`, and `database`, but no credentials.
 Rollback validates the record against the target host, port, and database.
 
@@ -98,7 +99,9 @@ It retains the snapshot database for another rollback.
 A failure after the drop can leave the target absent.
 Rollback is not atomic and discards target changes made after capture.
 New target connections can still race with recovery.
-Each operation has a 30-second context timeout.
+Each operation gives the connection and database work a 30-second context timeout.
+Input and record validation run before that timeout starts.
+Local result logging does not use that context.
 
 The [demo script](../scripts/demo-postgres-undo.sh) uses the target `actalog_demo_fixture` in a temporary Docker container.
 Its readiness probe uses TCP.
