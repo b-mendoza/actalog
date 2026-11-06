@@ -8,7 +8,7 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
-  ServerTryCatch: `${PLUGIN_NAMES.CorePolicy}/server-try-catch`,
+  ServerTryCatch: `${PLUGIN_NAMES.Actalog}/no-server-try-catch`,
   TestInstanceofAssertion: `${PLUGIN_NAMES.CorePolicy}/test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.CorePolicy}/rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.CorePolicy}/e2e-network-mock`,

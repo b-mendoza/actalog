@@ -66,14 +66,7 @@ export const sourceRules = defineConfig(
     files: ["src/**/*.server.ts"],
     rules: {
       // A broad catch can map programming errors as dependency failures.
-      [`${PLUGIN_NAMES.CorePolicy}/server-try-catch`]: [
-        SEVERITY_LEVELS.Error,
-        {
-          selector: "TryStatement",
-          message:
-            "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.",
-        },
-      ],
+      [`${PLUGIN_NAMES.Actalog}/no-server-try-catch`]: SEVERITY_LEVELS.Error,
     },
   },
   {
