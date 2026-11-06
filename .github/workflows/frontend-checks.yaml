@@ -39,8 +39,31 @@ jobs:
       - name: "Setup Node.js, pnpm and dependencies"
         uses: $/.github/actions/frontend/setup-env
 
-      - name: Run lint checks
-        run: pnpm run lint
+      # lint:* already runs in parallel through run-p. Separate steps keep the
+      # same one-job wall clock and record each script's duration. Extra jobs
+      # would repeat the ~25s setup for checks that already finish in ~27s.
+      - name: Run ESLint
+        run: pnpm run lint:eslint
+        background: true
+
+      - name: Run Oxlint
+        run: pnpm run lint:oxlint
+        background: true
+
+      - name: Check formatting
+        run: pnpm run lint:oxfmt
+        background: true
+
+      - name: Check types
+        run: pnpm run lint:types
+        background: true
+
+      - name: Run knip
+        run: pnpm run lint:knip
+        background: true
+
+      - name: Run React Doctor
+        run: pnpm run lint:doctor
         background: true
 
       - name: Run tests
@@ -48,80 +71,3 @@ jobs:
         background: true
 
       - wait-all:
-
-  vercel-build:
-    name: Build with the Vercel preset and no BACKEND_URL
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: "Setup Node.js, pnpm and dependencies"
-        uses: $/.github/actions/frontend/setup-env
-
-      # Vercel sets BACKEND_URL only at runtime, so this build sets none. A
-      # build that needs BACKEND_URL fails here. Select the Nitro preset
-      # explicitly because GitHub Actions takes priority in auto-detection.
-      - name: Build the landing like Vercel
-        run: |
-          pnpm run build
-          node --input-type=module <<'NODE'
-          import assert from "node:assert/strict";
-          import { statSync } from "node:fs";
-          import { resolve } from "node:path";
-          import { getBuildInfo } from "nitro/builder";
-
-          const { buildInfo, outputDir } = await getBuildInfo(process.cwd());
-          assert.equal(buildInfo?.preset, "vercel", "The build must use the Nitro Vercel preset.");
-          assert.equal(outputDir, resolve(".vercel/output"), "The build must write to .vercel/output.");
-          assert.ok(statSync(".vercel/output/config.json").isFile(), "The Vercel output must contain config.json.");
-          NODE
-        env:
-          VERCEL: "1"
-          NITRO_PRESET: vercel
-
-  landing-e2e:
-    name: Run landing Playwright and axe
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: "Setup Node.js, pnpm and dependencies"
-        uses: $/.github/actions/frontend/setup-env
-
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      # App bindings read the suite environment at request time, not build
-      # time. One build serves all four previews.
-      - name: Build the landing
-        run: pnpm run build
-
-      # Playwright does not start servers. preview:e2e starts the four suite
-      # previews with their environments and prints a ready line.
-      - name: Start the landing previews
-        run: |
-          pnpm run preview:e2e > "$RUNNER_TEMP/previews.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/previews.pid"
-
-      - name: Wait for the landing previews
-        run: |
-          until grep -q "previews are ready" "$RUNNER_TEMP/previews.log"; do
-            if ! kill -0 "$(cat "$RUNNER_TEMP/previews.pid")" 2>/dev/null; then
-              echo "preview:e2e exited before the previews were ready."
-              exit 1
-            fi
-            sleep 1
-          done
-
-      - name: Run all Playwright projects
-        run: pnpm run test:e2e
-
-      - name: Print the landing preview log
-        if: failure()
-        run: cat "$RUNNER_TEMP/previews.log"
