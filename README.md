@@ -7,7 +7,7 @@ See [product decisions](docs/product-decisions.md) for scope and [architecture](
 
 Run `go -C cli tool task demo` from the repository root.
 The Git demo saves changes, discards them, and checks the restored state in a temporary repository.
-See [Git recovery](docs/git-recovery.md) for the method and recovery limits.
+See [Git recovery](cli/docs/architecture.md#git-recovery) for recovery limits.
 
 Run `go -C cli tool task demo:postgres` for the Postgres demo. Docker must be running.
 The demo copies a database, deletes data, and checks the restored content and behavior.
