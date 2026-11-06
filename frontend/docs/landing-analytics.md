@@ -1,77 +1,55 @@
 # Landing analytics taxonomy
 
-> **Factual reference.** This file describes the current event names. Update it when the code changes.
+The landing sends explicit PostHog events through `trackLandingEvent` in `landing-analytics.mod.ts`. It does not send automatic pageviews or capture user actions automatically. Event names are snake_case. Event properties exclude email, names, free-text answers, and raw URLs with query strings.
 
-The landing sends explicit PostHog events through `trackLandingEvent` in `landing-analytics.mod.ts`. The browser does not use autocapture. It does not send `$pageview`. Event names are snake_case. Properties never include email, names, free-text answers, or raw URLs with query strings.
+See the [runtime reference](architecture.md#runtime) for server data flow and SDK loading. See [page behavior](landing.md#what-the-page-does) for forms and deployment settings.
 
-See the [runtime reference](../../docs/architecture.md#frontend-runtime) for server data flow and SDK loading. See [page behavior](landing.md#what-the-page-does) for form availability and deployment settings.
-
-An empty or omitted `POSTHOG_PROJECT_TOKEN` disables capture. Omitting `POSTHOG_DEBUG` keeps debug logs off. Optional Boolean flags accept `"true"` or `"false"`, not an explicit empty string. The [environment schema](../src/shared/config/env/environment.mod.server.ts) owns this contract.
-
-The runtime queues `landing_viewed` when it starts. SDK startup configures the tracker and processes the queue. Events need a capture callback and safe properties before the tracker sends them. Debug output uses `console.debug`.
-
-Every event also gets `site_env` and `hero_variant` from `posthog.register`. `hero_variant` is property plumbing. It is always `control` today. It is not an A/B test.
+The runtime queues `landing_viewed` when it starts. SDK startup configures the tracker and processes the queue. Debug output uses `console.debug`. Every captured event gets `site_env` and `hero_variant`. The hero variant is always `control`; no A/B test is active.
 
 ## Capture rules
 
-| `site_env`    | Source                      | Capture default                                  |
-| ------------- | --------------------------- | ------------------------------------------------ |
-| `production`  | `VERCEL_ENV=production`     | On when a project token is set                   |
-| `preview`     | `VERCEL_ENV=preview`        | Off unless `POSTHOG_CAPTURE_NON_PRODUCTION=true` |
-| `development` | Unset `VERCEL_ENV` or local | Off unless `POSTHOG_CAPTURE_NON_PRODUCTION=true` |
-
-When `SITE_URL` is set, `startLandingPostHog` compares `location.hostname` with the authorized host. PostHog does not start on another host. `before_send` does not check the host.
+Capture requires the site environment to equal `production` and the browser hostname to match the configured site host. Other environments and hosts do not capture events. Debug logging does not bypass this gate.
 
 ## Events and funnel
 
-The visit to waitlist funnel is `landing_viewed` then `form_submitted` with `form=waitlist`. `form_submitted` fires only after the list sink stores the row, and only once per saved submission. A missing sink hides the form. `form_unavailable` fires when a visitor clicks the unavailable CTA or a waitlist contact link. A save failure fires `form_error` with `error_type` `network`, `validation`, or `server`. The design-partner form sends at most one `form_error` per submit.
+The visit-to-waitlist funnel is `landing_viewed` followed by `form_submitted` with `form=waitlist`. A form sends `form_submitted` only after the sink stores its row. A save failure sends `form_error` with `error_type` set to `network`, `validation`, or `server`. The design-partner form sends at most one `form_error` per submit.
 
-| Event                   | When                                                    | Properties                                                                                             | Funnel metric it answers                                                               |
-| ----------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `landing_viewed`        | As soon as the landing runtime starts                   | `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `referrer_host`, `hero_variant`, `site_env` | Qualified landing visits. Denominator for waitlist visit rate.                         |
-| `section_viewed`        | A section first enters the viewport                     | `section`                                                                                              | Drop-off before comparison, coverage, FAQ, or CTA. Tall sections still fire.           |
-| `scroll_depth`          | The page reaches 25, 50, 75, or 100 percent, once each  | `depth`                                                                                                | Did the visitor read past the hero? The first measure waits 250 ms after load.         |
-| `cta_clicked`           | A design-partner or waitlist CTA is clicked             | `cta`, `location`                                                                                      | `location` is `header`, `hero`, or `design_partner`.                                   |
-| `form_started`          | First focus inside a form, once per form                | `form`                                                                                                 | CTA click to form start.                                                               |
-| `form_submitted`        | The list sink stores the row, once per saved submission | `form`, `framework`                                                                                    | Waitlist conversion (`waitlist`) and design-partner applications (`design_partner`).   |
-| `form_error`            | Local validation fails, or the sink rejects the row     | `form`, `error_type`                                                                                   | `network`, `validation`, and `server` are sink failures. Other types are local checks. |
-| `form_unavailable`      | The visitor clicks the unavailable CTA or waitlist link | `form`                                                                                                 | The page did not pretend to accept. This is not a conversion metric.                   |
-| `terminal_tab_changed`  | Terminal or Log is selected and the tab changes         | `tab`                                                                                                  | Do visitors inspect the proposed log?                                                  |
-| `faq_opened`            | A FAQ item opens                                        | `question_id`                                                                                          | Which objections fire.                                                                 |
-| `theme_changed`         | The theme toggle is used                                | `theme`                                                                                                | Theme use. This is not a funnel kill metric.                                           |
-| `outbound_link_clicked` | A cited source, founder, or social link is clicked      | `link_id`, `destination_host`, `location`                                                              | Founder links use `founder`, `design_partner`, or `waitlist` by block. Host only.      |
+| Event                   | When                                                 | Properties                                                                                             | Measurement                                                                   |
+| ----------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `landing_viewed`        | The landing runtime starts                           | `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `referrer_host`, `hero_variant`, `site_env` | Qualified visits; denominator for the waitlist visit rate.                    |
+| `section_viewed`        | A section first enters the viewport                  | `section`                                                                                              | Drop-off before comparison, coverage, FAQ, or CTA. Tall sections still count. |
+| `scroll_depth`          | The page reaches each of 25, 50, 75, and 100 percent | `depth`                                                                                                | Read depth. The first measure waits 250 ms after load.                        |
+| `cta_clicked`           | A design-partner or waitlist CTA is clicked          | `cta`, `location`                                                                                      | CTA interest at `header` or `hero`.                                           |
+| `form_started`          | First focus inside a form, once per form             | `form`                                                                                                 | CTA click to form start.                                                      |
+| `form_submitted`        | The sink stores the row, once per saved submission   | `form`, `framework`                                                                                    | Waitlist and design-partner conversions.                                      |
+| `form_error`            | Local validation fails or the save fails             | `form`, `error_type`                                                                                   | Form friction and save failures.                                              |
+| `terminal_tab_changed`  | The visitor changes between Terminal and Log         | `tab`                                                                                                  | Interest in the proposed log.                                                 |
+| `faq_opened`            | A FAQ item opens                                     | `question_id`                                                                                          | Questions visitors inspect.                                                   |
+| `theme_changed`         | The visitor selects a theme                          | `theme`                                                                                                | Theme use, not conversion.                                                    |
+| `outbound_link_clicked` | A cited source, founder, or social link is clicked   | `link_id`, `destination_host`, `location`                                                              | Source interest; destination host only.                                       |
 
-`framework` is one of `claude_code`, `cursor`, `codex`, `langgraph`, `none`, or `other`.
+The form IDs are `design_partner` and `waitlist`. `framework` is one of `claude_code`, `cursor`, `codex`, `langgraph`, `none`, or `other`. Local error types are `empty_email`, `empty_framework`, `empty_incident`, `invalid_email`, and `validation`.
 
-`tab` is `terminal` for the Terminal tab and `record` for the Log tab.
+`tab` is `terminal` for Terminal and `record` for Log. `theme` is `light` or `dark`. Outbound locations are `audience`, `comparison`, `faq`, `founder`, and `incident`. The event types and allowed IDs are defined in `landing-analytics.mod.ts`.
 
-`comparison_viewed` is not sent. Use `section_viewed` with `section=comparison`.
+Use `section_viewed` with `section=comparison` to measure comparison views. There is no separate comparison-view or command-copy event.
 
-Nothing sends `command_copied`.
+## Privacy
 
-## Privacy settings in code
+The code keeps analytics cookieless and does not identify visitors or create person profiles. Session replay, feature flags, and automatic exception capture are off. Web vitals remain on. Attribution accepts bounded campaign tokens and a referrer host, not a full referrer URL.
 
-- `cookieless_mode: "always"`
-- `person_profiles: "never"`
-- `advanced_disable_flags: true` prevents `/flags` requests. These requests do not pass through `before_send`. The setting also stops the remote config request, so the SDK keeps its default gzip compression for event bodies.
-- `save_campaign_params: false` disables automatic SDK campaign capture. `readLandingAttribution` validates the campaign properties for `landing_viewed`.
-- Autocapture, pageview, pageleave, and exception capture are off
-- Session replay is off
-- `mask_personal_data_properties` is on. The extra mask list includes `email`
-- Web vitals stay on through an explicit `posthog-js/dist/web-vitals` import. `capture_performance.web_vitals_attribution` is `false`, and external dependency loading is off. `before_send` strips query strings from every `http://` or `https://` string, including nested `$web_vitals` fields. Playwright's user agent looks like a bot to `posthog-js`. `opt_out_useragent_filter` follows `POSTHOG_DEBUG` in every environment, so debug init keeps the event.
-- Ingest uses the first-party `/relay` path. `ui_host` is the constant `POSTHOG_UI_HOST`, `https://us.posthog.com`
-- The tracker does not call `identify()`
+The tracker rejects sensitive property keys and email-like values. Before capture, the SDK sanitizer removes `email` and `$ip` and strips query strings and fragments from HTTP URL values, including nested web-vitals fields. These are separate checks. Keep both when changing capture code.
 
-The JavaScript SDK `ip` option has no effect. `before_send` deletes `$ip` and `email` and strips query strings from URL strings. PostHog can still store the request IP unless the project setting **Discard client IP** is on. The SDK cannot set that project setting.
+Removing `$ip` does not prevent PostHog from seeing the request IP. The owner must enable the project setting below.
 
-`vercel.json` rewrites `/relay` to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites in `vercel.json` together.
+Ingestion uses the first-party `/relay` path. [`vercel.json`](../../vercel.json) rewrites it to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites together.
 
-## What Bryan must set in PostHog
+## Owner-only settings
 
-These are project settings. The application cannot set them.
+The application cannot set or confirm these PostHog project settings:
 
-1. Check and enable cookieless server hash mode. This repository cannot confirm its current value in PostHog.
+1. Enable cookieless server hash mode.
 2. Turn on **Discard client IP**.
-3. After a public domain exists, add that host to authorized URLs. Set `SITE_URL` to that origin.
+3. Add the public host to authorized URLs and keep it aligned with the configured site origin.
 
-See the [open owner questions](landing.md#open-questions-for-bryan) for consent, region, retention, and a possible hero experiment.
+The owner must also choose the region, event retention, and consent policy. Session replay is off; enabling it requires a separate privacy decision.
