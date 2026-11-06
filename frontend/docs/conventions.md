@@ -474,16 +474,20 @@ expect(failure.code).toBe("BAD_GATEWAY");
 expect(failure.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
 ```
 
-Run end-to-end tests against the real frontend. Start the landing preview before the suite. The suite starts no services and uses no network mocks.
+Run end-to-end tests against the built landing. Start the landing preview with the environment that the suite tests before you run the suite. The Playwright config does not start servers.
 
 ```ts
 export default defineConfig({
   testDir: "./e2e",
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: PREVIEW_URL,
   },
 });
 ```
+
+Point each external endpoint in the suite environment, such as the list sink, at a reserved `.invalid` host. The request then fails at once, and the suite does not depend on a third-party host.
+
+The suite uses no network mocks, with one exception. The analytics suite stubs the PostHog `/relay` path. That suite uses a dummy project token, and the stub keeps its events out of PostHog Cloud. The stub has one narrow lint exception that states this reason. Do not add other network stubs.
 
 ## Components and functions
 
