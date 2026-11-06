@@ -6,7 +6,7 @@ Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working 
 
 ## Interception
 
-The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. They work across agent vendors and target systems that those vendors do not own. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#mvp-scope) defines the supported harnesses.
+The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#mvp-scope) defines the supported harnesses.
 
 The proxy runs as an MCP server in front of the configured target MCP servers. The harness talks only to the proxy. For each tool call, the host:
 1. Classifies the target system, operation, resource, and whether the action is destructive.
