@@ -54,15 +54,7 @@ export const toolingRules = defineConfig(
   {
     files: ["e2e/**"],
     rules: {
-      [`${PLUGIN_NAMES.CorePolicy}/e2e-network-mock`]: [
-        SEVERITY_LEVELS.Error,
-        {
-          selector:
-            "CallExpression[callee.type='MemberExpression']:matches([callee.property.name=/^(route|routeFromHAR|routeWebSocket)$/], [callee.property.value=/^(route|routeFromHAR|routeWebSocket)$/])",
-          message:
-            "route, routeFromHAR, and routeWebSocket replace real network behavior in an end-to-end test. Remove the mocking call and use the real frontend and backend services.",
-        },
-      ],
+      [`${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`]: SEVERITY_LEVELS.Error,
     },
   },
   {
