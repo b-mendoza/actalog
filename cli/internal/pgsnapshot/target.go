@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net"
 	"net/url"
-	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -79,10 +78,6 @@ func maintenanceConfig(parsed *url.URL) (*pgx.ConnConfig, error) {
 	port := parsed.Port()
 	if port == "" {
 		port = defaultPort
-	}
-	number, err := strconv.ParseUint(port, 10, 16)
-	if err != nil || number == 0 {
-		return nil, errors.New("invalid Postgres port")
 	}
 	// Supply connection fields explicitly so driver environment defaults cannot select another database.
 	password, _ := parsed.User.Password()
