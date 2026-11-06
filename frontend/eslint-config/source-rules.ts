@@ -65,7 +65,6 @@ export const sourceRules = defineConfig(
   {
     files: ["src/**/*.server.ts"],
     rules: {
-      // A broad catch can map programming errors as dependency failures.
       [`${PLUGIN_NAMES.Actalog}/no-server-try-catch`]: SEVERITY_LEVELS.Error,
     },
   },
