@@ -24,11 +24,12 @@ The goal is a system of record for agent identity, permissions, and actions, not
 - Reason for the open parts: open trust layers help people trust Actalog from the start. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
 - Reason for the closed parts: open extensions and integrations give other people what they need to build a replacement. The tested integrations are the hard part.
 
-## Names and term changes
+The source boundary is decided. The license is not.
 
-The public name is Actalog, decided on Nov 1, 2026. "Bedrock" was the codename.
+## Names and terms
 
-These term rules date from Nov 3, 2026:
+The public name is Actalog. "Bedrock" was the codename.
+
 - Write "signed log". Do not write "signed record".
 - Write "identity and permissions layer". Do not write "identity and access layer".
 - Write "signed log specification". Do not write "signed records specification".
