@@ -45,18 +45,18 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-[main.go](../main.go) selects local recovery or the HTTP service.
-See the [JSON result contract](../../docs/git-recovery.md#json-result-contract) for local command startup, output, and exit rules.
+[main.go](../main.go) starts HTTP only when the argument list is empty.
+Local commands load local configuration without HTTP settings or telemetry clients.
+An unknown top-level command returns a usage result without loading configuration.
+See the [JSON result contract](#json-result-contract) for output and exit rules.
 
-The HTTP service uses the shell environment. It has no `.env` loader. [config.go](../internal/config/config.go) defines and validates backend settings.
-
-- HTTP startup configures JSON slog logging and calls `config.Load()` before it creates telemetry clients.
-- `run` passes the telemetry logger to `newServer`.
-- `newServer` registers the health handler. It attaches request bindings before request logging, CORS, and routing. Error logs can use the validated browser IDs.
-- `runHTTPServer` starts the HTTP server in a goroutine. It waits for a server result or context cancellation.
-- The server uses a five-second read-header timeout. It performs a graceful shutdown on SIGINT or SIGTERM with a ten-second timeout.
-- After the HTTP server stops, telemetry closes the PostHog client and the OpenTelemetry logger provider.
-- [Dockerfile](../Dockerfile) builds and runs the service.
+The HTTP service uses the shell environment. It has no `.env` loader.
+[config.go](../internal/config/config.go) defines and validates backend settings.
+HTTP startup validates configuration before it creates telemetry clients.
+Request bindings precede request logging, CORS, and routing, so error logs can use validated browser IDs.
+The service handles SIGINT and SIGTERM with a bounded graceful shutdown.
+It closes telemetry after the HTTP server stops.
+[Dockerfile](../Dockerfile) builds and runs the service.
 
 ## Git recovery
 
