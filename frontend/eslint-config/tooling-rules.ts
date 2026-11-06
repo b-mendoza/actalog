@@ -42,7 +42,6 @@ export const toolingRules = defineConfig(
   {
     files: ["oxlint-plugin-actalog/rules/*.ts"],
     rules: {
-      // Shared message templates keep diagnostics consistent and testable.
       [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
       // defineRule returns each rule unchanged and types its visitor callbacks.
       [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
