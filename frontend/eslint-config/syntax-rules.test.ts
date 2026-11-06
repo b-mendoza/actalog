@@ -9,7 +9,7 @@ const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
   ServerTryCatch: `${PLUGIN_NAMES.Actalog}/no-server-try-catch`,
-  TestInstanceofAssertion: `${PLUGIN_NAMES.CorePolicy}/test-instanceof-assertion`,
+  TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
   PlaywrightWebServer: `${PLUGIN_NAMES.Actalog}/no-playwright-web-server`,
