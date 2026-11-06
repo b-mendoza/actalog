@@ -56,8 +56,7 @@ func dispatch(ctx context.Context, args []string, output io.Writer) int {
 	case "snapshot", "rollback", "pg":
 		result = runLocal(ctx, args)
 	default:
-		result = recovery.New("usage")
-		result.Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"))
+		result = recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"))
 	}
 	encoder := json.NewEncoder(output)
 	// Keep <, >, and & literal so agents read messages as written.
@@ -148,8 +147,7 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 }
 
 func postgresCommand(ctx context.Context, args []string, cfg config.Local) recovery.Result {
-	result := recovery.New("usage")
-	result.Fail("INVALID_INPUT", errors.New("usage: actalog pg snapshot --url URL or actalog pg rollback --url URL <id>"))
+	result := recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog pg snapshot --url URL or actalog pg rollback --url URL <id>"))
 	if len(args) == 0 {
 		return result
 	}
@@ -172,9 +170,7 @@ func postgresCommand(ctx context.Context, args []string, cfg config.Local) recov
 func runLocal(ctx context.Context, args []string) recovery.Result {
 	cfg, err := config.LoadLocal()
 	if err != nil {
-		result := recovery.New("usage")
-		result.Fail("INVALID_INPUT", err)
-		return result
+		return recovery.New("usage").Fail("INVALID_INPUT", err)
 	}
 	switch args[0] {
 	case "pg":
@@ -191,9 +187,7 @@ func snapshotCommand(ctx context.Context, args []string, cfg config.Local) recov
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
-		result := recovery.New("usage")
-		result.Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH]"))
-		return result
+		return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH]"))
 	}
 	return snapshot.Snapshot(ctx, *path, cfg.DataDir)
 }
@@ -203,9 +197,7 @@ func rollbackCommand(ctx context.Context, args []string, cfg config.Local) recov
 	flags.SetOutput(io.Discard)
 	path := flags.String("repo", ".", "repository path")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 1 {
-		result := recovery.New("usage")
-		result.Fail("INVALID_INPUT", errors.New("usage: actalog rollback [--repo PATH] <id>"))
-		return result
+		return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog rollback [--repo PATH] <id>"))
 	}
 	return snapshot.Rollback(ctx, *path, cfg.DataDir, flags.Arg(0))
 }

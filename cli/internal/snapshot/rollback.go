@@ -17,8 +17,7 @@ func Rollback(ctx context.Context, repoPath string, dataDir string, id string) r
 	result := recovery.New("git.rollback")
 	if !recovery.ValidID(id) {
 		err := errors.New("snapshot ID must be a canonical lowercase UUID v4")
-		result.Fail("INVALID_INPUT", err)
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("INVALID_INPUT", err), err)
 	}
 	result.SnapshotID = &id
 	record, err := loadRecord(dataDir, id)
@@ -27,8 +26,7 @@ func Rollback(ctx context.Context, repoPath string, dataDir string, id string) r
 		if errors.Is(err, fs.ErrNotExist) {
 			code = "SNAPSHOT_NOT_FOUND"
 		}
-		result.Fail(code, fmt.Errorf("cannot read snapshot %s: %w", id, err))
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail(code, fmt.Errorf("cannot read snapshot %s: %w", id, err)), err)
 	}
 	if record.StashCommit == nil {
 		result.Next = &recovery.Next{Action: "inspect_state", Message: "This snapshot has no saved changes; the repository was not changed."}
@@ -36,20 +34,17 @@ func Rollback(ctx context.Context, repoPath string, dataDir string, id string) r
 	}
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
-		result.Fail("UNSUPPORTED_TARGET", err)
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("UNSUPPORTED_TARGET", err), err)
 	}
 	return repo.applyRecord(ctx, dataDir, record, result)
 }
 
 func (repo repository) applyRecord(ctx context.Context, dataDir string, record Record, result recovery.Result) recovery.Result {
 	if err := repo.checkStore(dataDir); err != nil {
-		result.Fail("INVALID_INPUT", err)
-		return result
+		return result.Fail("INVALID_INPUT", err)
 	}
 	if err := repo.preflight(ctx); err != nil {
-		result.Fail("UNSUPPORTED_TARGET", err)
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("UNSUPPORTED_TARGET", err), err)
 	}
 	unlock, err := repo.lock()
 	if err != nil {
@@ -57,7 +52,7 @@ func (repo repository) applyRecord(ctx context.Context, dataDir string, record R
 		if errors.Is(err, fs.ErrExist) {
 			code = "LOCK_HELD"
 		}
-		result.Fail(code, err)
+		result = result.Fail(code, err)
 		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
 	}
 	result, err = repo.rollback(ctx, dataDir, record, result)
@@ -129,7 +124,7 @@ func (repo repository) applyFailure(ctx context.Context, result recovery.Result,
 	if len(paths) > 0 {
 		result.Conflicts = strings.Split(strings.TrimSuffix(string(paths), "\x00"), "\x00")
 		result.Effect = "partial"
-		result.Fail("MERGE_CONFLICTS", applyErr)
+		result = result.Fail("MERGE_CONFLICTS", applyErr)
 		return result, applyErr
 	}
 	after, stateErr := repo.state(ctx)
@@ -144,7 +139,7 @@ func (repo repository) applyFailure(ctx context.Context, result recovery.Result,
 	if strings.Contains(message, "would be overwritten") || strings.Contains(message, "already exists, no checkout") || strings.Contains(message, "could not restore untracked files") {
 		code = "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN"
 	}
-	result.Fail(code, errors.Join(applyErr, stateErr))
+	result = result.Fail(code, errors.Join(applyErr, stateErr))
 	result.Next = &recovery.Next{Action: "inspect_state", Message: "Inspect git status and git diff. Keep current changes safe before retrying; stash apply may restore other paths before it refuses an overlap."}
 	return result, errors.Join(applyErr, stateErr)
 }

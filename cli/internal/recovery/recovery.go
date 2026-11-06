@@ -57,7 +57,7 @@ func New(operation string) Result {
 func ValidID(id string) bool { return canonicalID.MatchString(id) }
 
 // Fail records an operation failure without changing its effect or log state.
-func (result *Result) Fail(code string, err error) {
+func (result Result) Fail(code string, err error) Result {
 	if failure, ok := errors.AsType[*CommandError](err); ok {
 		code = failure.Code
 	}
@@ -73,12 +73,13 @@ func (result *Result) Fail(code string, err error) {
 		action = "resolve_conflicts"
 	}
 	result.Next = &Next{Action: action, Message: err.Error()}
+	return result
 }
 
 // Finish records the operation outcome and reports local log failures separately.
 func Finish(storeDir string, result Result, operationErr error) Result {
 	if operationErr != nil && result.Error == nil {
-		result.Fail("OPERATION_FAILED", operationErr)
+		result = result.Fail("OPERATION_FAILED", operationErr)
 	}
 	result.OK = operationErr == nil
 	result.Log = "written"
@@ -93,7 +94,7 @@ func Finish(storeDir string, result Result, operationErr error) Result {
 	result.Log = "failed"
 	logErr := fmt.Errorf("local log failed: %w", err)
 	if result.Error == nil {
-		result.Fail("LOG_FAILED", logErr)
+		result = result.Fail("LOG_FAILED", logErr)
 	} else {
 		result.Error.Message += "; " + logErr.Error()
 	}

@@ -17,20 +17,17 @@ func Snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Res
 	result := recovery.New("git.snapshot")
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
-		result.Fail("UNSUPPORTED_TARGET", err)
-		return result
+		return result.Fail("UNSUPPORTED_TARGET", err)
 	}
 	if err := repo.checkStore(dataDir); err != nil {
-		result.Fail("INVALID_INPUT", err)
-		return result
+		return result.Fail("INVALID_INPUT", err)
 	}
 	return repo.lockedCapture(ctx, dataDir, result)
 }
 
 func (repo repository) lockedCapture(ctx context.Context, dataDir string, result recovery.Result) recovery.Result {
 	if err := repo.preflight(ctx); err != nil {
-		result.Fail("UNSUPPORTED_TARGET", err)
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("UNSUPPORTED_TARGET", err), err)
 	}
 	unlock, err := repo.lock()
 	if err != nil {
@@ -38,7 +35,7 @@ func (repo repository) lockedCapture(ctx context.Context, dataDir string, result
 		if errors.Is(err, fs.ErrExist) {
 			code = "LOCK_HELD"
 		}
-		result.Fail(code, err)
+		result = result.Fail(code, err)
 		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
 	}
 	result, err = repo.capture(ctx, dataDir, result)
@@ -125,13 +122,13 @@ func (repo repository) retainStash(ctx context.Context, result recovery.Result, 
 	if applyErr != nil {
 		err = errors.Join(refErr, applyErr)
 		result.Effect = "partial"
-		result.Fail("OPERATION_FAILED", err)
+		result = result.Fail("OPERATION_FAILED", err)
 		result.Next = &recovery.Next{Action: "inspect_state", Message: "The stash entry was kept. Inspect the repository, then consider: " + recoveryCommand(sha)}
 		return result, record, err
 	}
 	if refErr != nil {
 		result.Effect = "partial"
-		result.Fail("OPERATION_FAILED", refErr)
+		result = result.Fail("OPERATION_FAILED", refErr)
 		result.Next = &recovery.Next{Action: "inspect_state", Message: "The original state was restored. The stash entry is kept because its private ref could not be saved: " + sha}
 		return result, record, refErr
 	}
