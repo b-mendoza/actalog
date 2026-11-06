@@ -117,6 +117,16 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "no-test-instanceof-assertion",
+    "no-test-instanceof-assertion.ts",
+    [
+      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
+      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
+      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
+      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
+    ],
+  ],
+  [
     "require-module-jsx",
     "require-module-jsx-fragment.mod.tsx",
     [

@@ -10,6 +10,7 @@
     "actalog/no-server-module-state": "error",
     "actalog/no-server-try-catch": "error",
     "actalog/no-silent-test-prerequisite": "error",
+    "actalog/no-test-instanceof-assertion": "error",
     "actalog/no-test-object-type": "error",
     "actalog/prefetch-route-data-without-waiting": "error",
     "actalog/require-backend-request-signal": "error",
