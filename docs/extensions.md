@@ -10,15 +10,13 @@ An identity provider supplies the [session claims](design.md#agent-identity) thr
 
 ### Permission policies
 
-The host calls `evaluate` once per classified action. The policy extension returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. It must obey the [irreversible-action floor](#action-types-and-target-adapters). If `evaluate` errors or returns an unreadable value, hold for `require-approval`. Do not return `allow`.
+The host calls `evaluate` once per classified action. The policy extension returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. Host [validation](design.md#policy) decides the outcome for every action. No extension result, including `evaluate` or `classify`, can loosen that decision. An extension may return a stricter outcome such as `deny`. If `evaluate` errors or returns an unreadable value, hold for `require-approval`. Do not return `allow`.
 
 ### Action types and target adapters
 
 An action type names an operation the host can classify. The host calls its `classify` hook when it cannot classify a call. A target adapter sends requests to one target system. The [snapshot design](design.md#pre-action-snapshots) defines the initial target families. An extension can add a type such as `payment` or an adapter for a target the host does not ship. [Validation and ownership decisions](product-decisions.md#validation-and-ownership) define payment scope and provider-check independence.
 
 The host sets `irreversible` for built-in action types. For extension types, use the signed `action_type` manifest field. An absent field means irreversible. Always treat `payment` as irreversible. No extension result can change the flag.
-
-Hold every irreversible action for `require-approval`. This floor applies to `evaluate`, `classify`, and all other results. An extension may return a stricter outcome such as `deny`, but never `allow` or `snapshot-then-allow` for these actions.
 
 The host calls the adapter's `snapshot` before executing a `snapshot-then-allow` action. The hook returns an ID. The host logs it and passes it to `restore` during rollback. If the adapter omits `snapshot`, the host changes `snapshot-then-allow` to `require-approval` for that target. A `deny` stays `deny`. See [snapshot limits](design.md#what-cannot-be-snapshotted). The host calls `execute` when it runs the action. A payment extension can add a provider adapter.
 
@@ -42,17 +40,17 @@ If `append` errors, keep the local log. Retry non-conflict failures a limited nu
 
 The host refuses a package without a valid manifest. One package implements one `kind`. An integration that needs two extension points ships two packages. The host calls only hooks listed in the manifest.
 
-| Field          | Meaning                                                                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`         | Stable lowercase identifier. Use a reverse-domain or scoped name.                                                                                      |
-| `version`      | Extension semantic version.                                                                                                                            |
-| `host_api`     | Host interface version the package targets.                                                                                                            |
-| `kind`         | One of `identity_provider`, `permission_policy`, `action_type`, `target_adapter`, `receipt_sink`.                                                      |
-| `entry`        | Path to the loadable module inside the package.                                                                                                        |
-| `summary`      | One-line description.                                                                                                                                  |
-| `capabilities` | Requested host capabilities. An empty list requests none.                                                                                              |
-| `hooks`        | Lifecycle hooks the extension implements.                                                                                                              |
-| `irreversible` | Boolean for `kind: action_type` only. See the [irreversible-action floor](#action-types-and-target-adapters) for its meaning and absent-field default. |
+| Field          | Meaning                                                                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | Stable lowercase identifier. Use a reverse-domain or scoped name.                                                                                         |
+| `version`      | Extension semantic version.                                                                                                                               |
+| `host_api`     | Host interface version the package targets.                                                                                                               |
+| `kind`         | One of `identity_provider`, `permission_policy`, `action_type`, `target_adapter`, `receipt_sink`.                                                         |
+| `entry`        | Path to the loadable module inside the package.                                                                                                           |
+| `summary`      | One-line description.                                                                                                                                     |
+| `capabilities` | Requested host capabilities. An empty list requests none.                                                                                                 |
+| `hooks`        | Lifecycle hooks the extension implements.                                                                                                                 |
+| `irreversible` | Boolean for `kind: action_type` only. See [Action types and target adapters](#action-types-and-target-adapters) for its meaning and absent-field default. |
 
 ## Package integrity
 
