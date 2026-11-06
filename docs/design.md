@@ -4,57 +4,6 @@ This is the planned design, not a description of the current code. See [reposito
 
 Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working names. They match the current `actalog` binary built by `cli/Taskfile.yml` and can change.
 
-## Design principles
-
-- Use the target's own versioning. Do not bulk-copy data that an action does not affect.
-- Keep the log tamper-evident and customer-owned, rather than bound to one vendor's console.
-- Work across agent vendors and target systems that those vendors do not own.
-- Apply the [policy defaults](#policy) to irreversible actions and sensitive scopes.
-
-## System overview
-
-```mermaid
-flowchart LR
-    H["Human initiator"] -->|starts session| CLI["CLI shim: actalog run -- claude ..."]
-    A["Agent harness"] -->|tool calls| MCP["MCP proxy"]
-    CLI --> A
-    A -->|shell commands, hooks| CLI
-
-    subgraph Core["Actalog core"]
-        ID["Session identity: keypair + claims"]
-        POL["Policy engine: actalog.yaml"]
-        SNAP["Snapshot manager"]
-        LOG["Hash-chained signed log"]
-        RB["Rollback engine"]
-    end
-
-    MCP --> POL
-    CLI --> POL
-    ID --> LOG
-    POL -->|allow| EXEC["Execute action"]
-    POL -->|snapshot-then-allow| SNAP
-    POL -->|require-approval| APP["Approval queue"]
-    POL -->|deny| DENY["Stop and log denial"]
-    DENY --> LOG
-    APP -->|approved| EXEC
-    SNAP --> EXEC
-    EXEC --> LOG
-
-    subgraph Targets["Target systems"]
-        FS["Local FS + git"]
-        PG["Postgres: Neon / Supabase"]
-        S3["S3 / R2"]
-    end
-
-    SNAP --> FS
-    SNAP --> PG
-    SNAP --> S3
-    EXEC --> Targets
-    RB --> Targets
-    LOG --> UI["Timeline UI"]
-    UI -->|actalog rollback id| RB
-```
-
 ## Interception
 
 The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#mvp-scope) defines the supported harnesses.
