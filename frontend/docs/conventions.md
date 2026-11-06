@@ -194,6 +194,7 @@ await Promise.all(
 ```
 
 Map one dependency failure with `ResultAsync.fromPromise`. Await the result, check `isErr()`, and throw at the tRPC boundary.
+This keeps programming errors out of dependency error mapping.
 
 ```ts
 const backendHealthStatusResult = await ResultAsync.fromPromise(
