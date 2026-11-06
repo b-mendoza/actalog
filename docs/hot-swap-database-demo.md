@@ -54,6 +54,7 @@ COMMIT;
 ```
 
 If the damaged table still exists, use this separate swap pattern.
+[DoorDash's migration][E01] uses table renames in one transaction.
 
 ```sql
 BEGIN;
@@ -70,7 +71,9 @@ See the sequence and dependency constraints in [Limits](#limits).
 
 For a whole-database wipe, use `PAUSE app;`, edit the PgBouncer
 configuration to point to the restored host and database, then run
-`RELOAD; RESUME app;`. Apply the timeout conditions in [Limits](#limits).
+`RELOAD; RESUME app;`. The [PgBouncer FAQ][E17] says `RELOAD` closes old
+server connections when released. New connections use the new target.
+Apply the timeout conditions in [Limits](#limits).
 
 ### SQLite prototype
 
