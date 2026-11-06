@@ -75,7 +75,7 @@ Evaluate and execute a rollback as an action. Append it to the log so the origin
 Each session has an append-only, hash-chained log. The customer owns this tamper-evident log, independent of any vendor console. A receipt is one signed log entry. A portable specification lets any harness write the log and any verifier check it.
 
 - Generate a keypair at session start. The session header binds the public key to the [identity claims](#agent-identity) and start time.
-- Each entry carries the action, identity claims, classification, policy outcome, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. Increase the sequence number by one.
+- Each entry carries the action, identity claims, delegated task reference, classification, policy outcome, validation evidence, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. The task reference points to the `task` claim in the signed session header. Validation evidence records the inputs, task-match judgment, risk judgment, and reason for the outcome. If validation cannot complete, record the available inputs and the reason it failed. Increase the sequence number by one.
 - Sign each entry with the session key.
 - For copies in other stores, see [receipt sinks](extensions.md#receipt-sinks).
 
@@ -121,14 +121,15 @@ Should mismatch reports be public, customer-only, or both? What retry and failur
 
 Every action has an owner. No action is recorded without the session claims. Every log entry and snapshot traces back to them.
 
-| Claim         | Meaning                                    |
-| ------------- | ------------------------------------------ |
-| `agent_id`    | Stable identifier for the configured agent |
-| `model`       | Model reported by the harness              |
-| `harness`     | Agent harness used for the session         |
-| `initiator`   | Human who started the session              |
-| `session_key` | Public key of the per-session keypair      |
-| `scope`       | Policy and resources the session may use   |
+| Claim         | Meaning                                          |
+| ------------- | ------------------------------------------------ |
+| `agent_id`    | Stable identifier for the configured agent       |
+| `model`       | Model reported by the harness                    |
+| `harness`     | Agent harness used for the session               |
+| `initiator`   | Human who started the session                    |
+| `task`        | Delegated task that the initiator gave the agent |
+| `session_key` | Public key of the per-session keypair            |
+| `scope`       | Policy and resources the session may use         |
 
 The [build order](product-decisions.md#build-order) defines later identity and access requirements.
 
