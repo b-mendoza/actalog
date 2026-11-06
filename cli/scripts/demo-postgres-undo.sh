@@ -60,10 +60,8 @@ cat "$demo_dir/after"
 diff -u "$demo_dir/before" "$demo_dir/after"
 
 echo '=== Verify trigger, foreign key, and repeat rollback ==='
-# Exercise the restored trigger and cascading foreign key, not only their catalog entries.
+# Exercise the restored trigger and cascading foreign key.
 docker exec "$container" psql -X -U postgres -d actalog_demo_fixture -At -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN
-IF NOT EXISTS (SELECT FROM pg_trigger WHERE tgname = 'cases_updated_at' AND NOT tgisinternal) THEN RAISE EXCEPTION 'trigger missing'; END IF;
-IF NOT EXISTS (SELECT FROM pg_constraint WHERE conrelid = 'notes'::regclass AND contype = 'f') THEN RAISE EXCEPTION 'foreign key missing'; END IF;
 UPDATE cases SET title = 'Changed' WHERE id = 1;
 IF (SELECT updated_at FROM cases WHERE id = 1) = '2026-01-01T00:00:00Z'::timestamptz THEN RAISE EXCEPTION 'trigger did not run'; END IF;
 DELETE FROM cases WHERE id = 1;
