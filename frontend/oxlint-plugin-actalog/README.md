@@ -2,7 +2,7 @@
 
 ## Checks
 
-`check-fixtures.ts` uses `fixture.config.json`, not the main Oxlint config. Positive fixtures expect no diagnostics from the rule under test unless the case specifies positive messages. The check compares exact ordered messages. It validates the tool output, including `diagnostics` and a positive `number_of_files`. It rejects diagnostic text with leading or trailing whitespace. The fixture check runs separately from the main lint and test checks.
+`check-fixtures.ts` uses `fixture.config.json`, not the main Oxlint config. Positive fixtures expect no diagnostics from the rule under test unless the case specifies positive messages. `require-module-file-name` specifies one positive message because its `Program` check reports every file. File scopes belong in the ESLint configuration, not in that rule. The check compares exact ordered messages. It validates the tool output, including `diagnostics` and a positive `number_of_files`. It rejects diagnostic text with leading or trailing whitespace. The fixture check runs separately from the main lint and test checks.
 
 Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures still run from the frontend root. The check validates each diagnostic file name and sorts diagnostics by file name. It keeps message order within each file.
 
@@ -19,6 +19,7 @@ Directory fixtures run from their own root, so their `src/` paths match real sou
 - `require-backend-request-signal` requires an options object literal on backend method calls in non-test server modules. An explicit `signal` must follow all spreads and dynamic keys so they cannot replace it.
 - `require-colocated-test` requires each source test outside `src/tests/` to sit beside a source module whose stem is a prefix of the test stem. It uses the longest matching stem. When stems tie, it prefers a module that matches the test's server suffix, then file-name order. It maps `-root.test.tsx` to `__root.tsx`. A test of a `.server` module must end with `.server.test.ts` so Vitest uses Node.
 - `require-ky-json-schema` rejects zero-argument `.json()` calls chained on tracked backend requests and direct Ky requests. It requires `.json(schema)` so Ky validates the response.
+- `require-module-file-name` reports every file where it runs. The ESLint configuration selects files that need a module name.
 - `require-relative-backend-path` requires a string literal or template literal with a leading single `/` on backend method calls in non-test server modules. It rejects identifiers, absolute URLs, and prefixes that start with `//` or `/\`.
 - `require-strict-msw-server` requires `listen({ onUnhandledFrame: "error" })`, `resetHandlers()` in `afterEach`, and `close()` in `afterAll` for an MSW server. MSW 3 uses `onUnhandledFrame`, not `onUnhandledRequest`. It resolves renamed and namespace imports and local server aliases.
 - `use-effect-in-custom-hook` requires direct React `useEffect` calls inside the nearest named custom hook. It rejects runtime extraction of the Effect reference. Renamed imports, static React members, and immutable namespace aliases retain their React binding. Nested callbacks need their own valid owner. Type-only uses remain allowed.
