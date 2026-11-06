@@ -1,6 +1,113 @@
-import { TABLE_TAB_INDEX } from "#/domains/landing/landing-labels.mod";
+const TABLE_TAB_INDEX = 0;
+const LAST_ROW_OFFSET = -1;
 
 export function LandingComparison() {
+  const rows = [
+    {
+      name: (
+        <a
+          className="landing-focusable landing-inline-link"
+          data-landing-outbound="git"
+          data-landing-outbound-location="comparison"
+          href="https://git-scm.com/docs/git"
+        >
+          Git
+        </a>
+      ),
+      strength: "Versions code you commit.",
+      limit:
+        "Does not see database changes, API calls, or what the agent did between commits.",
+      need: "No, if the agent only touches files and you commit often.",
+    },
+    {
+      name: (
+        <a
+          className="landing-focusable landing-inline-link"
+          data-landing-outbound="claude_checkpoints"
+          data-landing-outbound-location="comparison"
+          href="https://code.claude.com/docs/en/checkpointing"
+        >
+          Claude Code checkpoints
+        </a>
+      ),
+      strength: "Snapshot files before each prompt and rewind those edits.",
+      limit:
+        "Their docs say a file that only Bash changed is not tracked, most subagent edits are not restored, external edits are not captured, and checkpoints are not a replacement for version control.",
+      need: "No, for simple file-edit sessions. Maybe, if you also use the shell or a database.",
+    },
+    {
+      name: (
+        <a
+          className="landing-focusable landing-inline-link"
+          data-landing-outbound="postgres_pitr"
+          data-landing-outbound-location="comparison"
+          href="https://www.postgresql.org/docs/current/continuous-archiving.html"
+        >
+          Database backups / PITR
+        </a>
+      ),
+      strength: "Restore a whole database to a point in time.",
+      limit:
+        "Coarse. The restore is not tied to the single agent action that caused the change.",
+      need: "No, if point-in-time restore is enough and you accept broader loss.",
+    },
+    {
+      name: (
+        <>
+          <p>Rubrik Agent Rewind</p>
+          <p className="mt-2 font-normal">
+            <a
+              className="landing-focusable landing-inline-link"
+              data-landing-outbound="rubrik_agent_rewind_announced"
+              data-landing-outbound-location="comparison"
+              href="https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry"
+            >
+              announced 12 August 2025
+            </a>
+          </p>
+          <p className="mt-2 font-normal">
+            <a
+              className="landing-focusable landing-inline-link"
+              data-landing-outbound="rubrik_agent_cloud"
+              data-landing-outbound-location="comparison"
+              href="https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code"
+            >
+              Agent Cloud for Claude Code and Cowork, 9 June 2026
+            </a>
+          </p>
+        </>
+      ),
+      strength:
+        "Rewinds agent actions after they go wrong, as enterprise AI resilience.",
+      limit:
+        "Aimed at enterprise buyers. The product page routes to sales. Price and self-serve setup are not listed there.",
+      need: "If you are an enterprise buyer, Rubrik may cover you. Our hypothesis: Actalog is self-serve, developer-first, and scoped to the repo or database a coding agent touches.",
+    },
+    {
+      name: (
+        <a
+          className="landing-focusable landing-inline-link"
+          data-landing-outbound="keycard"
+          data-landing-outbound-location="comparison"
+          href="https://www.keycard.ai"
+        >
+          Keycard
+        </a>
+      ),
+      strength:
+        "Identity and permissions for agents: just-in-time scoped credentials and Cedar policy.",
+      limit: "Keycard limits access. It does not undo an action.",
+      need: "Maybe. Actalog plans an identity and permissions layer next to undo and the signed log. Keycard is an alternative for that layer.",
+    },
+    {
+      name: "Actalog (early)",
+      strength:
+        "Hypothesis: one snapshot per risky action, one-command rollback, and a signed log. Self-serve and scoped to the repo or database a coding agent touches.",
+      limit:
+        "Cannot undo outside effects such as a sent email. The plan is to hold those actions for approval. The planned first stack is Claude Code, git, and Postgres.",
+      need: "Only if the gap between the tools above is a real pain for you.",
+    },
+  ];
   return (
     <section
       aria-labelledby="comparison-heading"
@@ -49,172 +156,26 @@ export function LandingComparison() {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-actalog-divider border-b">
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
+            {rows.map((row) => (
+              <tr
+                key={row.strength}
+                className={
+                  row === rows.at(LAST_ROW_OFFSET)
+                    ? ""
+                    : "border-actalog-divider border-b"
+                }
               >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="git"
-                  data-landing-outbound-location="comparison"
-                  href="https://git-scm.com/docs/git"
+                <th
+                  className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
+                  scope="row"
                 >
-                  Git
-                </a>
-              </th>
-              <td className="p-3 align-top">Versions code you commit.</td>
-              <td className="p-3 align-top">
-                Does not see database changes, API calls, or what the agent did
-                between commits.
-              </td>
-              <td className="p-3 align-top">
-                No, if the agent only touches files and you commit often.
-              </td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
-              >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="claude_checkpoints"
-                  data-landing-outbound-location="comparison"
-                  href="https://code.claude.com/docs/en/checkpointing"
-                >
-                  Claude Code checkpoints
-                </a>
-              </th>
-              <td className="p-3 align-top">
-                Snapshot files before each prompt and rewind those edits.
-              </td>
-              <td className="p-3 align-top">
-                Their docs say a file that only Bash changed is not tracked,
-                most subagent edits are not restored, external edits are not
-                captured, and checkpoints are not a replacement for version
-                control.
-              </td>
-              <td className="p-3 align-top">
-                No, for simple file-edit sessions. Maybe, if you also use the
-                shell or a database.
-              </td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
-              >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="postgres_pitr"
-                  data-landing-outbound-location="comparison"
-                  href="https://www.postgresql.org/docs/current/continuous-archiving.html"
-                >
-                  Database backups / PITR
-                </a>
-              </th>
-              <td className="p-3 align-top">
-                Restore a whole database to a point in time.
-              </td>
-              <td className="p-3 align-top">
-                Coarse. The restore is not tied to the single agent action that
-                caused the change.
-              </td>
-              <td className="p-3 align-top">
-                No, if point-in-time restore is enough and you accept broader
-                loss.
-              </td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
-              >
-                <p>Rubrik Agent Rewind</p>
-                <p className="mt-2 font-normal">
-                  <a
-                    className="landing-focusable landing-inline-link"
-                    data-landing-outbound="rubrik_agent_rewind_announced"
-                    data-landing-outbound-location="comparison"
-                    href="https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry"
-                  >
-                    announced 12 August 2025
-                  </a>
-                </p>
-                <p className="mt-2 font-normal">
-                  <a
-                    className="landing-focusable landing-inline-link"
-                    data-landing-outbound="rubrik_agent_cloud"
-                    data-landing-outbound-location="comparison"
-                    href="https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code"
-                  >
-                    Agent Cloud for Claude Code and Cowork, 9 June 2026
-                  </a>
-                </p>
-              </th>
-              <td className="p-3 align-top">
-                Rewinds agent actions after they go wrong, as enterprise AI
-                resilience.
-              </td>
-              <td className="p-3 align-top">
-                Aimed at enterprise buyers. The product page routes to sales.
-                Price and self-serve setup are not listed there.
-              </td>
-              <td className="p-3 align-top">
-                If you are an enterprise buyer, Rubrik may cover you. Our
-                hypothesis: Actalog is self-serve, developer-first, and scoped
-                to the repo or database a coding agent touches.
-              </td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
-              >
-                <a
-                  className="landing-focusable landing-inline-link"
-                  data-landing-outbound="keycard"
-                  data-landing-outbound-location="comparison"
-                  href="https://www.keycard.ai"
-                >
-                  Keycard
-                </a>
-              </th>
-              <td className="p-3 align-top">
-                Identity and permissions for agents: just-in-time scoped
-                credentials and Cedar policy.
-              </td>
-              <td className="p-3 align-top">
-                Keycard limits access. It does not undo an action.
-              </td>
-              <td className="p-3 align-top">
-                Maybe. Actalog plans an identity and permissions layer next to
-                undo and the signed log. Keycard is an alternative for that
-                layer.
-              </td>
-            </tr>
-            <tr>
-              <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                scope="row"
-              >
-                Actalog (early)
-              </th>
-              <td className="p-3 align-top">
-                Hypothesis: one snapshot per risky action, one-command rollback,
-                and a signed log. Self-serve and scoped to the repo or database
-                a coding agent touches.
-              </td>
-              <td className="p-3 align-top">
-                Cannot undo outside effects such as a sent email. The plan is to
-                hold those actions for approval. The planned first stack is
-                Claude Code, git, and Postgres.
-              </td>
-              <td className="p-3 align-top">
-                Only if the gap between the tools above is a real pain for you.
-              </td>
-            </tr>
+                  {row.name}
+                </th>
+                <td className="p-3 align-top">{row.strength}</td>
+                <td className="p-3 align-top">{row.limit}</td>
+                <td className="p-3 align-top">{row.need}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </section>
