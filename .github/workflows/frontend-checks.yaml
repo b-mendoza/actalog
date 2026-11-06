@@ -119,7 +119,13 @@ jobs:
           pnpm exec vite preview --host 127.0.0.1 --port 3000 --strictPort > "$RUNNER_TEMP/preview-3000.log" 2>&1 &
         env:
           BACKEND_URL: http://127.0.0.1:8080
+          # The reserved .invalid domain never resolves. A submit fails as a
+          # network error, and no row goes to a third-party host.
           EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
+          # A token in a preview build without POSTHOG_CAPTURE_NON_PRODUCTION
+          # lets the suite check the preview no-capture rule.
+          POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
+          VERCEL_ENV: preview
 
       - name: Wait for the landing preview
         run: curl --fail --silent --show-error --retry 60 --retry-delay 2 --retry-connrefused --output /dev/null http://127.0.0.1:3000
