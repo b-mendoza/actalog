@@ -8,6 +8,7 @@ design proposal, **[U]** = could not verify.
 
 Research date: 2026-11-05. This file keeps those labels and source
 URLs. It does not add facts that the research does not support.
+Later review fixes added a PostgreSQL documentation source.
 
 ## Framing
 
