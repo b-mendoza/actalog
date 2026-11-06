@@ -146,7 +146,7 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 	}
 }
 
-func postgresCommand(ctx context.Context, args []string, cfg config.Local) recovery.Result {
+func postgresCommand(ctx context.Context, args []string, cfg config.Config) recovery.Result {
 	result := recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog pg snapshot --url URL or actalog pg rollback --url URL <id>"))
 	if len(args) == 0 {
 		return result
@@ -168,7 +168,7 @@ func postgresCommand(ctx context.Context, args []string, cfg config.Local) recov
 }
 
 func runLocal(ctx context.Context, args []string) recovery.Result {
-	cfg, err := config.LoadLocal()
+	cfg, err := config.Load()
 	if err != nil {
 		return recovery.New("usage").Fail("INVALID_INPUT", err)
 	}

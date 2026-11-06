@@ -10,7 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
+	"os"
 	"slices"
 	"testing"
 
@@ -24,6 +24,7 @@ import (
 func TestRunReturnsInvalidConfiguration(t *testing.T) {
 	t.Setenv("PORT", "0")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 
 	err := run(context.Background(), slog.New(slog.DiscardHandler))
 
@@ -189,6 +190,8 @@ func TestDispatchRejectsUnknownCommandWithoutHTTPConfiguration(t *testing.T) {
 }
 
 func TestDispatchUsageWireContract(t *testing.T) {
+	t.Setenv("PORT", "8080")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, args := range [][]string{
 		{"unknown"},
@@ -217,6 +220,8 @@ func TestDispatchUsageWireContract(t *testing.T) {
 }
 
 func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
+	t.Setenv("PORT", "8080")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
 	for _, args := range [][]string{{"snapshot"}, {"rollback", "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
@@ -229,22 +234,35 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 			require.NotNil(t, result.Error)
 			require.Equal(t, "INVALID_INPUT", result.Error.Code)
 			require.Contains(t, result.Error.Message, "configuration")
+			require.Contains(t, result.Error.Message, "DataDir")
 			require.Equal(t, "none", result.Effect)
 		})
 	}
 }
 
-func TestDispatchLocalCommandIgnoresHTTPConfiguration(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig"))
-	t.Setenv("PORT", "invalid")
+func TestDispatchLocalCommandRequiresPostHogToken(t *testing.T) {
+	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
-	var output bytes.Buffer
-	require.Equal(t, 1, dispatch(context.Background(), []string{"snapshot", "--repo", t.TempDir()}, &output))
-	var result recovery.Result
-	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
-	require.Equal(t, "git.snapshot", result.Operation)
-	require.NotNil(t, result.Error)
-	require.NotContains(t, result.Error.Message, "configuration")
+	for _, args := range [][]string{{"snapshot", "--repo", t.TempDir()}, {"rollback", "--repo", t.TempDir(), "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}} {
+		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			var output bytes.Buffer
+			require.Equal(t, 1, dispatch(context.Background(), args, &output))
+			var result recovery.Result
+			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+			require.Equal(t, "usage", result.Operation)
+			require.False(t, result.OK)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "INVALID_INPUT", result.Error.Code)
+			require.Contains(t, result.Error.Message, "invalid configuration")
+			require.Contains(t, result.Error.Message, "PostHogProjectToken")
+			require.Equal(t, "none", result.Effect)
+			require.Equal(t, "not_attempted", result.Log)
+			require.Nil(t, result.SnapshotID)
+			require.Empty(t, result.Conflicts)
+			require.NotNil(t, result.Next)
+			require.Equal(t, "correct_input", result.Next.Action)
+		})
+	}
 }

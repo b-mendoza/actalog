@@ -21,6 +21,7 @@ func setValidEnvironment(t *testing.T) {
 
 	t.Setenv(portEnvKey, "8080")
 	t.Setenv(postHogProjectTokenEnvKey, validPostHogProjectToken)
+	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 }
 
 func TestLoadDefaultsPortWhenUnset(t *testing.T) {
@@ -101,6 +102,8 @@ func TestLoadMapsEnvironmentAndTrimsPostHogToken(t *testing.T) {
 	setValidEnvironment(t)
 	t.Setenv(postHogProjectTokenEnvKey, " \t"+validPostHogProjectToken+" \r\n")
 	t.Setenv(portEnvKey, "3000")
+	dataDir := t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", dataDir)
 
 	cfg, err := config.Load()
 
@@ -108,36 +111,30 @@ func TestLoadMapsEnvironmentAndTrimsPostHogToken(t *testing.T) {
 	require.Equal(t, config.Config{
 		Port:                3000,
 		PostHogProjectToken: validPostHogProjectToken,
+		DataDir:             dataDir,
 	}, cfg)
 }
 
-func TestLoadLocalDefaultsToHomeDataDirectory(t *testing.T) {
+func TestLoadDefaultsToHomeDataDirectory(t *testing.T) {
+	setValidEnvironment(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("ACTALOG_DATA_DIR", "")
 	require.NoError(t, os.Unsetenv("ACTALOG_DATA_DIR"))
-	t.Setenv(portEnvKey, "invalid")
-	t.Setenv(postHogProjectTokenEnvKey, "")
-	cfg, err := config.LoadLocal()
+	cfg, err := config.Load()
 	require.NoError(t, err)
 	require.Equal(t, home+"/.local/share/actalog", cfg.DataDir)
 }
 
-func TestLoadLocalRejectsRelativeDataDirectory(t *testing.T) {
+func TestLoadRejectsRelativeDataDirectory(t *testing.T) {
 	for _, path := range []string{"relative", "~/data"} {
 		t.Run(path, func(t *testing.T) {
+			setValidEnvironment(t)
 			t.Setenv("ACTALOG_DATA_DIR", path)
-			cfg, err := config.LoadLocal()
-			require.Equal(t, config.Local{}, cfg)
+			cfg, err := config.Load()
+			require.Equal(t, config.Config{}, cfg)
 			require.ErrorContains(t, err, "invalid configuration")
 			require.ErrorContains(t, err, "DataDir")
 		})
 	}
-}
-
-func TestLoadIgnoresInvalidLocalConfiguration(t *testing.T) {
-	setValidEnvironment(t)
-	t.Setenv("ACTALOG_DATA_DIR", "relative")
-	_, err := config.Load()
-	require.NoError(t, err)
 }
