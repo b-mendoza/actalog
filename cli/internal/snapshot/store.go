@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"actalog/internal/recovery"
 )
 
 func privateDirectory(path string) error {
@@ -53,16 +55,12 @@ func recordDirectory(dataDir string, id string) string {
 }
 
 func writeRecord(path string, record Record) error {
-	data, err := json.Marshal(record)
-	if err != nil {
-		return err
-	}
 	file, err := os.CreateTemp(filepath.Dir(path), ".record-*")
 	if err != nil {
 		return err
 	}
 	name := file.Name()
-	_, writeErr := file.Write(append(data, '\n'))
+	writeErr := json.NewEncoder(file).Encode(record)
 	err = errors.Join(writeErr, file.Sync(), file.Close())
 	if err == nil {
 		err = os.Rename(name, path)
@@ -70,7 +68,7 @@ func writeRecord(path string, record Record) error {
 	if err != nil {
 		return errors.Join(err, os.Remove(name))
 	}
-	return syncDirectory(filepath.Dir(path))
+	return recovery.SyncDirectory(filepath.Dir(path))
 }
 
 func (repo repository) writeBundle(ctx context.Context, dir string, ref string) error {
@@ -98,7 +96,7 @@ func (repo repository) writeBundle(ctx context.Context, dir string, ref string) 
 	if err != nil {
 		return errors.Join(err, os.Remove(name))
 	}
-	return syncDirectory(dir)
+	return recovery.SyncDirectory(dir)
 }
 
 func loadRecord(dataDir string, id string) (Record, error) {
