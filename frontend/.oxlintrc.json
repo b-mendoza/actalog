@@ -2528,9 +2528,9 @@
     },
     {
       "files": ["src/**/*.{ts,tsx,mts,cts}"],
-      // The "Program" selector matches every file. Oxlint overrides do not
+      // actalog/require-module-file-name reports every file. Oxlint overrides do not
       // support the ESLint "ignores" key, so this list does that job. Keep it
-      // the same as the "ignores" list for module-file-name in
+      // the same as the "ignores" list for require-module-file-name in
       // eslint-config/source-rules.ts. Without it, oxlint reports each valid
       // *.mod.* file and each exempt entry file.
       "excludeFiles": [
@@ -2547,15 +2547,8 @@
         "src/**/*.mod.server.test.ts"
       ],
       "rules": {
-        "core-policy/module-file-name": [
-          "error",
-          {
-            "selector": "Program",
-            "message": "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports."
-          }
-        ]
-      },
-      "jsPlugins": ["./eslint-config/core-policy-rules.ts"]
+        "actalog/require-module-file-name": "error"
+      }
     },
     {
       "files": ["src/**/*.mod.tsx"],
