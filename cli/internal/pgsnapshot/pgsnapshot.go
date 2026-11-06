@@ -185,6 +185,9 @@ func (destination target) checkDatabaseAttributes(ctx context.Context, connectio
 	var restorable bool
 	err := connection.QueryRow(ctx, `SELECT pg_get_userbyid(datdba) = current_user
 		AND datacl IS NULL
+		AND datconnlimit = -1
+		AND datallowconn
+		AND NOT datistemplate
 		AND NOT EXISTS (SELECT FROM pg_db_role_setting WHERE setdatabase = pg_database.oid)
 		FROM pg_database WHERE datname = $1`, destination.Database).Scan(&restorable)
 	if errors.Is(err, pgx.ErrNoRows) {
