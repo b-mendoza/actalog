@@ -12,6 +12,7 @@ Directory fixtures run from their own root, so their `src/` paths match real sou
 - `no-e2e-network-mock` rejects calls to members named `route`, `routeFromHAR`, or `routeWebSocket`. Use the real frontend and backend services.
 - `no-late-request-body-read` rejects request body reads from Vitest mock call records. It follows the first call argument and its `request` property through local `const` aliases and destructuring. Read or clone the body in the MSW handler instead.
 - `no-module-scope-http-client` rejects module-scope `ky.create`, `ky.extend`, and calls to imported factories from `#/shared/libs/ky/`. It follows import aliases and local `const` aliases. Test files remain exempt because test setup can own a shared client without serving requests.
+- `no-playwright-web-server` rejects properties named `webServer`. Start both services before the Playwright suite.
 - `no-query-client-props` rejects `trpc` and `queryClient` props. It also rejects other prop names when their values resolve to route clients or query hooks. It allows the imported tRPC providers and `QueryClientProvider` setup.
 - `no-server-module-state` rejects top-level `let` and `var` declarations, including named exports. Move request state into request scope.
 - `no-server-try-catch` rejects every `try` statement. Map dependency failures with `ResultAsync.fromPromise`, then check `isErr()`.

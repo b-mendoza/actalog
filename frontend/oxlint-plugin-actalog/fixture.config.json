@@ -5,6 +5,7 @@
     "actalog/no-e2e-network-mock": "error",
     "actalog/no-late-request-body-read": "error",
     "actalog/no-module-scope-http-client": "error",
+    "actalog/no-playwright-web-server": "error",
     "actalog/no-query-client-props": "error",
     "actalog/no-server-module-state": "error",
     "actalog/no-server-try-catch": "error",

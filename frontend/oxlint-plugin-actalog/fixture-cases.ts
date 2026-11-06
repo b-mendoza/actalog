@@ -95,6 +95,17 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "no-playwright-web-server",
+    "no-playwright-web-server.ts",
+    [
+      "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
+      "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
+      "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
+      "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
+      "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
+    ],
+  ],
+  [
     "require-module-jsx",
     "require-module-jsx-fragment.mod.tsx",
     [
