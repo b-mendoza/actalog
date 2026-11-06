@@ -82,13 +82,24 @@ with an RWMutex. Serve reads and writes while a load generator runs.
 
 Before `rm db/production.sqlite3` or `DELETE FROM items`, take a
 snapshot with the SQLite backup API, for example
-`hotswap cp db/production.sqlite3 ./snap.sqlite3`. Alternatively, use
-Litestream point-in-time restore.
+`hotswap cp db/production.sqlite3 ./snap.sqlite3`. The [hotswap repository][E08]
+describes this backup API use. Alternatively, use Litestream point-in-time restore.
+[Litestream][E12] replicates WAL changes into snapshots and [LTX files][E13].
+Restore points are LTX-file boundaries, not every transaction. Use
+`litestream restore -timestamp <RFC3339> -o restored.db db`.
+The `-dry-run` option checks the restore. [Restore reference][E12].
 
 After damage, push the snapshot back. Check integrity and schema,
 take the lock, close connections, rename, reconnect, then release the
-lock. Test that requests queue instead of failing. The building-block
-protocols and their evidence are in [Prior art](#prior-art).
+lock. Test that requests queue instead of failing.
+
+[hotswap][E08] wraps each request in a shared Mutex. It streams a temporary
+database, runs `PRAGMA integrity_check`, and compares `sqlite_master` CREATE
+statements. Its [pinned code][E38] takes the lock, calls
+`clear_all_connections!`, renames, releases the lock, then reconnects.
+Reconnection before lock release is this demo's requirement, not hotswap's order.
+[rqlite's SwappableDB][E10] uses RWMutex, closes the database, removes old
+database/WAL/SHM files, renames, and reopens.
 
 Exercise file removal with open connections. The process can keep a
 deleted inode open. Do not replace this case with a closed-file test.
