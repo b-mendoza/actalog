@@ -69,9 +69,9 @@ export const fixtureCases: readonly FixtureCase[] = [
   ],
   [
     "require-module-file-name",
-    "require-module-file-name",
-    Array.from({ length: 1 }, () => REQUIRE_MODULE_FILE_NAME_GUIDANCE),
-    Array.from({ length: 1 }, () => REQUIRE_MODULE_FILE_NAME_GUIDANCE),
+    "require-module-file-name.ts",
+    [REQUIRE_MODULE_FILE_NAME_GUIDANCE],
+    [REQUIRE_MODULE_FILE_NAME_GUIDANCE],
   ],
   [
     "require-module-jsx",
