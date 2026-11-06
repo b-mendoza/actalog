@@ -221,7 +221,10 @@ Blue/green, branching, point-in-time restore, then repoint.
   without `WHERE`, a wiped SQLite file). It does not fix host or
   config damage like fstab or systemd. That needs prevention
   (blocking the command) or filesystem or VM snapshots.
-- [I] Best fit for "undo in seconds, no downtime":
+- [I] The goal is no additional errors during the cutover itself.
+  This goal is unverified. The period from the destructive action
+  through recovery can include failed requests, delay, and lost
+  writes. Candidate cases:
   - Dropped or truncated table: keep a pre-action copy and do a
     transactional rename swap (table level).
   - Whole-database wipe: repoint the pooler with
