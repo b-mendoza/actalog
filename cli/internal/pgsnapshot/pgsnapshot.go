@@ -19,26 +19,10 @@ const (
 	operationTimeout = 30 * time.Second
 )
 
-// Record identifies a database copy without storing credentials.
-type Record struct {
-	ID       string `json:"id"`
-	Time     string `json:"time"`
+type record struct {
 	Host     string `json:"host"`
 	Port     uint16 `json:"port"`
 	Database string `json:"database"`
-}
-
-func (record Record) validate(destination target, id string) error {
-	if record.ID != id {
-		return errors.New("invalid snapshot record")
-	}
-	if record.Host != destination.host || record.Port != destination.port || record.Database != destination.database {
-		return errors.New("snapshot record does not match the target host, port, and database")
-	}
-	if _, err := time.Parse(time.RFC3339, record.Time); err != nil {
-		return errors.New("invalid snapshot record time")
-	}
-	return nil
 }
 
 // Snapshot creates a retained database copy and a local record.
@@ -82,24 +66,23 @@ func (destination target) copyDatabase(ctx context.Context, connection *pgx.Conn
 	if !exists {
 		return result, errors.New("target database does not exist")
 	}
-	record := Record{ID: result.OperationID, Time: time.Now().UTC().Format(time.RFC3339), Host: destination.host, Port: destination.port, Database: destination.database}
-	result.SnapshotID = &record.ID
-	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.database); err != nil {
+	result.SnapshotID = &result.OperationID
+	if _, err := connection.Exec(ctx, "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()", destination.Database); err != nil {
 		return result, errors.New("cannot disconnect target database clients")
 	}
 	result.Effect = "unknown"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.database}.Sanitize()+" ALLOW_CONNECTIONS false"); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{"actalog_snap_" + result.OperationID}.Sanitize()+" TEMPLATE "+pgx.Identifier{destination.Database}.Sanitize()+" ALLOW_CONNECTIONS false"); err != nil {
 		return result, errors.New("database copy failed; inspect the server before retrying")
 	}
 	result.Effect = "completed"
-	data, err := json.Marshal(record)
+	data, err := json.Marshal(destination.record)
 	if err != nil {
 		return result, err
 	}
-	if err = root.WriteFile(record.ID+".json", data, privateMode); err != nil {
+	if err = root.WriteFile(result.OperationID+".json", data, privateMode); err != nil {
 		return result, fmt.Errorf("database copy took effect but the record could not be saved: %w", err)
 	}
-	result.Next = &recovery.Next{Action: "inspect_state", Message: "actalog pg rollback --url <URL> " + record.ID}
+	result.Next = &recovery.Next{Action: "inspect_state", Message: "actalog pg rollback --url <URL> " + result.OperationID}
 	return result, nil
 }
 
@@ -114,12 +97,12 @@ func Rollback(ctx context.Context, targetURL string, storeDir string, id string)
 	if !recovery.ValidID(id) {
 		return recovery.Finish(storeDir, result, &recovery.CommandError{Code: "INVALID_INPUT", Message: "snapshot id must be a lowercase UUID v4"})
 	}
-	record, err := readRecord(storeDir, id)
+	saved, err := readRecord(storeDir, id)
 	if err != nil {
 		return recovery.Finish(storeDir, result, err)
 	}
-	if err = record.validate(destination, id); err != nil {
-		return recovery.Finish(storeDir, result, err)
+	if saved != destination.record {
+		return recovery.Finish(storeDir, result, errors.New("snapshot record does not match the target host, port, and database"))
 	}
 	ctx, cancel := context.WithTimeout(ctx, operationTimeout)
 	defer cancel()
@@ -127,7 +110,7 @@ func Rollback(ctx context.Context, targetURL string, storeDir string, id string)
 	if err != nil {
 		return recovery.Finish(storeDir, result, errors.New("cannot connect to the Postgres maintenance database"))
 	}
-	result, err = destination.restore(ctx, connection, record, result)
+	result, err = destination.restore(ctx, connection, id, result)
 	closeErr := connection.Close(ctx)
 	if closeErr != nil {
 		err = errors.Join(err, errors.New("cannot close the Postgres connection"))
@@ -135,38 +118,37 @@ func Rollback(ctx context.Context, targetURL string, storeDir string, id string)
 	return recovery.Finish(storeDir, result, err)
 }
 
-func readRecord(storeDir string, id string) (Record, error) {
+func readRecord(storeDir string, id string) (record, error) {
 	root, err := os.OpenRoot(storeDir)
+	var data []byte
+	if err == nil {
+		var readErr error
+		data, readErr = root.ReadFile(id + ".json")
+		err = errors.Join(readErr, root.Close())
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		return record{}, &recovery.CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "unknown snapshot"}
+	}
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return Record{}, &recovery.CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "unknown snapshot"}
-		}
-		return Record{}, fmt.Errorf("cannot read snapshot record: %w", err)
+		return record{}, fmt.Errorf("cannot read snapshot record: %w", err)
 	}
-	data, readErr := root.ReadFile(id + ".json")
-	if err = errors.Join(readErr, root.Close()); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return Record{}, &recovery.CommandError{Code: "SNAPSHOT_NOT_FOUND", Message: "unknown snapshot"}
-		}
-		return Record{}, fmt.Errorf("cannot read snapshot record: %w", err)
+	var saved record
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return record{}, errors.New("invalid snapshot record JSON")
 	}
-	var record Record
-	if err = json.Unmarshal(data, &record); err != nil {
-		return Record{}, errors.New("invalid snapshot record JSON")
-	}
-	return record, nil
+	return saved, nil
 }
 
-func (destination target) restore(ctx context.Context, connection *pgx.Conn, record Record, result recovery.Result) (recovery.Result, error) {
-	if err := destination.prepareRestore(ctx, connection, "actalog_snap_"+record.ID); err != nil {
+func (destination target) restore(ctx context.Context, connection *pgx.Conn, id string, result recovery.Result) (recovery.Result, error) {
+	if err := destination.prepareRestore(ctx, connection, "actalog_snap_"+id); err != nil {
 		return result, err
 	}
 	result.Effect = "unknown"
-	if _, err := connection.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{destination.database}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{destination.Database}.Sanitize()); err != nil {
 		return result, errors.New("cannot drop target database; inspect the server before retrying")
 	}
 	result.Effect = "partial"
-	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.database}.Sanitize()+" TEMPLATE "+pgx.Identifier{"actalog_snap_" + record.ID}.Sanitize()); err != nil {
+	if _, err := connection.Exec(ctx, "CREATE DATABASE "+pgx.Identifier{destination.Database}.Sanitize()+" TEMPLATE "+pgx.Identifier{"actalog_snap_" + id}.Sanitize()); err != nil {
 		return result, errors.New("target database could not be restored; the snapshot database remains")
 	}
 	result.Effect = "completed"
@@ -190,7 +172,7 @@ func (destination target) prepareRestore(ctx context.Context, connection *pgx.Co
 	}
 	var disconnected bool
 	if err := connection.QueryRow(ctx, `SELECT COALESCE(bool_and(pg_terminate_backend(pid, 5000)), true)
-		FROM pg_stat_activity WHERE datname IN ($1, $2) AND pid <> pg_backend_pid()`, destination.database, snapshotDatabase).Scan(&disconnected); err != nil {
+		FROM pg_stat_activity WHERE datname IN ($1, $2) AND pid <> pg_backend_pid()`, destination.Database, snapshotDatabase).Scan(&disconnected); err != nil {
 		return errors.New("cannot disconnect target or snapshot database clients")
 	}
 	if !disconnected {
@@ -204,7 +186,7 @@ func (destination target) checkDatabaseAttributes(ctx context.Context, connectio
 	err := connection.QueryRow(ctx, `SELECT pg_get_userbyid(datdba) = current_user
 		AND datacl IS NULL
 		AND NOT EXISTS (SELECT FROM pg_db_role_setting WHERE setdatabase = pg_database.oid)
-		FROM pg_database WHERE datname = $1`, destination.database).Scan(&restorable)
+		FROM pg_database WHERE datname = $1`, destination.Database).Scan(&restorable)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}

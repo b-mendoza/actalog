@@ -17,10 +17,8 @@ const (
 )
 
 type target struct {
-	host     string
-	port     uint16
-	database string
-	config   *pgx.ConnConfig
+	record
+	config *pgx.ConnConfig
 }
 
 func parseTarget(value string) (target, error) {
@@ -42,7 +40,7 @@ func parseTarget(value string) (target, error) {
 	if err != nil {
 		return target{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: err.Error()}
 	}
-	return target{host: strings.ToLower(config.Host), port: config.Port, database: database, config: config}, nil
+	return target{Host: strings.ToLower(config.Host), Port: config.Port, Database: database, config: config}, nil
 }
 
 func validateURL(parsed *url.URL) error {

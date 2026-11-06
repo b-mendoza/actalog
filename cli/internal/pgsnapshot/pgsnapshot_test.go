@@ -3,12 +3,12 @@ package pgsnapshot
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -18,9 +18,9 @@ import (
 func TestTargetUsesMaintenanceDatabase(t *testing.T) {
 	target, err := parseTarget("postgresql://demo:secret@localhost:5544/actalog_demo_case%22db?sslmode=disable")
 	require.NoError(t, err)
-	require.Equal(t, "actalog_demo_case\"db", target.database)
-	require.Equal(t, "localhost", target.host)
-	require.Equal(t, uint16(5544), target.port)
+	require.Equal(t, "actalog_demo_case\"db", target.Database)
+	require.Equal(t, "localhost", target.Host)
+	require.Equal(t, uint16(5544), target.Port)
 	require.Equal(t, "postgres", target.config.Database)
 	require.Equal(t, "secret", target.config.Password)
 }
@@ -72,12 +72,10 @@ func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 			require.NoError(t, err)
 			portNumber, err := strconv.ParseUint(port, 10, 16)
 			require.NoError(t, err)
-			record := Record{ID: id, Time: time.Now().UTC().Format(time.RFC3339), Host: host, Port: uint16(portNumber), Database: database}
-			data, err := json.Marshal(record)
+			saved := record{Host: host, Port: uint16(portNumber), Database: database}
+			data, err := json.Marshal(saved)
 			require.NoError(t, err)
-			root, err := os.OpenRoot(store)
-			require.NoError(t, err)
-			require.NoError(t, root.WriteFile(id+".json", data, 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(store, id+".json"), data, 0o600))
 
 			result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store, id)
 
@@ -93,10 +91,10 @@ func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 			require.NotNil(t, result.Next)
 			require.Equal(t, "inspect_state", result.Next.Action)
 			require.Equal(t, "written", result.Log)
-			saved, err := root.ReadFile(id + ".json")
+			//nolint:gosec // Read only a record or log in the temporary test store.
+			onDisk, err := os.ReadFile(filepath.Join(store, id+".json"))
 			require.NoError(t, err)
-			require.NoError(t, root.Close())
-			require.Equal(t, data, saved)
+			require.Equal(t, data, onDisk)
 			entries, err := os.ReadDir(store)
 			require.NoError(t, err)
 			require.Len(t, entries, 2)
@@ -129,22 +127,27 @@ func listenForConnections(t *testing.T) (net.Listener, <-chan bool) {
 }
 
 func TestRecordMustMatchTarget(t *testing.T) {
-	target, err := parseTarget("postgres://demo@localhost:5544/actalog_demo_fixture?sslmode=disable")
-	require.NoError(t, err)
-	id := "01234567-89ab-4def-8123-456789abcdef"
-	record := Record{ID: id, Time: time.Now().UTC().Format(time.RFC3339), Host: "localhost", Port: 5544, Database: "actalog_demo_fixture"}
-	require.NoError(t, record.validate(target, id))
-	record.Database = "other"
-	require.Error(t, record.validate(target, id))
-	record.Database = "actalog_demo_fixture"
-	record.Host = "other"
-	require.Error(t, record.validate(target, id))
-	record.Host = "localhost"
-	record.Port = 5545
-	require.Error(t, record.validate(target, id))
-	record.Port = 5544
-	record.ID = "fedcba9876543210fedcba9876543210"
-	require.Error(t, record.validate(target, id))
+	for _, saved := range []record{
+		{Host: "other", Port: 5544, Database: "actalog_demo_fixture"},
+		{Host: "localhost", Port: 5545, Database: "actalog_demo_fixture"},
+		{Host: "localhost", Port: 5544, Database: "other"},
+	} {
+		t.Run(fmt.Sprintf("%s-%d-%s", saved.Host, saved.Port, saved.Database), func(t *testing.T) {
+			store := t.TempDir()
+			id := "01234567-89ab-4def-8123-456789abcdef"
+			data, err := json.Marshal(saved)
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(filepath.Join(store, id+".json"), data, 0o600))
+			result := Rollback(t.Context(), "postgres://demo@localhost:5544/actalog_demo_fixture?sslmode=disable", store, id)
+			require.NotNil(t, result.Error)
+			require.Contains(t, result.Error.Message, "snapshot record does not match")
+			require.Equal(t, "none", result.Effect)
+			//nolint:gosec // Read only a record or log in the temporary test store.
+			onDisk, err := os.ReadFile(filepath.Join(store, id+".json"))
+			require.NoError(t, err)
+			require.Equal(t, data, onDisk)
+		})
+	}
 }
 
 func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
@@ -152,11 +155,9 @@ func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
 	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
 	require.Contains(t, result.Error.Message, "unknown snapshot")
 	require.Equal(t, "none", result.Effect)
-	root, err := os.OpenRoot(store)
+	//nolint:gosec // Read only a record or log in the temporary test store.
+	data, err := os.ReadFile(filepath.Join(store, "log.jsonl"))
 	require.NoError(t, err)
-	data, err := root.ReadFile("log.jsonl")
-	require.NoError(t, err)
-	require.NoError(t, root.Close())
 	var logged recovery.Result
 	require.NoError(t, json.Unmarshal(data, &logged))
 	require.False(t, logged.OK)
@@ -174,11 +175,9 @@ func TestResultWireContract(t *testing.T) {
 	require.NotNil(t, result.Error)
 	data, err := json.Marshal(result)
 	require.NoError(t, err)
-	root, err := os.OpenRoot(store)
+	//nolint:gosec // Read only a fixture or log in the temporary test directory.
+	logData, err := os.ReadFile(filepath.Join(store, "log.jsonl"))
 	require.NoError(t, err)
-	logData, err := root.ReadFile("log.jsonl")
-	require.NoError(t, err)
-	require.NoError(t, root.Close())
 	var logged recovery.Result
 	require.NoError(t, json.Unmarshal(logData, &logged))
 	require.Equal(t, result, logged)
