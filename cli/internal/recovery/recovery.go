@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -80,6 +81,8 @@ func (result Result) Fail(code string, err error) Result {
 func Finish(storeDir string, result Result, operationErr error) Result {
 	if operationErr != nil && result.Error == nil {
 		result = result.Fail("OPERATION_FAILED", operationErr)
+	} else if operationErr != nil {
+		result.Error = &CommandError{Code: result.Error.Code, Message: operationErrorMessage(result.Error, operationErr)}
 	}
 	result.OK = operationErr == nil
 	result.Log = "written"
@@ -99,6 +102,17 @@ func Finish(storeDir string, result Result, operationErr error) Result {
 		result.Error.Message += "; " + logErr.Error()
 	}
 	return result
+}
+
+func operationErrorMessage(recorded *CommandError, operationErr error) string {
+	message := operationErr.Error()
+	if strings.Contains(recorded.Message, message) {
+		return recorded.Message
+	}
+	if strings.Contains(message, recorded.Message) {
+		return message
+	}
+	return errors.Join(recorded, operationErr).Error()
 }
 
 func appendLog(storeDir string, data []byte) error {
