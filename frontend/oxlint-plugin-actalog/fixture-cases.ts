@@ -5,6 +5,9 @@ type FixtureCase = readonly [
   expectedPositiveMessages?: readonly string[],
 ];
 
+const NO_SERVER_TRY_CATCH_GUIDANCE =
+  "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.";
+
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
 const NO_QUERY_CLIENT_PROPS_GUIDANCE =
@@ -33,10 +36,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-server-try-catch",
     "no-server-try-catch.ts",
-    [
-      "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.",
-      "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.",
-    ],
+    Array.from({ length: 2 }, () => NO_SERVER_TRY_CATCH_GUIDANCE),
   ],
   [
     "no-server-module-state",
