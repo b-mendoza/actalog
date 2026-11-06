@@ -136,8 +136,6 @@ The MVP is local. The CLI, proxy, policy, snapshots, and log stay on the develop
 
 ## Open questions
 
-- Should the signature wrapper use JSON Web Signature or raw Ed25519?
+- Should the signature wrapper use JSON Web Signature or raw Ed25519? Separately, should Actalog use COSE Receipts from the standards table?
 - Does Actalog need external checkpoints and a witness? If so, what interval, default witness operator, and receipt-redaction rule should it use? Published checkpoints can leak metadata.
-- Should mismatch reports be public, customer-only, or both?
-- What retry and failure rule applies when target logs are missing or truncated?
-- Should Actalog use COSE Receipts from the standards table?
+- Should mismatch reports be public, customer-only, or both? What retry and failure rule applies when target logs are missing or truncated?
