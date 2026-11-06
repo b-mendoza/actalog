@@ -9,6 +9,7 @@ import noQueryClientProps from "./rules/no-query-client-props.ts";
 import noServerModuleState from "./rules/no-server-module-state.ts";
 import noServerTryCatch from "./rules/no-server-try-catch.ts";
 import noSilentTestPrerequisite from "./rules/no-silent-test-prerequisite.ts";
+import noTestObjectType from "./rules/no-test-object-type.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
 import requireBackendRequestSignal from "./rules/require-backend-request-signal.ts";
 import requireColocatedTest from "./rules/require-colocated-test.ts";
@@ -33,6 +34,7 @@ export default definePlugin({
     "no-server-module-state": noServerModuleState,
     "no-server-try-catch": noServerTryCatch,
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
+    "no-test-object-type": noTestObjectType,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
     "require-backend-request-signal": requireBackendRequestSignal,
     "require-colocated-test": requireColocatedTest,
