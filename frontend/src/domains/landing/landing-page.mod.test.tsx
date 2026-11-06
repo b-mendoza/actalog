@@ -139,3 +139,22 @@ test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
     );
   },
 );
+
+test("the page renders both forms when analytics is off", async () => {
+  renderComponent(
+    <LandingPage
+      analytics={null}
+      contactUrl="https://cal.com/actalog/intro"
+      privacyContactEmail="owner@actalog.test"
+    />,
+  );
+
+  expect(
+    await screen.findByRole("form", { name: "Help shape it" }),
+  ).toBeInTheDocument();
+  expect(
+    await screen.findByRole("form", {
+      name: "Get notified when it works with your stack",
+    }),
+  ).toBeInTheDocument();
+});

@@ -16,6 +16,8 @@ const EARLY_ACCESS_ENDPOINT_ERROR =
 const SITE_URL_ERROR = "SITE_URL is required. Set it to the public site URL.";
 const PRIVACY_CONTACT_EMAIL_ERROR =
   "PRIVACY_CONTACT_EMAIL is required. Set it to a valid email address for removal requests.";
+const NODE_ENV_ERROR =
+  "NODE_ENV is required. Set it to development, production, or test.";
 
 const contactUrlSchema = z.union(
   [
@@ -25,21 +27,23 @@ const contactUrlSchema = z.union(
   { error: CONTACT_URL_ERROR },
 );
 
-export const environmentSchema = z.object({
+const posthogProjectTokenSchema = z
+  .string({ error: POSTHOG_PROJECT_TOKEN_ERROR })
+  .trim()
+  .min(REQUIRED_LENGTH, { error: POSTHOG_PROJECT_TOKEN_ERROR });
+
+const posthogDebugSchema = z
+  .string({ error: POSTHOG_DEBUG_ERROR })
+  .trim()
+  .pipe(z.enum(["true", "false"], { error: POSTHOG_DEBUG_ERROR }))
+  .transform((value) => value === "true");
+
+const sharedEnvironmentShape = {
   BACKEND_URL: z
     .string({ error: BACKEND_URL_ERROR })
     .trim()
     .pipe(z.httpUrl({ error: BACKEND_URL_ERROR }))
     .transform((url) => new URL(url)),
-  POSTHOG_PROJECT_TOKEN: z
-    .string({ error: POSTHOG_PROJECT_TOKEN_ERROR })
-    .trim()
-    .min(REQUIRED_LENGTH, { error: POSTHOG_PROJECT_TOKEN_ERROR }),
-  POSTHOG_DEBUG: z
-    .string({ error: POSTHOG_DEBUG_ERROR })
-    .trim()
-    .pipe(z.enum(["true", "false"], { error: POSTHOG_DEBUG_ERROR }))
-    .transform((value) => value === "true"),
   VERCEL_ENV: z
     .string({ error: VERCEL_ENV_ERROR })
     .trim()
@@ -61,4 +65,24 @@ export const environmentSchema = z.object({
     .string({ error: PRIVACY_CONTACT_EMAIL_ERROR })
     .trim()
     .pipe(z.email({ error: PRIVACY_CONTACT_EMAIL_ERROR })),
+};
+
+// Deployed builds and tests send analytics, so they need the PostHog values.
+const deployedEnvironmentSchema = z.object({
+  ...sharedEnvironmentShape,
+  NODE_ENV: z.enum(["production", "test"], { error: NODE_ENV_ERROR }),
+  POSTHOG_PROJECT_TOKEN: posthogProjectTokenSchema,
+  POSTHOG_DEBUG: posthogDebugSchema,
 });
+
+// Local development sends no analytics, so its object has no PostHog values.
+const developmentEnvironmentSchema = z.object({
+  ...sharedEnvironmentShape,
+  NODE_ENV: z.literal("development", { error: NODE_ENV_ERROR }),
+});
+
+export const environmentSchema = z.discriminatedUnion(
+  "NODE_ENV",
+  [deployedEnvironmentSchema, developmentEnvironmentSchema],
+  { error: NODE_ENV_ERROR },
+);
