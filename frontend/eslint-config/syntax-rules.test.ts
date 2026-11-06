@@ -27,20 +27,6 @@ type SyntaxCase = readonly [
   ruleIds: readonly string[],
 ];
 
-const createLinter = () =>
-  new ESLint({
-    cwd: path.join(import.meta.dirname, ".."),
-    overrideConfigFile: path.join(
-      import.meta.dirname,
-      "..",
-      "eslint.config.ts",
-    ),
-    overrideConfig: {
-      languageOptions: { parserOptions: { projectService: false } },
-    },
-    ruleFilter: ({ ruleId }) => SYNTAX_RULE_IDS.has(ruleId),
-  });
-
 const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and a server TSX module",
@@ -300,7 +286,18 @@ const cases: readonly SyntaxCase[] = [
 ];
 
 describe("effective syntax and filename policies after the Oxlint bridge", () => {
-  const linter = createLinter();
+  const linter = new ESLint({
+    cwd: path.join(import.meta.dirname, ".."),
+    overrideConfigFile: path.join(
+      import.meta.dirname,
+      "..",
+      "eslint.config.ts",
+    ),
+    overrideConfig: {
+      languageOptions: { parserOptions: { projectService: false } },
+    },
+    ruleFilter: ({ ruleId }) => SYNTAX_RULE_IDS.has(ruleId),
+  });
 
   beforeAll(async () => {
     await linter.calculateConfigForFile("eslint.config.ts");
