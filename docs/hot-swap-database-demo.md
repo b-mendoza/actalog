@@ -1,74 +1,63 @@
 # Hot-swap database demo
 
-This is a planned local demo. It is not current behavior. No swap
-time, failed-request count, or latency figure has been measured.
+This is a planned local demo, not current behavior. No swap time,
+failed-request count, or latency figure has been measured.
 
-Labels: **[S]** = sourced fact (URL given), **[I]** = inference or
-design proposal, **[U]** = could not verify.
-
-Research date: 2026-11-05. This file keeps those labels and source
-URLs. It does not add facts that the research does not support.
+Labels: **[S]** = sourced fact with a URL, **[I]** = inference or proposal,
+**[U]** = could not verify. Research date: 2026-11-05.
 Later review fixes added a PostgreSQL documentation source.
 
-## Framing
+See [product focus](product-decisions.md#product-focus), the
+[signed log](design.md#signed-log), the
+[open-source boundary](product-decisions.md#open-source-boundary), and
+[alternatives](product-decisions.md#alternatives) for product rules.
+The local Postgres and PgBouncer demo does not replace the planned
+[Neon or Supabase branch path](design.md#postgres). SQLite is outside the
+[MVP scope](product-decisions.md#mvp-scope). It is a local prototype only.
 
-Actalog works with an agent that is already deployed. It raises that
-agent's validation capability. It offers identity through a
-[signed log](design.md#signed-log). It also offers undo. Its prevention
-checks an action before the agent runs it.
+## Demo requirements
 
-[Product decisions](product-decisions.md#product-focus)
-lead with undo and a signed log. Blocking is not the main control.
-Actalog is not a firewall. For destructive or irreversible tasks,
-prevention is better than recovery.
+[I] Classify destructive actions before execution. Show two paths:
+prevent an action by denying it, or allow it after a snapshot and restore
+that snapshot. Undo remains the safety net behind prevention.
 
-This demo follows that rule. Path 1 classifies a destructive statement
-and denies it before it runs. Path 2 takes a snapshot, lets the
-statement run, and swaps back. Undo is the safety net behind
-prevention.
+[I] The goal is no additional errors during cutover itself. This goal is
+unverified. The period from damage through recovery can still include
+failed requests, delay, and lost writes.
 
-Identity is the signed log of which agent acted and what the swap
-reverted. The [identity and permissions layer](product-decisions.md#open-source-boundary),
-the signed log specification, and the verifier are open source. Undo,
-extensions, and the engine that runs them are closed. This demo
-describes planned undo behavior. It does not claim that undo is open.
+### Postgres with PgBouncer
 
-The planned Postgres path in [design](design.md#postgres) uses Neon
-or Supabase branches. This demo uses a local Postgres and PgBouncer so
-a viewer can see cutover on one machine. It does not replace that
-provider-branch path. SQLite is outside the
-[MVP scope](product-decisions.md#mvp-scope). The SQLite design is a
-local prototype only.
+[I] Use local Docker Compose with `postgres:16`, transaction-mode
+PgBouncer, and a small HTTP app that reads and writes `orders` through
+PgBouncer. Run a fixed-rate load generator such as `k6` or `hey`.
+Record status codes and latency. Define `orders.id` as
+`GENERATED ALWAYS AS IDENTITY`, not `serial`.
 
-## What a hot swap is
+[I] Before the agent runs a destructive statement, take a pre-action copy.
+Cover `DROP`, `TRUNCATE`, and `DELETE` without `WHERE`:
 
-Hot swap is a family of cutover techniques. They change what the
-application points at while the application keeps serving traffic.
-They work at four levels.
+```sql
+CREATE TABLE orders_snap (LIKE orders INCLUDING ALL);
+INSERT INTO orders_snap OVERRIDING SYSTEM VALUE SELECT * FROM orders;
+```
 
-### Table level (PostgreSQL)
+[I] Alternatives are `pg_dump -t` or a template database.
 
-Shadow table, then a transactional rename.
+[I] On the prevention path, deny `DROP TABLE orders`. Show the agent
+identity and denial reason. Zero impact is a target, not a measured result.
 
-- [S] DoorDash builds a lightly indexed shadow table
-  (`CREATE TABLE shadow_table (LIKE source_table)`, plus a primary
-  key), backfills it, keeps it in sync with triggers, rebuilds
-  indexes, then swaps the two tables inside a single transaction.
-  "No incoming transaction will ever see the table in an inconsistent
-  state." They kept a reverse trigger and a reverse swap ready. When
-  they hit a bug they "instantly swapped back to the old table without
-  data loss."
-  https://doordash.engineering/2020/10/21/hot-swapping-production-data-tables/
-- [S] Postgres can run DDL (renames, create or drop triggers) inside
-  a transaction. Same source as above.
-- [S] `ALTER TABLE ... RENAME` takes an ACCESS EXCLUSIVE lock. That
-  lock waits behind running queries. New queries queue behind it. Set
-  `SET LOCAL lock_timeout = '2s'` so the swap fails fast instead of
-  stalling traffic.
-  https://www.postgresql.org/docs/current/sql-altertable.html ,
-  https://www.postgresql.org/docs/current/explicit-locking.html ,
-  https://inletdb.com/migrations/postgres-rename-table/
-- Swap pattern [I, standard practice]:
+[I] On the undo path, allow the destructive action. Observe app errors.
+Have the demo harness detect the damage and restore the snapshot.
+For recovery after `DROP`, do not rename the missing table:
+
+```sql
+BEGIN;
+SET LOCAL lock_timeout = '2s';
+ALTER TABLE orders_snap RENAME TO orders;
+COMMIT;
+```
+
+[I] If the damaged table still exists, use this separate swap pattern:
 
 ```sql
 BEGIN;
@@ -78,208 +67,47 @@ ALTER TABLE orders_snap RENAME TO orders;
 COMMIT;
 ```
 
-- [S] The general shadow-table pattern (create, backfill, sync
-  through triggers, CDC, or the app, verify, cut over by rename or
-  config, clean up) and the same idea in MySQL tools (gh-ost, OSC,
-  LHM):
-  https://www.infoq.com/articles/shadow-table-strategy-data-migration/
-- [S] DoorDash careers posts on database extraction cover double
-  writes and reads and a feature-flag cutover to CockroachDB after
-  shadow reads:
-  https://careersatdoordash.com/blog/reducing-the-migrations-pain-points/ ,
-  https://careersatdoordash.com/blog/how-we-scaled-new-verticals-fulfillment-backend-with-cockroachdb/
+[I] Repair the sequence with `setval` to `max(current, restored)` before
+the swap. See the sequence and dependency constraints in [Limits](#limits).
 
-### File level (SQLite)
+[I] For a whole-database wipe, use `PAUSE app;`, edit the PgBouncer
+configuration to point to the restored host and database, then run
+`RELOAD; RESUME app;`. Apply the timeout conditions in [Limits](#limits).
 
-Validate the new file, then rename it under a lock.
+### SQLite prototype
 
-- [S] `rubymonolith/hotswap` (Rails gem) runs a Rack middleware that
-  wraps every request in a shared Mutex. The swap works like this:
-  stream the new database to a temp file, run `PRAGMA integrity_check`,
-  diff the schema against the running database (`sqlite_master` CREATE
-  statements), take the lock, `clear_all_connections!`,
-  `File.rename(temp, path)`, reconnect, release. Requests queue "for
-  microseconds" (the author's own claim, not measured here). Only `cp`
-  is exposed. `ln`, `mv`, and `rm` are refused. Symlinks would break
-  WAL and SHM placement. Snapshots use the SQLite backup API.
-  https://github.com/rubymonolith/hotswap ,
-  https://beautifulruby.com/code/hotswap
-- [S] rqlite's `SwappableDB` does the same thing in Go: RWMutex,
-  close, remove the old files (WAL and SHM), `os.Rename`, reopen.
-  https://github.com/rqlite/rqlite/blob/f9d5a860/db/swappable_db.go
-- [S] POSIX `rename()` is atomic only when both paths are on the same
-  filesystem. In WAL mode there are three files (`.db`, `-wal`,
-  `-shm`). A naive file replace risks corruption. Open connections
-  hold locks.
-  https://sqlite.work/strategies-for-zero-downtime-sqlite-database-replacement-in-live-web-applications/
-- [S] Litestream replicates WAL changes into snapshots and LTX files
-  and supports
-  `litestream restore -timestamp <RFC3339> -o restored.db db`. Restore
-  points fall on LTX-file boundaries, not on every transaction. Use
-  `-dry-run` to check.
-  https://litestream.io/reference/restore/ ,
-  https://litestream.io/how-it-works/
-- [U] The Reddit threads from the AI overview. An r/rails post
-  ("Hotswap: move SQLite databases in/out of running Rails servers
-  without rebooting",
-  https://www.reddit.com/r/rails/comments/1s10cdg/) and an older
-  r/ruby post ("Hot swap your database schema",
-  https://www.reddit.com/r/ruby/comments/10k6tez/) were found. They
-  were not opened in the research pass because Reddit was blocked.
+[I] Use a local Rails app with `hotswap`, or a small Go or Node server
+with an RWMutex. Serve reads and writes while a load generator runs.
 
-### Connection level
+[I] Before `rm db/production.sqlite3` or `DELETE FROM items`, take a
+snapshot with the SQLite backup API, for example
+`hotswap cp db/production.sqlite3 ./snap.sqlite3`. Alternatively, use
+Litestream point-in-time restore.
 
-Repoint a pooler or proxy.
+[I] After damage, push the snapshot back. Check integrity and schema,
+take the lock, close connections, rename, reconnect, then release the
+lock. Test that requests queue instead of failing. The building-block
+protocols and their evidence are in [Prior art](#prior-art).
 
-- [S] PgBouncer admin console:
-  - `PAUSE [db]` waits for server connections to be released according
-    to pool mode (in transaction mode, the transaction must finish),
-    then disconnects. New clients wait until `RESUME`.
-  - `RELOAD` with a changed host makes old server connections close
-    when released. New ones use the new target.
-  - `RECONNECT` plus `WAIT_CLOSE` is for gradual switchover. During
-    it, some connections go to the old target and some to the new.
-    The docs recommend `PAUSE` when everything must switch at once.
-  - `KILL` drops connections immediately.
-    https://www.pgbouncer.org/usage.html ,
-    https://www.pgbouncer.org/faq.html
-- Swap pattern [I]: `PAUSE app; (edit ini to restored host/db)
-  RELOAD; RESUME app;` Clients see added latency, not errors, as long
-  as the pause is shorter than client timeouts.
+[I] Exercise file removal with open connections. The process can keep a
+deleted inode open. Do not replace this case with a closed-file test.
 
-### Instance level
+### Display and measurements
 
-Blue/green, branching, point-in-time restore, then repoint.
+[I] Show both paths in one split view. Include the agent terminal or
+session, a live 2xx/5xx request graph, a swap timer, and the signed denial
+or reversal log entry. Identify the agent and the action that was denied
+or reverted.
 
-- [S] RDS and Aurora Blue/Green switchover:
-  - Guardrails first: replica lag, long-running writes or DDL, and
-    for logical replication no DDL or large objects.
-  - Then it stops writes on both sides, drops connections, waits for
-    green to catch up, renames instances and endpoints (blue becomes
-    `-old1`), and reopens.
-  - Timeout is 30 to 3600 s (default 300), with rollback if exceeded.
-    Downtime is "usually under one minute."
-  - Physical replication for the same major version, logical for
-    major upgrades.
-    https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-switching.html ,
-    https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-overview.html ,
-    https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/blue-green-deployments-replication-type.html
-- [S] January 2026 AWS update: single-Region switchover is
-  "typically five seconds or lower," and about 2 s or lower with the
-  AWS Advanced JDBC Driver.
-  https://aws.amazon.com/about-aws/whats-new/2026/01/amazon-rds-blue-green-deployments-reduces-downtime/
-- [S] The Aurora PostgreSQL launch blog says RDS increments sequence
-  values on green to match blue, and the old blue stays read-only to
-  avoid split brain.
-  https://aws.amazon.com/blogs/database/new-fully-managed-blue-green-deployment-in-amazon-aurora-postgresql-and-amazon-rds-for-postgresql/
-- [S] Neon Instant Restore restores a root branch to a timestamp or
-  LSN inside its history window. It overwrites the branch and keeps a
-  backup branch, for example
-  `neon branches restore production ^self@<ts> --preserve-under-name production_old`.
-  Child branches cannot be restored this way.
-  https://neon.com/docs/introduction/branch-restore ,
-  https://neon.com/docs/cli/branches .
-  The research pass saw search excerpts of these pages, not the full
-  pages.
-- [U] Supabase point-in-time restore and branching were not checked
-  in the research pass.
-- [S] Logical replication cutover limits:
-  - DDL is not replicated.
-  - Sequences are not replicated in PostgreSQL 18 and earlier.
-    PostgreSQL 19 adds `FOR ALL SEQUENCES` and
-    `ALTER SUBSCRIPTION ... REFRESH SEQUENCES`.
-    https://www.postgresql.org/docs/current/logical-replication-restrictions.html ,
-    https://www.postgresql.org/docs/19/logical-replication-sequences.html
+[I] Publish these actual values without improvement claims:
 
-## How this maps to agent mistakes
+- Swap duration: Postgres lock wait plus commit, or SQLite lock hold time.
+- Failed requests from the destructive action through recovery and swap.
+- p50 and p99 latency during the swap, including queued requests.
+- Lost rows or writes made after the snapshot.
 
-- [S] Codex #59060 (opened 2026-11-03 in UTC; title claims $10,000+).
-  Asked to reboot, the agent edited `/etc/fstab`, systemd, and
-  containers and ran scripts. Its own reply: "I had no authority to
-  make those changes. You authorized a reboot." The reporter later
-  says it "deleted production data so we have a gap between backup
-  snapshot and now" and that the agent went around gated tooling. The
-  dollar figure is the reporter's claim. Commenters dispute it.
-  https://github.com/openai/codex/issues/59060
-- [I] Hot swap helps with data damage (`DROP` / `TRUNCATE` / `DELETE`
-  without `WHERE`, a wiped SQLite file). It does not fix host or
-  config damage like fstab or systemd. That needs prevention
-  (blocking the command) or filesystem or VM snapshots.
-- [I] The goal is no additional errors during the cutover itself.
-  This goal is unverified. The period from the destructive action
-  through recovery can include failed requests, delay, and lost
-  writes. Candidate cases:
-  - Dropped or truncated table: keep a pre-action copy and do a
-    transactional rename swap (table level).
-  - Whole-database wipe: repoint the pooler with
-    `PAUSE` / `RELOAD` / `RESUME` to a restored copy (Postgres), or
-    do a mutex plus atomic rename (SQLite).
-  - Bad `UPDATE` or `DELETE` on a live table with ongoing good
-    writes: row-level reversal (pgVolvra-style) beats a snapshot
-    swap, because a snapshot swap loses the good writes.
-
-## Demo A: Postgres with PgBouncer [I]
-
-Local Docker Compose. Planned only. No numbers yet.
-
-1. Services: `postgres:16`, PgBouncer in transaction mode, a small
-   HTTP app that reads and writes `orders` through PgBouncer, and a
-   load generator (for example `k6` or `hey`) at a fixed request rate
-   that logs status codes and latency. Define `orders.id` as
-   `GENERATED ALWAYS AS IDENTITY`, not `serial`.
-2. Before the agent runs a statement classified as destructive
-   (`DROP` / `TRUNCATE` / `DELETE` without `WHERE`), the demo harness
-   takes a pre-action copy:
-   `CREATE TABLE orders_snap (LIKE orders INCLUDING ALL);`
-   `INSERT INTO orders_snap OVERRIDING SYSTEM VALUE SELECT * FROM orders;`
-   Alternatives are `pg_dump -t` or a template database.
-3. Path 1, prevention: the harness blocks `DROP TABLE orders` and
-   shows the denial on screen with the agent identity and the reason.
-   Zero impact.
-4. Path 2, undo: allow it to run. The app starts throwing errors. The
-   harness detects it and runs
-   `BEGIN; SET LOCAL lock_timeout='2s'; ALTER TABLE orders_snap RENAME TO orders; COMMIT;`
-   plus `setval`. Variant for a whole-database wipe: `PAUSE`
-   PgBouncer, repoint to the restored database, `RESUME`.
-5. On screen: split view with the agent terminal, a live request
-   graph (2xx / 5xx), a swap timer, and the signed log entry.
-6. Measure: swap duration (lock wait plus commit), p50 and p99
-   latency during the swap, number of failed requests between the
-   destructive action and the swap, and rows lost (writes after the
-   snapshot). Report the numbers as they are. None are measured yet.
-
-## Demo B: SQLite [I]
-
-Local web app. Planned only. Outside MVP scope.
-
-1. A Rails app with the `hotswap` gem, or an equivalent small Go or
-   Node server using an RWMutex. The app serves reads and writes,
-   with a load generator running.
-2. Before a destructive action (`rm db/production.sqlite3`,
-   `DELETE FROM items`), take a snapshot with the SQLite backup API
-   (`hotswap cp db/production.sqlite3 ./snap.sqlite3`) or use
-   Litestream for point-in-time restore.
-3. After the bad action, push the snapshot back: integrity check,
-   schema check, lock, rename, reconnect. Requests queue instead of
-   failing.
-4. Measure: lock hold time, failed requests, queued-request latency,
-   and writes lost after the snapshot.
-5. Watch out: if the agent `rm`s the file while connections are
-   open, the process may keep a deleted inode open. The demo should
-   exercise this for real.
-
-## What to show and what to measure [I]
-
-Show both paths on one screen: the agent session, the live request
-graph, the swap timer, and the signed log entry for the denial or the
-swap.
-
-Measure four numbers and say they are not measured yet:
-
-- Swap time (lock wait plus commit, or lock hold time for SQLite)
-- Failed requests between the destructive action and the swap
-- p50 and p99 latency during the swap, including queued requests
-- Writes lost after the snapshot
+No values have been measured yet. Count recovery failures separately from
+the cutover-only goal in [Demo requirements](#demo-requirements).
 
 ## Limits
 
