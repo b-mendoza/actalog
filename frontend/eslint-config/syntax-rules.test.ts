@@ -12,6 +12,7 @@ const RULE_IDS = {
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
+  PlaywrightWebServer: `${PLUGIN_NAMES.Actalog}/no-playwright-web-server`,
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
@@ -136,6 +137,12 @@ const cases: readonly SyntaxCase[] = [
     "eslint-config/constants.ts",
     "class Service {}\nconst useMount = () => {};",
     [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+  ],
+  [
+    "rejects webServer in the Playwright config",
+    "playwright.config.ts",
+    "export default { webServer: {} };",
+    [RULE_IDS.PlaywrightWebServer],
   ],
   [
     "rejects mutable state and missing mod in database server modules",
