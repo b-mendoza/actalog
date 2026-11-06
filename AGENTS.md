@@ -22,7 +22,7 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 
 ## Code
 
-- Write each use case explicitly. Keep duplication at application call sites. Delete application helpers that only remove duplication. In each test file, allow one local setup helper that builds the code under test. Call that code explicitly in each test.
+- Write each use case explicitly. Keep duplication at application call sites. Delete application helpers that only remove duplication. In tests, call the code under test explicitly in each test.
 - Make custom lint messages identify the problem, explain it, and give the fix. Do not explain how to silence or bypass the rule.
 - Fix failed-check causes. Keep exceptions at the narrowest supported scope and state the reason. Do not add broad file or scope exceptions.
 - Build test request and response payloads from concrete typed contracts at each call site. Serialize there and check each error. Use raw wire literals only in dedicated wire-contract tests.
