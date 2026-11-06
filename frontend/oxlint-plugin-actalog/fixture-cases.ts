@@ -2,6 +2,7 @@ type FixtureCase = readonly [
   ruleId: string,
   fixtureFile: string,
   expectedNegativeMessages: readonly string[],
+  expectedPositiveMessages?: readonly string[],
 ];
 
 const NO_DISCARDED_RESULT_GUIDANCE =
