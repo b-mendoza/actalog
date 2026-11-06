@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 const HTTP_OK = 200;
+const EMPTY_COUNT = 0;
+const JSON_LD_SCRIPT_COUNT = 2;
 const PREVIEW_IDLE_MS = 2500;
 
 test("shows the Actalog landing", async ({ page }) => {
@@ -13,19 +15,25 @@ test("shows the Actalog landing", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText("Bedrock");
 });
 
-test("the landing robots meta stays noindex while SITE_URL is unset", async ({
-  page,
-}) => {
+test("the landing publishes canonical metadata", async ({ page }) => {
   await page.goto("/");
   const robots = page.locator('meta[name="robots"]');
-  await expect(robots).toHaveAttribute("content", "noindex, nofollow");
+  await expect(robots).toHaveCount(EMPTY_COUNT);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://actalog.com/",
+  );
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(
+    JSON_LD_SCRIPT_COUNT,
+  );
 });
 
-test("robots.txt allows crawlers while noindex is on", async ({ request }) => {
+test("robots.txt publishes the sitemap URL", async ({ request }) => {
   const response = await request.get("/robots.txt");
   expect(response.status()).toBe(HTTP_OK);
   const body = await response.text();
   expect(body).toContain("Allow: /");
+  expect(body).toContain("Sitemap: https://actalog.com/sitemap.xml");
   expect(body).not.toContain("Disallow: /");
 });
 
@@ -49,38 +57,56 @@ test("the preview landing does not send PostHog events", async ({ page }) => {
   expect(relayUrls).toEqual([]);
 });
 
-test("the theme bootstrap script follows a dark system setting", async ({
+test("the dark system theme applies without a selected input", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
+  await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(11, 11, 12)",
+  );
 });
 
-test("the theme bootstrap script keeps a stored theme over the system setting", async ({
-  page,
-}) => {
+test("Light overrides a dark system theme until reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/", { waitUntil: "networkidle" });
-  const themeToggle = page.getByRole("button", { name: "Dark mode" });
-  await themeToggle.click();
-  await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("radio", { name: "Light" }).check();
+
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
 
   await page.reload();
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
+  await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(11, 11, 12)",
+  );
 });
 
-test("the theme bootstrap script falls back to light when storage is blocked", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.addInitScript({
-    content:
-      'Storage.prototype.getItem = () => { throw new DOMException("Storage is blocked.", "SecurityError"); };',
-  });
-  await page.goto("/");
+test("Dark overrides a light system theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  await page.getByRole("radio", { name: "Dark" }).check();
 
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(11, 11, 12)",
+  );
 });

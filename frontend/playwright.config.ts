@@ -1,27 +1,22 @@
 import { defineConfig } from "@playwright/test";
 
-// Start these previews with `pnpm run preview:e2e` before the suite runs.
+// Start the Docker services with `pnpm run e2e:up` before the suite runs.
 export default defineConfig({
   projects: [
     {
       name: "main",
-      testIgnore: /(?:analytics|indexable|unavailable)\.test\.ts/v,
+      testIgnore: /analytics\.test\.ts/v,
       use: { baseURL: "http://127.0.0.1:3000" },
-    },
-    {
-      name: "unavailable",
-      testMatch: /unavailable\.test\.ts/v,
-      use: { baseURL: "http://127.0.0.1:3001" },
-    },
-    {
-      name: "indexable",
-      testMatch: /indexable\.test\.ts/v,
-      use: { baseURL: "http://127.0.0.1:3002" },
     },
     {
       name: "analytics",
       testMatch: /analytics\.test\.ts/v,
-      use: { baseURL: "http://127.0.0.1:3003" },
+      use: {
+        baseURL: "http://analytics.e2e.test:3001",
+        launchOptions: {
+          args: ["--host-resolver-rules=MAP analytics.e2e.test 127.0.0.1"],
+        },
+      },
     },
   ],
   reporter: [["list"], ["html", { open: "never" }]],
