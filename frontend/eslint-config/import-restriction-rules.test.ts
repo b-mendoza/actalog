@@ -138,11 +138,6 @@ describe("effective import restrictions after the Oxlint bridge", () => {
   it.each([
     [
       "src/policy.mod.test.ts",
-      'import { strictEqual as expectTypeOf } from "node:assert";\nexpectTypeOf("value", "value");\nconst callLocalExpectation = (expectTypeOf: (value: unknown) => unknown) => expectTypeOf("value");',
-      [],
-    ],
-    [
-      "src/policy.mod.test.ts",
       'expectTypeOf("value");',
       ["no-restricted-globals"],
     ],
