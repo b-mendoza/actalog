@@ -6,7 +6,7 @@ failed-request count, or latency figure has been measured.
 Labels: **[S]** = sourced fact with a URL, **[I]** = inference or proposal,
 **[U]** = could not verify. Research date: 2026-11-05.
 Later review fixes added PostgreSQL documentation sources and corrected
-the pgVolvra row.
+the hotswap and pgVolvra rows.
 
 See [product focus](product-decisions.md#product-focus), the
 [signed log](design.md#signed-log), the
@@ -168,7 +168,7 @@ These rows retain the research evidence, not measured results from this demo.
 | Source or mechanism | Evidence |
 | --- | --- |
 | [hotswap repository][E08] and [article][E09] | [S] Rails Rack middleware wraps each request in a shared Mutex. It streams a temporary database, runs `PRAGMA integrity_check`, and compares `sqlite_master` CREATE statements. |
-| hotswap replacement | [S] It takes the lock, calls `clear_all_connections!`, renames the temporary file, reconnects, and releases the lock. |
+| hotswap replacement | [S] The [code][E38] takes the lock, calls `clear_all_connections!`, renames the temporary file, releases the lock, then reconnects. The [article's][E09] numbered steps put reconnection before lock release, but its code sample matches the code. [I] Reconnection before lock release is the demo's requirement, not hotswap's order. |
 | hotswap interface | [S] Only `cp` is exposed. It refuses `ln`, `mv`, and `rm`. Symlinks break WAL/SHM placement. Snapshots use the SQLite backup API. |
 | hotswap timing | [S] The author claims requests queue for microseconds. [U] This timing was not measured here. |
 | [rqlite SwappableDB][E10] | [S] The Go code uses RWMutex, closes the database, removes old database/WAL/SHM files, renames, and reopens. |
@@ -248,3 +248,4 @@ These rows retain the research evidence, not measured results from this demo.
 [E35]: https://cursor.com/docs/agent/overview
 [E36]: https://www.postgresql.org/docs/16/functions-info.html
 [E37]: https://www.postgresql.org/docs/16/sql-createsequence.html
+[E38]: https://github.com/rubymonolith/hotswap/blob/0d0d5cd185c2afa870207a9dfcb12baa3090bd0d/lib/hotswap/database.rb
