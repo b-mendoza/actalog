@@ -59,6 +59,20 @@ export const fixtureCases: readonly FixtureCase[] = [
       "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
     ],
   ],
+  [
+    "require-module-jsx",
+    "require-module-jsx.mod.tsx",
+    [
+      "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.",
+    ],
+  ],
+  [
+    "require-module-jsx",
+    "require-module-jsx-fragment.mod.tsx",
+    [
+      "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.",
+    ],
+  ],
 
   [
     "no-discarded-result",
