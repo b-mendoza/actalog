@@ -1,6 +1,7 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import noDiscardedResult from "./rules/no-discarded-result.ts";
+import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
 import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
@@ -23,6 +24,7 @@ export default definePlugin({
   meta: { name: "actalog" },
   rules: {
     "no-discarded-result": noDiscardedResult,
+    "no-e2e-network-mock": noE2ENetworkMock,
     "no-late-request-body-read": noLateRequestBodyRead,
     "no-module-scope-http-client": noModuleScopeHttpClient,
     "no-query-client-props": noQueryClientProps,

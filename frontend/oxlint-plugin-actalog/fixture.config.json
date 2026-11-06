@@ -2,6 +2,7 @@
   "jsPlugins": ["./index.ts"],
   "rules": {
     "actalog/no-discarded-result": "error",
+    "actalog/no-e2e-network-mock": "error",
     "actalog/no-late-request-body-read": "error",
     "actalog/no-module-scope-http-client": "error",
     "actalog/no-query-client-props": "error",
