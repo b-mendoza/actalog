@@ -214,6 +214,10 @@ func (repo repository) checkBytePreservation(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	return repo.checkPathAttributes(ctx, paths)
+}
+
+func (repo repository) checkPathAttributes(ctx context.Context, paths []byte) error {
 	attributes, err := repo.gitInput(ctx, paths, "check-attr", "-z", "--all", "--stdin")
 	if err != nil {
 		return err
