@@ -13,7 +13,7 @@ const RULE_IDS = {
   RuleContract: `${PLUGIN_NAMES.CorePolicy}/rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.CorePolicy}/e2e-network-mock`,
   PlaywrightWebServer: `${PLUGIN_NAMES.CorePolicy}/playwright-web-server`,
-  ServerModuleState: `${PLUGIN_NAMES.CorePolicy}/server-module-state`,
+  ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.CorePolicy}/test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.CorePolicy}/module-file-name`,
   ModuleJSX: `${PLUGIN_NAMES.CorePolicy}/module-jsx`,
