@@ -2513,7 +2513,8 @@
       "files": ["src/**/*.server.ts"],
       "rules": {
         "actalog/no-server-try-catch": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": [
@@ -2524,7 +2525,8 @@
       ],
       "rules": {
         "actalog/no-server-module-state": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": ["src/**/*.{ts,tsx,mts,cts}"],
@@ -2548,13 +2550,15 @@
       ],
       "rules": {
         "actalog/require-module-file-name": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": ["src/**/*.mod.tsx"],
       "rules": {
         "actalog/require-module-jsx": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": [
@@ -2575,19 +2579,22 @@
       "files": ["oxlint-plugin-actalog/rules/*.ts"],
       "rules": {
         "actalog/require-rule-contract": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": ["e2e/**"],
       "rules": {
         "actalog/no-e2e-network-mock": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": ["playwright.config.ts"],
       "rules": {
         "actalog/no-playwright-web-server": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": [
@@ -2595,7 +2602,8 @@
       ],
       "rules": {
         "actalog/no-test-object-type": "error"
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
       "files": ["src/**/*.test.ts", "src/**/*.test.tsx"],
@@ -2684,7 +2692,10 @@
         "sonarjs/async-test-assertions": "off",
         "sonarjs/prefer-specific-assertions": "off"
       },
-      "jsPlugins": ["eslint-plugin-sonarjs"],
+      "jsPlugins": [
+        "./oxlint-plugin-actalog/index.ts",
+        "eslint-plugin-sonarjs"
+      ],
       "plugins": ["vitest"]
     },
     {
@@ -2964,7 +2975,8 @@
             "message": "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior."
           }
         ]
-      }
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     }
   ]
 }
