@@ -6,15 +6,11 @@ The two services are the [Go backend in `cli/`](../cli/docs/architecture.md) and
 
 ## Worktree setup
 
-`scripts/setup-worktree.sh` runs `frontend/scripts/setup-node.sh`. The frontend script runs the standalone `pnpm` installer when `pnpm` on PATH is missing, has an invalid version, or has a major version below 12. `pnpm` then reads `frontend/package.json` and installs the pinned `pnpm` and Node.js versions. The frontend script installs dependencies with `pnpm install --frozen-lockfile`. `go` must be on PATH. The script also runs `go -C cli mod download`. This command downloads all modules in `cli/go.mod`, including the Go tools, into the Go module cache. Later Go commands can then run without network access, for example in an agent sandbox. Run the script from the repository root with `bash scripts/setup-worktree.sh`.
+[`scripts/setup-worktree.sh`](../scripts/setup-worktree.sh) is the setup entry point. It copies `cli/.env` and `frontend/.env` from the main checkout when the source exists and the worktree lacks it. It does not print their contents.
 
-The script finds the main checkout through the Git common directory. It copies `cli/.env` and `frontend/.env` from that checkout when the source file exists and the worktree lacks it. It does not print the file contents. It does not copy the main checkout's old Go-service environment file after the directory rename.
+The setup script installs Git hooks in the shared Git directory. This also updates hooks for the main checkout and every worktree. The step fails for a non-default local `core.hooksPath` or any global `core.hooksPath`.
 
-The script then installs Git hooks with `go -C cli tool task hooks:install`. Git hooks live in the shared Git directory, so this step also updates the hooks for the main checkout and every other worktree. The step fails for a non-default local `core.hooksPath` or any global `core.hooksPath`.
-
-Cursor reads `.cursor/worktrees.json`. On Unix it runs the setup script.
-
-`t3.json` declares worktree mode and the setup action. T3 Code keeps a separate copy of imported actions. Changes to `t3.json` need a matching update to those imported actions.
+Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup on Unix. [`t3.json`](../t3.json) declares worktree mode and setup. T3 Code keeps a separate copy of imported actions. Changes to `t3.json` need a matching update to those actions.
 
 ## Git hooks
 
