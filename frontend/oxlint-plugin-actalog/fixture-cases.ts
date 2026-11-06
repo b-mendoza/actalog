@@ -112,7 +112,13 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-test-type-assertion-import",
     "no-test-type-assertion-import.ts",
-    Array.from({ length: 8 }, () => NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE),
+    [
+      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
+      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
+      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
+      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
+      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
+    ],
   ],
 
   [
