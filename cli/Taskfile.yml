@@ -58,15 +58,12 @@ tasks:
     cmds:
       - go run ./lint/cmd/analyzers . ./internal/...
 
-  # Task runs deps in parallel. golangci-lint and the custom analyzers do not
-  # depend on each other.
   lint:
     desc: Lint and verify formatting (read-only)
     deps:
       - task: lint:golangci
       - task: lint:analyzers
 
-  # Advisory security scan. It queries the changing Go vulnerability database.
   security:
     desc: Scan dependencies for known vulnerabilities (networked)
     cmds:
