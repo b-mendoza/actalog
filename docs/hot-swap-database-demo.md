@@ -323,9 +323,10 @@ One line each.
   starts only after `volvra.enable`.
   https://www.pgedge.com/blog/undo-for-postgres-without-losing-the-rest-of-your-day
   Difference: it is row-level reversal inside Postgres and not tied
-  to agent identity. A swap demo restores whole tables or databases
-  with no downtime and adds pre-action blocking and a signed
-  per-agent log entry.
+  to agent identity. [I] The planned swap demo would restore whole
+  tables or databases. Its unverified goal is no additional errors
+  during the cutover itself. It would add pre-action blocking and a
+  signed per-agent log entry.
 - [S] **Neon Instant Restore and branching**: point-in-time restore
   of a branch, overwrites it, keeps a backup branch.
   https://neon.com/docs/introduction/branch-restore
