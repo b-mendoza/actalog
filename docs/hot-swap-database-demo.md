@@ -343,8 +343,9 @@ One line each.
   https://www.rubrik.com/products/agent-rewind
   Difference: enterprise and snapshot-restore based. Its "minutes
   without downtime" claim comes from the search summary and is [U].
-- [S] **Claude Code checkpoints /rewind**: only tracks edits made
-  through its file tools. Bash changes are not tracked.
+- [S] **Claude Code checkpoints /rewind**: tracks files that its
+  file editing tools change. A file that only Bash commands changed
+  is not tracked.
   https://code.claude.com/docs/en/checkpointing
   Difference: it cannot undo a database command.
 - [S] **Cursor checkpoints**: revert Agent file edits, not
