@@ -6,7 +6,7 @@ Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working 
 
 ## Interception
 
-The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#mvp-scope) defines the supported harnesses.
+The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. They work across agent vendors and target systems that those vendors do not own. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#mvp-scope) defines the supported harnesses.
 
 The proxy runs as an MCP server in front of the configured target MCP servers. The harness talks only to the proxy. For each tool call, the host:
 1. Classifies the target system, operation, resource, and whether the action is destructive.
@@ -19,7 +19,7 @@ The proxy runs as an MCP server in front of the configured target MCP servers. T
 
 ## Pre-action snapshots
 
-Take each snapshot immediately before the action. Limit it to the state that the action touches. Record its ID in the log. Large data stays in the target's branch or version history. Storage cost should follow the amount of change, not the total data size.
+Take each snapshot immediately before the action. Limit it to the state that the action touches. Record its ID in the log. Snapshot storage can be costly for large data. Large data stays in the target's branch or version history. Storage cost should follow the amount of change, not the total data size.
 
 ### Local filesystem and git
 
@@ -71,7 +71,7 @@ Evaluate and execute a rollback as an action. Append it to the log so the origin
 
 ## Signed log
 
-Each session has an append-only, hash-chained log. A receipt is one signed log entry. A portable specification lets any harness write the log and any verifier check it.
+Each session has an append-only, hash-chained log. The customer owns this tamper-evident log, independent of any vendor console. A receipt is one signed log entry. A portable specification lets any harness write the log and any verifier check it.
 
 - Generate a keypair at session start. The session header binds the public key to the [identity claims](#agent-identity) and start time.
 - Each entry carries the action, identity claims, classification, policy outcome, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. Increase the sequence number by one.
