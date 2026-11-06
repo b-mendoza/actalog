@@ -14,7 +14,7 @@ const RULE_IDS = {
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
   PlaywrightWebServer: `${PLUGIN_NAMES.Actalog}/no-playwright-web-server`,
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
-  TestObjectType: `${PLUGIN_NAMES.CorePolicy}/test-object-type`,
+  TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
   ModuleJSX: `${PLUGIN_NAMES.Actalog}/require-module-jsx`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,

@@ -12,15 +12,7 @@ export const testRules = defineConfig(
   {
     files: testFiles,
     rules: {
-      [`${PLUGIN_NAMES.CorePolicy}/test-object-type`]: [
-        SEVERITY_LEVELS.Error,
-        {
-          selector:
-            "TSTypeAliasDeclaration[typeAnnotation.type='TSTypeLiteral'], TSInterfaceDeclaration",
-          message:
-            "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
-        },
-      ],
+      [`${PLUGIN_NAMES.Actalog}/no-test-object-type`]: SEVERITY_LEVELS.Error,
     },
   },
   {
