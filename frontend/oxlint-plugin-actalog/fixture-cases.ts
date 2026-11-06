@@ -31,6 +31,15 @@ const REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE =
 
 export const fixtureCases: readonly FixtureCase[] = [
   [
+    "no-server-try-catch",
+    "no-server-try-catch.ts",
+    [
+      "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.",
+      "A server try/catch can catch programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary.",
+    ],
+  ],
+
+  [
     "no-discarded-result",
     "no-discarded-result.server.ts",
     [

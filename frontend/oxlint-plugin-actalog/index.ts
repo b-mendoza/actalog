@@ -4,6 +4,7 @@ import noDiscardedResult from "./rules/no-discarded-result.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
 import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
+import noServerTryCatch from "./rules/no-server-try-catch.ts";
 import noSilentTestPrerequisite from "./rules/no-silent-test-prerequisite.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
 import requireBackendRequestSignal from "./rules/require-backend-request-signal.ts";
@@ -15,14 +16,13 @@ import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 
 export default definePlugin({
-  meta: {
-    name: "actalog",
-  },
+  meta: { name: "actalog" },
   rules: {
     "no-discarded-result": noDiscardedResult,
     "no-late-request-body-read": noLateRequestBodyRead,
     "no-module-scope-http-client": noModuleScopeHttpClient,
     "no-query-client-props": noQueryClientProps,
+    "no-server-try-catch": noServerTryCatch,
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
     "require-backend-request-signal": requireBackendRequestSignal,
