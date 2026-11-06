@@ -10,11 +10,12 @@ The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and lo
 
 The proxy runs as an MCP server in front of the configured target MCP servers. The harness talks only to the proxy. For each tool call, the host:
 
-1. Classifies the target system, operation, resource, and whether the action is destructive.
+1. Classifies the target system, operation, resource, and whether the action is destructive or irreversible.
 2. Evaluates the policy.
-3. Takes a snapshot, executes, queues for approval, or denies the action.
-4. Appends the result to the session log.
-5. Forwards the response to the agent.
+3. Validates each action against the delegated task. Judges its risk and likelihood of success or failure under the [policy rules](#policy).
+4. Takes a snapshot, executes, queues for approval, or denies the action according to the final outcome.
+5. Appends the result and [validation evidence](#signed-log) to the session log.
+6. Forwards the response to the agent.
 
 `actalog run -- <harness> [args]` starts a session and launches the harness. Before launch, it creates the session identity. It registers available harness hooks for shell commands before execution. It wraps the shell environment so `rm`, `git`, `psql`, and cloud CLI commands pass through policy evaluation. It injects the MCP proxy configuration.
 
