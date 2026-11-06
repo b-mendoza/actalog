@@ -415,6 +415,34 @@ func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
 	require.Empty(t, runGit(t, path, "stash", "list"))
 }
 
+func TestRollbackPreservesIgnoredFileAtSavedUntrackedPath(t *testing.T) {
+	path := newTestRepo(t)
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved loose\n"), 0o600))
+	saved := Snapshot(t.Context(), path, dataDir)
+	require.Nil(t, saved.Error)
+	runGit(t, path, "reset", "--hard")
+	require.NoError(t, os.Remove(filepath.Join(path, "loose.txt")))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "info", "exclude"), []byte("loose.txt\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("current ignored\n"), 0o600))
+	before := runGit(t, path, "status", "--porcelain=v1")
+	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+	require.NotNil(t, result.Error)
+	require.False(t, result.OK)
+	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, before, runGit(t, path, "status", "--porcelain=v1"))
+	//nolint:gosec // Read only a fixture in this temporary repository.
+	content, err := os.ReadFile(filepath.Join(path, "file.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "base\n", string(content))
+	//nolint:gosec // Read only a fixture in this temporary repository.
+	content, err = os.ReadFile(filepath.Join(path, "loose.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "current ignored\n", string(content))
+}
+
 func TestRollbackPreservesIgnoredFileAtStagedAddition(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()

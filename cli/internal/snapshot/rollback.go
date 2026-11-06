@@ -131,6 +131,19 @@ func (repo repository) applyFailure(ctx context.Context, result recovery.Result,
 }
 
 func (repo repository) prepareApply(ctx context.Context, sha string) error {
+	refs, err := repo.git(ctx, "rev-list", "--parents", "-n", "1", sha)
+	if err != nil {
+		return err
+	}
+	var paths []byte
+	// The third parent holds untracked files and is absent in some stashes.
+	for ref := range strings.FieldsSeq(string(refs)) {
+		treePaths, treeErr := repo.git(ctx, "ls-tree", "-r", "--name-only", "-z", ref)
+		if treeErr != nil {
+			return treeErr
+		}
+		paths = append(paths, treePaths...)
+	}
 	ignored, err := repo.git(ctx, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
 	if err != nil {
 		return err
@@ -138,14 +151,8 @@ func (repo repository) prepareApply(ctx context.Context, sha string) error {
 	if len(ignored) == 0 {
 		return nil
 	}
-	for _, ref := range []string{sha, sha + "^1", sha + "^2"} {
-		paths, err := repo.git(ctx, "ls-tree", "-r", "--name-only", "-z", ref)
-		if err != nil {
-			return err
-		}
-		if collision := ignoredOverlap(paths, ignored); collision != "" {
-			return &recovery.CommandError{Code: "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", Message: "ignored file may be overwritten by this stash; keep it safe before retrying: " + collision}
-		}
+	if collision := ignoredOverlap(paths, ignored); collision != "" {
+		return &recovery.CommandError{Code: "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", Message: "ignored file may be overwritten by this stash; keep it safe before retrying: " + collision}
 	}
 	return nil
 }
