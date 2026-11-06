@@ -54,8 +54,6 @@ Out of scope:
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, hosted multi-tenant operation, and Windows.
 
-The [approval rule](#product-focus) still applies to each action classified as irreversible. The MVP does not claim reversal for such actions.
-
 ## Build order
 
 Start with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity from scope.
