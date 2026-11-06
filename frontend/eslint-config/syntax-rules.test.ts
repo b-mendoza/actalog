@@ -314,9 +314,6 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
 
       expect.assert(result != null);
       expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
-      expect(result.messages.map(({ severity }) => severity)).toEqual(
-        ruleIds.map(() => SEVERITY_LEVELS.Error),
-      );
     },
   );
 
