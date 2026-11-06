@@ -83,20 +83,17 @@ The verifier checks a copy on the local machine without an external party. It ch
 
 These checks detect edits, reordering, and removal inside the chain. An entry change breaks the chain. This is tamper evidence on the copy the holder has. Without a checkpoint held outside the writer, the verifier cannot detect a cut at the end or a full rewrite that the writer signs again.
 
-### Known limit: omission
-
 One signer cannot prove that it left nothing out when it first wrote the log. If the writer omits an action before assigning a number or creating a receipt, the remaining chain can verify with a complete sequence.
 
-Keep this limit visible. The audit checks below help test whether Actalog hid or changed actions. No single check proves completeness. Together they make omission and silent rewrite harder to hide.
+### Audit evidence
 
-### Planned audit checks
+1. An identifier that the writer supplies, such as a Postgres write identifier or git object hash, is only a correlation reference without a target signature. Only a verified target signature or a record the auditor gets directly from the target is evidence that the target recorded a related event. Call a receipt countersigned only after the verifier checks the target's signature on its acknowledgement. This does not prove that the host logged every target change or that the target recorded every host receipt.
+2. Compare receipts with target logs for a stated window. Publish a mismatch report. It shows a receipt without a target event, or a target event without a receipt, for the window both logs cover. It cannot prove completeness outside that window or when target logs are missing, truncated, or unavailable. Cloud audit logs can serve as target evidence when available.
 
-- **Target acknowledgements.** An identifier that the writer supplies, such as a Postgres write identifier or git object hash, is only a correlation reference without a target signature. Only a verified target signature or a record the auditor gets directly from the target is evidence that the target recorded a related event. Call a receipt countersigned only after the verifier checks the target's signature on its acknowledgement. This does not prove that the host logged every target change or that the target recorded every host receipt.
-- **Reconciliation against target logs.** Compare receipts with target logs for a stated window. Publish a mismatch report. It shows a receipt without a target event, or a target event without a receipt, for the window both logs cover. It cannot prove completeness outside that window or when target logs are missing, truncated, or unavailable. Cloud audit logs can serve as target evidence when available.
-- **Reproducible verifier builds.** Publish the verifier source and build instructions so others can rebuild it. The same source, environment, and instructions must yield bit-for-bit identical artifacts. A matching rebuild shows the artifact came from that source. A third party can check signatures, hashes, sequence numbers, and any checkpoints without the Actalog binary. This does not prove that the writer logged every action. See the [reproducible build definition](https://reproducible-builds.org/docs/definition/).
-- **Independent audit and public threat model.** Publish a threat model. Have an independent third party audit the log, verifier, and any witness path against it. This proves that an outside review happened on a stated date against a stated model. It does not prove future writer honesty or that the model covers every attack.
+   Postgres [WAL](https://www.postgresql.org/docs/current/wal-intro.html) records a change before the data file changes. WAL does not record which agent acted. WAL files are [recycled or removed after checkpoints unless archived](https://www.postgresql.org/docs/current/wal-configuration.html). Reconciliation needs WAL archiving or [logical decoding](https://www.postgresql.org/docs/current/logicaldecoding.html).
 
-Postgres [WAL](https://www.postgresql.org/docs/current/wal-intro.html) records a change before the data file changes. WAL does not record which agent acted. WAL files are [recycled or removed after checkpoints unless archived](https://www.postgresql.org/docs/current/wal-configuration.html). Reconciliation needs WAL archiving or [logical decoding](https://www.postgresql.org/docs/current/logicaldecoding.html).
+3. Publish the verifier source and build instructions so others can rebuild it. The same source, environment, and instructions must yield bit-for-bit identical artifacts. A matching rebuild shows the artifact came from that source. A third party can check signatures, hashes, sequence numbers, and any checkpoints without the Actalog binary. This does not prove that the writer logged every action. See the [reproducible build definition](https://reproducible-builds.org/docs/definition/).
+4. Publish a threat model. Have an independent third party audit the log, verifier, and any witness path against it. This proves that an outside review happened on a stated date against a stated model. It does not prove future writer honesty or that the model covers every attack.
 
 ### Signed checkpoints
 
