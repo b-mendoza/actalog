@@ -21,6 +21,8 @@ const NO_E2E_NETWORK_MOCK_GUIDANCE =
   "route, routeFromHAR, and routeWebSocket replace real network behavior in an end-to-end test. Remove the mocking call and use the real frontend and backend services.";
 const NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE =
   "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
+const NO_TEST_OBJECT_TYPE_GUIDANCE =
+  "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
@@ -91,13 +93,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-test-object-type",
     "no-test-object-type.ts",
-    [
-      "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
-      "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
-      "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
-      "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
-      "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
-    ],
+    Array.from({ length: 5 }, () => NO_TEST_OBJECT_TYPE_GUIDANCE),
   ],
   [
     "no-test-instanceof-assertion",
