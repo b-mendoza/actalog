@@ -1,3 +1,4 @@
+import geistSansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import type {
   TanStackDevtoolsReactInit,
   TanStackDevtoolsReactPlugin,
@@ -8,7 +9,6 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 import globalStyles from "#/app.css?url";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
-import { THEME_BOOTSTRAP_SCRIPT } from "#/domains/landing/landing-theme.mod";
 
 const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
   {
@@ -20,7 +20,7 @@ const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
     rel: "preload",
     as: "font",
     type: "font/woff2",
-    href: "/fonts/geist-sans-variable.woff2",
+    href: geistSansFont,
     crossOrigin: "anonymous",
   },
 ];
@@ -71,11 +71,6 @@ export const Route = createRootRoute({
           content: "width=device-width, initial-scale=1.0",
         },
       ],
-      scripts: [
-        {
-          children: THEME_BOOTSTRAP_SCRIPT,
-        },
-      ],
     };
   },
   notFoundComponent: LandingNotFound,
@@ -99,7 +94,7 @@ function DocumentShell(props: Readonly<DocumentShellProps>) {
   const { children } = props;
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>

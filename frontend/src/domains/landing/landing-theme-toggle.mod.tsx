@@ -1,34 +1,39 @@
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
-import {
-  useThemePreference,
-  writeTheme,
-} from "#/domains/landing/landing-theme.mod";
-
-const THEME_LABEL = "Dark mode";
 
 export function LandingThemeToggle() {
-  const theme = useThemePreference();
-  const nextTheme = theme === "dark" ? "light" : "dark";
-  const isDark = theme === "dark";
-
-  const onClick = (): void => {
-    writeTheme(nextTheme);
-    trackLandingEvent({
-      name: "theme_changed",
-      properties: { theme: nextTheme },
-    });
-  };
-
   return (
-    <button
-      aria-label={THEME_LABEL}
-      aria-pressed={isDark}
-      className="landing-focusable border-actalog-input-border inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] border px-3 text-[length:0.875rem] leading-[1.43] font-medium"
-      suppressHydrationWarning
-      type="button"
-      onClick={onClick}
-    >
-      {THEME_LABEL}
-    </button>
+    <fieldset className="flex gap-2">
+      <legend className="sr-only">Theme</legend>
+      <label className="border-actalog-input-border inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-[6px] border px-3 text-[length:0.875rem] leading-[1.43] font-medium">
+        <input
+          className="theme-controller landing-focusable"
+          name="theme"
+          type="radio"
+          value="light"
+          onChange={() => {
+            trackLandingEvent({
+              name: "theme_changed",
+              properties: { theme: "light" },
+            });
+          }}
+        />
+        Light
+      </label>
+      <label className="border-actalog-input-border inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-[6px] border px-3 text-[length:0.875rem] leading-[1.43] font-medium">
+        <input
+          className="theme-controller landing-focusable"
+          name="theme"
+          type="radio"
+          value="dark"
+          onChange={() => {
+            trackLandingEvent({
+              name: "theme_changed",
+              properties: { theme: "dark" },
+            });
+          }}
+        />
+        Dark
+      </label>
+    </fieldset>
   );
 }
