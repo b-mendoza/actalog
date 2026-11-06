@@ -2,8 +2,6 @@
 package recovery
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,12 +9,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+
+	"github.com/google/uuid"
 )
 
 const (
 	privateMode   = 0o600
 	directoryMode = 0o700
-	idBytes       = 16
 )
 
 var canonicalID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
@@ -51,16 +50,7 @@ type Result struct {
 
 // New assigns a canonical UUID v4 to each attempt.
 func New(operation string) Result {
-	id := make([]byte, idBytes)
-	rand.Read(id)
-	const versionMask, versionBits, variantMask, variantBits = 0x0f, 0x40, 0x3f, 0x80
-	const versionIndex, variantIndex = 6, 8
-	id[versionIndex] = id[versionIndex]&versionMask | versionBits
-	id[variantIndex] = id[variantIndex]&variantMask | variantBits
-	text := hex.EncodeToString(id)
-	const first, second, third, fourth = 8, 12, 16, 20
-	uuid := text[:first] + "-" + text[first:second] + "-" + text[second:third] + "-" + text[third:fourth] + "-" + text[fourth:]
-	return Result{SchemaVersion: 1, Operation: operation, OperationID: uuid, Effect: "none", Conflicts: []string{}, Log: "not_attempted"}
+	return Result{SchemaVersion: 1, Operation: operation, OperationID: uuid.NewString(), Effect: "none", Conflicts: []string{}, Log: "not_attempted"}
 }
 
 // ValidID accepts only canonical lowercase UUID v4 values.
