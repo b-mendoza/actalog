@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"actalog/internal/recovery"
 )
 
 const (
@@ -24,21 +26,21 @@ type target struct {
 func parseTarget(value string) (target, error) {
 	parsed, err := url.Parse(value)
 	if err != nil {
-		return target{}, &CommandError{Code: "INVALID_INPUT", Message: "invalid Postgres URL"}
+		return target{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: "invalid Postgres URL"}
 	}
 	if validationErr := validateURL(parsed); validationErr != nil {
-		return target{}, &CommandError{Code: "INVALID_INPUT", Message: validationErr.Error()}
+		return target{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: validationErr.Error()}
 	}
 	database := strings.TrimPrefix(parsed.Path, "/")
 	if database == "" || len(database) > maxDatabaseBytes || strings.ContainsAny(database, "/\x00") {
-		return target{}, &CommandError{Code: "INVALID_INPUT", Message: "database name must contain 1 to 63 bytes without a slash or NUL"}
+		return target{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: "database name must contain 1 to 63 bytes without a slash or NUL"}
 	}
 	if !strings.HasPrefix(database, "actalog_demo_") {
-		return target{}, &CommandError{Code: "UNSUPPORTED_TARGET", Message: "database name must start with actalog_demo_"}
+		return target{}, &recovery.CommandError{Code: "UNSUPPORTED_TARGET", Message: "database name must start with actalog_demo_"}
 	}
 	config, err := maintenanceConfig(parsed)
 	if err != nil {
-		return target{}, &CommandError{Code: "INVALID_INPUT", Message: err.Error()}
+		return target{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: err.Error()}
 	}
 	return target{host: strings.ToLower(config.Host), port: config.Port, database: database, config: config}, nil
 }

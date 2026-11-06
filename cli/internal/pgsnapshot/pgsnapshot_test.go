@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"actalog/internal/recovery"
 )
 
 func TestTargetUsesMaintenanceDatabase(t *testing.T) {
@@ -38,11 +40,10 @@ func TestSnapshotRejectsNamesOutsideDemoBoundary(t *testing.T) {
 			listener, connected := listenForConnections(t)
 			store := t.TempDir()
 
-			result, err := Snapshot(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store)
+			result := Snapshot(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store)
 
 			require.NoError(t, listener.Close())
 			require.False(t, <-connected, "validation must not connect to Postgres")
-			require.ErrorContains(t, err, "database name must start with actalog_demo_")
 			require.False(t, result.OK)
 			require.Equal(t, "pg.snapshot", result.Operation)
 			require.Equal(t, "none", result.Effect)
@@ -78,11 +79,10 @@ func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 			require.NoError(t, err)
 			require.NoError(t, root.WriteFile(id+".json", data, 0o600))
 
-			result, err := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store, id)
+			result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store, id)
 
 			require.NoError(t, listener.Close())
 			require.False(t, <-connected, "validation must not connect to Postgres")
-			require.ErrorContains(t, err, "database name must start with actalog_demo_")
 			require.False(t, result.OK)
 			require.Equal(t, "pg.rollback", result.Operation)
 			require.Equal(t, "none", result.Effect)
@@ -149,15 +149,15 @@ func TestRecordMustMatchTarget(t *testing.T) {
 
 func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
 	store := filepath.Join(t.TempDir(), "data", "postgres")
-	result, err := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
-	require.ErrorContains(t, err, "unknown snapshot")
+	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
+	require.Contains(t, result.Error.Message, "unknown snapshot")
 	require.Equal(t, "none", result.Effect)
 	root, err := os.OpenRoot(store)
 	require.NoError(t, err)
 	data, err := root.ReadFile("log.jsonl")
 	require.NoError(t, err)
 	require.NoError(t, root.Close())
-	var logged Result
+	var logged recovery.Result
 	require.NoError(t, json.Unmarshal(data, &logged))
 	require.False(t, logged.OK)
 	require.Equal(t, result, logged)
@@ -170,8 +170,8 @@ func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
 
 func TestResultWireContract(t *testing.T) {
 	store := filepath.Join(t.TempDir(), "data", "postgres")
-	result, err := Snapshot(t.Context(), "invalid", store)
-	require.Error(t, err)
+	result := Snapshot(t.Context(), "invalid", store)
+	require.NotNil(t, result.Error)
 	data, err := json.Marshal(result)
 	require.NoError(t, err)
 	root, err := os.OpenRoot(store)
@@ -179,7 +179,7 @@ func TestResultWireContract(t *testing.T) {
 	logData, err := root.ReadFile("log.jsonl")
 	require.NoError(t, err)
 	require.NoError(t, root.Close())
-	var logged Result
+	var logged recovery.Result
 	require.NoError(t, json.Unmarshal(logData, &logged))
 	require.Equal(t, result, logged)
 	require.False(t, logged.OK)
@@ -199,8 +199,8 @@ func TestResultWireContract(t *testing.T) {
 func TestLogFailurePreservesPrimaryError(t *testing.T) {
 	store := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(store, "log.jsonl"), 0o700))
-	result, err := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
-	require.ErrorContains(t, err, "unknown snapshot")
+	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
+	require.Contains(t, result.Error.Message, "unknown snapshot")
 	require.False(t, result.OK)
 	require.Equal(t, "failed", result.Log)
 	require.Equal(t, "none", result.Effect)
@@ -211,8 +211,8 @@ func TestLogFailurePreservesPrimaryError(t *testing.T) {
 }
 
 func TestRollbackRejectsInvalidIDBeforeRecordAccess(t *testing.T) {
-	result, err := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", t.TempDir(), "../outside")
-	require.Error(t, err)
+	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", t.TempDir(), "../outside")
+	require.NotNil(t, result.Error)
 	require.Equal(t, "INVALID_INPUT", result.Error.Code)
 	require.Equal(t, "none", result.Effect)
 	require.NotNil(t, result.Next)
@@ -223,8 +223,8 @@ func TestRecordFailureIsNotSnapshotNotFound(t *testing.T) {
 	store := t.TempDir()
 	id := "01234567-89ab-4def-8123-456789abcdef"
 	require.NoError(t, os.Mkdir(filepath.Join(store, id+".json"), 0o700))
-	result, err := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, id)
-	require.Error(t, err)
+	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, id)
+	require.NotNil(t, result.Error)
 	require.Equal(t, "OPERATION_FAILED", result.Error.Code)
 	require.Equal(t, "none", result.Effect)
 }
@@ -232,8 +232,8 @@ func TestRecordFailureIsNotSnapshotNotFound(t *testing.T) {
 func TestInvalidInputActionSurvivesLogFailure(t *testing.T) {
 	store := t.TempDir()
 	require.NoError(t, os.Mkdir(filepath.Join(store, "log.jsonl"), 0o700))
-	result, err := Snapshot(t.Context(), "invalid", store)
-	require.Error(t, err)
+	result := Snapshot(t.Context(), "invalid", store)
+	require.NotNil(t, result.Error)
 	require.False(t, result.OK)
 	require.Equal(t, "none", result.Effect)
 	require.Equal(t, "failed", result.Log)

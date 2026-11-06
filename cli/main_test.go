@@ -18,7 +18,7 @@ import (
 
 	"actalog/internal/bindings"
 	"actalog/internal/config"
-	"actalog/internal/snapshot"
+	"actalog/internal/recovery"
 )
 
 func TestRunReturnsInvalidConfiguration(t *testing.T) {
@@ -171,7 +171,7 @@ func TestDispatchRejectsUnknownCommandWithoutHTTPConfiguration(t *testing.T) {
 	var output bytes.Buffer
 	code := dispatch(context.Background(), []string{"unknown"}, &output)
 	require.Equal(t, 1, code)
-	var result snapshot.Result
+	var result recovery.Result
 	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
 	require.Equal(t, "usage", result.Operation)
 	require.False(t, result.OK)
@@ -209,7 +209,7 @@ func TestDispatchUsageWireContract(t *testing.T) {
 			require.ElementsMatch(t, []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}, slices.Collect(maps.Keys(result)))
 			require.JSONEq(t, `"usage"`, string(result["operation"]))
 			require.JSONEq(t, `[]`, string(result["conflicts"]))
-			var failure snapshot.CommandError
+			var failure recovery.CommandError
 			require.NoError(t, json.Unmarshal(result["error"], &failure))
 			require.Equal(t, "INVALID_INPUT", failure.Code)
 		})
@@ -222,7 +222,7 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(context.Background(), args, &output))
-			var result snapshot.Result
+			var result recovery.Result
 			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
 			require.Equal(t, "usage", result.Operation)
 			require.False(t, result.OK)
@@ -242,7 +242,7 @@ func TestDispatchLocalCommandIgnoresHTTPConfiguration(t *testing.T) {
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	var output bytes.Buffer
 	require.Equal(t, 1, dispatch(context.Background(), []string{"snapshot", "--repo", t.TempDir()}, &output))
-	var result snapshot.Result
+	var result recovery.Result
 	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
 	require.Equal(t, "git.snapshot", result.Operation)
 	require.NotNil(t, result.Error)

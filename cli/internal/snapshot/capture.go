@@ -8,27 +8,29 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"actalog/internal/recovery"
 )
 
 // Snapshot saves a native stash, restores user state, then retains a durable copy.
-func Snapshot(ctx context.Context, repoPath string, dataDir string) (Result, error) {
-	result := NewResult("git.snapshot")
+func Snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Result {
+	result := recovery.New("git.snapshot")
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
-		result.fail("UNSUPPORTED_TARGET", err)
-		return result, err
+		result.Fail("UNSUPPORTED_TARGET", err)
+		return result
 	}
 	if err := repo.checkStore(dataDir); err != nil {
-		result.fail("INVALID_INPUT", err)
-		return result, err
+		result.Fail("INVALID_INPUT", err)
+		return result
 	}
 	return repo.lockedCapture(ctx, dataDir, result)
 }
 
-func (repo repository) lockedCapture(ctx context.Context, dataDir string, result Result) (Result, error) {
+func (repo repository) lockedCapture(ctx context.Context, dataDir string, result recovery.Result) recovery.Result {
 	if err := repo.preflight(ctx); err != nil {
-		result.fail("UNSUPPORTED_TARGET", err)
-		return finish(dataDir, result, err)
+		result.Fail("UNSUPPORTED_TARGET", err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
 	}
 	unlock, err := repo.lock()
 	if err != nil {
@@ -36,26 +38,21 @@ func (repo repository) lockedCapture(ctx context.Context, dataDir string, result
 		if errors.Is(err, fs.ErrExist) {
 			code = "LOCK_HELD"
 		}
-		result.fail(code, err)
-		return finish(dataDir, result, err)
+		result.Fail(code, err)
+		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
 	}
 	result, err = repo.capture(ctx, dataDir, result)
 	cleanupErr := unlock()
-	if cleanupErr != nil && err == nil {
-		result.fail("OPERATION_FAILED", cleanupErr)
-	}
-	return finish(dataDir, result, errors.Join(err, cleanupErr))
+	return recovery.Finish(filepath.Join(dataDir, "git"), result, errors.Join(err, cleanupErr))
 }
 
-func (repo repository) capture(ctx context.Context, dataDir string, result Result) (Result, error) {
+func (repo repository) capture(ctx context.Context, dataDir string, result recovery.Result) (recovery.Result, error) {
 	before, err := repo.state(ctx)
 	if err != nil {
-		result.fail("OPERATION_FAILED", err)
 		return result, err
 	}
 	record, err := repo.captureRecord(ctx, result.OperationID)
 	if err != nil {
-		result.fail("OPERATION_FAILED", err)
 		return result, err
 	}
 	result, record, err = repo.captureStash(ctx, result, record)
@@ -64,14 +61,11 @@ func (repo repository) capture(ctx context.Context, dataDir string, result Resul
 	}
 	if err = repo.verifyState(ctx, before); err != nil {
 		result.Effect = "partial"
-		result.fail("OPERATION_FAILED", err)
 		return result, err
 	}
 	result.Effect = "partial"
-	dir := recordDirectory(dataDir, record.ID)
-	err = repo.persistSnapshot(ctx, dir, record)
+	err = repo.persistSnapshot(ctx, dataDir, record)
 	if err != nil {
-		result.fail("OPERATION_FAILED", err)
 		return result, err
 	}
 	result.SnapshotID = &record.ID
@@ -93,11 +87,10 @@ func (repo repository) verifyState(ctx context.Context, before string) error {
 	return nil
 }
 
-func (repo repository) captureStash(ctx context.Context, result Result, record Record) (Result, Record, error) {
+func (repo repository) captureStash(ctx context.Context, result recovery.Result, record Record) (recovery.Result, Record, error) {
 	result.Effect = "unknown"
 	output, err := repo.git(ctx, "stash", "push", "--include-untracked", "--message", "actalog snapshot "+record.ID)
 	if err != nil {
-		result.fail("OPERATION_FAILED", err)
 		return result, record, err
 	}
 	if strings.Contains(string(output), "No local changes to save") {
@@ -119,11 +112,10 @@ func (repo repository) captureRecord(ctx context.Context, id string) (Record, er
 	return Record{Version: 1, ID: id, Time: time.Now().UTC().Format(time.RFC3339), RepoPath: repo.path, Head: strings.TrimSpace(string(head)), Branch: branchName}, nil
 }
 
-func (repo repository) retainStash(ctx context.Context, result Result, record Record) (Result, Record, error) {
+func (repo repository) retainStash(ctx context.Context, result recovery.Result, record Record) (recovery.Result, Record, error) {
 	sha, err := repo.findCapture(ctx, "actalog snapshot "+record.ID)
 	if err != nil {
 		result.Effect = "partial"
-		result.fail("OPERATION_FAILED", err)
 		return result, record, err
 	}
 	record.StashCommit = &sha
@@ -133,14 +125,14 @@ func (repo repository) retainStash(ctx context.Context, result Result, record Re
 	if applyErr != nil {
 		err = errors.Join(refErr, applyErr)
 		result.Effect = "partial"
-		result.fail("OPERATION_FAILED", err)
-		result.Next = &Next{Action: "inspect_state", Message: "The stash entry was kept. Inspect the repository, then consider: " + recoveryCommand(sha)}
+		result.Fail("OPERATION_FAILED", err)
+		result.Next = &recovery.Next{Action: "inspect_state", Message: "The stash entry was kept. Inspect the repository, then consider: " + recoveryCommand(sha)}
 		return result, record, err
 	}
 	if refErr != nil {
 		result.Effect = "partial"
-		result.fail("OPERATION_FAILED", refErr)
-		result.Next = &Next{Action: "inspect_state", Message: "The original state was restored. The stash entry is kept because its private ref could not be saved: " + sha}
+		result.Fail("OPERATION_FAILED", refErr)
+		result.Next = &recovery.Next{Action: "inspect_state", Message: "The original state was restored. The stash entry is kept because its private ref could not be saved: " + sha}
 		return result, record, refErr
 	}
 	return result, record, nil
@@ -161,18 +153,13 @@ func (repo repository) findCapture(ctx context.Context, message string) (string,
 	return "", errors.New("cannot find the new stash entry by its exact snapshot message; inspect git stash list")
 }
 
-func (repo repository) persistSnapshot(ctx context.Context, dir string, record Record) error {
-	if err := privateDirectory(filepath.Dir(filepath.Dir(filepath.Dir(dir)))); err != nil {
-		return err
-	}
-	if err := privateDirectory(filepath.Dir(filepath.Dir(dir))); err != nil {
-		return err
-	}
-	if err := privateDirectory(filepath.Dir(dir)); err != nil {
-		return err
-	}
-	if err := privateDirectory(dir); err != nil {
-		return err
+func (repo repository) persistSnapshot(ctx context.Context, dataDir string, record Record) error {
+	dir := dataDir
+	for _, component := range []string{"", "git", "snapshots", record.ID} {
+		dir = filepath.Join(dir, component)
+		if err := recovery.PrivateDirectory(dir); err != nil {
+			return err
+		}
 	}
 	if record.StashCommit != nil {
 		if err := repo.writeBundle(ctx, dir, "refs/actalog/snapshots/"+record.ID); err != nil {
@@ -182,10 +169,10 @@ func (repo repository) persistSnapshot(ctx context.Context, dir string, record R
 	if err := writeRecord(filepath.Join(dir, "record.json"), record); err != nil {
 		return err
 	}
-	return syncDirectory(filepath.Dir(dir))
+	return recovery.SyncDirectory(filepath.Dir(dir))
 }
 
-func (repo repository) dropStash(ctx context.Context, sha string) *Next {
+func (repo repository) dropStash(ctx context.Context, sha string) *recovery.Next {
 	selector, err := repo.stashSelector(ctx, sha)
 	if err == nil && selector == "" {
 		return nil
@@ -196,7 +183,7 @@ func (repo repository) dropStash(ctx context.Context, sha string) *Next {
 	if err == nil {
 		return nil
 	}
-	return &Next{Action: "inspect_state", Message: fmt.Sprintf("The snapshot is saved. Its extra stash entry %s could not be dropped; inspect git stash list. %s", sha, err)}
+	return &recovery.Next{Action: "inspect_state", Message: fmt.Sprintf("The snapshot is saved. Its extra stash entry %s could not be dropped; inspect git stash list. %s", sha, err)}
 }
 
 func (repo repository) stashSelector(ctx context.Context, sha string) (string, error) {
