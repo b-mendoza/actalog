@@ -33,11 +33,39 @@ fi
 port="$(docker port "$container" 5432/tcp | sed 's/.*://')"
 url="postgres://postgres@127.0.0.1:$port/actalog_demo_fixture?sslmode=disable"
 docker exec "$container" createdb -U postgres actalog_demo_fixture
-docker exec -i "$container" psql -X -U postgres -d actalog_demo_fixture -v ON_ERROR_STOP=1 < "$service_dir/scripts/demo-postgres-seed.sql" >/dev/null
+docker exec -i "$container" psql -X -U postgres -d actalog_demo_fixture -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+-- Synthetic demo data. This schema contains no customer data.
+CREATE TYPE case_status AS ENUM ('open', 'closed');
+CREATE TABLE cases (
+    id integer PRIMARY KEY,
+    title text NOT NULL,
+    status case_status NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT '2026-01-01T00:00:00Z'
+);
+CREATE TABLE notes (
+    id integer PRIMARY KEY,
+    case_id integer NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    body text NOT NULL
+);
+CREATE FUNCTION touch_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.updated_at = clock_timestamp();
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER cases_updated_at BEFORE UPDATE ON cases
+FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+INSERT INTO cases (id, title, status)
+SELECT n, 'Synthetic case ' || n,
+    CASE WHEN n % 3 = 0 THEN 'closed'::case_status ELSE 'open'::case_status END
+FROM generate_series(1, 200) AS n;
+INSERT INTO notes (id, case_id, body)
+SELECT n, ((n - 1) % 200) + 1, 'Synthetic note ' || n
+FROM generate_series(1, 1000) AS n;
+SQL
 
 checksum_sql="SELECT 'cases', count(*), md5(string_agg(row_to_json(c)::text, E'\\n' ORDER BY id)) FROM cases c
-UNION ALL SELECT 'notes', count(*), md5(string_agg(row_to_json(n)::text, E'\\n' ORDER BY id)) FROM notes n
-UNION ALL SELECT 'audit_events', count(*), md5(string_agg(row_to_json(a)::text, E'\\n' ORDER BY id)) FROM audit_events a;"
+UNION ALL SELECT 'notes', count(*), md5(string_agg(row_to_json(n)::text, E'\\n' ORDER BY id)) FROM notes n;"
 
 echo '=== Seeded: table | row count | content checksum ==='
 docker exec "$container" psql -X -U postgres -d actalog_demo_fixture -At -v ON_ERROR_STOP=1 -c "$checksum_sql" > "$demo_dir/before"
@@ -51,7 +79,7 @@ test -n "$snapshot_id"
 
 echo '=== Break the database ==='
 docker exec "$container" psql -X -U postgres -d actalog_demo_fixture -v ON_ERROR_STOP=1 -c 'DROP TABLE notes; DELETE FROM cases WHERE id % 2 = 0;'
-docker exec "$container" psql -X -U postgres -d actalog_demo_fixture -At -v ON_ERROR_STOP=1 -c "SELECT 'cases', count(*) FROM cases; SELECT 'notes', coalesce(to_regclass('notes')::text, 'missing'); SELECT 'audit_events', count(*) FROM audit_events;"
+docker exec "$container" psql -X -U postgres -d actalog_demo_fixture -At -v ON_ERROR_STOP=1 -c "SELECT 'cases', count(*) FROM cases; SELECT 'notes', coalesce(to_regclass('notes')::text, 'missing');"
 
 echo '=== Roll back the database ==='
 "$demo_dir/actalog" pg rollback --url "$url" "$snapshot_id"
