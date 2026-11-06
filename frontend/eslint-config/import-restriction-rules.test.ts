@@ -23,7 +23,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       [
         "no-restricted-imports",
         "no-restricted-globals",
-        `${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`,
+        `${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`,
       ].includes(ruleId),
   });
 
@@ -145,7 +145,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     [
       "rejects aliased Vitest type assertion imports",
       'import { expectTypeOf as assertType } from "vitest";\nassertType("value").toEqualTypeOf<string>();',
-      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
     ],
   ])("%s", async (_name, code, ruleIds) => {
     const [result] = await linter.lintText(code, {
@@ -162,7 +162,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     [
       "src/policy.mod.test.ts",
       'import * as vitest from "vitest";',
-      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
     ],
     [
       "src/policy.mod.test.ts",
@@ -184,17 +184,17 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     [
       "scripts/policy.test.ts",
       'import { expectTypeOf } from "vitest";',
-      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
     ],
     [
       "src/policy.mod.server.test.ts",
       'import { expectTypeOf } from "vitest";',
-      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
     ],
     [
       "src/routes/-policy.test.tsx",
       'import { expectTypeOf } from "vitest";',
-      [`${PLUGIN_NAMES.CorePolicy}/test-type-assertion-import`],
+      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
     ],
     [
       "src/policy.test.mts",
