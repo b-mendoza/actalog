@@ -106,7 +106,11 @@ func (repo repository) lock() (func() error, error) {
 	//nolint:gosec // The lock path is constructed under the Git directory discovered from this repository.
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, privateMode)
 	if err != nil {
-		return nil, fmt.Errorf("cannot acquire operation lock %s: %w", path, err)
+		lockErr := fmt.Errorf("cannot acquire operation lock %s: %w", path, err)
+		if errors.Is(err, fs.ErrExist) {
+			return nil, &recovery.CommandError{Code: "LOCK_HELD", Message: lockErr.Error()}
+		}
+		return nil, lockErr
 	}
 	if err := file.Close(); err != nil {
 		return nil, errors.Join(err, os.Remove(path))

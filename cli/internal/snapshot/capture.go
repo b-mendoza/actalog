@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io/fs"
 	"path/filepath"
 	"strings"
 	"time"
@@ -31,11 +30,6 @@ func (repo repository) lockedCapture(ctx context.Context, dataDir string, result
 	}
 	unlock, err := repo.lock()
 	if err != nil {
-		code := "OPERATION_FAILED"
-		if errors.Is(err, fs.ErrExist) {
-			code = "LOCK_HELD"
-		}
-		result = result.Fail(code, err)
 		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
 	}
 	result, err = repo.capture(ctx, dataDir, result)

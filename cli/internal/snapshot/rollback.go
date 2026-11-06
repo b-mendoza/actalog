@@ -48,11 +48,6 @@ func (repo repository) applyRecord(ctx context.Context, dataDir string, record R
 	}
 	unlock, err := repo.lock()
 	if err != nil {
-		code := "OPERATION_FAILED"
-		if errors.Is(err, fs.ErrExist) {
-			code = "LOCK_HELD"
-		}
-		result = result.Fail(code, err)
 		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
 	}
 	result, err = repo.rollback(ctx, dataDir, record, result)
