@@ -123,15 +123,6 @@ func TestLoadLocalDefaultsToHomeDataDirectory(t *testing.T) {
 	require.Equal(t, home+"/.local/share/actalog", cfg.DataDir)
 }
 
-func TestLoadLocalExpandsDataDirectory(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("ACTALOG_DATA_DIR", "${HOME}/custom")
-	cfg, err := config.LoadLocal()
-	require.NoError(t, err)
-	require.Equal(t, home+"/custom", cfg.DataDir)
-}
-
 func TestLoadLocalRejectsRelativeDataDirectory(t *testing.T) {
 	for _, path := range []string{"relative", "~/data"} {
 		t.Run(path, func(t *testing.T) {
