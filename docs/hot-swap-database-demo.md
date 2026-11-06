@@ -358,11 +358,13 @@ One line each.
   for SQLite swaps, not agent safety. Links above.
 - [S] **Litestream**: SQLite point-in-time restore.
   https://litestream.io/reference/restore/
-- [I] How a hot-swap demo stands out: it chains prevent, snapshot
-  before the action, swap back with zero errors, and sign the log
-  entry, and it measures failed requests during recovery. None of
-  the above shows that whole chain for agent actions. This is the
-  planned difference. It is not a measured result.
+- [I] The planned demo would prevent destructive actions. It would
+  take pre-action snapshots. It would swap back to a snapshot. The
+  goal is no additional errors during the cutover itself. This goal
+  is unverified. It would sign the log entry. It would measure failed
+  requests during recovery. None of the above shows that whole chain
+  for agent actions. This is the planned difference. It is not a
+  measured result.
 
 [Product decisions](product-decisions.md#alternatives) already names
 Rubrik, Keycard, and the agent-rewind tools. Do not write that nobody
