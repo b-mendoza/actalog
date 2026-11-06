@@ -27,27 +27,8 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 ### Local filesystem and git
 
-- Use native Git stash objects, private refs, and bundles for Git snapshots. Keep bundle and record copies outside the project.
-- Never capture Git-ignored untracked files. Honor Git defaults.
-- Apply saved Git changes on top of current state. Do not move HEAD or force an overwrite of conflicting work.
-- Let Git report conflicts for an agent or user to resolve. Native apply can update or remove clean tracked files as part of the saved change.
 - Protect writes and deletes inside `.git` regardless of policy. Block them or take a snapshot. Classify history rewrites, ref deletion, and force pushes as high risk.
 - For filesystem actions outside Git, plan capture and recovery for the affected paths separately.
-
-[Git recovery](git-recovery.md) describes the current local method and its limits.
-It does not provide a full restore of all pre-action repository state.
-
-### Remote snapshot storage
-
-Add a paid remote store for Git bundles and their JSON records.
-Keep the UUID snapshot ID and stash commit SHA in the stored record.
-Use the SHA to check the imported private ref.
-Keep local copies independent of the project's Git directory.
-This lets snapshots survive project deletion.
-The remote store will let users retrieve snapshots on another device.
-A clone may still need prerequisite commits from its Git remote.
-
-Remote upload, download, and cross-device storage are planned, not built.
 
 ### Postgres
 
@@ -173,5 +154,5 @@ The [build order](product-decisions.md#build-order) defines later identity and a
 The MVP runs locally.
 The CLI, proxy, policy, local snapshot copies, and log stay on the developer's machine.
 Postgres and S3/R2 snapshot operations use provider APIs.
-The [remote snapshot store](#remote-snapshot-storage) is a later paid service.
+The [recovery decisions](product-decisions.md#recovery-decisions) define the planned paid remote snapshot store.
 See [Phase 2](product-decisions.md#phase-2-developers-and-teams) for other planned hosted features.
