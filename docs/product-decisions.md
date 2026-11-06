@@ -60,10 +60,6 @@ The [approval rule](#product-focus) still applies to each action classified as i
 
 Start with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity from scope.
 
-### Phase 0: Interview gate and stack
-
-Complete 10 to 15 interviews before more build work. Apply the [validation plan](#validation-plan).
-
 The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
 
 ### Phase 1: MVP, about 4 to 6 weeks solo
@@ -127,6 +123,8 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 - Tilde.run could expand beyond its sandbox.
 
 ## Validation plan
+
+Complete 10 to 15 interviews before more build work.
 
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
