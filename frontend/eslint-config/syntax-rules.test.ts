@@ -12,7 +12,7 @@ const RULE_IDS = {
   TestInstanceofAssertion: `${PLUGIN_NAMES.CorePolicy}/test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
-  PlaywrightWebServer: `${PLUGIN_NAMES.CorePolicy}/playwright-web-server`,
+  PlaywrightWebServer: `${PLUGIN_NAMES.Actalog}/no-playwright-web-server`,
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.CorePolicy}/test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
