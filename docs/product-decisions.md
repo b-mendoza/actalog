@@ -130,11 +130,9 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
 - Extra questions: did an approval or permission control apply to the action? If yes, did the agent follow the control or bypass it? Count a team when one of its qualifying incidents had no control or a bypassed control. Do not count an incident where the agent followed the control.
-- Go: choose this outcome only if all three conditions hold and no Kill or pivot condition holds. At least 3 of 10 teams had a qualifying incident. At least 2 of 10 name a price or accept to be design partners. At least 3 of 10 had a qualifying incident with no control or a bypassed control.
-- Kill or pivot: fewer than 3 of 10 teams had a qualifying incident, or most teams say existing approvals or limits are enough.
-- Continue: choose this outcome for any other result. Interview 5 more teams. Then decide again for all 15 teams.
-- After 15 interviews, check all three conditions. At least 5 of 15 teams had a qualifying incident. At least 3 of 15 name a price or accept to be design partners. At least 5 of 15 had a qualifying incident with no control or a bypassed control. Choose Kill or pivot if any condition fails or most teams say existing approvals or limits are enough. Otherwise, choose Go. Do not choose Continue again.
-- Contact goal: 20 to 100 people, starting with 5. Stop rule: on Wed Nov 4, 0 conversations and fewer than 5 messages sent.
+- After 10 interviews, choose Kill or pivot if fewer than 3 of 10 teams had a qualifying incident. Also choose it if most teams say existing approvals or limits are enough. Otherwise, Go needs both conditions. At least 3 of 10 had a qualifying incident with no control or a bypassed control. At least 2 of 10 name a price or accept to be design partners. For any other result, choose Continue. Interview 5 more teams, then decide for all 15.
+- After 15 interviews, Go needs all three conditions. At least 5 of 15 teams had a qualifying incident with no control or a bypassed control. At least 3 of 15 name a price or accept to be design partners. No majority says existing approvals or limits are enough. Otherwise, choose Kill or pivot. Never choose Continue after 15.
+- Contact goal: 20 to 100 people, starting with 5.
 
 ## Open decisions
 
