@@ -23,6 +23,8 @@ const NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE =
   "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
 const NO_TEST_OBJECT_TYPE_GUIDANCE =
   "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
+const NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE =
+  "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.";
 
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
@@ -98,12 +100,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-test-instanceof-assertion",
     "no-test-instanceof-assertion.ts",
-    [
-      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
-      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
-      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
-      "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
-    ],
+    Array.from({ length: 4 }, () => NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE),
   ],
   [
     "no-test-type-assertion-import",
