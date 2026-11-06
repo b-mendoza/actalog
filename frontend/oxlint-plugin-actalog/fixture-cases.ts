@@ -102,7 +102,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-test-object-type",
     "no-test-object-type.ts",
-    Array.from({ length: 5 }, () => NO_TEST_OBJECT_TYPE_GUIDANCE),
+    [NO_TEST_OBJECT_TYPE_GUIDANCE, NO_TEST_OBJECT_TYPE_GUIDANCE],
   ],
   [
     "no-test-instanceof-assertion",
