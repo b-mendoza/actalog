@@ -45,13 +45,8 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-`main.go` dispatches local Git and Postgres recovery commands before HTTP startup.
-These commands use `config.LoadLocal()` without loading HTTP configuration or creating telemetry clients.
-They return the [version 1 JSON result](../../docs/git-recovery.md#json-result-contract) on stdout.
-They exit 0 when `ok` is true and 1 when it is false.
-An output-write failure also exits 1.
-Unknown top-level commands return a usage result without loading configuration.
-Only an empty argument list starts the HTTP service.
+[main.go](../main.go) selects local recovery or the HTTP service.
+See the [JSON result contract](../../docs/git-recovery.md#json-result-contract) for local command startup, output, and exit rules.
 
 The HTTP service uses the shell environment. It has no `.env` loader. [config.go](../internal/config/config.go) defines and validates backend settings.
 
@@ -65,18 +60,7 @@ The HTTP service uses the shell environment. It has no `.env` loader. [config.go
 
 ## Git recovery
 
-[Capture](../internal/snapshot/capture.go) creates a native stash with tracked changes and non-ignored untracked files.
-It retains the stash commit under a private UUID ref and applies it back with the staged state.
-It verifies index entries and work-tree bytes before saving the external bundle and record.
-It then drops its temporary stash-list entry.
-The drop is not atomic with concurrent native stash writes.
-
-[Rollback](../internal/snapshot/rollback.go) applies changes without moving HEAD.
-It can import a missing private ref from the bundle.
-It reports conflicts instead of forcing an overwrite of conflicting work.
-Native apply can update or remove clean tracked files as part of the saved change.
-It does not restore files that were unchanged at capture time.
-See [Git recovery](../../docs/git-recovery.md) for storage paths, preflight checks, locks, and failure limits.
+[Git recovery](../../docs/git-recovery.md) describes capture, rollback, storage, and failure limits.
 
 ## Postgres recovery demo
 
