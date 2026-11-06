@@ -10,20 +10,17 @@ const TERMINAL_WALKTHROUGH_CAPTION =
 const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned signed log.";
 
 export function ProposedTerminal() {
-  const [panel, setPanel] = useState(TERMINAL_PANEL);
+  const [panel, setPanel] = useState<"terminal" | "record">(TERMINAL_PANEL);
   const isRecord = panel === RECORD_PANEL;
   const captionId = isRecord ? "record-caption" : "terminal-caption";
   const walkthroughCaption = isRecord
     ? RECORD_WALKTHROUGH_CAPTION
     : TERMINAL_WALKTHROUGH_CAPTION;
 
-  const onShowTerminal = (): void => {
-    showTerminalPanel(TERMINAL_PANEL, panel, setPanel);
-  };
-
-  const onShowRecord = (): void => {
-    showTerminalPanel(RECORD_PANEL, panel, setPanel);
-  };
+  const tabs = [
+    { panel: TERMINAL_PANEL, label: "Terminal" },
+    { panel: RECORD_PANEL, label: "Log" },
+  ] as const;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -34,22 +31,24 @@ export function ProposedTerminal() {
           </p>
           <fieldset className="flex gap-1 border-0 p-0">
             <legend className="sr-only">Proposed output</legend>
-            <button
-              aria-pressed={!isRecord}
-              className={terminalTabClass(!isRecord)}
-              type="button"
-              onClick={onShowTerminal}
-            >
-              Terminal
-            </button>
-            <button
-              aria-pressed={isRecord}
-              className={terminalTabClass(isRecord)}
-              type="button"
-              onClick={onShowRecord}
-            >
-              Log
-            </button>
+            {tabs.map((tab) => (
+              <button
+                key={tab.panel}
+                aria-pressed={panel === tab.panel}
+                className={terminalTabClass(panel === tab.panel)}
+                type="button"
+                onClick={() => {
+                  if (panel === tab.panel) return;
+                  setPanel(tab.panel);
+                  trackLandingEvent({
+                    name: "terminal_tab_changed",
+                    properties: { tab: tab.panel },
+                  });
+                }}
+              >
+                {tab.label}
+              </button>
+            ))}
           </fieldset>
         </div>
         <figcaption
@@ -96,21 +95,6 @@ export function ProposedTerminal() {
       </figure>
     </div>
   );
-}
-
-function showTerminalPanel(
-  nextPanel: typeof RECORD_PANEL | typeof TERMINAL_PANEL,
-  currentPanel: string,
-  setPanel: (panel: typeof RECORD_PANEL | typeof TERMINAL_PANEL) => void,
-): void {
-  if (nextPanel === currentPanel) {
-    return;
-  }
-  setPanel(nextPanel);
-  trackLandingEvent({
-    name: "terminal_tab_changed",
-    properties: { tab: nextPanel },
-  });
 }
 
 function terminalTabClass(isSelected: boolean): string {
