@@ -10,7 +10,6 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: { description: "Reject runtime Vitest static type assertions." },
-    schema: [],
     messages: {
       policy:
         "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.",
@@ -18,28 +17,22 @@ export default defineRule({
   },
   create(context) {
     return {
-      ImportNamespaceSpecifier(node) {
-        const declaration = node.parent;
+      ImportDeclaration(node) {
         if (
-          declaration.type === "ImportDeclaration" &&
-          declaration.source.value.trim() === "vitest" &&
-          declaration.importKind !== "type"
-        ) {
-          context.report({ node, messageId: "policy" });
-        }
-      },
-      ImportSpecifier(node) {
-        const declaration = node.parent;
-        if (
-          declaration.type !== "ImportDeclaration" ||
-          declaration.source.value.trim() !== "vitest" ||
-          declaration.importKind === "type" ||
+          node.source.value.trim() !== "vitest" ||
           node.importKind === "type"
         ) {
           return;
         }
-        if (isRestrictedName(node.imported)) {
-          context.report({ node, messageId: "policy" });
+        for (const specifier of node.specifiers) {
+          if (
+            specifier.type === "ImportNamespaceSpecifier" ||
+            (specifier.type === "ImportSpecifier" &&
+              specifier.importKind !== "type" &&
+              isRestrictedName(specifier.imported))
+          ) {
+            context.report({ node: specifier, messageId: "policy" });
+          }
         }
       },
       ExportNamedDeclaration(node) {
