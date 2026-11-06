@@ -86,6 +86,12 @@ const cases: readonly SyntaxCase[] = [
     "export const pick = (key: string) => {\n  switch (key) {\n    default:\n      return key;\n  }\n};",
     [RULE_IDS.RestrictedSyntax],
   ],
+  [
+    "rejects dynamic imports of TanStack Query",
+    "src/policy.mod.ts",
+    'export const loadQuery = () => import("@tanstack/react-query");',
+    [RULE_IDS.RestrictedSyntax],
+  ],
   ["allows module names outside src", "outside.ts", "export {};", []],
   [
     "allows server test names",
