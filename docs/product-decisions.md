@@ -42,8 +42,10 @@ The public name is Actalog. "Bedrock" was the codename.
 
 ## Text rules
 
-- Pitch and application text describes what Actalog does and what Actalog builds.
+- Pitch and application text describes what Actalog does and what Actalog builds. Describe the validation outcome.
 - Do not write that Actalog has no code. Do not write that undo works before it works.
+- Do not write that human approval gates are the main control.
+- Do not present playgrounds, environments, or sandboxes as the sold headline.
 - Do not write "nobody does undo". Name Rubrik and the open source and source-available tools in [Alternatives](#alternatives).
 - Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
 - Sign outreach with "Bryan" only. Write "teams", not "small teams".
