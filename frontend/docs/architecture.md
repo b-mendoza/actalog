@@ -22,7 +22,7 @@ The `.server` module suffix marks server-only code. Other modules can enter the 
 
 `appBindingsMiddleware` validates the environment before downstream code runs. It stores the parsed environment and clients in request-scoped `AsyncLocalStorage`. `getAppBindings()` reads that store. Both Ky clients use the validated backend URL.
 
-All environment variables are required, non-empty, and trimmed. The [environment schema](../src/shared/config/env/environment.mod.server.ts) owns their rules and error messages. Shape checks cover the URL schemes, email, and Boolean flag that the code needs. The schema normalizes the public site URL to its origin.
+The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Each `NODE_ENV` value has its own object, and every variable in that object is required, non-empty, and trimmed. The `production` and `test` object includes `POSTHOG_PROJECT_TOKEN` and `POSTHOG_DEBUG`. The `development` object does not include them, so local development has no analytics configuration, and the page does not load the analytics runtime. Shape checks cover the URL schemes, email, and Boolean flag that the code needs. The schema normalizes the public site URL to its origin.
 
 The root tRPC router registers only `products`. Its `getMessage` procedure requests relative `/api/health` through `httpClient`. It passes the request signal and validates the success body with Zod. Every outbound failure becomes a safe `BAD_GATEWAY` error.
 

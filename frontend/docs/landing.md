@@ -18,7 +18,7 @@ The page uses daisyUI light and dark themes. The OS preference selects the theme
 
 `robots.txt` and `sitemap.xml` are TanStack server routes. They use the configured public site origin, as does the landing head. The page emits a canonical link, absolute social-image URLs, and WebSite and Organization JSON-LD. The sitemap lists the home page. Unknown paths return HTTP 404.
 
-All environment variables are required, non-empty, and trimmed. The [environment schema](../src/shared/config/env/environment.mod.server.ts) defines their checks. The server reads them on each request. A Vercel environment change needs a new deployment.
+`NODE_ENV` selects the rules in the [environment schema](../src/shared/config/env/environment.mod.server.ts). Deployed builds use `production`, which requires the PostHog values. The `development` object has no PostHog values, so local development sends no analytics. The server reads the values on each request. A Vercel environment change needs a new deployment.
 
 [`vercel.json`](../../vercel.json) sets `Cache-Control: public, max-age=0, must-revalidate` on `/`. Hashed assets use `public, max-age=31536000, immutable`. Vercel Skew Protection is an owner setting, not a repository setting.
 
