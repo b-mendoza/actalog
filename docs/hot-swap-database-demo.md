@@ -13,8 +13,8 @@ URLs. It does not add facts that the research does not support.
 
 Actalog works with an agent that is already deployed. It raises that
 agent's validation capability. It offers identity through a
-[signed log](design.md#signed-log), undo, and prevention that checks
-an action before the agent runs it.
+[signed log](design.md#signed-log). It also offers undo. Its prevention
+checks an action before the agent runs it.
 
 [Product decisions](product-decisions.md#focus-oct-29-oct-30-and-nov-1-2026)
 lead with undo and a signed log. Blocking is not the main control.
