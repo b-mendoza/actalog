@@ -61,6 +61,8 @@ If a rule does not match, try the next policy rule. The illustrative policy shap
 
 For each action, apply the [validation and ownership decisions](product-decisions.md#validation-and-ownership). Neither a policy `allow` nor `snapshot-then-allow` bypasses host validation. Keep any stricter policy outcome.
 
+Run validation in steps, from fast and low-cost to slow and expensive. A step decides only when it is confident. Otherwise it passes the action to the next step. Record the deciding step in the validation evidence.
+
 Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
 
 ## Timeline and rollback
