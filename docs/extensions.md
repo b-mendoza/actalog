@@ -28,11 +28,11 @@ The host calls the adapter's `snapshot` before executing a `snapshot-then-allow`
 
 A receipt sink copies signed log entries to another store through `append`, after the host appends them. The local signed log remains authoritative. The host sends every entry to each sink in sequence order. After a sink loads, it receives every earlier entry in the session before new entries. A payment extension can add a receipt sink for a finance log.
 
-The sink must make `append` idempotent per session and sequence number. If it already holds identical signed bytes for that session and sequence number, return success without storing a second copy. If it already holds different bytes for that session and sequence number, return a conflict. Apply this rule to retries and replay of earlier entries after the sink loads.
+The sink must make `append` idempotent per session and sequence number, including retries and replay. If it already holds identical signed bytes for that session and sequence number, return success without storing a second copy. If it already holds different bytes for that session and sequence number, return a conflict.
 
 A sink copy is complete only when every delivery succeeds. Failed delivery can leave a gap. Check the copy with the [local verifier](design.md#local-verification-mvp), subject to its stated detection limits.
 
-The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. It does not send delivery status to sinks, so status never causes a sink call. On a conflict response, it records `failed` and stops retrying that entry.
+The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. The host does not send delivery status to sinks. On a conflict response, it records `failed` and stops retrying that entry.
 
 If `append` errors, keep the local log. Retry non-conflict failures a limited number of times. Record each retry as `retried`, then record `failed` and stop retrying that entry. The action result does not wait on the sink.
 
