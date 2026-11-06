@@ -1,6 +1,6 @@
 # Planned design
 
-This is the planned design, not a description of the current code. See [repository architecture](architecture.md) for current code and [product decisions](product-decisions.md) for product scope and source boundaries.
+This is the planned design, not a description of the current code. See [repository architecture](architecture.md) for current code and [product decisions](product-decisions.md) for product scope.
 
 Names such as `actalog run`, `actalog rollback`, and `actalog.yaml` are working names. They match the current `actalog` binary built by `cli/Taskfile.yml` and can change.
 
