@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"actalog/internal/recovery"
 )
 
 type repository struct {
@@ -97,7 +99,7 @@ func (repo repository) preflight(ctx context.Context) error {
 
 func (repo repository) lock() (func() error, error) {
 	dir := filepath.Join(repo.commonDir, "actalog")
-	if err := privateDirectory(dir); err != nil {
+	if err := recovery.PrivateDirectory(dir); err != nil {
 		return nil, err
 	}
 	path := filepath.Join(dir, "operation.lock")
