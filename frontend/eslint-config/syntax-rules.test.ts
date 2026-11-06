@@ -16,7 +16,7 @@ const RULE_IDS = {
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.CorePolicy}/test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
-  ModuleJSX: `${PLUGIN_NAMES.CorePolicy}/module-jsx`,
+  ModuleJSX: `${PLUGIN_NAMES.Actalog}/require-module-jsx`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
 };
 const SYNTAX_RULE_IDS = new Set(Object.values(RULE_IDS));
