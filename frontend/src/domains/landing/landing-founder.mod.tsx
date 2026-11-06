@@ -1,10 +1,3 @@
-import {
-  FOUNDER_LINKEDIN_HREF,
-  FOUNDER_LINKEDIN_LABEL,
-  FOUNDER_X_HREF,
-  FOUNDER_X_LABEL,
-} from "#/domains/landing/landing-labels.mod";
-
 export function LandingFounder() {
   return (
     <section
@@ -28,10 +21,10 @@ export function LandingFounder() {
             className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
             data-landing-outbound="founder_x"
             data-landing-outbound-location="founder"
-            href={FOUNDER_X_HREF}
+            href="https://x.com/beMendoza_"
             rel="noreferrer"
           >
-            {FOUNDER_X_LABEL}
+            Bryan on X
           </a>
         </li>
         <li>
@@ -39,10 +32,10 @@ export function LandingFounder() {
             className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
             data-landing-outbound="founder_linkedin"
             data-landing-outbound-location="founder"
-            href={FOUNDER_LINKEDIN_HREF}
+            href="https://linkedin.com/in/bemendoza"
             rel="noreferrer"
           >
-            {FOUNDER_LINKEDIN_LABEL}
+            Bryan on LinkedIn
           </a>
         </li>
       </ul>
