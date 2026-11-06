@@ -129,7 +129,7 @@ the cutover-only goal in [Demo requirements](#demo-requirements).
 
 | Constraint | Required qualification or action |
 | --- | --- |
-| Rename locks | [S] `ALTER TABLE ... RENAME` takes an ACCESS EXCLUSIVE lock. It waits behind active queries; new queries queue. [Lock references][E02], [lock modes][E03], [rename example][E04]. Set `SET LOCAL lock_timeout = '2s'` so the swap fails fast instead of stalling traffic. |
+| Rename locks | [S] `ALTER TABLE ... RENAME` takes an ACCESS EXCLUSIVE lock. It waits behind active queries. New queries queue behind it. [Lock references][E02], [lock modes][E03], [rename example][E04]. Set `SET LOCAL lock_timeout = '2s'` so the swap fails fast instead of stalling traffic. |
 | Pooler pauses | [S] Transaction-mode `PAUSE` waits for the active transaction. [Pooler evidence][E16]. [I] A pause adds latency without errors only while it stays below client timeouts. |
 | Gradual switching | [S] Gradual reconnect can serve both targets. `KILL` drops connections immediately. [Pooler evidence][E16]. |
 | Intervening writes | [I] Snapshot restore discards legitimate writes made after the snapshot. Freeze writes, replay or merge good writes, or use row-level undo. Bad `UPDATE` or `DELETE` amid good writes favors row-level reversal. |
