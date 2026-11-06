@@ -1,15 +1,10 @@
-import {
-  MAIN_ELEMENT_ID,
-  PRODUCT_NAME,
-} from "#/domains/landing/landing-labels.mod";
-
 export function LandingNotFound() {
   return (
     <div className="landing min-h-dvh">
       <main
         aria-labelledby="not-found-heading"
         className="mx-auto flex w-full max-w-[680px] flex-col gap-6 px-4 py-16 md:px-6 md:py-24"
-        id={MAIN_ELEMENT_ID}
+        id="main"
         tabIndex={-1}
       >
         <h1
@@ -25,7 +20,7 @@ export function LandingNotFound() {
           className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43] font-medium"
           href="/"
         >
-          Back to {PRODUCT_NAME}
+          Back to Actalog
         </a>
       </main>
     </div>
