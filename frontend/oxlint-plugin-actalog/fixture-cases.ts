@@ -61,8 +61,9 @@ export const fixtureCases: readonly FixtureCase[] = [
   ],
   [
     "require-module-jsx",
-    "require-module-jsx.mod.tsx",
+    "require-module-jsx",
     [
+      "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.",
       "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.",
     ],
   ],
@@ -138,13 +139,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.",
       "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.",
       "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.",
-    ],
-  ],
-  [
-    "require-module-jsx",
-    "require-module-jsx-fragment.mod.tsx",
-    [
-      "This .mod.tsx file contains no JSX. Rename it to .mod.ts and update its imports.",
     ],
   ],
   [
