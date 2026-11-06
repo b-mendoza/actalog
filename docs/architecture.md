@@ -20,31 +20,8 @@ Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup o
 
 ## Service integration
 
-The Go service registers `GET /api/health`. It returns HTTP `200`, a JSON content type, and `{"status":"reachable"}` with a final newline. This response checks HTTP reachability. It does not check external services. The server retains request logging, CORS, PostHog exceptions, and OpenTelemetry log export. The tested PostHog event adapter has no runtime caller.
+The frontend's `products.getMessage` calls the Go backend's `/api/health`. The [backend HTTP API](../cli/docs/architecture.md#http-api) and [frontend backend HTTP reference](../frontend/docs/architecture.md#backend-http) describe each side of this call.
 
-The frontend index route shows an Actalog placeholder and the health status. It starts an optional query without blocking navigation. A `Suspense` boundary shows the loading state.
+[Vercel](../vercel.json) supplies `BACKEND_URL` through the `backend` service binding. Vercel and [Docker Compose](../docker-compose.yml) build the backend from `cli/`. The local services use separate environment files.
 
-The root tRPC router registers only `products`. Its `getMessage` procedure calls `/api/health` through the request-scoped `httpClient`. The procedure passes the request signal and validates the response with Zod. It maps an outbound failure to a safe `BAD_GATEWAY` error.
-
-The frontend middleware validates its environment settings before downstream code runs. It creates `httpClient` and `telemetryHttpClient` for each request. Both clients use the validated `BACKEND_URL`. `getAppBindings()` returns these clients and the public PostHog project token.
-
-Vercel supplies `BACKEND_URL` through the `backend` service binding. That service builds from `cli/`. Docker Compose also builds the `backend` service from `cli/` and reads `cli/.env`. The frontend reads its own environment file for local configuration.
-
-## Telemetry forwarding
-
-The root loader supplies the public PostHog token and browser options. Production browser code uses PostHog through `/relay`. Development builds skip browser analytics initialization.
-
-The browser tRPC client reads the current PostHog IDs for each request. After SDK initialization, it sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID`. Before initialization, it sends neither header.
-
-`telemetryHttpClient` copies those two incoming headers into a separate header value for each request. It does not copy other incoming headers. No current tRPC procedure uses this client. The health client does not forward these headers.
-
-The Go request bindings validate the two PostHog headers. Missing or invalid values become empty IDs. Request bindings carry only these IDs. Error logs use them for PostHog exceptions. The retained `NewRecorder` adapter can use them for events. The runtime does not create this adapter. The health handler does not emit product events.
-
-The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to PostHog US Cloud assets. The next rewrite sends other `/relay/*` requests to PostHog US Cloud ingestion. These rewrites precede the frontend catch-all. Docker Compose does not define these rewrites.
-
-## Service references
-
-- The [Go agent guide](../cli/AGENTS.md) links to its practices and conventions.
-- The [Go architecture reference](../cli/docs/architecture.md) describes runtime wiring and telemetry.
-- The [frontend agent guide](../frontend/AGENTS.md) links to its practices and conventions.
-- The [frontend architecture reference](../frontend/docs/architecture.md) describes the health probe and browser analytics.
+Vercel routes `/relay/*` to PostHog US Cloud. [`vercel.json`](../vercel.json) defines route precedence and destinations. Docker Compose has no such relay.
