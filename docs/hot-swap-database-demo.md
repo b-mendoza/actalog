@@ -5,7 +5,7 @@ failed-request count, or latency figure has been measured.
 
 Labels: **[S]** = sourced fact with a URL, **[I]** = inference or proposal,
 **[U]** = could not verify. Research date: 2026-11-05.
-Later review fixes added a PostgreSQL documentation source.
+Later review fixes added PostgreSQL documentation sources.
 
 See [product focus](product-decisions.md#product-focus), the
 [signed log](design.md#signed-log), the
@@ -34,11 +34,18 @@ Record status codes and latency. Define `orders.id` as
 `GENERATED ALWAYS AS IDENTITY`, not `serial`.
 
 [I] Before the agent runs a destructive statement, take a pre-action copy.
-Cover `DROP`, `TRUNCATE`, and `DELETE` without `WHERE`:
+Cover `DROP`, `TRUNCATE`, and `DELETE` without `WHERE`. The harness stores
+the original sequence's `last_value` with this copy. Use
+`pg_get_serial_sequence('orders', 'id')` to find the sequence name.
+This example assumes `orders_id_seq`. See [sequence names][E36] and
+[sequence state][E37].
 
 ```sql
+BEGIN;
 CREATE TABLE orders_snap (LIKE orders INCLUDING ALL);
 INSERT INTO orders_snap OVERRIDING SYSTEM VALUE SELECT * FROM orders;
+SELECT last_value FROM orders_id_seq;
+COMMIT;
 ```
 
 [I] Alternatives are `pg_dump -t` or a template database.
@@ -67,8 +74,10 @@ ALTER TABLE orders_snap RENAME TO orders;
 COMMIT;
 ```
 
-[I] Repair the sequence with `setval` to `max(current, restored)` before
-the swap. See the sequence and dependency constraints in [Limits](#limits).
+[I] Before the swap, use `setval` to set the restored table's sequence
+to the greatest of the saved value, the live original sequence value
+when the damaged table still exists, and `max(id)` in the restored rows.
+See the sequence and dependency constraints in [Limits](#limits).
 
 [I] For a whole-database wipe, use `PAUSE app;`, edit the PgBouncer
 configuration to point to the restored host and database, then run
@@ -117,7 +126,7 @@ the cutover-only goal in [Demo requirements](#demo-requirements).
 | Pooler pauses | [S] Transaction-mode `PAUSE` waits for the active transaction. [Pooler evidence][E16]. [I] A pause adds latency without errors only while it stays below client timeouts. |
 | Gradual switching | [S] Gradual reconnect can serve both targets. `KILL` drops connections immediately. [Pooler evidence][E16]. |
 | Intervening writes | [I] Snapshot restore discards legitimate writes made after the snapshot. Freeze writes, replay or merge good writes, or use row-level undo. Bad `UPDATE` or `DELETE` amid good writes favors row-level reversal. |
-| Sequence values | [S] PostgreSQL through 18 does not replicate sequences logically; RDS bumps them on switchover. [PostgreSQL][E25], [RDS][E22]. [I] A restored copy can reissue used IDs. Apply the pre-swap `setval` rule above. |
+| Sequence values | [S] PostgreSQL through 18 does not replicate sequences logically; RDS bumps them on switchover. [PostgreSQL][E25], [RDS][E22]. [I] A restored copy can reissue used IDs. Apply the pre-swap `setval` rule above. In the `DROP` path, IDs issued between the snapshot and the `DROP` can still be reissued because the saved value predates them. |
 | Table copies | [S] `LIKE ... INCLUDING ALL` copies defaults, CHECK/not-null constraints, indexes, and identity specifications. Each identity column gets a new sequence. [PostgreSQL 16][E28]. |
 | `serial` copies | [I] A copied `serial` default still uses the original sequence. This blocks `DROP TABLE orders`; `CASCADE` removes the copied default. Use identity columns. Keep [serial support #55][E29] separate. |
 | Foreign keys, views, triggers | [I] Dependencies bind to OIDs, not names. Foreign keys and views retain dependencies on `orders_bad`. Recreate dependencies in the same transaction, or swap the schema or database. Check triggers too. |
@@ -231,3 +240,5 @@ These rows retain the research evidence, not measured results from this demo.
 [E33]: https://code.claude.com/docs/en/checkpointing
 [E34]: https://forum.cursor.com/t/the-changes-are-not-rolled-back-after-clicking-the-restore-checkpoint-button/176899/5
 [E35]: https://cursor.com/docs/agent/overview
+[E36]: https://www.postgresql.org/docs/16/functions-info.html
+[E37]: https://www.postgresql.org/docs/16/sql-createsequence.html
