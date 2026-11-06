@@ -1,4 +1,21 @@
 export function LandingIncident() {
+  const events = [
+    {
+      title: "What happened",
+      icon: "● ",
+      text: "Data was deleted during a code freeze.",
+    },
+    {
+      title: "What the agent said",
+      icon: "✗ ",
+      text: "The agent said rollback would not work.",
+    },
+    {
+      title: "What happened next",
+      icon: "↺ ",
+      text: "Rollback worked and the data was restored.",
+    },
+  ];
   return (
     <section
       aria-labelledby="incident-heading"
@@ -37,33 +54,20 @@ export function LandingIncident() {
         </p>
       </div>
       <ol className="mt-8 grid gap-4 md:grid-cols-3">
-        <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
-          <p className="font-geist-mono text-actalog-text-secondary text-[length:0.875rem] leading-[1.57]">
-            What happened
-          </p>
-          <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
-            <span aria-hidden="true">● </span>
-            <span>Data was deleted during a code freeze.</span>
-          </p>
-        </li>
-        <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
-          <p className="font-geist-mono text-actalog-text-secondary text-[length:0.875rem] leading-[1.57]">
-            What the agent said
-          </p>
-          <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
-            <span aria-hidden="true">✗ </span>
-            <span>The agent said rollback would not work.</span>
-          </p>
-        </li>
-        <li className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6">
-          <p className="font-geist-mono text-actalog-text-secondary text-[length:0.875rem] leading-[1.57]">
-            What happened next
-          </p>
-          <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
-            <span aria-hidden="true">↺ </span>
-            <span>Rollback worked and the data was restored.</span>
-          </p>
-        </li>
+        {events.map((event) => (
+          <li
+            key={event.title}
+            className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6"
+          >
+            <p className="font-geist-mono text-actalog-text-secondary text-[length:0.875rem] leading-[1.57]">
+              {event.title}
+            </p>
+            <p className="font-geist-mono mt-2 text-[length:0.875rem] leading-[1.57]">
+              <span aria-hidden="true">{event.icon}</span>
+              <span>{event.text}</span>
+            </p>
+          </li>
+        ))}
       </ol>
       <div className="border-actalog-divider bg-actalog-surface mt-8 max-w-[68ch] rounded-[10px] border p-6">
         <h3 className="text-[length:1.25rem] leading-[1.33] font-semibold">
