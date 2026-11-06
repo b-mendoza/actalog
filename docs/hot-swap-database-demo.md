@@ -236,7 +236,8 @@ Local Docker Compose. Planned only. No numbers yet.
 1. Services: `postgres:16`, PgBouncer in transaction mode, a small
    HTTP app that reads and writes `orders` through PgBouncer, and a
    load generator (for example `k6` or `hey`) at a fixed request rate
-   that logs status codes and latency.
+   that logs status codes and latency. Define `orders.id` as
+   `GENERATED ALWAYS AS IDENTITY`, not `serial`.
 2. Before the agent runs a statement classified as destructive
    (`DROP` / `TRUNCATE` / `DELETE` without `WHERE`), the demo harness
    takes a pre-action copy (`CREATE TABLE orders_snap AS TABLE orders`
