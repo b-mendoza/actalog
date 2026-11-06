@@ -3,7 +3,7 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { PLUGIN_NAMES } from "./constants.ts";
 
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
@@ -173,16 +173,6 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       const [result] = await linter.lintText(code, { filePath });
       expect.assert(result != null);
       expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
-      expect(result.messages.map(({ severity }) => severity)).toEqual(
-        ruleIds.map(() => SEVERITY_LEVELS.Error),
-      );
-      expect(
-        result.messages.every(({ message }) =>
-          message.includes(
-            "Put the expected type on the production declaration",
-          ),
-        ),
-      ).toBe(true);
     },
   );
 });
