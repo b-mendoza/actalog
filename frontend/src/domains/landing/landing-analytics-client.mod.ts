@@ -4,7 +4,7 @@ import {
   areLandingEventPropertiesSafe,
   configureLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 
 // The PostHog app host for the US Cloud /relay rewrites in vercel.json. A move
 // to EU Cloud must change this constant and those rewrites together.
@@ -15,9 +15,7 @@ const NEXT_TASK_MS = 0;
 const UTM_MAX_LENGTH = 64;
 const UTM_TOKEN = /^[a-z0-9_.\-]+$/v;
 
-export function startLandingPostHog(
-  config: LandingPageData["analytics"],
-): () => void {
+export function startLandingPostHog(config: LandingPostHogConfig): () => void {
   const start = (): void => {
     void initializeLandingPostHog(config);
   };
@@ -34,7 +32,7 @@ export function startLandingPostHog(
 }
 
 async function initializeLandingPostHog(
-  config: LandingPageData["analytics"],
+  config: LandingPostHogConfig,
 ): Promise<void> {
   if (
     config.siteEnvironment !== "production" ||

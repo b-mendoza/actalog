@@ -7,7 +7,7 @@ import {
   resetLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
 import { LandingAnalyticsRuntime } from "#/domains/landing/landing-analytics-runtime.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 const IDLE_ID = 7;
@@ -29,7 +29,7 @@ function setupRuntime() {
   });
   vi.stubGlobal("requestIdleCallback", requestIdle);
   vi.stubGlobal("cancelIdleCallback", cancelIdle);
-  const config: LandingPageData["analytics"] = {
+  const config: LandingPostHogConfig = {
     apiKey: "test_project_token",
     authorizedHost: location.hostname,
     debug: false,

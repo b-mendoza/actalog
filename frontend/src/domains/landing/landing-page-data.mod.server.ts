@@ -2,6 +2,8 @@ import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.m
 
 export type LandingPageData = ReturnType<typeof getLandingPageData>;
 
+export type LandingPostHogConfig = NonNullable<LandingPageData["analytics"]>;
+
 export function getLandingPageData() {
   const { environment } = getAppBindings();
   const {

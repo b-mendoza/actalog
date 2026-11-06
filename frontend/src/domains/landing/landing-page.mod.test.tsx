@@ -3,7 +3,7 @@ import { renderToReadableStream } from "react-dom/server";
 import { expect, test } from "vitest";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 const HEADING_ONE_COUNT = 1;
@@ -15,7 +15,7 @@ const IN_DESIGN_PATTERN = /in design/giv;
 const TEAMS_SHIP_PATTERN =
   /teams that ship AI coding agents with write access/gv;
 
-function previewConfig(): LandingPageData["analytics"] {
+function previewConfig(): LandingPostHogConfig {
   return {
     apiKey: "test_project_token",
     authorizedHost: "actalog.com",

@@ -23,7 +23,7 @@ import {
   readLandingAttribution,
   startLandingPostHog,
 } from "#/domains/landing/landing-analytics-client.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 
 const SECTION_VIEW_START = 0;
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
@@ -37,13 +37,13 @@ const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
 ];
 export function LandingAnalyticsRuntime({
   config,
-}: Readonly<{ config: LandingPageData["analytics"] }>) {
+}: Readonly<{ config: LandingPostHogConfig }>) {
   useLandingPostHogClient(config);
   useLandingPageSignals(config);
   return null;
 }
 
-function useLandingPostHogClient(config: LandingPageData["analytics"]): void {
+function useLandingPostHogClient(config: LandingPostHogConfig): void {
   useEffect(() => {
     beginLandingAnalytics();
     trackLandingEvent({
@@ -62,7 +62,7 @@ function useLandingPostHogClient(config: LandingPageData["analytics"]): void {
   }, [config]);
 }
 
-function useLandingPageSignals(config: LandingPageData["analytics"]): void {
+function useLandingPageSignals(config: LandingPostHogConfig): void {
   useEffect(() => {
     if (config.siteEnvironment !== "production" && !config.debug) {
       return;

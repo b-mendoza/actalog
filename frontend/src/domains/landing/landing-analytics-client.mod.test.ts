@@ -11,14 +11,14 @@ import {
   sanitizeLandingCapture,
   startLandingPostHog,
 } from "#/domains/landing/landing-analytics-client.mod";
-import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 
 afterEach(() => {
   resetLandingAnalytics();
   vi.useRealTimers();
 });
 
-function productionConfig(): LandingPageData["analytics"] {
+function productionConfig(): LandingPostHogConfig {
   return {
     apiKey: "test_project_token",
     authorizedHost: location.hostname,
