@@ -243,6 +243,8 @@ jobs:
           pnpm exec vite preview --host 127.0.0.1 --port 3003 --strictPort > "$RUNNER_TEMP/preview-3003.log" 2>&1 &
         env:
           BACKEND_URL: http://127.0.0.1:8080
+          # The reserved .invalid domain never resolves. A valid submit reaches
+          # the list sink call and fails as a network error.
           EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
           POSTHOG_CAPTURE_NON_PRODUCTION: "true"
           POSTHOG_DEBUG: "true"
