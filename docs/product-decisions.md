@@ -34,7 +34,7 @@ The source boundary is decided. The license is not.
 ## Recovery decisions
 
 These decisions define the recovery product.
-See [Git recovery](git-recovery.md) and [backend architecture](../cli/docs/architecture.md#postgres-recovery-demo) for current behavior and limits.
+See [Git recovery](../cli/docs/architecture.md#git-recovery), the [JSON result contract](../cli/docs/architecture.md#json-result-contract), and the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) for current behavior and limits.
 
 1. Use native Git stash objects, refs, and bundles instead of custom snapshot trees. Reuse Git's tested behavior.
 2. Apply Git rollback on top of current state. Never move HEAD or force an overwrite of conflicting work. Do not delete files to clear a conflict. Let Git report conflicts for the agent or user to resolve. This protects current work from data loss. Agents can resolve conflicts well. Native apply can update or remove clean tracked files as part of the saved change.
