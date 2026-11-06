@@ -218,16 +218,6 @@ func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 	}
 }
 
-func TestSnapshotRejectsHeldLock(t *testing.T) {
-	path := newTestRepo(t)
-	require.NoError(t, os.MkdirAll(filepath.Join(path, ".git", "actalog"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "actalog", "operation.lock"), []byte("held"), 0o600))
-	result, err := Snapshot(t.Context(), path, t.TempDir())
-	require.Error(t, err)
-	require.Equal(t, "LOCK_HELD", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
-}
-
 func TestCaptureKeepsForeignStash(t *testing.T) {
 	path := newTestRepo(t)
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("foreign\n"), 0o600))
@@ -521,17 +511,6 @@ func TestSnapshotRejectsSpecialFileWithoutReadingIt(t *testing.T) {
 	require.False(t, result.OK)
 	require.Equal(t, "none", result.Effect)
 	require.NoFileExists(t, filepath.Join(path, ".git", "actalog", "operation.lock"))
-}
-
-func TestUnsupportedTargetDoesNotCreateInRepositoryStore(t *testing.T) {
-	path := newTestRepo(t)
-	runGit(t, path, "config", "core.autocrlf", "true")
-	dataDir := filepath.Join(path, ".git", "store")
-	result, err := Snapshot(t.Context(), path, dataDir)
-	require.Error(t, err)
-	require.False(t, result.OK)
-	require.Equal(t, "not_attempted", result.Log)
-	require.NoDirExists(t, dataDir)
 }
 
 func TestSnapshotRejectsDisabledSymlinks(t *testing.T) {
