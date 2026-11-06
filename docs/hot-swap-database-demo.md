@@ -110,9 +110,14 @@ or reverted.
 
 [I] Publish these actual values without improvement claims:
 
-- Swap duration: Postgres lock wait plus commit, or SQLite lock hold time.
+- Swap duration:
+  - Postgres table rename: lock wait plus commit.
+  - PgBouncer whole-database cutover: from issuing `PAUSE` through
+    successful `RESUME`.
+  - SQLite: lock hold time.
 - Failed requests from the destructive action through recovery and swap.
-- p50 and p99 latency during the swap, including queued requests.
+- p50 and p99 latency for requests in the swap interval. Include requests
+  queued during that interval, even if they complete after it.
 - Lost rows or writes made after the snapshot.
 
 No values have been measured yet. Count recovery failures separately from
