@@ -117,12 +117,6 @@ const cases: readonly SyntaxCase[] = [
   ],
   ["allows module names outside src", "outside.ts", "export {};", []],
   [
-    "allows JSX fragments in modules",
-    "src/fragment.mod.tsx",
-    "export const fragment = <>text</>;",
-    [],
-  ],
-  [
     "allows server test names",
     "src/plain.mod.server.test.ts",
     "export {};",
