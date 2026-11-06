@@ -37,10 +37,11 @@ snapshot_json="$("$demo_dir/actalog" snapshot)"
 printf '%s\n' "$snapshot_json"
 snapshot_id="$(printf '%s\n' "$snapshot_json" | sed -n 's/.*"snapshot_id":"\([a-f0-9-]*\)".*/\1/p')"
 test -n "$snapshot_id"
-test -f "$ACTALOG_DATA_DIR/git/snapshots/$snapshot_id/record.json"
-test -f "$ACTALOG_DATA_DIR/git/snapshots/$snapshot_id/snapshot.bundle"
+test -f "$ACTALOG_DATA_DIR/git/snapshots/$snapshot_id.bundle"
+test "$(find "$ACTALOG_DATA_DIR/git/snapshots" -type f | wc -l | tr -d ' ')" = 1
 git stash list > "$demo_dir/stash.after"
 diff -u "$demo_dir/stash.before" "$demo_dir/stash.after"
+test ! -s "$demo_dir/stash.after"
 git status --short
 
 echo '=== Discard the saved changes in this temporary repository ==='
@@ -65,4 +66,4 @@ cmp "$demo_dir/notes.before" notes.txt
 cmp "$demo_dir/draft.before" draft.txt
 cmp "$demo_dir/second.before" second.txt
 echo 'PASS: HEAD and branch did not move. Staged, unstaged, and untracked bytes match.'
-echo 'PASS: The durable bundle and record exist. The user stash list did not change.'
+echo 'PASS: The durable bundle exists. The user stash list did not change.'

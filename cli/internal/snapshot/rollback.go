@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -15,55 +16,51 @@ import (
 // Rollback applies a saved stash on top of current state without moving HEAD.
 func Rollback(ctx context.Context, repoPath string, dataDir string, id string) recovery.Result {
 	result := recovery.New("git.rollback")
+	storeDir := filepath.Join(dataDir, "git")
 	if !recovery.ValidID(id) {
 		err := errors.New("snapshot ID must be a canonical lowercase UUID v4")
-		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("INVALID_INPUT", err), err)
+		return recovery.Finish(storeDir, result.Fail("INVALID_INPUT", err), err)
 	}
 	result.SnapshotID = &id
-	record, err := loadRecord(dataDir, id)
-	if err != nil {
+	bundle := filepath.Join(storeDir, "snapshots", id+".bundle")
+	if _, err := os.Stat(bundle); err != nil {
 		code := "OPERATION_FAILED"
 		if errors.Is(err, fs.ErrNotExist) {
 			code = "SNAPSHOT_NOT_FOUND"
 		}
-		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail(code, fmt.Errorf("cannot read snapshot %s: %w", id, err)), err)
-	}
-	if record.StashCommit == nil {
-		result.Next = &recovery.Next{Action: "inspect_state", Message: "This snapshot has no saved changes; the repository was not changed."}
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, nil)
+		return recovery.Finish(storeDir, result.Fail(code, fmt.Errorf("cannot read snapshot %s: %w", id, err)), err)
 	}
 	repo, err := openRepository(ctx, repoPath)
 	if err != nil {
-		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("UNSUPPORTED_TARGET", err), err)
+		return recovery.Finish(storeDir, result.Fail("UNSUPPORTED_TARGET", err), err)
 	}
-	return repo.applyRecord(ctx, dataDir, record, result)
-}
-
-func (repo repository) applyRecord(ctx context.Context, dataDir string, record Record, result recovery.Result) recovery.Result {
-	if err := repo.checkStore(dataDir); err != nil {
+	if err = repo.checkStore(dataDir); err != nil {
 		return result.Fail("INVALID_INPUT", err)
 	}
-	if err := repo.preflight(ctx); err != nil {
-		return recovery.Finish(filepath.Join(dataDir, "git"), result.Fail("UNSUPPORTED_TARGET", err), err)
+	if err = repo.preflight(ctx); err != nil {
+		return recovery.Finish(storeDir, result.Fail("UNSUPPORTED_TARGET", err), err)
 	}
 	unlock, err := repo.lock()
 	if err != nil {
-		return recovery.Finish(filepath.Join(dataDir, "git"), result, err)
+		return recovery.Finish(storeDir, result, err)
 	}
-	result, err = repo.rollback(ctx, dataDir, record, result)
+	result, err = repo.rollback(ctx, bundle, id, result)
 	cleanupErr := unlock()
-	return recovery.Finish(filepath.Join(dataDir, "git"), result, errors.Join(err, cleanupErr))
+	return recovery.Finish(storeDir, result, errors.Join(err, cleanupErr))
 }
 
-func (repo repository) rollback(ctx context.Context, dataDir string, record Record, result recovery.Result) (recovery.Result, error) {
-	if err := repo.prepareApply(ctx, dataDir, record); err != nil {
+func (repo repository) rollback(ctx context.Context, bundle string, id string, result recovery.Result) (recovery.Result, error) {
+	sha, err := repo.ensureRef(ctx, bundle, id)
+	if err != nil {
 		return result, err
+	}
+	if prepareErr := repo.prepareApply(ctx, sha); prepareErr != nil {
+		return result, prepareErr
 	}
 	before, err := repo.state(ctx)
 	if err != nil {
 		return result, err
 	}
-	sha := *record.StashCommit
 	result.Effect = "unknown"
 	_, applyErr := repo.git(ctx, "stash", "apply", "--index", sha)
 	stagedRestored := true
@@ -83,32 +80,26 @@ func (repo repository) rollback(ctx context.Context, dataDir string, record Reco
 	return result, nil
 }
 
-func (repo repository) ensureRef(ctx context.Context, dataDir string, record Record) error {
-	ref := "refs/actalog/snapshots/" + record.ID
+func (repo repository) ensureRef(ctx context.Context, bundle string, id string) (string, error) {
+	ref := "refs/actalog/snapshots/" + id
+	sha, err := repo.bundleCommit(ctx, bundle, ref)
+	if err != nil {
+		return "", err
+	}
 	current, err := repo.git(ctx, "rev-parse", "--verify", "--quiet", ref)
 	if err != nil {
-		err = repo.importBundle(ctx, dataDir, record.ID)
-		if err == nil {
-			current, err = repo.git(ctx, "rev-parse", "--verify", ref)
+		if _, err = repo.git(ctx, "fetch", "--no-tags", bundle, ref+":"+ref); err != nil {
+			return "", fmt.Errorf("cannot fetch snapshot bundle; fetch each missing prerequisite commit named below from the remote, then retry: %w", err)
 		}
+		current, err = repo.git(ctx, "rev-parse", "--verify", ref)
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
-	if strings.TrimSpace(string(current)) != *record.StashCommit {
-		return errors.New("snapshot ref SHA does not match record.stash_commit; no files were changed")
+	if strings.TrimSpace(string(current)) != sha {
+		return "", errors.New("snapshot ref SHA does not match the bundle; no files were changed")
 	}
-	return nil
-}
-
-func (repo repository) importBundle(ctx context.Context, dataDir string, id string) error {
-	bundle := filepath.Join(recordDirectory(dataDir, id), "snapshot.bundle")
-	if _, err := repo.git(ctx, "bundle", "verify", bundle); err != nil {
-		return fmt.Errorf("cannot verify snapshot bundle; fetch each missing prerequisite commit named below from the remote, then retry: %w", err)
-	}
-	ref := "refs/actalog/snapshots/" + id
-	_, err := repo.git(ctx, "fetch", "--no-tags", bundle, ref+":"+ref)
-	return err
+	return sha, nil
 }
 
 func (repo repository) applyFailure(ctx context.Context, result recovery.Result, before string, applyErr error) (recovery.Result, error) {
@@ -139,10 +130,7 @@ func (repo repository) applyFailure(ctx context.Context, result recovery.Result,
 	return result, errors.Join(applyErr, stateErr)
 }
 
-func (repo repository) prepareApply(ctx context.Context, dataDir string, record Record) error {
-	if err := repo.ensureRef(ctx, dataDir, record); err != nil {
-		return err
-	}
+func (repo repository) prepareApply(ctx context.Context, sha string) error {
 	ignored, err := repo.git(ctx, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
 	if err != nil {
 		return err
@@ -150,7 +138,7 @@ func (repo repository) prepareApply(ctx context.Context, dataDir string, record 
 	if len(ignored) == 0 {
 		return nil
 	}
-	for _, ref := range []string{*record.StashCommit, *record.StashCommit + "^1", *record.StashCommit + "^2"} {
+	for _, ref := range []string{sha, sha + "^1", sha + "^2"} {
 		paths, err := repo.git(ctx, "ls-tree", "-r", "--name-only", "-z", ref)
 		if err != nil {
 			return err

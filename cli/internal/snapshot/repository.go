@@ -1,3 +1,4 @@
+// Package snapshot preserves local Git changes with native stash objects and bundles.
 package snapshot
 
 import (

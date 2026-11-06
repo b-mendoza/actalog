@@ -2,7 +2,7 @@ package snapshot
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"os"
@@ -12,28 +12,18 @@ import (
 	"actalog/internal/recovery"
 )
 
-func recordDirectory(dataDir string, id string) string {
-	return filepath.Join(dataDir, "git", "snapshots", id)
+const privateMode = 0o600
+
+func validateObjectID(id string) error {
+	const sha1Length, sha256Length = 40, 64
+	if len(id) != sha1Length && len(id) != sha256Length {
+		return errors.New("invalid snapshot commit SHA")
+	}
+	_, err := hex.DecodeString(id)
+	return err
 }
 
-func writeRecord(path string, record Record) error {
-	file, err := os.CreateTemp(filepath.Dir(path), ".record-*")
-	if err != nil {
-		return err
-	}
-	name := file.Name()
-	writeErr := json.NewEncoder(file).Encode(record)
-	err = errors.Join(writeErr, file.Sync(), file.Close())
-	if err == nil {
-		err = os.Rename(name, path)
-	}
-	if err != nil {
-		return errors.Join(err, os.Remove(name))
-	}
-	return recovery.SyncDirectory(filepath.Dir(path))
-}
-
-func (repo repository) writeBundle(ctx context.Context, dir string, ref string) error {
+func (repo repository) writeBundle(ctx context.Context, dir string, id string) error {
 	file, err := os.CreateTemp(dir, ".bundle-*")
 	if err != nil {
 		return err
@@ -42,7 +32,7 @@ func (repo repository) writeBundle(ctx context.Context, dir string, ref string) 
 	if closeErr := file.Close(); closeErr != nil {
 		return errors.Join(closeErr, os.Remove(name))
 	}
-	_, err = repo.git(ctx, "bundle", "create", name, ref, "--not", "--remotes")
+	_, err = repo.git(ctx, "bundle", "create", name, "refs/actalog/snapshots/"+id, "--not", "--remotes")
 	if err != nil {
 		return errors.Join(err, os.Remove(name))
 	}
@@ -53,29 +43,12 @@ func (repo repository) writeBundle(ctx context.Context, dir string, ref string) 
 	}
 	err = errors.Join(file.Chmod(privateMode), file.Sync(), file.Close())
 	if err == nil {
-		err = os.Rename(name, filepath.Join(dir, "snapshot.bundle"))
+		err = os.Rename(name, filepath.Join(dir, id+".bundle"))
 	}
 	if err != nil {
 		return errors.Join(err, os.Remove(name))
 	}
 	return recovery.SyncDirectory(dir)
-}
-
-func loadRecord(dataDir string, id string) (Record, error) {
-	var record Record
-	root, err := os.OpenRoot(dataDir)
-	if err != nil {
-		return record, err
-	}
-	data, readErr := root.ReadFile(filepath.Join("git", "snapshots", id, "record.json"))
-	err = errors.Join(readErr, root.Close())
-	if err != nil {
-		return record, err
-	}
-	if err := json.Unmarshal(data, &record); err != nil {
-		return record, err
-	}
-	return record, invalidRecord(record, id)
 }
 
 func (repo repository) checkStore(dataDir string) error {
@@ -110,4 +83,19 @@ func resolveStorePath(path string) (string, error) {
 		return "", err
 	}
 	return filepath.Join(parent, filepath.Base(path)), nil
+}
+
+func (repo repository) bundleCommit(ctx context.Context, bundle string, ref string) (string, error) {
+	output, err := repo.git(ctx, "bundle", "list-heads", bundle, ref)
+	if err != nil {
+		return "", err
+	}
+	sha, name, found := strings.Cut(strings.TrimSpace(string(output)), " ")
+	if !found || name != ref {
+		return "", errors.New("snapshot bundle does not contain its expected ref")
+	}
+	if validationErr := validateObjectID(sha); validationErr != nil {
+		return "", validationErr
+	}
+	return sha, nil
 }
