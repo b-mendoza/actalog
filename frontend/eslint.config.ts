@@ -2,14 +2,14 @@
  * Never edit .oxlintrc.json.
  * The user updates .oxlintrc.json after each rule change in these files.
  * A new rule stays undefined in oxlint until the user updates that file.
- * Oxlint has no native no-restricted-syntax rule. The core-policy aliases run
- * through its jsPlugin. The global no-restricted-syntax list stays in ESLint:
+ * Oxlint has no native no-restricted-syntax rule. Scoped syntax policies use
+ * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
  * classes, lifecycle hook names, switch, dynamic Query imports, and IIFEs.
- * Each scoped syntax or import policy uses its own core-policy alias id.
+ * Each scoped syntax or import policy uses its own actalog rule id.
  * ESLint replaces a rule's whole array when a later block matches.
  * Separate ids keep each scoped policy independent.
  * eslint-plugin-oxlint turns off only native Oxlint rules.
- * actalog/* and core-policy/* stay enabled in ESLint.
+ * actalog/* stays enabled in ESLint.
  * Keep these rules in ESLint only:
  * promise/prefer-catch: oxlint skips void promise.then(a, b).
  * unicorn/prefer-string-raw: oxlint skips values with identifier property keys.
