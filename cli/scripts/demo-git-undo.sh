@@ -8,7 +8,11 @@ trap 'rm -rf -- "$demo_dir"' EXIT
 echo '=== Build the local recovery CLI ==='
 go -C "$service_dir" build -o "$demo_dir/actalog" .
 export ACTALOG_DATA_DIR="$demo_dir/data"
-export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE \
+  GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE \
+  GIT_CEILING_DIRECTORIES GIT_DISCOVERY_ACROSS_FILESYSTEM GIT_PREFIX \
+  GIT_INTERNAL_SUPER_PREFIX LC_ALL
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 LC_ALL=C
 mkdir "$demo_dir/repo"
 cd "$demo_dir/repo"
 git init -q -b main
