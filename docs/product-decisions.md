@@ -62,6 +62,8 @@ Start with recovery that developers can use. Bundled identity offers such as AWS
 
 The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
 
+One constraint remains open: which surfaces let Actalog capture state before an action without blocking the action?
+
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
 1. **Session and interception, week 1.** Build the [interception flow](design.md#interception) for Cursor and Claude Code, including Claude Code shell hooks and [session identity](design.md#agent-identity). Write every intercepted action to a local log. An unsigned log is enough at this milestone.
