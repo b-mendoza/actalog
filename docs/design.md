@@ -60,7 +60,6 @@ If a rule does not match, try the next policy rule. The illustrative policy shap
 MVP safe defaults:
 - Deletes, overwrites, and bulk operations use `snapshot-then-allow`.
 - Production connection strings and credentials use `require-approval`.
-- Irreversible actions use the [product approval rule](product-decisions.md#product-focus).
 - Apply [git protection](#local-filesystem-and-git) and [object-version protection](#s3--r2).
 
 ## Timeline and rollback
