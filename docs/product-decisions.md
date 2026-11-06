@@ -123,13 +123,7 @@ Actalog targets a readable, cross-vendor log with the state before each action, 
 ## Risks
 
 - Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files. The enterprise recovery offer is listed in [Alternatives](#alternatives).
-- Bundled identity competes with the later phases. Use the [build order](#build-order) rather than identity alone as the first offer.
 - Tilde.run could expand beyond its sandbox.
-- Irreversible actions limit recovery. Apply the [approval and prevention decisions](#product-focus).
-- Snapshot storage can be costly for large data. Use the [target-native storage design](design.md#pre-action-snapshots).
-- IETF delegation drafts and MCP authorization changes can invalidate early designs. Track them and keep the design flexible.
-- Enterprise work needs SOC 2, SSO, and long sales cycles. Start with developers and teams.
-- Developers expect near-free tools. Validate price with interviews rather than treat a pricing model as decided.
 
 ## Validation plan
 
