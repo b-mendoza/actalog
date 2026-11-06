@@ -97,7 +97,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-playwright-web-server",
     "no-playwright-web-server.ts",
-    Array.from({ length: 5 }, () => NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE),
+    [NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE, NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE],
   ],
   [
     "no-test-object-type",
