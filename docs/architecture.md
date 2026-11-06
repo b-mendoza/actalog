@@ -1,6 +1,4 @@
-# Repository architecture
-
-> **Factual reference.** This file describes the current code. Update it when the code changes. The code is the source of truth.
+# Current repository architecture
 
 The two services are the [Go backend in `cli/`](../cli/docs/architecture.md) and the [frontend in `frontend/`](../frontend/docs/architecture.md).
 
