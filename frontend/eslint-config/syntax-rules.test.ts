@@ -92,6 +92,12 @@ const cases: readonly SyntaxCase[] = [
     'export const loadQuery = () => import("@tanstack/react-query");',
     [RULE_IDS.RestrictedSyntax],
   ],
+  [
+    "rejects immediately invoked function and arrow expressions",
+    "src/policy.mod.ts",
+    "(function () {})();\n(() => {})();",
+    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+  ],
   ["allows module names outside src", "outside.ts", "export {};", []],
   [
     "allows server test names",
