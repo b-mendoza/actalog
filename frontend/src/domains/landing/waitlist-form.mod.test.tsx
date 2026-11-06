@@ -15,19 +15,6 @@ import {
   configureLandingAnalytics,
   resetLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
-import {
-  EARLY_ACCESS_SAVE_FAILED_STATUS,
-  EARLY_ACCESS_STORED_STATUS,
-  EARLY_ACCESS_UNAVAILABLE_STATUS,
-  EMAIL_EMPTY_ERROR,
-  EMAIL_FIELD_LABEL,
-  EMAIL_INVALID_ERROR,
-  FOUNDER_X_LABEL,
-  FRAMEWORK_FIELD_OPTIONAL_LABEL,
-  HONEYPOT_FIELD_LABEL,
-  HONEYPOT_FIELD_NAME,
-  WAITLIST_SUBMIT_LABEL,
-} from "#/domains/landing/landing-labels.mod";
 import { WaitlistForm } from "#/domains/landing/waitlist-form.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
@@ -56,20 +43,24 @@ function listenLandingEvents() {
 test("an empty waitlist submit shows the empty-email error and moves focus", async () => {
   const sink = listenLandingEvents();
   const { user } = renderComponent(
-    <WaitlistForm isAvailable privacyContactEmail="" />,
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
 
-  await user.click(screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }));
+  await user.click(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  );
 
-  expect(screen.getByText(EMAIL_EMPTY_ERROR)).toBeVisible();
+  expect(screen.getByText("Enter an email address.")).toBeVisible();
   expect(
-    screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+    screen.getByRole("textbox", { name: "Email (required)" }),
   ).toHaveAttribute("aria-invalid", "true");
   expect(
-    screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+    screen.getByRole("textbox", { name: "Email (required)" }),
   ).toHaveFocus();
   expect(
-    screen.queryByText(EARLY_ACCESS_UNAVAILABLE_STATUS),
+    screen.queryByText(
+      "Early access is not open yet. Reach us on X or LinkedIn.",
+    ),
   ).not.toBeInTheDocument();
   expect(requestEarlyAccess).not.toHaveBeenCalled();
   expect(sink.capture).toHaveBeenCalledWith("form_error", {
@@ -83,43 +74,97 @@ test.each(["not-an-email", "name@@company.com"])(
   async (email) => {
     vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
     const { user } = renderComponent(
-      <WaitlistForm isAvailable privacyContactEmail="" />,
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />,
     );
 
     await user.type(
-      screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+      screen.getByRole("textbox", { name: "Email (required)" }),
       email,
     );
     await user.click(
-      screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }),
+      screen.getByRole("button", { name: "Tell me when it is ready" }),
     );
 
-    expect(screen.getByText(EMAIL_INVALID_ERROR)).toBeVisible();
+    expect(
+      screen.getByText(
+        "That email looks off. Check it and try again. Example: name@company.com",
+      ),
+    ).toBeVisible();
     expect(requestEarlyAccess).not.toHaveBeenCalled();
   },
 );
 
+test("waitlist submission trims its framework and blocks synchronous duplicate submits", async () => {
+  const response = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
+  const input: EarlyAccessInput = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Cursor",
+    companyWebsite: "bot",
+  };
+  const { user } = renderComponent(
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Email (required)" }),
+    input.email,
+  );
+  await user.type(
+    screen.getByRole("combobox", {
+      name: "Which agent or framework do you use? (optional)",
+    }),
+    ` ${input.framework} `,
+  );
+  await user.type(
+    screen.getByLabelText("Leave this field empty"),
+    input.companyWebsite,
+  );
+  const form = screen.getByRole("form", {
+    name: "Get notified when it works with your stack",
+  });
+  expect.assert(form instanceof HTMLFormElement);
+  act(() => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  await waitFor(() => {
+    expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
+  });
+  await act(async () => {
+    response.resolve({ stored: true });
+    await response.promise;
+  });
+});
+
 test("pending waitlist edits cannot change the saved values", async () => {
+  const sink = listenLandingEvents();
   const response = Promise.withResolvers<EarlyAccessResult>();
   vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
   const input: EarlyAccessInput = {
     email: "first@company.com",
     form: "waitlist",
     framework: "Claude Code",
-    honeypot: "",
-    incident: "",
+    companyWebsite: "",
   };
   const { user } = renderComponent(
-    <WaitlistForm isAvailable privacyContactEmail="" />,
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
-  const email = screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL });
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
-    name: FRAMEWORK_FIELD_OPTIONAL_LABEL,
+    name: "Which agent or framework do you use? (optional)",
   });
   await user.type(email, input.email);
   await user.type(framework, input.framework);
-  await user.click(screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }));
+  await user.click(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  );
 
+  await user.click(screen.getByRole("button", { name: "Sending…" }));
+  expect(sink.capture).not.toHaveBeenCalledWith(
+    "form_submitted",
+    expect.anything(),
+  );
   await user.type(email, "changed");
   await user.type(framework, "changed");
   expect(email).toHaveValue(input.email);
@@ -136,22 +181,33 @@ test("pending waitlist edits cannot change the saved values", async () => {
   });
 
   expect(screen.getByRole("status")).toHaveTextContent(
-    EARLY_ACCESS_STORED_STATUS,
+    "Thanks. We stored this on the early access list.",
   );
   expect(email).toHaveValue(input.email);
   expect(framework).toHaveValue(input.framework);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
+  await user.click(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  );
+  expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
+  const eventNameIndex = 0;
+  const formStartedOnce = 1;
+  expect(
+    sink.capture.mock.calls.filter(
+      (call) => call[eventNameIndex] === "form_started",
+    ),
+  ).toHaveLength(formStartedOnce);
 });
 
 test.each([
   {
-    field: EMAIL_FIELD_LABEL,
+    field: "Email (required)",
     value: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
     error: `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
   },
   {
-    field: FRAMEWORK_FIELD_OPTIONAL_LABEL,
+    field: "Which agent or framework do you use? (optional)",
     value: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER),
     error: `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
   },
@@ -160,17 +216,17 @@ test.each([
   async ({ field, value, error }) => {
     vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
     const { user } = renderComponent(
-      <WaitlistForm isAvailable privacyContactEmail="" />,
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />,
     );
     await user.type(
-      screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+      screen.getByRole("textbox", { name: "Email (required)" }),
       "name@company.com",
     );
     const input = screen.getByLabelText(field);
     // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
     fireEvent.change(input, { target: { value } });
     await user.click(
-      screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }),
+      screen.getByRole("button", { name: "Tell me when it is ready" }),
     );
 
     expect(screen.getByText(error)).toBeVisible();
@@ -185,24 +241,25 @@ test("a stored waitlist submit counts as a conversion once", async () => {
   vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
   const sink = listenLandingEvents();
   const { user } = renderComponent(
-    <WaitlistForm isAvailable privacyContactEmail="" />,
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
 
   await user.type(
-    screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+    screen.getByRole("textbox", { name: "Email (required)" }),
     "name@company.com",
   );
-  await user.click(screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }));
+  await user.click(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  );
 
   expect(screen.getByRole("status")).toHaveTextContent(
-    EARLY_ACCESS_STORED_STATUS,
+    "Thanks. We stored this on the early access list.",
   );
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith({
     email: "name@company.com",
     form: "waitlist",
     framework: "",
-    honeypot: "",
-    incident: "",
+    companyWebsite: "",
   });
   expect(sink.capture).toHaveBeenCalledWith("form_started", {
     form: "waitlist",
@@ -212,7 +269,7 @@ test("a stored waitlist submit counts as a conversion once", async () => {
     framework: "none",
   });
   expect(
-    screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }),
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
   ).toHaveAttribute("aria-disabled", "true");
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
@@ -237,17 +294,19 @@ test("a rejected waitlist save fires form_error", async () => {
   });
   const sink = listenLandingEvents();
   const { user } = renderComponent(
-    <WaitlistForm isAvailable privacyContactEmail="" />,
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
 
   await user.type(
-    screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL }),
+    screen.getByRole("textbox", { name: "Email (required)" }),
     "name@company.com",
   );
-  await user.click(screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }));
+  await user.click(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  );
 
   expect(screen.getByRole("status")).toHaveTextContent(
-    EARLY_ACCESS_SAVE_FAILED_STATUS,
+    "We could not save that. Try again, or reach us on X or LinkedIn.",
   );
   expect(sink.capture).toHaveBeenCalledWith("form_error", {
     error_type: "server",
@@ -259,37 +318,19 @@ test("a rejected waitlist save fires form_error", async () => {
   );
 });
 
-test("an unavailable waitlist form does not pretend to accept", async () => {
-  const sink = listenLandingEvents();
-  const { user } = renderComponent(
-    <WaitlistForm isAvailable={false} privacyContactEmail="" />,
-  );
-
-  expect(screen.getByText(EARLY_ACCESS_UNAVAILABLE_STATUS)).toBeVisible();
-  expect(
-    screen.queryByRole("button", { name: WAITLIST_SUBMIT_LABEL }),
-  ).not.toBeInTheDocument();
-  expect(sink.capture).not.toHaveBeenCalled();
-  await user.click(screen.getByRole("link", { name: FOUNDER_X_LABEL }));
-  expect(sink.capture).toHaveBeenCalledExactlyOnceWith("form_unavailable", {
-    form: "waitlist",
-  });
-  expect(requestEarlyAccess).not.toHaveBeenCalled();
-});
-
 test("the waitlist honeypot stays out of the accessibility tree and tab order", () => {
-  renderComponent(<WaitlistForm isAvailable privacyContactEmail="" />);
+  renderComponent(<WaitlistForm privacyContactEmail="owner@actalog.test" />);
 
   expect(
-    screen.queryByRole("textbox", { name: HONEYPOT_FIELD_LABEL }),
+    screen.queryByRole("textbox", { name: "Leave this field empty" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
+  expect(screen.getByLabelText("Leave this field empty")).toHaveAttribute(
     "tabindex",
     "-1",
   );
-  expect(screen.getByLabelText(HONEYPOT_FIELD_LABEL)).toHaveAttribute(
+  expect(screen.getByLabelText("Leave this field empty")).toHaveAttribute(
     "name",
-    HONEYPOT_FIELD_NAME,
+    "companyWebsite",
   );
 });
 
@@ -299,15 +340,14 @@ test("waitlist fields accept the limits and prevent further typing", async () =>
     email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length)}.com`,
     form: "waitlist",
     framework: "x".repeat(FRAMEWORK_MAX_LENGTH),
-    honeypot: "",
-    incident: "",
+    companyWebsite: "",
   };
   const { user } = renderComponent(
-    <WaitlistForm isAvailable privacyContactEmail="" />,
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
-  const email = screen.getByRole("textbox", { name: EMAIL_FIELD_LABEL });
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
-    name: FRAMEWORK_FIELD_OPTIONAL_LABEL,
+    name: "Which agent or framework do you use? (optional)",
   });
   await user.click(email);
   await user.paste(input.email);
@@ -317,10 +357,76 @@ test("waitlist fields accept the limits and prevent further typing", async () =>
   await user.type(framework, "x");
   expect(email).toHaveValue(input.email);
   expect(framework).toHaveValue(input.framework);
-  await user.click(screen.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }));
+  await user.click(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  );
 
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   expect(screen.getByRole("status")).toHaveTextContent(
-    EARLY_ACCESS_STORED_STATUS,
+    "Thanks. We stored this on the early access list.",
   );
 });
+
+test.each([
+  { reason: "invalid", errorType: "validation" },
+  { reason: "server", errorType: "server" },
+  { reason: "network", errorType: "network" },
+] as const)(
+  "a $reason waitlist failure remains visible during retry",
+  async ({ reason, errorType }) => {
+    const response = Promise.withResolvers<EarlyAccessResult>();
+    vi.mocked(requestEarlyAccess)
+      .mockResolvedValueOnce({ reason, stored: false })
+      .mockReturnValueOnce(response.promise);
+    const sink = listenLandingEvents();
+    const input: EarlyAccessInput = {
+      email: "name@company.com",
+      form: "waitlist",
+      framework: "",
+      companyWebsite: "",
+    };
+    const { user } = renderComponent(
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    );
+    const email = screen.getByRole("textbox", { name: "Email (required)" });
+    await user.type(email, input.email);
+    const submit = screen.getByRole("button", {
+      name: "Tell me when it is ready",
+    });
+    await user.click(submit);
+    expect(email).not.toHaveAttribute("readonly");
+    expect(submit).toHaveAttribute("aria-disabled", "false");
+    expect(sink.capture).toHaveBeenCalledWith("form_error", {
+      error_type: errorType,
+      form: "waitlist",
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveFocus();
+    });
+    await user.click(submit);
+    expect(submit).toHaveTextContent("Sending…");
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    expect(email).toHaveAttribute("readonly");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "We could not save that. Try again, or reach us on X or LinkedIn.",
+    );
+    expect(sink.capture).not.toHaveBeenCalledWith(
+      "form_submitted",
+      expect.anything(),
+    );
+    await act(async () => {
+      response.resolve({ stored: true });
+      await response.promise;
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Thanks. We stored this on the early access list.",
+    );
+    expect(sink.capture).toHaveBeenCalledWith("form_submitted", {
+      form: "waitlist",
+      framework: "none",
+    });
+    const saveAttempts = 2;
+    expect(requestEarlyAccess).toHaveBeenCalledTimes(saveAttempts);
+    expect(requestEarlyAccess).toHaveBeenLastCalledWith(input);
+  },
+);

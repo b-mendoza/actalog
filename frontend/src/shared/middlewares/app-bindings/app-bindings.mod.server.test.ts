@@ -31,6 +31,11 @@ beforeEach(() => {
   vi.stubEnv("BACKEND_URL", "https://backend.test/");
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "phc_test_public_token");
   vi.stubEnv("POSTHOG_DEBUG", "false");
+  vi.stubEnv("VERCEL_ENV", "development");
+  vi.stubEnv("CONTACT_URL", "mailto:owner@actalog.test");
+  vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
+  vi.stubEnv("SITE_URL", "https://actalog.com");
+  vi.stubEnv("PRIVACY_CONTACT_EMAIL", "owner@actalog.test");
 });
 
 afterEach(() => {
@@ -38,32 +43,12 @@ afterEach(() => {
   server.resetHandlers();
 });
 
-const PUBLIC_TOKEN = "phc_test_public_token";
-
-test.each(
-  [
-    ["development", "false", PUBLIC_TOKEN, "", ""],
-    ["production", "false", PUBLIC_TOKEN, "https://actalog.com", PUBLIC_TOKEN],
-    ["preview", "false", PUBLIC_TOKEN, "", ""],
-    ["preview", "true", PUBLIC_TOKEN, "", PUBLIC_TOKEN],
-    ["production", "true", "", "", ""],
-    ["development", "false", "", "", ""],
-  ].map(([siteEnvironment, captureNonProduction, token, siteUrl, apiKey]) => ({
-    apiKey,
-    captureNonProduction,
-    siteEnvironment,
-    siteUrl,
-    token,
-  })),
-)(
-  "landing data keeps the capture policy for $siteEnvironment, override $captureNonProduction, token $token",
-  async ({ siteEnvironment, captureNonProduction, token, siteUrl, apiKey }) => {
-    vi.stubEnv("POSTHOG_PROJECT_TOKEN", token);
-    vi.stubEnv("POSTHOG_CAPTURE_NON_PRODUCTION", captureNonProduction);
+test.each(["development", "preview", "production", "custom-environment"])(
+  "landing data projects the token and authorized host for %s",
+  async (siteEnvironment) => {
     vi.stubEnv("POSTHOG_DEBUG", "true");
     vi.stubEnv("VERCEL_ENV", siteEnvironment);
-    vi.stubEnv("SITE_URL", siteUrl);
-    vi.stubEnv("ALLOW_NOINDEX_BUILD", "true");
+    const token = "phc_test_public_token";
     const handler = appBindingsMiddleware.options.server;
     expect.assert(handler != null);
     const loaded: Array<ReturnType<typeof getLandingPageData>["analytics"]> =
@@ -78,7 +63,9 @@ test.each(
         context: undefined,
         handlerType: "router",
         next: vi.fn<() => Promise<never>>(() => {
-          expect(getAppBindings().posthogProjectToken).toBe(token);
+          expect(getAppBindings().environment.POSTHOG_PROJECT_TOKEN).toBe(
+            token,
+          );
           loaded.push(getLandingPageData().analytics);
           throw completed;
         }),
@@ -87,42 +74,33 @@ test.each(
 
     expect(loaded).toStrictEqual([
       {
-        apiKey,
-        authorizedHost: siteUrl === "" ? "" : "actalog.com",
+        apiKey: token,
+        authorizedHost: "actalog.com",
         debug: true,
-        heroVariant: "control",
         siteEnvironment,
       },
     ]);
   },
 );
 
-test.each([
-  { name: "a personal API key", token: "phx_secret_personal_key" },
-  { name: "a padded project token", token: " phc_test_public_token " },
-])(
-  "requests fail before downstream code runs with $name",
-  async ({ token }) => {
-    vi.stubEnv("POSTHOG_PROJECT_TOKEN", token);
-    const handler = appBindingsMiddleware.options.server;
-    expect.assert(handler != null);
-    const next = vi.fn<() => Promise<never>>();
+test("requests fail before downstream code runs with an empty token", async () => {
+  vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
+  const handler = appBindingsMiddleware.options.server;
+  expect.assert(handler != null);
+  const next = vi.fn<() => Promise<never>>();
 
-    await expect(
-      handler({
-        request: new Request("https://frontend.test/"),
-        pathname: "/",
-        // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-        context: undefined,
-        handlerType: "router",
-        next,
-      }),
-    ).rejects.toThrow(
-      "The POSTHOG_PROJECT_TOKEN value must be empty or a PostHog project token that starts with phc_.",
-    );
-    expect(next).not.toHaveBeenCalled();
-  },
-);
+  await expect(
+    handler({
+      request: new Request("https://frontend.test/"),
+      pathname: "/",
+      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
+      context: undefined,
+      handlerType: "router",
+      next,
+    }),
+  ).rejects.toThrow("POSTHOG_PROJECT_TOKEN is required.");
+  expect(next).not.toHaveBeenCalled();
+});
 
 test.each([
   {

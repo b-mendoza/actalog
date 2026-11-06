@@ -12,7 +12,6 @@ import {
   LANDING_OUTBOUND_IDS,
   LANDING_OUTBOUND_LOCATIONS,
   LANDING_SECTION_IDS,
-  readLandingAttribution,
   resetLandingAnalytics,
   SCROLL_DEPTH_END,
   SCROLL_DEPTH_HALF,
@@ -20,16 +19,16 @@ import {
   SCROLL_DEPTH_THREE_QUARTERS,
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
-import { startLandingPostHog } from "#/domains/landing/landing-analytics-client.mod";
+import {
+  readLandingAttribution,
+  startLandingPostHog,
+} from "#/domains/landing/landing-analytics-client.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
-import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
-const IDLE_TIMEOUT_MS = 2000;
 const SECTION_VIEW_START = 0;
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
 const SCROLL_PERCENT_BASE = 100;
 const ZERO_SCROLL = 0;
-const NEXT_TASK_MS = 0;
 const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
   SCROLL_DEPTH_QUARTER,
   SCROLL_DEPTH_HALF,
@@ -47,52 +46,40 @@ export function LandingAnalyticsRuntime({
 function useLandingPostHogClient(config: LandingPageData["analytics"]): void {
   useEffect(() => {
     beginLandingAnalytics();
-    trackLandingViewed(config);
-    const stopIdle = runWhenIdle(() => {
-      void startLandingPostHog(config);
+    trackLandingEvent({
+      name: "landing_viewed",
+      properties: {
+        ...readLandingAttribution(location.search, document.referrer),
+        hero_variant: "control",
+        site_env: config.siteEnvironment,
+      },
     });
+    const stopIdle = startLandingPostHog(config);
     return () => {
       stopIdle();
       resetLandingAnalytics();
-      posthogBrowser.instance = null;
     };
   }, [config]);
 }
 
 function useLandingPageSignals(config: LandingPageData["analytics"]): void {
   useEffect(() => {
-    if (config.apiKey === "" && !config.debug) {
+    if (config.siteEnvironment !== "production" && !config.debug) {
       return;
     }
-    const stopClicks = listenLandingClicks();
-    const stopFaqs = listenLandingFaqs();
+    document.addEventListener("click", onLandingClick);
+    document.addEventListener("toggle", onLandingFaqToggle, { capture: true });
     const stopSections = observeLandingSections();
     const stopScroll = observeLandingScroll();
     return () => {
-      stopClicks();
-      stopFaqs();
+      document.removeEventListener("click", onLandingClick);
+      document.removeEventListener("toggle", onLandingFaqToggle, {
+        capture: true,
+      });
       stopSections();
       stopScroll();
     };
   }, [config]);
-}
-
-function trackLandingViewed(config: LandingPageData["analytics"]): void {
-  trackLandingEvent({
-    name: "landing_viewed",
-    properties: {
-      ...readLandingAttribution(location.search, document.referrer),
-      hero_variant: config.heroVariant,
-      site_env: config.siteEnvironment,
-    },
-  });
-}
-
-function listenLandingClicks(): () => void {
-  document.addEventListener("click", onLandingClick);
-  return () => {
-    document.removeEventListener("click", onLandingClick);
-  };
 }
 
 function onLandingClick(event: MouseEvent): void {
@@ -150,15 +137,6 @@ function captureLandingOutbound(target: Element): void {
   });
 }
 
-function listenLandingFaqs(): () => void {
-  document.addEventListener("toggle", onLandingFaqToggle, { capture: true });
-  return () => {
-    document.removeEventListener("toggle", onLandingFaqToggle, {
-      capture: true,
-    });
-  };
-}
-
 function onLandingFaqToggle(event: Event): void {
   const { target } = event;
   if (!(target instanceof HTMLDetailsElement) || !target.open) {
@@ -185,9 +163,7 @@ function observeLandingSections(): () => void {
         captureSectionEntry(entry, seen);
       }
     },
-    {
-      threshold: [SECTION_VIEW_START],
-    },
+    { threshold: [SECTION_VIEW_START] },
   );
   const sections = document.querySelectorAll("[data-landing-section]");
   for (const section of sections) {
@@ -253,19 +229,6 @@ function captureScrollMarks(seen: Set<LandingScrollDepth>): void {
       properties: { depth: mark },
     });
   }
-}
-
-function runWhenIdle(work: () => void): () => void {
-  if (typeof requestIdleCallback === "function") {
-    const idleId = requestIdleCallback(work, { timeout: IDLE_TIMEOUT_MS });
-    return () => {
-      cancelIdleCallback(idleId);
-    };
-  }
-  const timeoutId = setTimeout(work, NEXT_TASK_MS);
-  return () => {
-    clearTimeout(timeoutId);
-  };
 }
 
 function readListedValue<Value extends string>(

@@ -2,18 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import {
-  EARLY_ACCESS_SAVE_FAILED_STATUS,
-  EMAIL_EMPTY_ERROR,
-  EMAIL_FIELD_LABEL,
-  FRAMEWORK_EMPTY_ERROR,
-  HONEYPOT_FIELD_LABEL,
-  LAST_INCIDENT_EMPTY_ERROR,
-  LAST_INCIDENT_FIELD_LABEL,
-  PRIMARY_CTA_LABEL,
-  WAITLIST_SUBMIT_LABEL,
-} from "#/domains/landing/landing-labels.mod";
-
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NARROW_VIEWPORT_WIDTH = 320;
 const PHONE_VIEWPORT_WIDTH = 390;
@@ -65,13 +53,15 @@ test("the waitlist error state has no detectable WCAG A or AA violations", async
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const waitlist = page.locator("#waitlist");
-  await waitlist.getByLabel(EMAIL_FIELD_LABEL).click();
-  await waitlist.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }).click();
-  await expect(waitlist.getByLabel(EMAIL_FIELD_LABEL)).toHaveAttribute(
+  await waitlist.getByLabel("Email (required)").click();
+  await waitlist
+    .getByRole("button", { name: "Tell me when it is ready" })
+    .click();
+  await expect(waitlist.getByLabel("Email (required)")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
-  await expect(waitlist.getByLabel(EMAIL_FIELD_LABEL)).toBeFocused();
+  await expect(waitlist.getByLabel("Email (required)")).toBeFocused();
   await expectNoAxeViolations(page, "#waitlist");
 });
 
@@ -80,15 +70,21 @@ test("the design-partner error state has no detectable WCAG A or AA violations",
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const partner = page.locator("#design-partner");
-  await partner.getByRole("button", { name: PRIMARY_CTA_LABEL }).click();
-  await expect(partner.getByLabel(EMAIL_FIELD_LABEL)).toHaveAttribute(
+  await partner
+    .getByRole("button", { name: "Talk about your last incident" })
+    .click();
+  await expect(partner.getByLabel("Email (required)")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
-  await expect(partner.getByText(EMAIL_EMPTY_ERROR)).toBeVisible();
-  await expect(partner.getByText(FRAMEWORK_EMPTY_ERROR)).toBeVisible();
-  await expect(partner.getByText(LAST_INCIDENT_EMPTY_ERROR)).toBeVisible();
-  await expect(partner.getByLabel(EMAIL_FIELD_LABEL)).toBeFocused();
+  await expect(partner.getByText("Enter an email address.")).toBeVisible();
+  await expect(
+    partner.getByText("Say which agent or framework you use."),
+  ).toBeVisible();
+  await expect(
+    partner.getByText("Describe the last agent mistake that cost you time."),
+  ).toBeVisible();
+  await expect(partner.getByLabel("Email (required)")).toBeFocused();
   await expectNoAxeViolations(page, "#design-partner");
 });
 
@@ -129,24 +125,36 @@ test("dark theme interactive states have no detectable WCAG A or AA violations",
 }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  const themeToggle = page.getByRole("button", { name: "Dark mode" });
-  await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
-  await themeToggle.click();
-  await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
+  const darkTheme = page.getByRole("radio", { name: "Dark" });
+  await expect(darkTheme).not.toBeChecked();
+  await darkTheme.check();
+  await expect(darkTheme).toBeChecked();
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(11, 11, 12)",
+  );
   const recordTab = page.getByRole("button", { name: "Log" });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
   await expectNoAxeViolations(page);
 });
 
-test("the theme toggle follows a system theme change", async ({ page }) => {
+test("the theme follows a system change without a selected input", async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  const themeToggle = page.getByRole("button", { name: "Dark mode" });
-  await expect(themeToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(themeToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(11, 11, 12)",
+  );
+  await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
+  await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
 });
 
 test("the honeypot fields stay out of the accessibility tree", async ({
@@ -154,7 +162,7 @@ test("the honeypot fields stay out of the accessibility tree", async ({
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(
-    page.getByRole("textbox", { name: HONEYPOT_FIELD_LABEL }),
+    page.getByRole("textbox", { name: "Leave this field empty" }),
   ).toHaveCount(EMPTY_COUNT);
 });
 
@@ -164,8 +172,10 @@ test("the dark waitlist error state has no detectable WCAG A or AA violations", 
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   const waitlist = page.locator("#waitlist");
-  await waitlist.getByRole("button", { name: WAITLIST_SUBMIT_LABEL }).click();
-  await expect(waitlist.getByLabel(EMAIL_FIELD_LABEL)).toHaveAttribute(
+  await waitlist
+    .getByRole("button", { name: "Tell me when it is ready" })
+    .click();
+  await expect(waitlist.getByLabel("Email (required)")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
@@ -177,14 +187,20 @@ test("a failed design-partner save moves focus to the failure status", async ({
 }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const partner = page.locator("#design-partner");
-  await partner.getByLabel(EMAIL_FIELD_LABEL).fill("name@company.com");
+  await partner.getByLabel("Email (required)").fill("name@company.com");
   await partner.getByLabel(FRAMEWORK_FIELD_NAME).fill("Claude Code");
   await partner
-    .getByLabel(LAST_INCIDENT_FIELD_LABEL)
+    .getByLabel(
+      "What was the last agent mistake that cost you time? (required)",
+    )
     .fill("The agent dropped a staging table.");
-  await partner.getByRole("button", { name: PRIMARY_CTA_LABEL }).click();
+  await partner
+    .getByRole("button", { name: "Talk about your last incident" })
+    .click();
   const status = page.locator("#partner-status");
-  await expect(status).toHaveText(EARLY_ACCESS_SAVE_FAILED_STATUS);
+  await expect(status).toHaveText(
+    "We could not save that. Try again, or reach us on X or LinkedIn.",
+  );
   await expect(status).toBeFocused();
 });
 

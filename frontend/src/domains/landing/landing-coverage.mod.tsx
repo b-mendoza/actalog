@@ -1,6 +1,17 @@
-import { TABLE_TAB_INDEX } from "#/domains/landing/landing-labels.mod";
+const TABLE_TAB_INDEX = 0;
+const LAST_ROW_OFFSET = -1;
 
 export function LandingCoverage() {
+  const rows = [
+    { name: "Local files in the project", status: "Planned" },
+    { name: "Git state", status: "Planned" },
+    { name: "Postgres databases on Neon or Supabase", status: "Planned" },
+    { name: "Objects in S3 or Cloudflare R2", status: "Planned" },
+    {
+      name: "Sent emails, payments, calls to external APIs",
+      status: "Planned: held for approval, then logged. Not undone.",
+    },
+  ];
   return (
     <section
       aria-labelledby="coverage-heading"
@@ -38,38 +49,21 @@ export function LandingCoverage() {
             </tr>
           </thead>
           <tbody>
-            <tr className="border-actalog-divider border-b">
-              <th className="p-3 align-top font-medium" scope="row">
-                Local files in the project
-              </th>
-              <td className="p-3 align-top">Planned</td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th className="p-3 align-top font-medium" scope="row">
-                Git state
-              </th>
-              <td className="p-3 align-top">Planned</td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th className="p-3 align-top font-medium" scope="row">
-                Postgres databases on Neon or Supabase
-              </th>
-              <td className="p-3 align-top">Planned</td>
-            </tr>
-            <tr className="border-actalog-divider border-b">
-              <th className="p-3 align-top font-medium" scope="row">
-                Objects in S3 or Cloudflare R2
-              </th>
-              <td className="p-3 align-top">Planned</td>
-            </tr>
-            <tr>
-              <th className="p-3 align-top font-medium" scope="row">
-                Sent emails, payments, calls to external APIs
-              </th>
-              <td className="p-3 align-top">
-                Planned: held for approval, then logged. Not undone.
-              </td>
-            </tr>
+            {rows.map((row) => (
+              <tr
+                key={row.name}
+                className={
+                  row === rows.at(LAST_ROW_OFFSET)
+                    ? ""
+                    : "border-actalog-divider border-b"
+                }
+              >
+                <th className="p-3 align-top font-medium" scope="row">
+                  {row.name}
+                </th>
+                <td className="p-3 align-top">{row.status}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </section>

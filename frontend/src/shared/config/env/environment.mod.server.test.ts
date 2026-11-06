@@ -9,123 +9,132 @@ import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 
 const VALID_ENVIRONMENT = {
   BACKEND_URL: "https://backend.test/",
+  CONTACT_URL: "https://cal.com/actalog/intro",
+  EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
   POSTHOG_DEBUG: "false",
-  POSTHOG_PROJECT_TOKEN: "",
+  POSTHOG_PROJECT_TOKEN: "test_project_token",
+  PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
+  SITE_URL: "https://actalog.com/path?query=value#fragment",
+  VERCEL_ENV: "custom-environment",
 };
 
-test("an empty SITE_URL is accepted and stays empty", () => {
-  const parsed = environmentSchema.parse(VALID_ENVIRONMENT);
-
-  expect(parsed.SITE_URL).toBe("");
-});
-
-test("a live SITE_URL keeps the origin and drops the path", () => {
-  const parsed = environmentSchema.parse({
-    ...VALID_ENVIRONMENT,
-    SITE_URL: "https://actalog.com/app",
-  });
-
-  expect(parsed.SITE_URL).toBe("https://actalog.com");
-});
-
-test("a missing PostHog debug flag keeps a safe default", () => {
-  const parsed = environmentSchema.parse({
-    BACKEND_URL: "https://backend.test/",
-    POSTHOG_PROJECT_TOKEN: "",
-  });
-
-  expect(parsed.POSTHOG_DEBUG).toBe(false);
-  expect(parsed.POSTHOG_CAPTURE_NON_PRODUCTION).toBe(false);
-  expect(parsed.VERCEL_ENV).toBe("development");
-});
-
 test.each([
-  {
-    variable: "POSTHOG_DEBUG",
-    message:
-      "The POSTHOG_DEBUG value must be true or false. Empty values are not accepted. Omit POSTHOG_DEBUG to keep debug logs off.",
-  },
-  {
-    variable: "POSTHOG_CAPTURE_NON_PRODUCTION",
-    message:
-      "The POSTHOG_CAPTURE_NON_PRODUCTION value must be true or false. Empty values are not accepted. Omit POSTHOG_CAPTURE_NON_PRODUCTION so preview and local builds do not send events.",
-  },
-  {
-    variable: "VERCEL_ENV",
-    message:
-      "The VERCEL_ENV value must be development, preview, or production. Empty values are not accepted. Omit VERCEL_ENV for local development.",
-  },
-  {
-    variable: "ALLOW_NOINDEX_BUILD",
-    message:
-      "The ALLOW_NOINDEX_BUILD value must be true or false. Empty values are not accepted. Omit ALLOW_NOINDEX_BUILD to require SITE_URL in production. Set ALLOW_NOINDEX_BUILD=true only to ship a production build that stays noindex.",
-  },
-])(
-  "$variable rejects an empty value and explains how to fix it",
-  ({ variable, message }) => {
+  [
+    "BACKEND_URL",
+    "BACKEND_URL is required. Set it to the backend service URL.",
+  ],
+  [
+    "CONTACT_URL",
+    "CONTACT_URL is required. Set it to an HTTPS URL or a mailto link with a valid email address.",
+  ],
+  [
+    "EARLY_ACCESS_ENDPOINT",
+    "EARLY_ACCESS_ENDPOINT is required. Set it to the early access storage URL.",
+  ],
+  ["POSTHOG_DEBUG", "POSTHOG_DEBUG is required. Set it to true or false."],
+  [
+    "POSTHOG_PROJECT_TOKEN",
+    "POSTHOG_PROJECT_TOKEN is required. Set it to the PostHog project token.",
+  ],
+  [
+    "PRIVACY_CONTACT_EMAIL",
+    "PRIVACY_CONTACT_EMAIL is required. Set it to a valid email address for removal requests.",
+  ],
+  ["SITE_URL", "SITE_URL is required. Set it to the public site URL."],
+  [
+    "VERCEL_ENV",
+    "VERCEL_ENV is required. Set it to the deployment environment name.",
+  ],
+] as const)(
+  "%s rejects missing, empty, and blank values with a fix",
+  (variable, message) => {
+    const missing = Object.fromEntries(
+      Object.entries(VALID_ENVIRONMENT).filter(([key]) => key !== variable),
+    );
+
+    expect(() => environmentSchema.parse(missing)).toThrow(message);
     expect(() =>
-      environmentSchema.parse({
-        ...VALID_ENVIRONMENT,
-        [variable]: "",
-      }),
+      environmentSchema.parse({ ...VALID_ENVIRONMENT, [variable]: "" }),
+    ).toThrow(message);
+    expect(() =>
+      environmentSchema.parse({ ...VALID_ENVIRONMENT, [variable]: " \t\n " }),
     ).toThrow(message);
   },
 );
 
-test("SITE_URL rejects the placeholder host", () => {
-  expect(() =>
-    environmentSchema.parse({
-      ...VALID_ENVIRONMENT,
-      SITE_URL: "https://actalog.example",
-    }),
-  ).toThrow("placeholder host actalog.example");
-});
+test("all environment values are trimmed and SITE_URL keeps only its origin", () => {
+  const parsed = environmentSchema.parse(
+    Object.fromEntries(
+      Object.entries(VALID_ENVIRONMENT).map(([key, value]) => [
+        key,
+        ` ${value} \t`,
+      ]),
+    ),
+  );
 
-test("a production build without SITE_URL fails unless ALLOW_NOINDEX_BUILD is set", () => {
-  expect(() =>
-    environmentSchema.parse({
-      ...VALID_ENVIRONMENT,
-      VERCEL_ENV: "production",
-    }),
-  ).toThrow("ALLOW_NOINDEX_BUILD");
-
-  const allowed = environmentSchema.parse({
+  expect(parsed).toStrictEqual({
     ...VALID_ENVIRONMENT,
-    ALLOW_NOINDEX_BUILD: "true",
-    VERCEL_ENV: "production",
+    BACKEND_URL: new URL("https://backend.test/"),
+    POSTHOG_DEBUG: false,
+    SITE_URL: "https://actalog.com",
   });
-  expect(allowed.SITE_URL).toBe("");
-  expect(allowed.ALLOW_NOINDEX_BUILD).toBe(true);
 });
 
-test("an empty privacy email stays empty", () => {
-  const parsed = environmentSchema.parse(VALID_ENVIRONMENT);
-  expect(parsed.PRIVACY_CONTACT_EMAIL).toBe("");
-});
+test.each([
+  "BACKEND_URL",
+  "CONTACT_URL",
+  "EARLY_ACCESS_ENDPOINT",
+  "SITE_URL",
+  "PRIVACY_CONTACT_EMAIL",
+  "POSTHOG_DEBUG",
+] as const)(
+  "%s rejects a value that does not match its required format",
+  (variable) => {
+    expect(() =>
+      environmentSchema.parse({
+        ...VALID_ENVIRONMENT,
+        [variable]: "not-valid",
+      }),
+    ).toThrow(variable);
+  },
+);
 
-test("CONTACT_URL accepts an empty value, https, or mailto", () => {
-  expect(environmentSchema.parse(VALID_ENVIRONMENT).CONTACT_URL).toBe("");
-  expect(
-    environmentSchema.parse({
+test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
+  "CONTACT_URL accepts %s for direct contact",
+  (contactUrl) => {
+    const parsed = environmentSchema.parse({
       ...VALID_ENVIRONMENT,
-      CONTACT_URL: "https://cal.com/actalog/intro",
-    }).CONTACT_URL,
-  ).toBe("https://cal.com/actalog/intro");
-  expect(
-    environmentSchema.parse({
-      ...VALID_ENVIRONMENT,
-      CONTACT_URL: "mailto:owner@actalog.test",
-    }).CONTACT_URL,
-  ).toBe("mailto:owner@actalog.test");
-});
+      CONTACT_URL: contactUrl,
+    });
 
-test("CONTACT_URL rejects a value that is not https or mailto", () => {
+    expect(parsed.CONTACT_URL).toBe(contactUrl);
+  },
+);
+
+test.each([
+  ["javascript", "alert(1)"],
+  ["ftp", "//contact.test/"],
+  ["http", "//contact.test/"],
+  ["mailto", "not-an-email"],
+  ["mailto", ""],
+])("CONTACT_URL rejects %s:%s with a fix", (scheme, destination) => {
   expect(() =>
     environmentSchema.parse({
       ...VALID_ENVIRONMENT,
-      CONTACT_URL: "cal.com/actalog/intro",
+      CONTACT_URL: `${scheme}:${destination}`,
     }),
-  ).toThrow("CONTACT_URL");
+  ).toThrow(
+    "CONTACT_URL is required. Set it to an HTTPS URL or a mailto link with a valid email address.",
+  );
+});
+
+test("POSTHOG_DEBUG parses true as a boolean", () => {
+  const parsed = environmentSchema.parse({
+    ...VALID_ENVIRONMENT,
+    POSTHOG_DEBUG: " true ",
+  });
+
+  expect(parsed.POSTHOG_DEBUG).toBe(true);
 });
 
 const RELAY_REWRITE_SOURCE = "/relay/:path(.*)";

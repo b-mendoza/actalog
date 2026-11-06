@@ -5,21 +5,39 @@ import {
   configureLandingAnalytics,
 } from "#/domains/landing/landing-analytics.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
-import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
 // The PostHog app host for the US Cloud /relay rewrites in vercel.json. A move
 // to EU Cloud must change this constant and those rewrites together.
 export const POSTHOG_UI_HOST = "https://us.posthog.com";
 
-export async function startLandingPostHog(
+const IDLE_TIMEOUT_MS = 2000;
+const NEXT_TASK_MS = 0;
+const UTM_MAX_LENGTH = 64;
+const UTM_TOKEN = /^[a-z0-9_.\-]+$/v;
+
+export function startLandingPostHog(
+  config: LandingPageData["analytics"],
+): () => void {
+  const start = (): void => {
+    void initializeLandingPostHog(config);
+  };
+  if (typeof requestIdleCallback === "function") {
+    const idleId = requestIdleCallback(start, { timeout: IDLE_TIMEOUT_MS });
+    return () => {
+      cancelIdleCallback(idleId);
+    };
+  }
+  const timeoutId = setTimeout(start, NEXT_TASK_MS);
+  return () => {
+    clearTimeout(timeoutId);
+  };
+}
+
+async function initializeLandingPostHog(
   config: LandingPageData["analytics"],
 ): Promise<void> {
-  if (config.apiKey === "") {
-    disableLandingPostHog(config.debug);
-    return;
-  }
   if (
-    config.authorizedHost !== "" &&
+    config.siteEnvironment !== "production" ||
     location.hostname !== config.authorizedHost
   ) {
     disableLandingPostHog(config.debug);
@@ -51,27 +69,23 @@ export async function startLandingPostHog(
       ui_host: POSTHOG_UI_HOST,
     });
     posthog.register({
-      hero_variant: config.heroVariant,
+      hero_variant: "control",
       site_env: config.siteEnvironment,
     });
-    posthogBrowser.instance = posthog;
     configureLandingAnalytics({
       capture(eventName, properties) {
         try {
           posthog.capture(eventName, properties);
-        } catch (error: unknown) {
-          if (error instanceof Error) {
-            posthogBrowser.instance = posthog;
-          }
+          // eslint-disable-next-line preserve-caught-error -- Analytics failures must never break the page.
+        } catch {
+          // Analytics failures must never break the page.
         }
       },
       debug: config.debug,
     });
-  } catch (error: unknown) {
+    // eslint-disable-next-line preserve-caught-error -- A failed SDK start disables landing analytics.
+  } catch {
     disableLandingPostHog(config.debug);
-    if (error instanceof Error) {
-      posthogBrowser.instance = null;
-    }
   }
 }
 
@@ -87,7 +101,6 @@ export const sanitizeLandingCapture: BeforeSendFn = (captureResult) => {
 };
 
 function disableLandingPostHog(isDebugEnabled: boolean): void {
-  posthogBrowser.instance = null;
   configureLandingAnalytics({
     capture: null,
     debug: isDebugEnabled,
@@ -154,5 +167,50 @@ function stripUrlQuery(value: string): string {
       return value;
     }
     return value;
+  }
+}
+
+export function readLandingAttribution(
+  search: string,
+  referrer: string,
+): {
+  referrer_host: string | null;
+  utm_campaign: string | null;
+  utm_content: string | null;
+  utm_medium: string | null;
+  utm_source: string | null;
+} {
+  const parameters = new URLSearchParams(search);
+  return {
+    referrer_host: readReferrerHost(referrer),
+    utm_campaign: readUtmValue(parameters.get("utm_campaign")),
+    utm_content: readUtmValue(parameters.get("utm_content")),
+    utm_medium: readUtmValue(parameters.get("utm_medium")),
+    utm_source: readUtmValue(parameters.get("utm_source")),
+  };
+}
+
+function readUtmValue(value: string | null): string | null {
+  if (value == null || value.trim() === "") {
+    return null;
+  }
+  const normalized = value.trim().toLowerCase();
+  if (normalized.length > UTM_MAX_LENGTH || !UTM_TOKEN.test(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
+function readReferrerHost(referrer: string): string | null {
+  if (referrer === "") {
+    return null;
+  }
+  try {
+    return new URL(referrer).hostname;
+  } catch (error: unknown) {
+    if (error instanceof TypeError) {
+      return null;
+    }
+    return null;
   }
 }

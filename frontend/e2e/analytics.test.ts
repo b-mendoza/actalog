@@ -3,14 +3,6 @@ import { gunzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
-import {
-  EARLY_ACCESS_SAVE_FAILED_STATUS,
-  EMAIL_FIELD_LABEL,
-  HONEYPOT_FIELD_NAME,
-  LAST_INCIDENT_FIELD_LABEL,
-  PRIMARY_CTA_LABEL,
-} from "#/domains/landing/landing-labels.mod";
-
 const RELAY_WAIT_MS = 10_000;
 // RFC 1952 gzip header bytes ID1 and ID2.
 const GZIP_ID1 = 31;
@@ -47,18 +39,22 @@ test("the server rejects a filled honeypot as a validation error", async ({
 
   await page.goto("/", { waitUntil: "networkidle" });
   const partner = page.locator("#design-partner");
-  await partner.getByLabel(EMAIL_FIELD_LABEL).fill("name@company.com");
+  await partner.getByLabel("Email (required)").fill("name@company.com");
   await partner.getByLabel(FRAMEWORK_FIELD_NAME).fill("Claude Code");
   await partner
-    .getByLabel(LAST_INCIDENT_FIELD_LABEL)
+    .getByLabel(
+      "What was the last agent mistake that cost you time? (required)",
+    )
     .fill("The agent dropped a staging table.");
   await partner
-    .locator(`input[name="${HONEYPOT_FIELD_NAME}"]`)
+    .locator('input[name="companyWebsite"]')
     .fill("https://spam.example");
-  await partner.getByRole("button", { name: PRIMARY_CTA_LABEL }).click();
+  await partner
+    .getByRole("button", { name: "Talk about your last incident" })
+    .click();
 
   await expect(page.locator("#partner-status")).toHaveText(
-    EARLY_ACCESS_SAVE_FAILED_STATUS,
+    "We could not save that. Try again, or reach us on X or LinkedIn.",
   );
   await expect
     .poll(
@@ -76,15 +72,19 @@ test("the server sends valid input to the list sink and reports its failure", as
 
   await page.goto("/", { waitUntil: "networkidle" });
   const partner = page.locator("#design-partner");
-  await partner.getByLabel(EMAIL_FIELD_LABEL).fill("name@company.com");
+  await partner.getByLabel("Email (required)").fill("name@company.com");
   await partner.getByLabel(FRAMEWORK_FIELD_NAME).fill("Claude Code");
   await partner
-    .getByLabel(LAST_INCIDENT_FIELD_LABEL)
+    .getByLabel(
+      "What was the last agent mistake that cost you time? (required)",
+    )
     .fill("The agent dropped a staging table.");
-  await partner.getByRole("button", { name: PRIMARY_CTA_LABEL }).click();
+  await partner
+    .getByRole("button", { name: "Talk about your last incident" })
+    .click();
 
   await expect(page.locator("#partner-status")).toHaveText(
-    EARLY_ACCESS_SAVE_FAILED_STATUS,
+    "We could not save that. Try again, or reach us on X or LinkedIn.",
   );
   await expect
     .poll(

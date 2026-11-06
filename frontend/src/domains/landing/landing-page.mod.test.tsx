@@ -1,13 +1,7 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderToReadableStream } from "react-dom/server";
 import { expect, test } from "vitest";
 
-import {
-  FOUNDER_LINKEDIN_LABEL,
-  FOUNDER_X_LABEL,
-  PRIMARY_CTA_X_LABEL,
-  PRODUCT_NAME,
-  SECONDARY_CTA_LABEL,
-} from "#/domains/landing/landing-labels.mod";
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
@@ -15,31 +9,43 @@ import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 const HEADING_ONE_COUNT = 1;
 const PRIMARY_CTA_LINK_COUNT = 2;
 const SECONDARY_CTA_LINK_COUNT = 2;
-const UNAVAILABLE_PRIMARY_CTA_LINK_COUNT = 3;
 const IN_DESIGN_MAX_COUNT = 2;
 const TEAMS_SHIP_MAX_COUNT = 2;
-const EMPTY_COUNT = 0;
 const IN_DESIGN_PATTERN = /in design/giv;
 const TEAMS_SHIP_PATTERN =
   /teams that ship AI coding agents with write access/gv;
 
-function disabledConfig(): LandingPageData["analytics"] {
+function previewConfig(): LandingPageData["analytics"] {
   return {
-    apiKey: "",
-    authorizedHost: "",
+    apiKey: "test_project_token",
+    authorizedHost: "actalog.com",
     debug: false,
-    heroVariant: "control",
     siteEnvironment: "development",
   };
 }
 
-test("the landing page names Actalog once and keeps one primary CTA", () => {
+test("server rendering includes both lazy forms before browser JavaScript runs", async () => {
+  const view = await renderToReadableStream(
+    <LandingPage
+      analytics={previewConfig()}
+      contactUrl="https://cal.com/actalog/intro"
+      privacyContactEmail="owner@actalog.test"
+    />,
+  );
+  await view.allReady;
+  const html = await new Response(view).text();
+  expect(html).toContain('id="design-partner"');
+  expect(html).toContain('id="partner-email"');
+  expect(html).toContain('id="waitlist"');
+  expect(html).toContain('id="waitlist-email"');
+});
+
+test("the landing page names Actalog once and keeps one primary CTA", async () => {
   const { container } = renderComponent(
     <LandingPage
-      analytics={disabledConfig()}
-      contactUrl=""
-      isEarlyAccessAvailable
-      privacyContactEmail=""
+      analytics={previewConfig()}
+      contactUrl="https://cal.com/actalog/intro"
+      privacyContactEmail="owner@actalog.test"
     />,
   );
 
@@ -50,10 +56,10 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
     HEADING_ONE_COUNT,
   );
   expect(
-    screen.getAllByRole("link", { name: PRIMARY_CTA_X_LABEL }),
+    screen.getAllByRole("link", { name: "Talk about your last incident" }),
   ).toHaveLength(PRIMARY_CTA_LINK_COUNT);
   expect(
-    screen.getAllByRole("link", { name: SECONDARY_CTA_LABEL }),
+    screen.getAllByRole("link", { name: "Join the waitlist" }),
   ).toHaveLength(SECONDARY_CTA_LINK_COUNT);
   expect(
     screen.getByText(
@@ -63,14 +69,15 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   expect(
     screen.getByRole("heading", { name: "You may already have part of this" }),
   ).toBeVisible();
-  expect(screen.getByRole("form", { name: "Help shape it" })).toBeVisible();
-  expect(screen.getByRole("link", { name: FOUNDER_X_LABEL })).toBeVisible();
   expect(
-    screen.getByRole("link", { name: FOUNDER_LINKEDIN_LABEL }),
+    await screen.findByRole("form", { name: "Help shape it" }),
   ).toBeVisible();
-  expect(container).toHaveTextContent(PRODUCT_NAME);
+  expect(screen.getByRole("link", { name: "Bryan on X" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Bryan on LinkedIn" })).toBeVisible();
+  expect(container).toHaveTextContent("Actalog");
   expect(container).toHaveTextContent("Bryan Mendoza");
   expect(container).toHaveTextContent("teams already run");
+  expect(screen.getByText("Aren't there other tools for this?")).toBeVisible();
   expect(container).not.toHaveTextContent("small teams");
   expect(container).not.toHaveTextContent("signed record");
   expect(container).not.toHaveTextContent("identity and access");
@@ -97,23 +104,38 @@ test("the landing page names Actalog once and keeps one primary CTA", () => {
   );
 });
 
-test("the landing hides forms when the list sink is off", () => {
-  renderComponent(
-    <LandingPage
-      analytics={disabledConfig()}
-      contactUrl=""
-      isEarlyAccessAvailable={false}
-      privacyContactEmail=""
-    />,
-  );
-
-  expect(screen.queryByRole("form", { name: "Help shape it" })).toBeNull();
-  expect(
-    screen.getAllByText(
-      "Early access is not open yet. Reach us on X or LinkedIn.",
-    ),
-  ).not.toHaveLength(EMPTY_COUNT);
-  expect(
-    screen.getAllByRole("link", { name: PRIMARY_CTA_X_LABEL }),
-  ).toHaveLength(UNAVAILABLE_PRIMARY_CTA_LINK_COUNT);
-});
+test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
+  "the page renders both forms and the contact links for %s",
+  async (contactUrl) => {
+    renderComponent(
+      <LandingPage
+        analytics={previewConfig()}
+        contactUrl={contactUrl}
+        privacyContactEmail="owner@actalog.test"
+      />,
+    );
+    const ctas = screen.getAllByRole("link", {
+      name: "Talk about your last incident",
+    });
+    expect(ctas).toHaveLength(PRIMARY_CTA_LINK_COUNT);
+    for (const cta of ctas) {
+      expect(cta).toHaveAttribute("href", contactUrl);
+    }
+    const partner = await screen.findByRole("form", { name: "Help shape it" });
+    const waitlist = await screen.findByRole("form", {
+      name: "Get notified when it works with your stack",
+    });
+    expect(
+      within(partner).getByRole("link", { name: "owner@actalog.test" }),
+    ).toHaveAttribute("href", "mailto:owner@actalog.test");
+    expect(
+      within(waitlist).getByRole("link", { name: "owner@actalog.test" }),
+    ).toHaveAttribute("href", "mailto:owner@actalog.test");
+    expect(partner).toHaveTextContent(
+      "Write to owner@actalog.test to be removed.",
+    );
+    expect(waitlist).toHaveTextContent(
+      "Write to owner@actalog.test to be removed.",
+    );
+  },
+);

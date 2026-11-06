@@ -10,15 +10,8 @@ import { createTelemetryHttpClient } from "#/shared/libs/ky/telemetry-http-clien
 import { invariant } from "#/shared/utils/invariant/invariant.mod";
 
 interface AppBindingsValue {
-  captureNonProduction: boolean;
-  contactUrl: string;
-  earlyAccessEndpoint: string;
+  environment: z.output<typeof environmentSchema>;
   httpClient: KyInstance;
-  posthogDebug: boolean;
-  posthogProjectToken: string;
-  privacyContactEmail: string;
-  siteEnvironment: z.output<typeof environmentSchema>["VERCEL_ENV"];
-  siteUrl: string;
   telemetryHttpClient: KyInstance;
 }
 
@@ -36,19 +29,7 @@ export const appBindingsMiddleware = createMiddleware({
   );
 
   return AppBindingsStore.run(
-    {
-      captureNonProduction:
-        safeEnvironmentVariables.POSTHOG_CAPTURE_NON_PRODUCTION,
-      contactUrl: safeEnvironmentVariables.CONTACT_URL,
-      earlyAccessEndpoint: safeEnvironmentVariables.EARLY_ACCESS_ENDPOINT,
-      httpClient,
-      posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
-      posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
-      privacyContactEmail: safeEnvironmentVariables.PRIVACY_CONTACT_EMAIL,
-      siteEnvironment: safeEnvironmentVariables.VERCEL_ENV,
-      siteUrl: safeEnvironmentVariables.SITE_URL,
-      telemetryHttpClient,
-    },
+    { environment: safeEnvironmentVariables, httpClient, telemetryHttpClient },
     options.next,
   );
 });

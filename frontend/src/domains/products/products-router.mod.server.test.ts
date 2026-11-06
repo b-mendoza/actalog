@@ -7,6 +7,7 @@ import {
   BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
   productsRouter,
 } from "#/domains/products/products-router.mod.server";
+import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 import {
   createCallerFactory,
   createTRPCRequestContext,
@@ -27,20 +28,22 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
   });
 
   vi.mocked(getAppBindings).mockReturnValue({
-    captureNonProduction: false,
-    contactUrl: "",
-    earlyAccessEndpoint: "",
+    environment: environmentSchema.parse({
+      BACKEND_URL: "https://backend.test/",
+      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
+      POSTHOG_DEBUG: "false",
+      VERCEL_ENV: "development",
+      CONTACT_URL: "mailto:owner@actalog.test",
+      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
+      SITE_URL: "https://actalog.com",
+      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
+    }),
     httpClient: ky.create({
       baseUrl: new URL("https://backend.test/"),
       hooks: {
         beforeRequest: [beforeRequest],
       },
     }),
-    posthogDebug: false,
-    posthogProjectToken: "phc_test_public_token",
-    privacyContactEmail: "",
-    siteEnvironment: "development",
-    siteUrl: "",
     telemetryHttpClient: ky.create({
       baseUrl: new URL("https://backend.test/"),
     }),

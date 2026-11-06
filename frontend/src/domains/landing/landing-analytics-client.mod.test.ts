@@ -7,50 +7,78 @@ import {
 } from "#/domains/landing/landing-analytics.mod";
 import {
   POSTHOG_UI_HOST,
+  readLandingAttribution,
   sanitizeLandingCapture,
   startLandingPostHog,
 } from "#/domains/landing/landing-analytics-client.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
-import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
 
 afterEach(() => {
   resetLandingAnalytics();
-  posthogBrowser.instance = null;
+  vi.useRealTimers();
 });
 
-function disabledConfig(): LandingPageData["analytics"] {
+function productionConfig(): LandingPageData["analytics"] {
   return {
-    apiKey: "",
-    authorizedHost: "",
+    apiKey: "test_project_token",
+    authorizedHost: location.hostname,
     debug: false,
-    heroVariant: "control",
-    siteEnvironment: "development",
+    siteEnvironment: "production",
   };
 }
 
-test("an empty project token does not start a PostHog instance", async () => {
-  await startLandingPostHog(disabledConfig());
+test.each(["development", "preview", "custom-environment"])(
+  "%s does not start a PostHog instance",
+  async (siteEnvironment) => {
+    const init = vi.spyOn(posthog, "init");
+    const capture = vi.spyOn(posthog, "capture");
+    const debug = vi
+      .spyOn(console, "debug")
+      .mockImplementation(vi.fn<() => void>());
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", null);
+    startLandingPostHog({
+      ...productionConfig(),
+      debug: true,
+      siteEnvironment,
+    });
+    await vi.runAllTimersAsync();
+    vi.useRealTimers();
 
-  expect(posthogBrowser.instance).toBeNull();
+    expect(init).not.toHaveBeenCalled();
 
-  trackLandingEvent({
-    name: "theme_changed",
-    properties: { theme: "dark" },
-  });
+    trackLandingEvent({
+      name: "theme_changed",
+      properties: { theme: "dark" },
+    });
 
-  expect(posthogBrowser.instance).toBeNull();
-});
+    expect(capture).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalledExactlyOnceWith(
+      "[actalog-analytics]",
+      "theme_changed",
+      { theme: "dark" },
+    );
+  },
+);
 
 test("PostHog init keeps the cookieless privacy options", async () => {
   const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
-  vi.spyOn(posthog, "register").mockImplementation(vi.fn<() => void>());
+  const register = vi
+    .spyOn(posthog, "register")
+    .mockImplementation(vi.fn<() => void>());
 
-  await startLandingPostHog({
-    ...disabledConfig(),
+  startLandingPostHog({
+    ...productionConfig(),
     apiKey: "phc_test_public_token",
     debug: true,
   });
 
+  await vi.waitFor(() => {
+    expect(register).toHaveBeenCalledExactlyOnceWith({
+      hero_variant: "control",
+      site_env: "production",
+    });
+  });
   expect(init).toHaveBeenCalledExactlyOnceWith("phc_test_public_token", {
     advanced_disable_flags: true,
     api_host: "/relay",
@@ -129,13 +157,21 @@ test("sanitizeLandingCapture removes IP, email, and query strings", () => {
 });
 
 test("a non-matching authorized host does not configure a PostHog sink", async () => {
-  await startLandingPostHog({
-    ...disabledConfig(),
+  const init = vi.spyOn(posthog, "init");
+  const capture = vi.spyOn(posthog, "capture");
+  vi.useFakeTimers();
+  vi.stubGlobal("requestIdleCallback", null);
+  startLandingPostHog({
+    ...productionConfig(),
     apiKey: "phc_test_public_token",
     authorizedHost: "actalog.com",
   });
+  await vi.runAllTimersAsync();
+  vi.useRealTimers();
+  trackLandingEvent({ name: "theme_changed", properties: { theme: "dark" } });
 
-  expect(posthogBrowser.instance).toBeNull();
+  expect(init).not.toHaveBeenCalled();
+  expect(capture).not.toHaveBeenCalled();
 });
 
 test("sanitizeLandingCapture drops a capture that still contains an email", () => {
@@ -150,4 +186,34 @@ test("sanitizeLandingCapture drops a capture that still contains an email", () =
   });
 
   expect(stripped).toBeNull();
+});
+
+test("attribution keeps UTM tokens and a referrer host without query strings", () => {
+  const attribution = readLandingAttribution(
+    "?utm_source=x&utm_medium=social&utm_campaign=launch-2026&utm_content=hero-primary&email=name@company.com",
+    "https://news.ycombinator.com/item?id=1",
+  );
+
+  expect(attribution).toStrictEqual({
+    referrer_host: "news.ycombinator.com",
+    utm_campaign: "launch-2026",
+    utm_content: "hero-primary",
+    utm_medium: "social",
+    utm_source: "x",
+  });
+});
+
+test("attribution drops an email-like UTM value", () => {
+  const attribution = readLandingAttribution(
+    "?utm_source=name@company.com&utm_medium=social",
+    "not-a-url",
+  );
+
+  expect(attribution).toStrictEqual({
+    referrer_host: null,
+    utm_campaign: null,
+    utm_content: null,
+    utm_medium: "social",
+    utm_source: null,
+  });
 });

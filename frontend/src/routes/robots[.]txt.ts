@@ -7,11 +7,14 @@ export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
       GET() {
-        return new Response(buildRobotsTxt(getAppBindings().siteUrl), {
-          headers: {
-            "Content-Type": "text/plain; charset=utf-8",
+        return new Response(
+          buildRobotsTxt(getAppBindings().environment.SITE_URL),
+          {
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+            },
           },
-        });
+        );
       },
     },
   },

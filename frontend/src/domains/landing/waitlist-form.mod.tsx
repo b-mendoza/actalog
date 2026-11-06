@@ -1,174 +1,71 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 
 import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,
-  readEarlyAccessEmailError,
-  readEarlyAccessEmailErrorType,
-  readEarlyAccessField,
-  readEarlyAccessFrameworkError,
-  readEarlyAccessFrameworkProperty,
-  readEarlyAccessSaveErrorType,
+  toFrameworkProperty,
+  toSaveErrorType,
+  waitlistFormSchema,
 } from "#/domains/landing/early-access-form.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
-import {
-  EARLY_ACCESS_SAVE_FAILED_STATUS,
-  EARLY_ACCESS_STORED_STATUS,
-  EARLY_ACCESS_SUBMITTING_STATUS,
-  EARLY_ACCESS_UNAVAILABLE_STATUS,
-  EMAIL_FIELD_LABEL,
-  FOUNDER_LINKEDIN_HREF,
-  FOUNDER_LINKEDIN_LABEL,
-  FOUNDER_X_HREF,
-  FOUNDER_X_LABEL,
-  FRAMEWORK_FIELD_OPTIONAL_LABEL,
-  HONEYPOT_FIELD_LABEL,
-  HONEYPOT_FIELD_NAME,
-  readPrivacyMailtoHref,
-  readPrivacyRemovalLine,
-  WAITLIST_EMAIL_HINT,
-  WAITLIST_HEADING,
-  WAITLIST_PRIVACY_NOTICE,
-  WAITLIST_SUBMIT_LABEL,
-} from "#/domains/landing/landing-labels.mod";
 
-export function WaitlistForm(
-  props: Readonly<{
-    isAvailable: boolean;
-    privacyContactEmail: string;
-  }>,
-) {
-  if (!props.isAvailable) {
-    return (
-      <WaitlistUnavailable privacyContactEmail={props.privacyContactEmail} />
-    );
-  }
-  return (
-    <WaitlistAvailableForm privacyContactEmail={props.privacyContactEmail} />
-  );
-}
-
-function WaitlistUnavailable(props: Readonly<{ privacyContactEmail: string }>) {
-  const hasFiredRef = useRef(false);
-
-  const onContact = (): void => {
-    if (hasFiredRef.current) {
-      return;
-    }
-    hasFiredRef.current = true;
-    trackLandingEvent({
-      name: "form_unavailable",
-      properties: { form: "waitlist" },
-    });
-  };
-
-  const privacyMailto = readPrivacyMailtoHref(props.privacyContactEmail);
-  return (
-    <section
-      aria-labelledby="waitlist-heading"
-      className="flex max-w-[680px] flex-col gap-4"
-      id="waitlist"
-    >
-      <h2
-        className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
-        id="waitlist-heading"
-      >
-        {WAITLIST_HEADING}
-      </h2>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
-        {EARLY_ACCESS_UNAVAILABLE_STATUS}
-      </p>
-      <ul className="flex flex-wrap items-center gap-4">
-        <li>
-          <a
-            className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
-            data-landing-outbound="founder_x"
-            data-landing-outbound-location="waitlist"
-            href={FOUNDER_X_HREF}
-            rel="noreferrer"
-            onClick={onContact}
-          >
-            {FOUNDER_X_LABEL}
-          </a>
-        </li>
-        <li>
-          <a
-            className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
-            data-landing-outbound="founder_linkedin"
-            data-landing-outbound-location="waitlist"
-            href={FOUNDER_LINKEDIN_HREF}
-            rel="noreferrer"
-            onClick={onContact}
-          >
-            {FOUNDER_LINKEDIN_LABEL}
-          </a>
-        </li>
-      </ul>
-      {privacyMailto == null ? null : (
-        <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
-          <a
-            className="landing-focusable landing-inline-link"
-            href={privacyMailto}
-          >
-            {props.privacyContactEmail}
-          </a>
-        </p>
-      )}
-    </section>
-  );
-}
-
-function WaitlistAvailableForm(
-  props: Readonly<{ privacyContactEmail: string }>,
-) {
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [frameworkError, setFrameworkError] = useState<string | null>(null);
-  const frameworkRef = useRef<HTMLInputElement>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isStored, setIsStored] = useState(false);
-  const isReadOnly = isSubmitting || isStored;
-  const emailRef = useRef<HTMLInputElement>(null);
+export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting, isSubmitSuccessful },
+  } = useForm({
+    resolver: zodResolver(waitlistFormSchema),
+    defaultValues: {
+      form: "waitlist" as const,
+    },
+    reValidateMode: "onSubmit",
+  });
+  const { email: emailError, framework: frameworkError } = errors;
+  const { ref: emailRef, ...emailField } = register("email");
+  const { ref: companyWebsiteRef, ...companyWebsiteField } =
+    register("companyWebsite");
+  const { ref: frameworkRef, ...frameworkField } = register("framework");
+  const isReadOnly = isSubmitting || isSubmitSuccessful;
   const statusRef = useRef<HTMLOutputElement>(null);
   const hasStartedRef = useRef(false);
+  // Resolver validation yields before saving, so state alone cannot lock two synchronous submits.
   const submitLockRef = useRef(false);
   const [status, setStatus] = useState("");
-  const privacyRemoval = readPrivacyRemovalLine(props.privacyContactEmail);
-  const privacyMailto = readPrivacyMailtoHref(props.privacyContactEmail);
-
-  const onStarted = (): void => {
-    if (hasStartedRef.current) {
-      return;
-    }
-    hasStartedRef.current = true;
-    trackLandingEvent({
-      name: "form_started",
-      properties: { form: "waitlist" },
-    });
-  };
+  const emailDescribedBy =
+    emailError == null
+      ? "waitlist-email-hint"
+      : "waitlist-email-hint waitlist-email-error";
+  const submitLabel = isSubmitting ? "Sending…" : "Tell me when it is ready";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
     const result = await requestEarlyAccess(input);
-    setIsSubmitting(false);
     if (result.stored) {
-      setIsStored(true);
-      setStatus(EARLY_ACCESS_STORED_STATUS);
+      setStatus("Thanks. We stored this on the early access list.");
       trackLandingEvent({
         name: "form_submitted",
         properties: {
           form: "waitlist",
-          framework: readEarlyAccessFrameworkProperty(input.framework, "none"),
+          framework: toFrameworkProperty(input.framework, "none"),
         },
       });
     } else {
+      // A resolved storage failure must not mark the form as successfully submitted.
+      setError("root.server", { type: result.reason });
       submitLockRef.current = false;
-      setStatus(EARLY_ACCESS_SAVE_FAILED_STATUS);
+      setStatus(
+        "We could not save that. Try again, or reach us on X or LinkedIn.",
+      );
       trackLandingEvent({
         name: "form_error",
         properties: {
-          error_type: readEarlyAccessSaveErrorType(result.reason),
+          error_type: toSaveErrorType(result.reason),
           form: "waitlist",
         },
       });
@@ -181,54 +78,27 @@ function WaitlistAvailableForm(
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (isStored || submitLockRef.current) {
-      return;
-    }
-    const formData = new FormData(event.currentTarget);
-    const email = readEarlyAccessField(formData, "email");
-    const framework = readEarlyAccessField(formData, "framework");
-    const honeypot = readEarlyAccessField(formData, HONEYPOT_FIELD_NAME);
-    const nextError = readEarlyAccessEmailError(email);
-    const nextFrameworkError = readEarlyAccessFrameworkError(
-      framework,
-      "waitlist",
-    );
-    setEmailError(nextError);
-    setFrameworkError(nextFrameworkError);
-    if (nextError != null || nextFrameworkError != null) {
-      setStatus("");
-      trackLandingEvent({
-        name: "form_error",
-        properties: {
-          error_type:
-            nextError == null
-              ? "validation"
-              : readEarlyAccessEmailErrorType(nextError),
-          form: "waitlist",
-        },
-      });
-      const field = nextError == null ? frameworkRef.current : emailRef.current;
-      field?.focus();
+    if (isSubmitSuccessful || submitLockRef.current) {
       return;
     }
     submitLockRef.current = true;
-    setIsSubmitting(true);
-    void save({
-      email,
-      form: "waitlist",
-      framework,
-      honeypot,
-      incident: "",
-    });
+    void handleSubmit(save, (fieldErrors) => {
+      submitLockRef.current = false;
+      setStatus("");
+      let errorType: "validation" | "empty_email" | "invalid_email" =
+        "validation";
+      if (fieldErrors.email != null) {
+        errorType =
+          fieldErrors.email.type === "too_small"
+            ? "empty_email"
+            : "invalid_email";
+      }
+      trackLandingEvent({
+        name: "form_error",
+        properties: { error_type: errorType, form: "waitlist" },
+      });
+    })(event);
   };
-
-  const emailDescribedBy =
-    emailError == null
-      ? "waitlist-email-hint"
-      : "waitlist-email-hint waitlist-email-error";
-  const submitLabel = isSubmitting
-    ? EARLY_ACCESS_SUBMITTING_STATUS
-    : WAITLIST_SUBMIT_LABEL;
 
   return (
     <form
@@ -236,37 +106,46 @@ function WaitlistAvailableForm(
       aria-labelledby="waitlist-heading"
       className="flex max-w-[680px] flex-col gap-4"
       id="waitlist"
-      onFocusCapture={onStarted}
+      onFocusCapture={() => {
+        if (hasStartedRef.current) {
+          return;
+        }
+        hasStartedRef.current = true;
+        trackLandingEvent({
+          name: "form_started",
+          properties: { form: "waitlist" },
+        });
+      }}
       onSubmit={onSubmit}
     >
       <h2
         className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="waitlist-heading"
       >
-        {WAITLIST_HEADING}
+        Get notified when it works with your stack
       </h2>
       <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
-        {WAITLIST_PRIVACY_NOTICE} {privacyRemoval}
+        Early access list. We store your email and stack name only to tell you
+        when Actalog is ready for that stack. We do not sell this. We keep it
+        until you ask us to delete it. Write to {props.privacyContactEmail} to
+        be removed.
       </p>
-      {privacyMailto == null ? null : (
-        <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
-          <a
-            className="landing-focusable landing-inline-link"
-            href={privacyMailto}
-          >
-            {props.privacyContactEmail}
-          </a>
-        </p>
-      )}
+      <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
+        <a
+          className="landing-focusable landing-inline-link"
+          href={`mailto:${props.privacyContactEmail}`}
+        >
+          {props.privacyContactEmail}
+        </a>
+      </p>
       <div className="flex flex-col gap-2">
         <label
           className="text-[length:0.875rem] leading-[1.43] font-medium"
           htmlFor="waitlist-email"
         >
-          {EMAIL_FIELD_LABEL}
+          Email (required)
         </label>
         <input
-          ref={emailRef}
           required
           aria-describedby={emailDescribedBy}
           aria-invalid={emailError != null}
@@ -275,7 +154,8 @@ function WaitlistAvailableForm(
           id="waitlist-email"
           maxLength={EMAIL_MAX_LENGTH}
           readOnly={isReadOnly}
-          name="email"
+          {...emailField}
+          ref={emailRef}
           placeholder="name@company.com"
           type="email"
         />
@@ -283,14 +163,14 @@ function WaitlistAvailableForm(
           className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
           id="waitlist-email-hint"
         >
-          {WAITLIST_EMAIL_HINT}
+          Work email is fine.
         </p>
         {emailError == null ? null : (
           <p
             className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="waitlist-email-error"
           >
-            {emailError}
+            {emailError.message}
           </p>
         )}
       </div>
@@ -298,11 +178,12 @@ function WaitlistAvailableForm(
         aria-hidden="true"
         className="absolute -left-[10000px] h-px w-px overflow-hidden"
       >
-        <label htmlFor="waitlist-company-website">{HONEYPOT_FIELD_LABEL}</label>
+        <label htmlFor="waitlist-company-website">Leave this field empty</label>
         <input
           autoComplete="off"
           id="waitlist-company-website"
-          name={HONEYPOT_FIELD_NAME}
+          {...companyWebsiteField}
+          ref={companyWebsiteRef}
           tabIndex={-1}
           type="text"
         />
@@ -312,10 +193,9 @@ function WaitlistAvailableForm(
           className="text-[length:0.875rem] leading-[1.43] font-medium"
           htmlFor="waitlist-framework"
         >
-          {FRAMEWORK_FIELD_OPTIONAL_LABEL}
+          Which agent or framework do you use? (optional)
         </label>
         <input
-          ref={frameworkRef}
           aria-invalid={frameworkError != null}
           {...(frameworkError == null
             ? {}
@@ -325,7 +205,8 @@ function WaitlistAvailableForm(
           maxLength={FRAMEWORK_MAX_LENGTH}
           readOnly={isReadOnly}
           list="waitlist-frameworks"
-          name="framework"
+          {...frameworkField}
+          ref={frameworkRef}
           placeholder="Claude Code, Cursor, Codex"
           type="text"
         />
@@ -334,7 +215,7 @@ function WaitlistAvailableForm(
             className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="waitlist-framework-error"
           >
-            {frameworkError}
+            {frameworkError.message}
           </p>
         )}
         <datalist id="waitlist-frameworks">

@@ -4,7 +4,6 @@ import {
   areLandingEventPropertiesSafe,
   beginLandingAnalytics,
   configureLandingAnalytics,
-  readLandingAttribution,
   resetLandingAnalytics,
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
@@ -51,7 +50,7 @@ test("the tracker queues events after the landing runtime starts and before init
   ]);
 });
 
-test("the tracker is a silent no-op when the project token is missing", () => {
+test("the tracker is silent when capture and debug are off", () => {
   const debug = vi.spyOn(console, "debug").mockImplementation(() => {
     /*
      * Keep the debug output out of the test log.
@@ -78,7 +77,7 @@ test("the tracker is a silent no-op when the project token is missing", () => {
   expect(debug).not.toHaveBeenCalled();
 });
 
-test("the tracker sends a taxonomy event when a project token is present", () => {
+test("the tracker sends a taxonomy event when capture is configured", () => {
   const capture = vi.fn<() => void>();
   configureLandingAnalytics({
     debug: false,
@@ -120,37 +119,7 @@ test("the tracker rejects a string value that contains an email", () => {
   ).toBe(false);
 });
 
-test("attribution keeps UTM tokens and a referrer host without query strings", () => {
-  const attribution = readLandingAttribution(
-    "?utm_source=x&utm_medium=social&utm_campaign=launch-2026&utm_content=hero-primary&email=name@company.com",
-    "https://news.ycombinator.com/item?id=1",
-  );
-
-  expect(attribution).toStrictEqual({
-    referrer_host: "news.ycombinator.com",
-    utm_campaign: "launch-2026",
-    utm_content: "hero-primary",
-    utm_medium: "social",
-    utm_source: "x",
-  });
-});
-
-test("attribution drops an email-like UTM value", () => {
-  const attribution = readLandingAttribution(
-    "?utm_source=name@company.com&utm_medium=social",
-    "not-a-url",
-  );
-
-  expect(attribution).toStrictEqual({
-    referrer_host: null,
-    utm_campaign: null,
-    utm_content: null,
-    utm_medium: "social",
-    utm_source: null,
-  });
-});
-
-test("debug logging writes the event name without sending when the token is missing", () => {
+test("debug logging writes the event name when capture is off", () => {
   const debug = vi.spyOn(console, "debug").mockImplementation(() => {
     /*
      * Keep the debug output out of the test log.

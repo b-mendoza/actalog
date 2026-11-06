@@ -4,7 +4,7 @@ import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { MessageResponse } from "#/domains/products/products-router.mod.server";
-import { posthogBrowser } from "#/shared/config/posthog/posthog-browser-instance.mod";
+import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
 import { appRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
 import { createTRPCRequestContext } from "#/shared/libs/trpc/utils/initializer/initializer.mod.server";
@@ -16,25 +16,33 @@ vi.mock(import("#/shared/middlewares/app-bindings/app-bindings.mod"), () => ({
 
 afterEach(() => {
   posthog.__loaded = false;
-  posthogBrowser.instance = null;
 });
 
-function setupClient() {
+test("browser tRPC calls send the current PostHog IDs on every request", async () => {
+  posthog.__loaded = true;
+  vi.spyOn(posthog, "get_distinct_id")
+    .mockReturnValueOnce("visitor-a")
+    .mockReturnValue("visitor-b");
+  vi.spyOn(posthog, "get_session_id")
+    .mockReturnValueOnce("session-a")
+    .mockReturnValue("session-b");
   const healthResponse: MessageResponse = {
     status: "reachable",
   };
   vi.mocked(getAppBindings).mockReturnValue({
-    captureNonProduction: false,
-    contactUrl: "",
-    earlyAccessEndpoint: "",
+    environment: environmentSchema.parse({
+      BACKEND_URL: "https://backend.test/",
+      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
+      POSTHOG_DEBUG: "false",
+      VERCEL_ENV: "development",
+      CONTACT_URL: "mailto:owner@actalog.test",
+      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
+      SITE_URL: "https://actalog.com",
+      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
+    }),
     httpClient: ky.create({
       hooks: { beforeRequest: [() => Response.json(healthResponse)] },
     }),
-    posthogDebug: false,
-    posthogProjectToken: "phc_test_public_token",
-    privacyContactEmail: "",
-    siteEnvironment: "development",
-    siteUrl: "",
     telemetryHttpClient: ky.create(),
   });
   const fetchMock = vi
@@ -52,19 +60,6 @@ function setupClient() {
   const client = initializeTRPCClient(
     new URL("https://frontend.test/api/trpc"),
   );
-  return { client, fetchMock };
-}
-
-test("browser tRPC calls send the current PostHog IDs on every request", async () => {
-  posthog.__loaded = true;
-  posthogBrowser.instance = posthog;
-  vi.spyOn(posthog, "get_distinct_id")
-    .mockReturnValueOnce("visitor-a")
-    .mockReturnValue("visitor-b");
-  vi.spyOn(posthog, "get_session_id")
-    .mockReturnValueOnce("session-a")
-    .mockReturnValue("session-b");
-  const { client, fetchMock } = setupClient();
 
   await client.products.getMessage.query();
   await client.products.getMessage.query();
@@ -80,14 +75,46 @@ test("browser tRPC calls send the current PostHog IDs on every request", async (
 
 test("tRPC still sends a distinct ID when cookieless mode has no session", async () => {
   posthog.__loaded = true;
-  posthogBrowser.instance = posthog;
   vi.spyOn(posthog, "get_distinct_id").mockReturnValue("visitor-a");
   vi.spyOn(posthog, "get_session_id").mockImplementation(() => {
     throw new Error(
       'SessionIdManager cannot be used with cookieless_mode="always"',
     );
   });
-  const { client, fetchMock } = setupClient();
+  const healthResponse: MessageResponse = {
+    status: "reachable",
+  };
+  vi.mocked(getAppBindings).mockReturnValue({
+    environment: environmentSchema.parse({
+      BACKEND_URL: "https://backend.test/",
+      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
+      POSTHOG_DEBUG: "false",
+      VERCEL_ENV: "development",
+      CONTACT_URL: "mailto:owner@actalog.test",
+      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
+      SITE_URL: "https://actalog.com",
+      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
+    }),
+    httpClient: ky.create({
+      hooks: { beforeRequest: [() => Response.json(healthResponse)] },
+    }),
+    telemetryHttpClient: ky.create(),
+  });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (input, init) => {
+      const request = new Request(input, init);
+      return fetchRequestHandler({
+        endpoint: "/api/trpc",
+        req: request,
+        router: appRouter,
+        createContext: () => createTRPCRequestContext(request),
+      });
+    });
+  vi.stubGlobal("fetch", fetchMock);
+  const client = initializeTRPCClient(
+    new URL("https://frontend.test/api/trpc"),
+  );
 
   await client.products.getMessage.query();
 
@@ -99,7 +126,40 @@ test("tRPC still sends a distinct ID when cookieless mode has no session", async
 
 test("tRPC sends no PostHog IDs for an uninitialized browser", async () => {
   posthog.__loaded = false;
-  const { client, fetchMock } = setupClient();
+  const healthResponse: MessageResponse = {
+    status: "reachable",
+  };
+  vi.mocked(getAppBindings).mockReturnValue({
+    environment: environmentSchema.parse({
+      BACKEND_URL: "https://backend.test/",
+      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
+      POSTHOG_DEBUG: "false",
+      VERCEL_ENV: "development",
+      CONTACT_URL: "mailto:owner@actalog.test",
+      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
+      SITE_URL: "https://actalog.com",
+      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
+    }),
+    httpClient: ky.create({
+      hooks: { beforeRequest: [() => Response.json(healthResponse)] },
+    }),
+    telemetryHttpClient: ky.create(),
+  });
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (input, init) => {
+      const request = new Request(input, init);
+      return fetchRequestHandler({
+        endpoint: "/api/trpc",
+        req: request,
+        router: appRouter,
+        createContext: () => createTRPCRequestContext(request),
+      });
+    });
+  vi.stubGlobal("fetch", fetchMock);
+  const client = initializeTRPCClient(
+    new URL("https://frontend.test/api/trpc"),
+  );
 
   await client.products.getMessage.query();
 

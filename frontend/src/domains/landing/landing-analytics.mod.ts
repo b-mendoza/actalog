@@ -19,11 +19,7 @@ export const LANDING_CTA_IDS = [
   "primary_design_partner",
   "secondary_waitlist",
 ] as const;
-export const LANDING_CTA_LOCATIONS = [
-  "design_partner",
-  "header",
-  "hero",
-] as const;
+export const LANDING_CTA_LOCATIONS = ["header", "hero"] as const;
 export const LANDING_OUTBOUND_IDS = [
   "claude_checkpoints",
   "founder_linkedin",
@@ -40,12 +36,9 @@ export const LANDING_OUTBOUND_IDS = [
 export const LANDING_OUTBOUND_LOCATIONS = [
   "audience",
   "comparison",
-  "cta",
-  "design_partner",
   "faq",
   "founder",
   "incident",
-  "waitlist",
 ] as const;
 export const LANDING_FAQ_IDS = [
   "agent_overhead",
@@ -89,67 +82,38 @@ type LandingFormErrorType =
   | "validation";
 type LandingTerminalPanel = "record" | "terminal";
 
-export type LandingEvent =
-  | {
-      name: "landing_viewed";
-      properties: {
-        hero_variant: string;
-        referrer_host: string | null;
-        site_env: string;
-        utm_campaign: string | null;
-        utm_content: string | null;
-        utm_medium: string | null;
-        utm_source: string | null;
-      };
-    }
-  | {
-      name: "section_viewed";
-      properties: { section: LandingSectionId };
-    }
-  | {
-      name: "scroll_depth";
-      properties: { depth: LandingScrollDepth };
-    }
-  | {
-      name: "cta_clicked";
-      properties: { cta: LandingCtaId; location: LandingCtaLocation };
-    }
-  | {
-      name: "form_started";
-      properties: { form: LandingFormId };
-    }
-  | {
-      name: "form_submitted";
-      properties: { form: LandingFormId; framework: LandingFormFramework };
-    }
-  | {
-      name: "form_error";
-      properties: { error_type: LandingFormErrorType; form: LandingFormId };
-    }
-  | {
-      name: "form_unavailable";
-      properties: { form: LandingFormId };
-    }
-  | {
-      name: "terminal_tab_changed";
-      properties: { tab: LandingTerminalPanel };
-    }
-  | {
-      name: "faq_opened";
-      properties: { question_id: LandingFaqId };
-    }
-  | {
-      name: "theme_changed";
-      properties: { theme: "dark" | "light" };
-    }
-  | {
-      name: "outbound_link_clicked";
-      properties: {
-        destination_host: string;
-        link_id: LandingOutboundId;
-        location: LandingOutboundLocation;
-      };
-    };
+export interface LandingEventProperties {
+  landing_viewed: {
+    hero_variant: "control";
+    referrer_host: string | null;
+    site_env: string;
+    utm_campaign: string | null;
+    utm_content: string | null;
+    utm_medium: string | null;
+    utm_source: string | null;
+  };
+  section_viewed: { section: LandingSectionId };
+  scroll_depth: { depth: LandingScrollDepth };
+  cta_clicked: { cta: LandingCtaId; location: LandingCtaLocation };
+  form_started: { form: LandingFormId };
+  form_submitted: { form: LandingFormId; framework: LandingFormFramework };
+  form_error: { error_type: LandingFormErrorType; form: LandingFormId };
+  terminal_tab_changed: { tab: LandingTerminalPanel };
+  faq_opened: { question_id: LandingFaqId };
+  theme_changed: { theme: "dark" | "light" };
+  outbound_link_clicked: {
+    destination_host: string;
+    link_id: LandingOutboundId;
+    location: LandingOutboundLocation;
+  };
+}
+
+export type LandingEvent = {
+  [Name in keyof LandingEventProperties]: {
+    name: Name;
+    properties: LandingEventProperties[Name];
+  };
+}[keyof LandingEventProperties];
 
 export interface LandingAnalyticsConfig {
   capture:
@@ -161,8 +125,6 @@ export interface LandingAnalyticsConfig {
   debug: boolean;
 }
 
-const UTM_MAX_LENGTH = 64;
-const UTM_TOKEN = /^[a-z0-9_.\-]+$/v;
 const AT_SIGN = "@";
 const DOT = ".";
 const EMAIL_LOCAL_MIN_INDEX = 1;
@@ -213,26 +175,6 @@ export function trackLandingEvent(event: LandingEvent): void {
   sendLandingEvent(event);
 }
 
-export function readLandingAttribution(
-  search: string,
-  referrer: string,
-): {
-  referrer_host: string | null;
-  utm_campaign: string | null;
-  utm_content: string | null;
-  utm_medium: string | null;
-  utm_source: string | null;
-} {
-  const parameters = new URLSearchParams(search);
-  return {
-    referrer_host: readReferrerHost(referrer),
-    utm_campaign: readUtmValue(parameters.get("utm_campaign")),
-    utm_content: readUtmValue(parameters.get("utm_content")),
-    utm_medium: readUtmValue(parameters.get("utm_medium")),
-    utm_source: readUtmValue(parameters.get("utm_source")),
-  };
-}
-
 export function areLandingEventPropertiesSafe(
   properties: Record<string, boolean | number | string | null>,
 ): boolean {
@@ -261,17 +203,6 @@ function sendLandingEvent(event: LandingEvent): void {
   }
 }
 
-function readUtmValue(value: string | null): string | null {
-  if (value == null || value.trim() === "") {
-    return null;
-  }
-  const normalized = value.trim().toLowerCase();
-  if (normalized.length > UTM_MAX_LENGTH || !UTM_TOKEN.test(normalized)) {
-    return null;
-  }
-  return normalized;
-}
-
 function hasEmailAddress(value: string): boolean {
   const atIndex = value.indexOf(AT_SIGN);
   if (atIndex < EMAIL_LOCAL_MIN_INDEX) {
@@ -279,18 +210,4 @@ function hasEmailAddress(value: string): boolean {
   }
   const dotIndex = value.indexOf(DOT, atIndex + EMAIL_LOCAL_MIN_INDEX);
   return dotIndex > atIndex && dotIndex < value.length - EMAIL_LOCAL_MIN_INDEX;
-}
-
-function readReferrerHost(referrer: string): string | null {
-  if (referrer === "") {
-    return null;
-  }
-  try {
-    return new URL(referrer).hostname;
-  } catch (error: unknown) {
-    if (error instanceof TypeError) {
-      return null;
-    }
-    return null;
-  }
 }

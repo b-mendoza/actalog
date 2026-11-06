@@ -1,32 +1,25 @@
-import { HERO_VARIANT } from "#/domains/landing/landing-labels.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 export type LandingPageData = ReturnType<typeof getLandingPageData>;
 
 export function getLandingPageData() {
+  const { environment } = getAppBindings();
   const {
-    captureNonProduction,
-    contactUrl,
-    earlyAccessEndpoint,
-    posthogDebug,
-    posthogProjectToken,
-    privacyContactEmail,
-    siteEnvironment,
-    siteUrl,
-  } = getAppBindings();
+    CONTACT_URL: contactUrl,
+    POSTHOG_DEBUG: posthogDebug,
+    POSTHOG_PROJECT_TOKEN: posthogProjectToken,
+    PRIVACY_CONTACT_EMAIL: privacyContactEmail,
+    VERCEL_ENV: siteEnvironment,
+    SITE_URL: siteUrl,
+  } = environment;
   return {
     analytics: {
-      apiKey:
-        siteEnvironment === "production" || captureNonProduction
-          ? posthogProjectToken
-          : "",
-      authorizedHost: siteUrl === "" ? "" : new URL(siteUrl).hostname,
+      apiKey: posthogProjectToken,
+      authorizedHost: new URL(siteUrl).hostname,
       debug: posthogDebug,
-      heroVariant: HERO_VARIANT,
       siteEnvironment,
     },
     contactUrl,
-    isEarlyAccessAvailable: earlyAccessEndpoint !== "",
     privacyContactEmail,
     siteUrl,
   };

@@ -3,7 +3,10 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { getLandingPageData } from "#/domains/landing/landing-page-data.mod.server";
-import { buildLandingHead } from "#/domains/landing/site-metadata.mod";
+import {
+  buildLandingHead,
+  LANDING_STATIC_META,
+} from "#/domains/landing/site-metadata.mod";
 
 const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
   getLandingPageData(),
@@ -15,7 +18,10 @@ export const Route = createFileRoute("/")({
     return loadLandingPageData();
   },
   head({ loaderData }) {
-    return buildLandingHead(loaderData?.siteUrl ?? "");
+    if (loaderData == null) {
+      return { meta: LANDING_STATIC_META };
+    }
+    return buildLandingHead(loaderData.siteUrl);
   },
 });
 
@@ -25,7 +31,6 @@ function IndexRoute() {
     <LandingPage
       analytics={data.analytics}
       contactUrl={data.contactUrl}
-      isEarlyAccessAvailable={data.isEarlyAccessAvailable}
       privacyContactEmail={data.privacyContactEmail}
     />
   );

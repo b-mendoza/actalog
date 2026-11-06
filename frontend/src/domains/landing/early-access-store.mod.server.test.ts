@@ -1,17 +1,8 @@
 import type { HttpResponseResolver } from "msw";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  test,
-  vi,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
-import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
 import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,
@@ -19,7 +10,6 @@ import {
 } from "#/domains/landing/early-access-form.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
 import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
-import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 const ONE_EXTRA_CHARACTER = 1;
 
@@ -33,50 +23,11 @@ afterAll(() => {
   server.close();
 });
 
-beforeEach(() => {
-  vi.stubEnv("BACKEND_URL", "https://backend.test/");
-  vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
-  vi.stubEnv("POSTHOG_DEBUG", "false");
-});
-
 afterEach(() => {
-  vi.unstubAllEnvs();
   server.resetHandlers();
 });
 
-test("an empty list endpoint does not store a row", async () => {
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    honeypot: "",
-    incident: "",
-  };
-  const handler = appBindingsMiddleware.options.server;
-  expect.assert(handler != null);
-  const completed = new Error("The request started");
-  let wasStored = true;
-
-  await expect(
-    handler({
-      request: new Request("https://frontend.test/"),
-      pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-      context: undefined,
-      handlerType: "router",
-      next: vi.fn<() => Promise<never>>(async () => {
-        const result = await saveEarlyAccess(input);
-        wasStored = result.stored;
-        throw completed;
-      }),
-    }),
-  ).rejects.toBe(completed);
-
-  expect(wasStored).toBe(false);
-});
-
 test("a rejected list sink does not store a row", async () => {
-  vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
   server.use(
     http.post("https://lists.test/early-access", () =>
       HttpResponse.json({ ok: false }, { status: 500 }),
@@ -86,34 +37,15 @@ test("a rejected list sink does not store a row", async () => {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
-    honeypot: "",
-    incident: "",
+    companyWebsite: "",
   };
-  const handler = appBindingsMiddleware.options.server;
-  expect.assert(handler != null);
-  const completed = new Error("The request started");
-  let reason: string | null = null;
 
   await expect(
-    handler({
-      request: new Request("https://frontend.test/"),
-      pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-      context: undefined,
-      handlerType: "router",
-      next: vi.fn<() => Promise<never>>(async () => {
-        const result = await saveEarlyAccess(input);
-        reason = result.stored ? null : result.reason;
-        throw completed;
-      }),
-    }),
-  ).rejects.toBe(completed);
-
-  expect(reason).toBe("server");
+    saveEarlyAccess(input, "https://lists.test/early-access"),
+  ).resolves.toStrictEqual({ reason: "server", stored: false });
 });
 
 test("a network failure from the list sink is a network reason", async () => {
-  vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
   server.use(
     http.post("https://lists.test/early-access", () => HttpResponse.error()),
   );
@@ -121,34 +53,15 @@ test("a network failure from the list sink is a network reason", async () => {
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
-    honeypot: "",
-    incident: "",
+    companyWebsite: "",
   };
-  const handler = appBindingsMiddleware.options.server;
-  expect.assert(handler != null);
-  const completed = new Error("The request started");
-  let reason: string | null = null;
 
   await expect(
-    handler({
-      request: new Request("https://frontend.test/"),
-      pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-      context: undefined,
-      handlerType: "router",
-      next: vi.fn<() => Promise<never>>(async () => {
-        const result = await saveEarlyAccess(input);
-        reason = result.stored ? null : result.reason;
-        throw completed;
-      }),
-    }),
-  ).rejects.toBe(completed);
-
-  expect(reason).toBe("network");
+    saveEarlyAccess(input, "https://lists.test/early-access"),
+  ).resolves.toStrictEqual({ reason: "network", stored: false });
 });
 
-test("a configured list endpoint stores a valid row without the honeypot", async () => {
-  vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
+test("a waitlist wire payload ignores an extra incident and omits the honeypot", async () => {
   const bodies: unknown[] = [];
   const handlerResponse = vi.fn<HttpResponseResolver>(async ({ request }) => {
     bodies.push(await request.json());
@@ -159,39 +72,28 @@ test("a configured list endpoint stores a valid row without the honeypot", async
     email: "name@company.com",
     form: "waitlist",
     framework: "Claude Code",
-    honeypot: "",
+    companyWebsite: "",
+  };
+  const record: Omit<EarlyAccessInput, "companyWebsite"> & {
+    incident: string;
+  } = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
     incident: "",
   };
-  const handler = appBindingsMiddleware.options.server;
-  expect.assert(handler != null);
-  const completed = new Error("The request started");
-  let wasStored = false;
 
   await expect(
-    handler({
-      request: new Request("https://frontend.test/"),
-      pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-      context: undefined,
-      handlerType: "router",
-      next: vi.fn<() => Promise<never>>(async () => {
-        const result = await saveEarlyAccess(input);
-        wasStored = result.stored;
-        throw completed;
-      }),
-    }),
-  ).rejects.toBe(completed);
-
-  expect(wasStored).toBe(true);
+    saveEarlyAccess(
+      {
+        ...input,
+        incident: "An incident must not be stored for the waitlist.",
+      },
+      "https://lists.test/early-access",
+    ),
+  ).resolves.toStrictEqual({ stored: true });
   expect(handlerResponse).toHaveBeenCalledOnce();
-  expect(bodies).toStrictEqual([
-    {
-      email: "name@company.com",
-      form: "waitlist",
-      framework: "Claude Code",
-      incident: "",
-    },
-  ]);
+  expect(bodies).toStrictEqual([record]);
 });
 
 test.each([
@@ -205,7 +107,6 @@ test.each([
 ])(
   "design partners require trimmed fields: %j",
   async ({ framework, incident }) => {
-    vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
     server.use(
       http.post(
         "https://lists.test/early-access",
@@ -216,28 +117,13 @@ test.each([
       email: "name@company.com",
       form: "design_partner",
       framework,
-      honeypot: "",
+      companyWebsite: "",
       incident,
     };
-    const handler = appBindingsMiddleware.options.server;
-    expect.assert(handler != null);
-    const completed = new Error("The request started");
-    let result: EarlyAccessResult | null = null;
-    await expect(
-      handler({
-        request: new Request("https://frontend.test/"),
-        pathname: "/",
-        // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-        context: undefined,
-        handlerType: "router",
-        next: async () => {
-          result = await saveEarlyAccess(input);
-          throw completed;
-        },
-      }),
-    ).rejects.toBe(completed);
 
-    expect(result).toStrictEqual({ reason: "invalid", stored: false });
+    await expect(
+      saveEarlyAccess(input, "https://lists.test/early-access"),
+    ).resolves.toStrictEqual({ reason: "invalid", stored: false });
   },
 );
 
@@ -259,15 +145,14 @@ test.each([
     email: "name@company.com",
     form: "design_partner",
     framework: "Claude Code",
-    honeypot: "",
+    companyWebsite: "",
     incident: "A table was dropped.",
     [field]: value,
   };
 
-  await expect(saveEarlyAccess(input)).resolves.toStrictEqual({
-    reason: "invalid",
-    stored: false,
-  });
+  await expect(
+    saveEarlyAccess(input, "https://lists.test/early-access"),
+  ).resolves.toStrictEqual({ reason: "invalid", stored: false });
 });
 
 test.each([
@@ -281,7 +166,6 @@ test.each([
 ] as const)(
   "the store accepts $form boundary values",
   async ({ form, email, framework, incident }) => {
-    vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
     const bodies: unknown[] = [];
     server.use(
       http.post("https://lists.test/early-access", async ({ request }) => {
@@ -289,53 +173,77 @@ test.each([
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    const input: EarlyAccessInput = {
+    const input: EarlyAccessInput =
+      form === "design_partner"
+        ? {
+            email,
+            form,
+            framework: ` ${framework} `,
+            companyWebsite: " \n\t ",
+            incident: ` ${incident} `,
+          }
+        : {
+            email,
+            form,
+            framework: ` ${framework} `,
+            companyWebsite: " \n\t ",
+          };
+    const record: Omit<EarlyAccessInput, "companyWebsite"> & {
+      incident: string;
+    } = {
       email,
       form,
       framework,
-      honeypot: "",
       incident,
     };
-    const handler = appBindingsMiddleware.options.server;
-    expect.assert(handler != null);
-    const completed = new Error("The request started");
+
     await expect(
-      handler({
-        request: new Request("https://frontend.test/"),
-        pathname: "/",
-        // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-        context: undefined,
-        handlerType: "router",
-        next: async () => {
-          await expect(saveEarlyAccess(input)).resolves.toStrictEqual({
-            stored: true,
-          });
-          throw completed;
-        },
-      }),
-    ).rejects.toBe(completed);
-    expect(bodies).toStrictEqual([{ email, form, framework, incident }]);
+      saveEarlyAccess(input, "https://lists.test/early-access"),
+    ).resolves.toStrictEqual({ stored: true });
+    expect(bodies).toStrictEqual([record]);
   },
 );
 
 test.each([
   {
     email: "name@company.com",
-    honeypot: "https://spam.test",
+    companyWebsite: "https://spam.test",
     name: "a filled honeypot is rejected",
   },
-  { email: "not-an-email", honeypot: "", name: "an invalid email is rejected" },
-])("$name", async ({ email, honeypot }) => {
+  {
+    email: "not-an-email",
+    companyWebsite: "",
+    name: "an invalid email is rejected",
+  },
+  {
+    email: " name@company.com",
+    companyWebsite: "",
+    name: "leading email padding is rejected",
+  },
+  {
+    email: "name@company.com ",
+    companyWebsite: "",
+    name: "trailing email padding is rejected",
+  },
+  {
+    email: "name@@company.com",
+    companyWebsite: "",
+    name: "two email at signs are rejected",
+  },
+  {
+    email: "first..last@company.com",
+    companyWebsite: "",
+    name: "consecutive email dots are rejected",
+  },
+])("$name", async ({ email, companyWebsite }) => {
   const input: EarlyAccessInput = {
     email,
     form: "waitlist",
     framework: "",
-    honeypot,
-    incident: "",
+    companyWebsite,
   };
 
-  await expect(saveEarlyAccess(input)).resolves.toStrictEqual({
-    reason: "invalid",
-    stored: false,
-  });
+  await expect(
+    saveEarlyAccess(input, "https://lists.test/early-access"),
+  ).resolves.toStrictEqual({ reason: "invalid", stored: false });
 });
