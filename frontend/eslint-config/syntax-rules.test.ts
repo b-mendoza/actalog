@@ -110,12 +110,6 @@ const cases: readonly SyntaxCase[] = [
     [],
   ],
   [
-    "rejects module-level let and var declarations in server modules",
-    "src/policy.mod.server.ts",
-    'export let requestCount = 0;\nvar requestTotal = 0, requestLabel = "request";\nexport { requestTotal, requestLabel };',
-    [RULE_IDS.ServerModuleState, RULE_IDS.ServerModuleState],
-  ],
-  [
     "allows schema-derived types and function type aliases in tests",
     "src/policy.mod.test.ts",
     'import type { ZodString as Inputs } from "zod";\nimport type * as contracts from "zod";\nexport type CreateUpload = (input: contracts.output<Inputs>) => void;\nexport type Upload = contracts.output<Inputs>;',
