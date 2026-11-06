@@ -114,16 +114,16 @@ Offer an API for sandbox and agent-SaaS vendors to embed identity, validation, a
 - [PHclaw/agent-rewind](https://github.com/PHclaw/agent-rewind) has an MIT license label. It is a git snapshot CLI, not an MCP proxy.
 - Other examples are belay-mcp, chronomcp, and agentsgate. Their adoption is unverified. They were listed on Oct 29, 2026 and have not been checked again.
 
-Actalog targets a readable, cross-vendor log with the state before each action, for teams that Rubrik does not serve. This market gap is a hypothesis. The [validation plan](#validation-plan) tests it.
+Actalog targets a readable, cross-vendor log with the state before each action, for teams that Rubrik does not serve. This market gap is a hypothesis. The [interview plan](#interview-plan) tests it.
 
 - Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files.
 - Tilde.run could expand beyond its sandbox.
 
-## Validation plan
+## Interview plan
 
 Complete 10 to 15 interviews before more build work.
 
-These segments are hypotheses, in the proposed order. Choose one through this validation plan. Developers expect near-free tools. Validate price with interviews rather than treat a pricing model as decided.
+These segments are hypotheses, in the proposed order. Choose one through this interview plan. Developers expect near-free tools. Test price with interviews rather than treat a pricing model as decided.
 
 | Segment                                                                         | Problem                                                               | Proposed role                                      |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
