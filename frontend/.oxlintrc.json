@@ -489,9 +489,9 @@
       }
     ],
     "unicorn/throw-new-error": "error",
-    "e18e/prefer-url-canparse": "error",
+    "e18e/prefer-url-canparse": "off",
     "e18e/ban-dependencies": "error",
-    "e18e/prefer-array-from-map": "error",
+    "e18e/prefer-array-from-map": "off",
     "e18e/prefer-timer-args": "error",
     "e18e/prefer-static-regex": "error",
     "sonarjs/class-name": "error",
