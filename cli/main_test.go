@@ -40,6 +40,9 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 
 	require.Equal(t, ":0", server.Addr)
 	require.Equal(t, readHeaderTimeout, server.ReadHeaderTimeout)
+	require.Equal(t, readTimeout, server.ReadTimeout)
+	require.Equal(t, writeTimeout, server.WriteTimeout)
+	require.Equal(t, idleTimeout, server.IdleTimeout)
 
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	recorder := httptest.NewRecorder()

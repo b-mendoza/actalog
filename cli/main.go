@@ -28,7 +28,14 @@ import (
 )
 
 const (
-	readHeaderTimeout       = 5 * time.Second
+	// Bound header reads so slow clients cannot hold connections open.
+	readHeaderTimeout = 5 * time.Second
+	// Bound body reads, including net/http's body drain after a handler returns.
+	readTimeout = 30 * time.Second
+	// Bound response writes to clients that stop reading.
+	writeTimeout = 30 * time.Second
+	// Release keep-alive connections that have no new request.
+	idleTimeout             = 60 * time.Second
 	gracefulShutdownTimeout = 10 * time.Second
 
 	logKeyError = "error"
@@ -143,6 +150,9 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           bindings.Inject(httpx.RequestLogger(logger)(httpx.CORS(mux))),
 		ReadHeaderTimeout: readHeaderTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
+		IdleTimeout:       idleTimeout,
 	}
 }
 
