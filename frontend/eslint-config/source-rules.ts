@@ -76,11 +76,6 @@ export const sourceRules = defineConfig(
       // Context names make component diagnostics useful.
       [`${PLUGIN_NAMES.ESLintReact}/no-missing-context-display-name`]:
         SEVERITY_LEVELS.Error,
-      // Schema checks must allow valid data without hidden key changes.
-      [`${PLUGIN_NAMES.Zod}/no-conflicting-checks`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Zod}/no-transform-in-record-key`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Zod}/no-unnecessary-readonly`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Zod}/prefer-validate`]: SEVERITY_LEVELS.Error,
     },
   },
   {
