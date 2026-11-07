@@ -21,7 +21,7 @@ Directory fixtures run from their own root, so their `src/` paths match real sou
 - `no-playwright-web-server` rejects properties named `webServer`. Start both services before the Playwright suite.
 - `no-query-client-props` rejects `trpc` and `queryClient` props. It also rejects other prop names when their values resolve to route clients or query hooks. It allows the imported tRPC providers and `QueryClientProvider` setup.
 - `no-server-module-state` rejects top-level `let` and `var` declarations, including named exports. Move request state into request scope.
-- `no-server-try-catch` rejects every `try` statement. Map dependency failures with `ResultAsync.fromPromise`, then check `isErr()`.
+- `no-server-try-catch` rejects `try` statements with a `catch` clause because they can treat programming errors as dependency failures. Map dependency failures with `ResultAsync.fromPromise`, then check `isErr()`. Use `try/finally` without `catch` for cleanup.
 - `no-silent-test-prerequisite` rejects bare test prerequisite returns in test callbacks. It uses resolved references to identify Vitest imports. It treats unresolved or definition-free `it` and `test` references as global test APIs. Replace the guard exit with a Vitest `expect` assertion, then continue the test.
 - `no-test-instanceof-assertion` rejects direct `instanceof` arguments to `expect`. Use `expect.assert` before assertions on the narrowed value.
 - `no-test-object-type` rejects object type aliases and interfaces. Import a schema-derived type from its production module.

@@ -2,8 +2,9 @@ export function guarded() {
   try {
   } catch {}
 }
-export function cleanup() {
+export function guardedCleanup() {
   try {
+  } catch {
   } finally {
   }
 }
