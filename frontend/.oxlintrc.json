@@ -142,7 +142,7 @@
     "preserve-caught-error": [
       "error",
       {
-        "requireCatchParameter": true
+        "requireCatchParameter": false
       }
     ],
     "require-yield": ["error"],
