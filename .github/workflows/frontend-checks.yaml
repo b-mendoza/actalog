@@ -85,36 +85,44 @@ jobs:
           fi
 
       - name: "Setup Node.js, pnpm and dependencies"
+        if: steps.passed-run.outputs.found != 'true'
         uses: $/.github/actions/frontend/setup-env
 
       # lint:* already runs in parallel through run-p. Separate steps keep the
       # same one-job wall clock and record each script's duration. Extra jobs
       # would repeat the ~25s setup for checks that already finish in ~27s.
       - name: Run ESLint
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run lint:eslint
         background: true
 
       - name: Run Oxlint
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run lint:oxlint
         background: true
 
       - name: Check formatting
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run lint:oxfmt
         background: true
 
       - name: Check types
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run lint:types
         background: true
 
       - name: Run knip
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run lint:knip
         background: true
 
       - name: Run React Doctor
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run lint:doctor
         background: true
 
       - name: Run tests
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run test
         background: true
 
