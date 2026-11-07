@@ -179,15 +179,8 @@ if (!parsed.success) {
 }
 ```
 
-Leave schema checks with tRPC `.input()` and Ky `.json()` when those APIs handle the call.
-
-```ts
-const health = await httpClient
-  .get("/api/health", { signal: signal ?? null })
-  .json(messageResponseSchema);
-```
-
-Do not parse the same success body again after Ky returns:
+Let tRPC `.input()` and Ky `.json()` own their schema checks. Give `.json()` a Zod schema.
+Do not parse the same value again after these APIs return:
 
 ```ts
 const health = await httpClient
