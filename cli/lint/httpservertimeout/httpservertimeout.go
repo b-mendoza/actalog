@@ -11,10 +11,9 @@ import (
 )
 
 // Analyzer requires all four network timeouts on http.Server literals.
-// Gosec G112 checks only ReadHeaderTimeout, not body reads, response writes, or idle connections.
 var Analyzer = &analysis.Analyzer{
 	Name: "httpservertimeout",
-	Doc:  "require positive http.Server network timeouts; gosec G112 covers only ReadHeaderTimeout",
+	Doc:  "require positive http.Server network timeouts",
 	Run:  run,
 }
 
