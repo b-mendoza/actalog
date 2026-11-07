@@ -11,7 +11,6 @@
   ],
   "jsPlugins": [
     "eslint-plugin-simple-import-sort",
-    "@eslint-community/eslint-plugin-eslint-comments",
     "@e18e/eslint-plugin",
     "eslint-plugin-sonarjs",
     "./oxlint-plugin-actalog/index.ts",
@@ -179,21 +178,6 @@
     ],
     "simple-import-sort/exports": "error",
     "simple-import-sort/imports": "error",
-    "@eslint-community/eslint-comments/disable-enable-pair": [
-      "error",
-      {
-        "allowWholeFile": true
-      }
-    ],
-    "@eslint-community/eslint-comments/no-aggregating-enable": ["error"],
-    "@eslint-community/eslint-comments/no-duplicate-disable": ["error"],
-    "@eslint-community/eslint-comments/no-unlimited-disable": ["error"],
-    "@eslint-community/eslint-comments/require-description": [
-      "error",
-      {
-        "ignore": ["eslint-enable", "eslint-env"]
-      }
-    ],
     "accessor-pairs": [
       "error",
       {
@@ -758,19 +742,6 @@
     "e18e/prefer-static-collator": "error",
     "sonarjs/no-function-declaration-in-block": "error",
     "sonarjs/no-for-in-iterable": "error",
-    "@eslint-community/eslint-comments/no-use": [
-      "error",
-      {
-        "allow": ["eslint-disable-next-line"],
-        "additionalDirectives": [
-          "eslint-disable",
-          "oxlint-disable",
-          "oxlint-disable-line",
-          "oxlint-disable-next-line",
-          "oxlint-enable"
-        ]
-      }
-    ],
     "no-warning-comments": [
       "error",
       {
