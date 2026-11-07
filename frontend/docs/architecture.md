@@ -2,19 +2,13 @@
 
 ## Runtime
 
-TanStack Start uses file-based routes in `src/routes/`. The index route renders `/` on each request. It does not load the backend health query or mount tRPC or TanStack Query. The router has no query context. Development tools render only in development builds.
+TanStack Start uses file-based routes. The index route renders `/` on each request. Its loader calls `getLandingPageData()` through a GET server function. The result contains the contact URL, privacy email, and public site origin. The landing does not request the backend health query.
 
-The index loader calls a GET server function. `getLandingPageData()` reads request bindings and returns browser-safe page data. Its analytics configuration contains the public token, authorized host, debug flag, and site environment. `LandingPage` passes that configuration to the lazy `LandingAnalyticsRuntime` through props. The runtime queues the visit event. `startLandingPostHog` schedules SDK startup after browser idle time.
+The router creates the tRPC client and query context. It mounts `TRPCProvider` and connects TanStack Query to server rendering through `setupRouterSsrQueryIntegration`.
 
-The root route supplies the document shell, head links, and not-found component. It has no loader or analytics provider. See [page behavior](landing.md) and [analytics events and privacy](landing-analytics.md).
+The root route supplies the document shell, head links, and not-found component. Its loader calls `getPostHogBrowserConfig()` through a GET server function. `RootComponent` mounts `PostHogProvider` when the loader returns a configuration. The provider owns SDK initialization. Explicit landing events use the same `posthog-js` singleton. See [analytics events and privacy](landing-analytics.md).
 
-## Source layout
-
-- `src/domains/landing/` contains the public page. `src/domains/products/` contains the backend health procedure.
-- `src/shared/` contains cross-domain configuration, constants, libraries, middleware, and utilities.
-- `src/routes/api/trpc.$.ts` exposes the tRPC endpoint.
-- `src/tests/` contains setup and shared test helpers. Source tests sit beside their code. `e2e/` contains Playwright tests.
-- `tsconfig.app.json` maps `#/` to `src/`. The router plugin generates `src/routeTree.gen.ts` during development and builds.
+The root shows the TanStack Query and Router development panels only in development builds.
 
 ## Server boundaries
 
@@ -22,7 +16,7 @@ The `.server` module suffix marks server-only code. Other modules can enter the 
 
 `appBindingsMiddleware` validates the environment before downstream code runs. It stores the parsed environment and clients in request-scoped `AsyncLocalStorage`. `getAppBindings()` reads that store. Both Ky clients use the validated backend URL.
 
-The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Each `NODE_ENV` value has its own object, and every variable in that object is required, non-empty, and trimmed. The `production` and `test` object includes `POSTHOG_PROJECT_TOKEN` and `POSTHOG_DEBUG`. The `development` object does not include them, so local development has no analytics configuration, and the page does not load the analytics runtime. Shape checks cover the URL schemes, email, and Boolean flag that the code needs. The schema normalizes the public site URL to its origin.
+The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Production and test require a PostHog project token. Development has no PostHog configuration, so the root does not mount the provider. The schema checks the required URL schemes and email format. It normalizes the public site URL to its origin.
 
 The root tRPC router registers only `products`. Its `getMessage` procedure requests relative `/api/health` through `httpClient`. It passes the request signal and validates the success body with Zod. Every outbound failure becomes a safe `BAD_GATEWAY` error.
 
@@ -38,7 +32,7 @@ The root tRPC router registers only `products`. Its `getMessage` procedure reque
 
 ## Telemetry forwarding
 
-No app code creates the browser tRPC client or mounts `TRPCProvider`. The client runtime imports the default `posthog-js` singleton. After SDK initialization, it sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` when those APIs work. Cookieless mode can omit the session ID. Before initialization, it sends neither header.
+The browser tRPC client imports the default `posthog-js` singleton. Before SDK initialization, it sends no PostHog headers. After initialization, it sends `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID` from the SDK.
 
 `telemetryHttpClient` copies those two incoming headers into a separate `Headers` value for each request. It does not copy other incoming headers. No current tRPC procedure uses this client. The health client does not forward these headers.
 
