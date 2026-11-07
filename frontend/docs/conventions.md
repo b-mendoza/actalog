@@ -406,6 +406,7 @@ Read the tRPC client and the query client from their React contexts where you us
 
 Add the `.server` suffix to each server-only module. The suffix keeps the module out of browser bundles.
 Name tests `*.test.ts` or `*.test.tsx`. Vitest discovers only these names.
+Put each test beside the module that it tests, and start the test name with that module name. A name match alone does not show that the test covers the module.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
 
 Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
