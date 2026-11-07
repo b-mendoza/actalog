@@ -1795,6 +1795,14 @@
         "actalog/no-playwright-elapsed-wait": "error"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
+      "files": ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+      "excludeFiles": ["src/**"],
+      "rules": {
+        "actalog/no-cwd-relative-recursive-rm": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     }
   ]
 }
