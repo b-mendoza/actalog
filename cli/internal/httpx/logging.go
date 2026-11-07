@@ -52,16 +52,13 @@ func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
 
 func logRequestCompletion(logger *slog.Logger, request *http.Request, recorder *responseMetrics, startedAt time.Time) {
 	recovered := recover()
+	status := http.StatusOK
 	level := slog.LevelInfo
-	if recorder.status == 0 {
-		recorder.status = http.StatusOK
-		if recovered != nil {
-			recorder.status = http.StatusInternalServerError
-		}
-	}
 	if recovered != nil {
+		status = http.StatusInternalServerError
 		level = slog.LevelError
 	}
+	recorder.status = cmp.Or(recorder.status, status)
 
 	attrs := []slog.Attr{
 		slog.String(logKeyMethod, request.Method),
