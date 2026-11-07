@@ -6,89 +6,89 @@ import (
 	"noemptyinterfacealiases"
 )
 
-var value any // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+var value any // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
 type emptyFieldHolder struct {
-	value interface{} // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+	value interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func accept(value any) { // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+func accept(value any) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func generic[T any](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func generic[T any](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-type genericType[T interface{}] struct { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+type genericType[T interface{}] struct { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 	value T
 }
 
-type namedEmpty interface{} // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+type namedEmpty interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-type aliasEmpty = interface{} // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+type aliasEmpty = interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-var selectedDynamicValue noemptyinterfacealiases.Dynamic // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+var selectedDynamicValue noemptyinterfacealiases.Dynamic // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-var selectedDynamicValue2 noemptyinterfacealiases.Dynamic2 // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+var selectedDynamicValue2 noemptyinterfacealiases.Dynamic2 // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-func namedConstraint[T namedEmpty](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func namedConstraint[T namedEmpty](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func aliasConstraint[T aliasEmpty](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func aliasConstraint[T aliasEmpty](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func unionConstraintAnyLast[T ~int | any](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func unionConstraintAnyLast[T ~int | any](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func unionConstraintAnyFirst[T any | ~int](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func unionConstraintAnyFirst[T any | ~int](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func embeddedConstraint[T interface{ any }](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func embeddedConstraint[T interface{ any }](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
 type embeddedAny interface {
-	any // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+	any // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func nestedMapConstraint[T ~map[string]any](value T) { // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+func nestedMapConstraint[T ~map[string]any](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func nestedMethodConstraint[T interface{ M(any) }](value T) { // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+func nestedMethodConstraint[T interface{ M(any) }](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-var values = map[string]any{ // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+var values = map[string]any{ // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 	"answer": 42,
 }
 
-func parenConstraint[T any](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func parenConstraint[T any](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func parenLiteralConstraint[T interface{}](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func parenLiteralConstraint[T interface{}](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
 func selectedLineConstraint[T noemptyinterfacealiases.
-	Dynamic2](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+	Dynamic2](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-type genericEmpty[T comparable] interface{} // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+type genericEmpty[T comparable] interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-type genericEmptyPair[A comparable, B comparable] interface{} // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+type genericEmptyPair[A comparable, B comparable] interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-func indexedConstraint[T genericEmpty[int]](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func indexedConstraint[T genericEmpty[int]](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func indexListConstraint[T genericEmptyPair[int, string]](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func indexListConstraint[T genericEmptyPair[int, string]](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
-func parenIndexedConstraint[T genericEmpty[int]](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func parenIndexedConstraint[T genericEmpty[int]](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
 func constrainedAny[T interface {
-	any // want "remove the redundant any term; the other constraint terms already define the accepted types"
+	any // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 	~int
 }](value T) {
 }
 func constrainedEmpty[T interface {
-	interface{} // want "remove the redundant any term"
+	interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 	~int
 }](value T) {
 }
@@ -103,24 +103,24 @@ func (valuer) Value() (driver.Value, error) { return nil, nil }
 
 type wrongScanner struct{}
 
-func (*wrongScanner) Scan(src any) {} // want "declare the specific type this code handles"
+func (*wrongScanner) Scan(src any) {} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 type scannerWithBody struct{}
 
 func (*scannerWithBody) Scan(src any) error {
-	var value any // want "declare the specific type this code handles"
+	var value any // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 	_ = value
 	return nil
 }
 
 func emptyIntersection[T interface {
-	any         // want "an unconstrained type parameter hides"
-	interface{} // want "an unconstrained type parameter hides"
+	any         // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
+	interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }](value T) {
 }
 
 type partialRows struct{}
 
-func (partialRows) Next(values []driver.Value) error { return nil } // want "declare the specific type this code handles"
+func (partialRows) Next(values []driver.Value) error { return nil } // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
 type completeRows struct{}
 
