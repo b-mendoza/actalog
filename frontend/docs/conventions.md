@@ -69,6 +69,13 @@ export const appBindingsMiddleware = createMiddleware({
 });
 ```
 
+Set `signal` on each backend call to the request `AbortSignal` from the procedure options.
+Do not create a new signal or pass a signal from another request.
+
+```ts
+httpClient.get("/api/health", { signal: signal ?? null });
+```
+
 Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`.
 This prevents a browser from executing the server implementation.
 
