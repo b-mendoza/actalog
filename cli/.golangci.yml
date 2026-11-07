@@ -51,8 +51,7 @@ linters:
     - sloglint
     - staticcheck
     - testifylint
-    # Staged rule: thelper reports 22 existing helper findings.
-    # - thelper
+    - thelper
     - unconvert
     - unparam
     - unused
@@ -77,13 +76,25 @@ linters:
       exclude-godoc-examples: false
       forbid:
         - pattern: '^fmt\.Print.*$'
-          msg: Use the injected log/slog logger for application output.
+          msg: >-
+            This output bypasses the configured slog handlers and loses request
+            context and structured fields. Use the injected log/slog logger for
+            application output.
         - pattern: "^print(ln)?$"
-          msg: Use the injected log/slog logger for application output.
+          msg: >-
+            This output bypasses the configured slog handlers and loses request
+            context and structured fields. Use the injected log/slog logger for
+            application output.
         - pattern: '^log\.(Print|Printf|Println|Fatal|Fatalf|Fatalln|Panic|Panicf|Panicln|Output)$'
-          msg: Use the injected log/slog logger instead of the global log package.
+          msg: >-
+            Global log output bypasses the configured slog handlers and loses
+            request context and structured fields. Use the injected log/slog
+            logger instead of the global log package.
         - pattern: '^slog\.(Debug|Info|Warn|Error|Log|LogAttrs)(Context)?$'
-          msg: Use the injected *slog.Logger instead of the global slog functions.
+          msg: >-
+            Global slog output bypasses the configured slog handlers and loses
+            request context and structured fields. Use the injected *slog.Logger
+            instead of the global slog functions.
         - pattern: '^slog\.Default$'
           msg: >-
             Require the caller's *slog.Logger as a parameter. A global logger
@@ -107,12 +118,26 @@ linters:
       min-complexity: 8
     gocritic:
       disabled-checks:
+        # predeclared owns built-in name shadowing.
+        - builtinShadow
         - deprecatedComment
+        # reassign owns assignments to imported error variables.
+        - externalErrorReassign
         - hugeParam
         # Owner policy: each parameter declares its own type.
         - paramTypeCombine
+        # A pointer parameter can replace the caller's map or slice.
+        - ptrToRefParam
+        # A pointer range observes array mutations that a value range does not.
+        - rangeExprCopy
+        # fmt.Formatter can differ from String; staticcheck S1025 owns safe cases.
+        - redundantSprint
         - regexpMust
         - sloppyTypeAssert
+        # revive confusing-results owns unnamed result checks.
+        - unnamedResult
+        # nolintlint owns suppression explanations.
+        - whyNoLint
         - wrapperFunc
       enable-all: true
       settings:
@@ -120,9 +145,6 @@ linters:
           paramsOnly: false
         elseif:
           skipBalanced: false
-        rangeExprCopy:
-          sizeThreshold: 0
-          skipTestFuncs: false
         rangeValCopy:
           sizeThreshold: 153
           skipTestFuncs: false
@@ -130,8 +152,6 @@ linters:
           skipArchDependent: false
         underef:
           skipRecvDeref: false
-        unnamedResult:
-          checkExported: true
     godox:
       keywords:
         - BUG
@@ -176,7 +196,8 @@ linters:
     perfsprint:
       # staticcheck S1025/S1028 own the sprintf1 and strconcat rewrites.
       # perfsprint also reports fmt.Sprintf("%s", v), so keep sprintf1 disabled here.
-      loop-other-ops: true
+      # A rewritten loop can change how reads observe the accumulating string.
+      loop-other-ops: false
       sprintf1: false
       strconcat: false
     predeclared:
@@ -201,7 +222,7 @@ linters:
             - full
         - name: error-return
         - name: error-strings
-        # Staged rule: file-length-limit reports three large test files.
+        # Staged rule: file-length-limit reports internal/snapshot/snapshot_test.go (561 counted lines).
         # - name: file-length-limit
         #   arguments:
         #     - max: 450
