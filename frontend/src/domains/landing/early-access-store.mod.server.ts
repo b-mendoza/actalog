@@ -35,16 +35,10 @@ export async function saveEarlyAccess(
     return { reason: "network", stored: false };
   }
   const isStored = responseResult.value.ok;
-  const releaseResult = await ResultAsync.fromPromise(
+  // Releasing the body cannot change whether the sink stored the row.
+  await ResultAsync.fromPromise(
     Promise.resolve(responseResult.value.body?.cancel()),
     (cause: unknown) => cause,
-  );
-  if (releaseResult.isErr()) {
-    // Releasing the body cannot change whether the sink stored the row.
-    return isStored ? { stored: true } : { reason: "server", stored: false };
-  }
-  if (!isStored) {
-    return { reason: "server", stored: false };
-  }
-  return { stored: true };
+  ).unwrapOr(null);
+  return isStored ? { stored: true } : { reason: "server", stored: false };
 }
