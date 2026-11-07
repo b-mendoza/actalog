@@ -57,13 +57,9 @@ export const appBindingsMiddleware = createMiddleware({
   const safeEnvironmentVariables = environmentSchema.parse(process.env);
 
   const httpClient = createHttpClient(safeEnvironmentVariables.BACKEND_URL);
-  const telemetryHttpClient = createTelemetryHttpClient(
-    safeEnvironmentVariables.BACKEND_URL,
-    options.request.headers,
-  );
 
   return AppBindingsStore.run(
-    { environment: safeEnvironmentVariables, httpClient, telemetryHttpClient },
+    { environment: safeEnvironmentVariables, httpClient },
     options.next,
   );
 });
@@ -106,7 +102,7 @@ export const getAppBindings = createServerOnlyFn(() => {
 Change timeout or retry policy only for the use case that needs it. Set the change on that request.
 
 ```ts
-telemetryHttpClient.get("/api/events", {
+httpClient.get("/api/health", {
   signal: signal ?? null,
   timeout: 20_000,
   totalTimeout: 20_000,
@@ -137,13 +133,6 @@ ky.create({
   },
   timeout: 3000,
   totalTimeout: 5000,
-});
-
-ky.create({
-  baseUrl,
-  retry: 0,
-  timeout: 10_000,
-  totalTimeout: 10_000,
 });
 
 z.httpUrl();

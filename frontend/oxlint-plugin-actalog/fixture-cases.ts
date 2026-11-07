@@ -211,7 +211,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`request.extend\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
       `\`alias.create\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
       `\`buildClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`telemetry.createTelemetryHttpClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
+      `\`httpClients.createHttpClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
       `\`kyModule.default.create\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
       `\`makeClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
     ],

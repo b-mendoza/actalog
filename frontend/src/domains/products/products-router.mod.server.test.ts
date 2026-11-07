@@ -43,9 +43,6 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
         beforeRequest: [beforeRequest],
       },
     }),
-    telemetryHttpClient: ky.create({
-      baseUrl: new URL("https://backend.test/"),
-    }),
   });
 
   let failure: unknown = null;
