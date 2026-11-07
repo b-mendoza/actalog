@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type {
@@ -10,11 +11,6 @@ import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,
 } from "#/domains/landing/early-access-form.mod";
-import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
-import {
-  configureLandingAnalytics,
-  resetLandingAnalytics,
-} from "#/domains/landing/landing-analytics.mod";
 import { WaitlistForm } from "#/domains/landing/waitlist-form.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
@@ -25,23 +21,13 @@ vi.mock(import("#/domains/landing/early-access.mod"), () => ({
 }));
 
 afterEach(() => {
-  resetLandingAnalytics();
   vi.mocked(requestEarlyAccess).mockReset();
 });
 
-function listenLandingEvents() {
-  const sink = {
-    capture: vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>(),
-  };
-  configureLandingAnalytics({
-    debug: false,
-    capture: sink.capture,
-  });
-  return sink;
-}
-
 test("an empty waitlist submit shows the empty-email error and moves focus", async () => {
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
     <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
@@ -63,7 +49,7 @@ test("an empty waitlist submit shows the empty-email error and moves focus", asy
     ),
   ).not.toBeInTheDocument();
   expect(requestEarlyAccess).not.toHaveBeenCalled();
-  expect(sink.capture).toHaveBeenCalledWith("form_error", {
+  expect(capture).toHaveBeenCalledWith("form_error", {
     error_type: "empty_email",
     form: "waitlist",
   });
@@ -138,7 +124,9 @@ test("waitlist submission trims its framework and blocks synchronous duplicate s
 });
 
 test("pending waitlist edits cannot change the saved values", async () => {
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const response = Promise.withResolvers<EarlyAccessResult>();
   vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
   const input: EarlyAccessInput = {
@@ -154,6 +142,7 @@ test("pending waitlist edits cannot change the saved values", async () => {
   const framework = screen.getByRole("combobox", {
     name: "Which agent or framework do you use? (optional)",
   });
+  expect(framework).not.toHaveAttribute("aria-describedby");
   await user.type(email, input.email);
   await user.type(framework, input.framework);
   await user.click(
@@ -161,10 +150,7 @@ test("pending waitlist edits cannot change the saved values", async () => {
   );
 
   await user.click(screen.getByRole("button", { name: "Sending…" }));
-  expect(sink.capture).not.toHaveBeenCalledWith(
-    "form_submitted",
-    expect.anything(),
-  );
+  expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
   await user.type(email, "changed");
   await user.type(framework, "changed");
   expect(email).toHaveValue(input.email);
@@ -194,7 +180,7 @@ test("pending waitlist edits cannot change the saved values", async () => {
   const eventNameIndex = 0;
   const formStartedOnce = 1;
   expect(
-    sink.capture.mock.calls.filter(
+    capture.mock.calls.filter(
       (call) => call[eventNameIndex] === "form_started",
     ),
   ).toHaveLength(formStartedOnce);
@@ -239,7 +225,9 @@ test.each([
 
 test("a stored waitlist submit counts as a conversion once", async () => {
   vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
     <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
@@ -261,10 +249,10 @@ test("a stored waitlist submit counts as a conversion once", async () => {
     framework: "",
     companyWebsite: "",
   });
-  expect(sink.capture).toHaveBeenCalledWith("form_started", {
+  expect(capture).toHaveBeenCalledWith("form_started", {
     form: "waitlist",
   });
-  expect(sink.capture).toHaveBeenCalledWith("form_submitted", {
+  expect(capture).toHaveBeenCalledWith("form_submitted", {
     form: "waitlist",
     framework: "none",
   });
@@ -274,48 +262,15 @@ test("a stored waitlist submit counts as a conversion once", async () => {
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
-  expect(JSON.stringify(sink.capture.mock.calls)).not.toContain(
-    "name@company.com",
-  );
+  expect(JSON.stringify(capture.mock.calls)).not.toContain("name@company.com");
   expect(requestEarlyAccess).toHaveBeenCalledOnce();
   const eventNameIndex = 0;
   const formSubmittedOnce = 1;
   expect(
-    sink.capture.mock.calls.filter(
+    capture.mock.calls.filter(
       (call) => call[eventNameIndex] === "form_submitted",
     ),
   ).toHaveLength(formSubmittedOnce);
-});
-
-test("a rejected waitlist save fires form_error", async () => {
-  vi.mocked(requestEarlyAccess).mockResolvedValue({
-    reason: "server",
-    stored: false,
-  });
-  const sink = listenLandingEvents();
-  const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
-  );
-
-  await user.type(
-    screen.getByRole("textbox", { name: "Email (required)" }),
-    "name@company.com",
-  );
-  await user.click(
-    screen.getByRole("button", { name: "Tell me when it is ready" }),
-  );
-
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "We could not save that. Try again, or reach us on X or LinkedIn.",
-  );
-  expect(sink.capture).toHaveBeenCalledWith("form_error", {
-    error_type: "server",
-    form: "waitlist",
-  });
-  expect(sink.capture).not.toHaveBeenCalledWith(
-    "form_submitted",
-    expect.anything(),
-  );
 });
 
 test("the waitlist honeypot stays out of the accessibility tree and tab order", () => {
@@ -378,7 +333,9 @@ test.each([
     vi.mocked(requestEarlyAccess)
       .mockResolvedValueOnce({ reason, stored: false })
       .mockReturnValueOnce(response.promise);
-    const sink = listenLandingEvents();
+    const capture = vi
+      .spyOn(posthog, "capture")
+      .mockImplementation(vi.fn<typeof posthog.capture>());
     const input: EarlyAccessInput = {
       email: "name@company.com",
       form: "waitlist",
@@ -394,9 +351,16 @@ test.each([
       name: "Tell me when it is ready",
     });
     await user.click(submit);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "We could not save that. Try again, or reach us on X or LinkedIn.",
+    );
+    expect(capture).not.toHaveBeenCalledWith(
+      "form_submitted",
+      expect.anything(),
+    );
     expect(email).not.toHaveAttribute("readonly");
     expect(submit).toHaveAttribute("aria-disabled", "false");
-    expect(sink.capture).toHaveBeenCalledWith("form_error", {
+    expect(capture).toHaveBeenCalledWith("form_error", {
       error_type: errorType,
       form: "waitlist",
     });
@@ -410,7 +374,7 @@ test.each([
     expect(screen.getByRole("status")).toHaveTextContent(
       "We could not save that. Try again, or reach us on X or LinkedIn.",
     );
-    expect(sink.capture).not.toHaveBeenCalledWith(
+    expect(capture).not.toHaveBeenCalledWith(
       "form_submitted",
       expect.anything(),
     );
@@ -421,7 +385,7 @@ test.each([
     expect(screen.getByRole("status")).toHaveTextContent(
       "Thanks. We stored this on the early access list.",
     );
-    expect(sink.capture).toHaveBeenCalledWith("form_submitted", {
+    expect(capture).toHaveBeenCalledWith("form_submitted", {
       form: "waitlist",
       framework: "none",
     });

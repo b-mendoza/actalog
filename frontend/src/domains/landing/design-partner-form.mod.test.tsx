@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
@@ -12,11 +13,6 @@ import {
   FRAMEWORK_MAX_LENGTH,
   INCIDENT_MAX_LENGTH,
 } from "#/domains/landing/early-access-form.mod";
-import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
-import {
-  configureLandingAnalytics,
-  resetLandingAnalytics,
-} from "#/domains/landing/landing-analytics.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 const ONE_EXTRA_CHARACTER = 1;
@@ -26,33 +22,40 @@ vi.mock(import("#/domains/landing/early-access.mod"), () => ({
 }));
 
 afterEach(() => {
-  resetLandingAnalytics();
   vi.mocked(requestEarlyAccess).mockReset();
 });
-
-function listenLandingEvents() {
-  const sink = {
-    capture: vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>(),
-  };
-  configureLandingAnalytics({
-    debug: false,
-    capture: sink.capture,
-  });
-  return sink;
-}
 
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 
 test("an empty design-partner submit shows field errors and moves focus", async () => {
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
+
+  expect(
+    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+  ).not.toHaveAttribute("aria-describedby");
+  expect(
+    screen.getByRole("textbox", {
+      name: "What was the last agent mistake that cost you time? (required)",
+    }),
+  ).not.toHaveAttribute("aria-describedby");
 
   await user.click(
     screen.getByRole("button", { name: "Talk about your last incident" }),
   );
 
+  expect(
+    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+  ).toHaveAttribute("aria-describedby", "partner-framework-error");
+  expect(
+    screen.getByRole("textbox", {
+      name: "What was the last agent mistake that cost you time? (required)",
+    }),
+  ).toHaveAttribute("aria-describedby", "partner-incident-error");
   expect(screen.getByText("Enter an email address.")).toBeVisible();
   expect(
     screen.getByText("Say which agent or framework you use."),
@@ -67,7 +70,7 @@ test("an empty design-partner submit shows field errors and moves focus", async 
   const eventNameIndex = 0;
   const propertiesIndex = 1;
   const formErrorOnce = 1;
-  const formErrorCalls = sink.capture.mock.calls.filter(
+  const formErrorCalls = capture.mock.calls.filter(
     (call) => call[eventNameIndex] === "form_error",
   );
   expect(formErrorCalls).toHaveLength(formErrorOnce);
@@ -85,7 +88,7 @@ test("an empty design-partner submit shows field errors and moves focus", async 
   expect(
     screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
   ).toHaveFocus();
-  expect(sink.capture).toHaveBeenLastCalledWith("form_error", {
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "empty_framework",
     form: "design_partner",
   });
@@ -101,7 +104,7 @@ test("an empty design-partner submit shows field errors and moves focus", async 
       name: "What was the last agent mistake that cost you time? (required)",
     }),
   ).toHaveFocus();
-  expect(sink.capture).toHaveBeenLastCalledWith("form_error", {
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "empty_incident",
     form: "design_partner",
   });
@@ -155,7 +158,9 @@ test("design-partner submission trims fields and blocks synchronous duplicate su
 });
 
 test("pending design-partner edits cannot change the saved values", async () => {
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const response = Promise.withResolvers<EarlyAccessResult>();
   vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
   const input: EarlyAccessInput = {
@@ -181,10 +186,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
   );
 
   await user.click(screen.getByRole("button", { name: "Sending…" }));
-  expect(sink.capture).not.toHaveBeenCalledWith(
-    "form_submitted",
-    expect.anything(),
-  );
+  expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
   await user.type(email, "changed");
   await user.type(framework, "changed");
   await user.type(incident, "changed");
@@ -213,10 +215,10 @@ test("pending design-partner edits cannot change the saved values", async () => 
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
   expect(incident).toHaveAttribute("readonly");
-  expect(sink.capture).toHaveBeenCalledWith("form_started", {
+  expect(capture).toHaveBeenCalledWith("form_started", {
     form: "design_partner",
   });
-  expect(sink.capture).toHaveBeenCalledWith("form_submitted", {
+  expect(capture).toHaveBeenCalledWith("form_submitted", {
     form: "design_partner",
     framework: "claude_code",
   });
@@ -226,10 +228,8 @@ test("pending design-partner edits cannot change the saved values", async () => 
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
-  expect(JSON.stringify(sink.capture.mock.calls)).not.toContain(input.email);
-  expect(JSON.stringify(sink.capture.mock.calls)).not.toContain(
-    input.framework,
-  );
+  expect(JSON.stringify(capture.mock.calls)).not.toContain(input.email);
+  expect(JSON.stringify(capture.mock.calls)).not.toContain(input.framework);
   await user.click(
     screen.getByRole("button", { name: "Talk about your last incident" }),
   );
@@ -237,13 +237,13 @@ test("pending design-partner edits cannot change the saved values", async () => 
   const eventNameIndex = 0;
   const formStartedOnce = 1;
   expect(
-    sink.capture.mock.calls.filter(
+    capture.mock.calls.filter(
       (call) => call[eventNameIndex] === "form_started",
     ),
   ).toHaveLength(formStartedOnce);
   const formSubmittedOnce = 1;
   expect(
-    sink.capture.mock.calls.filter(
+    capture.mock.calls.filter(
       (call) => call[eventNameIndex] === "form_submitted",
     ),
   ).toHaveLength(formSubmittedOnce);
@@ -380,7 +380,9 @@ test.each([
     vi.mocked(requestEarlyAccess)
       .mockResolvedValueOnce({ reason, stored: false })
       .mockReturnValueOnce(response.promise);
-    const sink = listenLandingEvents();
+    const capture = vi
+      .spyOn(posthog, "capture")
+      .mockImplementation(vi.fn<typeof posthog.capture>());
     const input: EarlyAccessInput = {
       email: "name@company.com",
       form: "design_partner",
@@ -409,7 +411,7 @@ test.each([
     await user.click(submit);
     expect(email).not.toHaveAttribute("readonly");
     expect(submit).toHaveAttribute("aria-disabled", "false");
-    expect(sink.capture).toHaveBeenCalledWith("form_error", {
+    expect(capture).toHaveBeenCalledWith("form_error", {
       error_type: errorType,
       form: "design_partner",
     });
@@ -423,7 +425,7 @@ test.each([
     expect(screen.getByRole("status")).toHaveTextContent(
       "We could not save that. Try again, or reach us on X or LinkedIn.",
     );
-    expect(sink.capture).not.toHaveBeenCalledWith(
+    expect(capture).not.toHaveBeenCalledWith(
       "form_submitted",
       expect.anything(),
     );
@@ -434,7 +436,7 @@ test.each([
     expect(screen.getByRole("status")).toHaveTextContent(
       "Thanks. We stored this on the early access list.",
     );
-    expect(sink.capture).toHaveBeenCalledWith("form_submitted", {
+    expect(capture).toHaveBeenCalledWith("form_submitted", {
       form: "design_partner",
       framework: "claude_code",
     });

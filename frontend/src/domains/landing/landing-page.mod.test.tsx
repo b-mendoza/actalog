@@ -3,7 +3,6 @@ import { renderToReadableStream } from "react-dom/server";
 import { expect, test } from "vitest";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
-import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 const HEADING_ONE_COUNT = 1;
@@ -15,19 +14,9 @@ const IN_DESIGN_PATTERN = /in design/giv;
 const TEAMS_SHIP_PATTERN =
   /teams that ship AI coding agents with write access/gv;
 
-function previewConfig(): LandingPostHogConfig {
-  return {
-    apiKey: "test_project_token",
-    authorizedHost: "actalog.com",
-    debug: false,
-    siteEnvironment: "development",
-  };
-}
-
 test("server rendering includes both lazy forms before browser JavaScript runs", async () => {
   const view = await renderToReadableStream(
     <LandingPage
-      analytics={previewConfig()}
       contactUrl="https://cal.com/actalog/intro"
       privacyContactEmail="owner@actalog.test"
     />,
@@ -43,7 +32,6 @@ test("server rendering includes both lazy forms before browser JavaScript runs",
 test("the landing page names Actalog once and keeps one primary CTA", async () => {
   const { container } = renderComponent(
     <LandingPage
-      analytics={previewConfig()}
       contactUrl="https://cal.com/actalog/intro"
       privacyContactEmail="owner@actalog.test"
     />,
@@ -109,7 +97,6 @@ test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
   async (contactUrl) => {
     renderComponent(
       <LandingPage
-        analytics={previewConfig()}
         contactUrl={contactUrl}
         privacyContactEmail="owner@actalog.test"
       />,
@@ -140,10 +127,9 @@ test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
   },
 );
 
-test("the page renders both forms when analytics is off", async () => {
+test("the page renders both forms without a PostHog provider", async () => {
   renderComponent(
     <LandingPage
-      analytics={null}
       contactUrl="https://cal.com/actalog/intro"
       privacyContactEmail="owner@actalog.test"
     />,

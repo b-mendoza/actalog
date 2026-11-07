@@ -29,7 +29,6 @@ function IndexRoute() {
   const data = Route.useLoaderData();
   return (
     <LandingPage
-      analytics={data.analytics}
       contactUrl={data.contactUrl}
       privacyContactEmail={data.privacyContactEmail}
     />

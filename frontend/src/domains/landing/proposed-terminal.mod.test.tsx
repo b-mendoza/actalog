@@ -1,28 +1,9 @@
 import { screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import posthog from "posthog-js";
+import { expect, test, vi } from "vitest";
 
-import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
-import {
-  configureLandingAnalytics,
-  resetLandingAnalytics,
-} from "#/domains/landing/landing-analytics.mod";
 import { ProposedTerminal } from "#/domains/landing/proposed-terminal.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
-
-afterEach(() => {
-  resetLandingAnalytics();
-});
-
-function listenLandingEvents() {
-  const sink = {
-    capture: vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>(),
-  };
-  configureLandingAnalytics({
-    debug: false,
-    capture: sink.capture,
-  });
-  return sink;
-}
 
 const TERMINAL_COMMAND_TEXT = "actalog run -- claude";
 const RECORD_ID_TEXT = "run_7f3a";
@@ -50,16 +31,20 @@ test("the proposed terminal starts on the command panel", () => {
 });
 
 test("a selected terminal tab does not emit again", async () => {
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(<ProposedTerminal />);
 
   await user.click(screen.getByRole("button", { name: "Terminal" }));
 
-  expect(sink.capture).not.toHaveBeenCalled();
+  expect(capture).not.toHaveBeenCalled();
 });
 
 test("the log panel replaces the command text", async () => {
-  const sink = listenLandingEvents();
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(<ProposedTerminal />);
 
   await user.click(screen.getByRole("button", { name: "Log" }));
@@ -81,7 +66,7 @@ test("the log panel replaces the command text", async () => {
   expect(
     screen.queryByText(TERMINAL_COMMAND_TEXT, { exact: false }),
   ).not.toBeInTheDocument();
-  expect(sink.capture).toHaveBeenCalledExactlyOnceWith("terminal_tab_changed", {
+  expect(capture).toHaveBeenCalledExactlyOnceWith("terminal_tab_changed", {
     tab: "record",
   });
 });

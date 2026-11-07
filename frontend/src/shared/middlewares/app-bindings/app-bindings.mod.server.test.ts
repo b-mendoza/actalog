@@ -12,6 +12,7 @@ import {
 } from "vitest";
 
 import { getLandingPageData } from "#/domains/landing/landing-page-data.mod.server";
+import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import {
   appBindingsMiddleware,
   getAppBindings,
@@ -43,45 +44,34 @@ afterEach(() => {
   server.resetHandlers();
 });
 
-test.each(["development", "preview", "production", "custom-environment"])(
-  "landing data projects the token and authorized host for %s",
-  async (siteEnvironment) => {
-    vi.stubEnv("POSTHOG_DEBUG", "true");
-    vi.stubEnv("VERCEL_ENV", siteEnvironment);
-    const token = "phc_test_public_token";
-    const handler = appBindingsMiddleware.options.server;
-    expect.assert(handler != null);
-    const loaded: Array<ReturnType<typeof getLandingPageData>["analytics"]> =
-      [];
-    const completed = new Error("The request started");
+test("landing data exposes contact settings without analytics settings", async () => {
+  const handler = appBindingsMiddleware.options.server;
+  expect.assert(handler != null);
+  const loaded: Array<ReturnType<typeof getLandingPageData>> = [];
+  const completed = new Error("The request started");
 
-    await expect(
-      handler({
-        request: new Request("https://frontend.test/"),
-        pathname: "/",
-        // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
-        context: undefined,
-        handlerType: "router",
-        next: vi.fn<() => Promise<never>>(() => {
-          const { environment } = getAppBindings();
-          expect.assert(environment.NODE_ENV !== "development");
-          expect(environment.POSTHOG_PROJECT_TOKEN).toBe(token);
-          loaded.push(getLandingPageData().analytics);
-          throw completed;
-        }),
+  await expect(
+    handler({
+      request: new Request("https://frontend.test/"),
+      pathname: "/",
+      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
+      context: undefined,
+      handlerType: "router",
+      next: vi.fn<() => Promise<never>>(() => {
+        loaded.push(getLandingPageData());
+        throw completed;
       }),
-    ).rejects.toBe(completed);
+    }),
+  ).rejects.toBe(completed);
 
-    expect(loaded).toStrictEqual([
-      {
-        apiKey: token,
-        authorizedHost: "actalog.com",
-        debug: true,
-        siteEnvironment,
-      },
-    ]);
-  },
-);
+  expect(loaded).toStrictEqual([
+    {
+      contactUrl: "mailto:owner@actalog.test",
+      privacyContactEmail: "owner@actalog.test",
+      siteUrl: "https://actalog.com",
+    },
+  ]);
+});
 
 test("requests fail before downstream code runs with an empty token", async () => {
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
@@ -102,11 +92,11 @@ test("requests fail before downstream code runs with an empty token", async () =
   expect(next).not.toHaveBeenCalled();
 });
 
-test("development landing data has no analytics configuration", async () => {
+test("development has no browser analytics configuration", async () => {
   vi.stubEnv("NODE_ENV", "development");
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
-  const loaded: Array<ReturnType<typeof getLandingPageData>["analytics"]> = [];
+  const loaded: Array<ReturnType<typeof getPostHogBrowserConfig>> = [];
   const completed = new Error("The request started");
 
   await expect(
@@ -117,7 +107,7 @@ test("development landing data has no analytics configuration", async () => {
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(() => {
-        loaded.push(getLandingPageData().analytics);
+        loaded.push(getPostHogBrowserConfig());
         throw completed;
       }),
     }),

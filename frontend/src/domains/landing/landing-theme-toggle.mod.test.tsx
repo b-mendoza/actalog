@@ -1,17 +1,9 @@
 import { screen, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import posthog from "posthog-js";
+import { expect, test, vi } from "vitest";
 
-import type { LandingAnalyticsConfig } from "#/domains/landing/landing-analytics.mod";
-import {
-  configureLandingAnalytics,
-  resetLandingAnalytics,
-} from "#/domains/landing/landing-analytics.mod";
 import { LandingThemeToggle } from "#/domains/landing/landing-theme-toggle.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
-
-afterEach(() => {
-  resetLandingAnalytics();
-});
 
 test("the Theme group starts with neither theme selected", () => {
   renderComponent(<LandingThemeToggle />);
@@ -30,8 +22,9 @@ test("the Theme group starts with neither theme selected", () => {
 });
 
 test("choosing Dark emits its theme change", async () => {
-  const capture = vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>();
-  configureLandingAnalytics({ capture, debug: false });
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(<LandingThemeToggle />);
 
   await user.click(screen.getByRole("radio", { name: "Dark" }));
@@ -44,8 +37,9 @@ test("choosing Dark emits its theme change", async () => {
 });
 
 test("choosing Light emits its theme change", async () => {
-  const capture = vi.fn<NonNullable<LandingAnalyticsConfig["capture"]>>();
-  configureLandingAnalytics({ capture, debug: false });
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(<LandingThemeToggle />);
 
   await user.click(screen.getByRole("radio", { name: "Light" }));

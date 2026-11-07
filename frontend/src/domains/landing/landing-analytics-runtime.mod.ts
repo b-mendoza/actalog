@@ -5,25 +5,18 @@ import type {
   LandingSectionId,
 } from "#/domains/landing/landing-analytics.mod";
 import {
-  beginLandingAnalytics,
   LANDING_CTA_IDS,
   LANDING_CTA_LOCATIONS,
   LANDING_FAQ_IDS,
   LANDING_OUTBOUND_IDS,
   LANDING_OUTBOUND_LOCATIONS,
   LANDING_SECTION_IDS,
-  resetLandingAnalytics,
   SCROLL_DEPTH_END,
   SCROLL_DEPTH_HALF,
   SCROLL_DEPTH_QUARTER,
   SCROLL_DEPTH_THREE_QUARTERS,
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
-import {
-  readLandingAttribution,
-  startLandingPostHog,
-} from "#/domains/landing/landing-analytics-client.mod";
-import type { LandingPostHogConfig } from "#/domains/landing/landing-page-data.mod.server";
 
 const SECTION_VIEW_START = 0;
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
@@ -35,38 +28,13 @@ const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
   SCROLL_DEPTH_THREE_QUARTERS,
   SCROLL_DEPTH_END,
 ];
-export function LandingAnalyticsRuntime({
-  config,
-}: Readonly<{ config: LandingPostHogConfig }>) {
-  useLandingPostHogClient(config);
-  useLandingPageSignals(config);
+export function LandingAnalyticsRuntime() {
+  useLandingPageSignals();
   return null;
 }
 
-function useLandingPostHogClient(config: LandingPostHogConfig): void {
+function useLandingPageSignals(): void {
   useEffect(() => {
-    beginLandingAnalytics();
-    trackLandingEvent({
-      name: "landing_viewed",
-      properties: {
-        ...readLandingAttribution(location.search, document.referrer),
-        hero_variant: "control",
-        site_env: config.siteEnvironment,
-      },
-    });
-    const stopIdle = startLandingPostHog(config);
-    return () => {
-      stopIdle();
-      resetLandingAnalytics();
-    };
-  }, [config]);
-}
-
-function useLandingPageSignals(config: LandingPostHogConfig): void {
-  useEffect(() => {
-    if (config.siteEnvironment !== "production" && !config.debug) {
-      return;
-    }
     document.addEventListener("click", onLandingClick);
     document.addEventListener("toggle", onLandingFaqToggle, { capture: true });
     const stopSections = observeLandingSections();
@@ -79,7 +47,7 @@ function useLandingPageSignals(config: LandingPostHogConfig): void {
       stopSections();
       stopScroll();
     };
-  }, [config]);
+  }, []);
 }
 
 function onLandingClick(event: MouseEvent): void {
@@ -239,12 +207,5 @@ function readListedValue<Value extends string>(
 }
 
 function readDestinationHost(href: string): string | null {
-  try {
-    return new URL(href).hostname;
-  } catch (error: unknown) {
-    if (error instanceof TypeError) {
-      return null;
-    }
-    return null;
-  }
+  return URL.canParse(href) ? new URL(href).hostname : null;
 }
