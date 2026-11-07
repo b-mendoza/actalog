@@ -1253,8 +1253,6 @@
         "jsx-a11y/control-has-associated-label": [
           "error",
           {
-            "labelAttributes": [],
-            "controlComponents": [],
             "ignoreElements": [
               "audio",
               "canvas",
