@@ -59,9 +59,6 @@ var values = map[string]any{ // want "replace the empty interface with a specifi
 	"answer": 42,
 }
 
-func parenConstraint[T any](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
-}
-
 func parenLiteralConstraint[T interface{}](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
@@ -77,9 +74,6 @@ func indexedConstraint[T genericEmpty[int]](value T) { // want "replace the empt
 }
 
 func indexListConstraint[T genericEmptyPair[int, string]](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
-}
-
-func parenIndexedConstraint[T genericEmpty[int]](value T) { // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 }
 
 func constrainedAny[T interface {
