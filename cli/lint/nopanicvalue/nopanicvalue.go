@@ -12,9 +12,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticMessage = "a panic value can contain private data; compare it without disclosure and record only that a panic occurred"
-
-const httpPanicDiagnosticMessage = "do not re-raise the recovered value in HTTP code; net/http's server recovers it and writes the value to Server.ErrorLog, which can disclose private data; after recording the failure, call panic(http.ErrAbortHandler) to abort the response without a log of the value"
+const diagnosticMessage = "a panic value can contain private data; compare it without disclosure and record only that a panic occurred; in HTTP code, call panic(http.ErrAbortHandler) instead of re-raising the recovered value, because net/http writes that value to Server.ErrorLog"
 
 // Analyzer reports recovered panic values used for anything except comparisons or a repeated panic outside HTTP code.
 var Analyzer = &analysis.Analyzer{
@@ -46,13 +44,13 @@ func checkRecoveredValue(pass *analysis.Pass, root inspector.Cursor, call inspec
 	}
 	variable, isVariable := pass.TypesInfo.ObjectOf(target).(*types.Var)
 	if !isVariable {
-		reportUse(pass, call)
+		pass.Reportf(call.Node().Pos(), diagnosticMessage)
 		return
 	}
 	for use := range root.Preorder((*ast.Ident)(nil)) {
 		identifier, _ := use.Node().(*ast.Ident)
 		if pass.TypesInfo.Uses[identifier] == variable && !isAllowedUse(pass, use) {
-			reportUse(pass, use)
+			pass.Reportf(use.Node().Pos(), diagnosticMessage)
 		}
 	}
 }
@@ -94,21 +92,6 @@ func boundTarget(call inspector.Cursor) *ast.Ident {
 		}
 	}
 	return nil
-}
-
-func reportUse(pass *analysis.Pass, value inspector.Cursor) {
-	message := diagnosticMessage
-	parent := value.Parent()
-	for {
-		if _, ok := parent.Node().(*ast.ParenExpr); !ok {
-			break
-		}
-		parent = parent.Parent()
-	}
-	if isBuiltinCall(pass.TypesInfo, parent.Node(), "panic") && inHTTPFunction(pass.TypesInfo, value) {
-		message = httpPanicDiagnosticMessage
-	}
-	pass.Reportf(value.Node().Pos(), "%s", message)
 }
 
 // inHTTPFunction includes enclosing functions so deferred closures inherit the
