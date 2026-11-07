@@ -805,6 +805,7 @@
     "no-magic-numbers": [
       "error",
       {
+        "ignore": [-1, 0, 1],
         "ignoreTypeIndexes": true
       }
     ],
