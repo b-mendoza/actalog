@@ -4,7 +4,7 @@ name: Frontend Quality Checks
 # frontend/ but reads the root .oxfmtrc.json and .gitignore.
 on:
   pull_request:
-    paths:
+    paths: &paths
       - .github/actions/frontend/**
       - .github/workflows/frontend-checks.yaml
       - .gitignore
@@ -14,12 +14,7 @@ on:
   push:
     branches:
       - main
-    paths:
-      - .github/actions/frontend/**
-      - .github/workflows/frontend-checks.yaml
-      - .gitignore
-      - .oxfmtrc.json
-      - frontend/**
+    paths: *paths
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
