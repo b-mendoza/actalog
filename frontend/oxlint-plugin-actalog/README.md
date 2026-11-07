@@ -9,6 +9,7 @@ Directory fixtures run from their own root, so their `src/` paths match real sou
 ## Rules
 
 - `require-start-csrf-middleware` requires each `createStart` callback result to contain a `requestMiddleware` array with a binding initialized by the imported `createCsrfMiddleware`. It follows named and namespace imports and local `const` aliases. It checks explicit callback returns, not implicit fallthrough paths, filters, ordering, dynamic spreads, mutable assignments, or cross-file factories.
+- `no-module-scope-time` rejects unshadowed `new Date()`, `Date.now()`, and `performance.now()` outside functions. It includes module initializers and object literals. It allows explicit dates and clock reads inside functions. It does not track clock aliases, computed dynamic members, or calls to functions that read clocks. File scopes exclude source tests.
 - `no-discarded-result` rejects expression statements that discard known `neverthrow` results, including `await`, `void`, and result method chains. It resolves named and namespace imports, including renamed imports.
 - `no-e2e-network-mock` rejects calls to members named `route`, `routeFromHAR`, or `routeWebSocket`. Use the real frontend and backend services.
 - `no-late-request-body-read` rejects request body reads from Vitest mock call records. It follows the first call argument and its `request` property through local `const` aliases and destructuring. Read or clone the body in the MSW handler instead.

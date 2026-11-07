@@ -62,6 +62,15 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "no-module-scope-time",
+    "no-module-scope-time.ts",
+    [
+      "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.",
+      "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.",
+      "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.",
+    ],
+  ],
+  [
     "no-server-try-catch",
     "no-server-try-catch.ts",
     [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],
