@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis/analysistest"
 
 	"actalog/lint/httpclienttimeout"
+	"actalog/lint/httpservertimeout"
 	"actalog/lint/nodeferfunclit"
 	"actalog/lint/noemptyinterface"
 	"actalog/lint/noerrortextresponse"
@@ -31,6 +32,10 @@ func TestAnalyzers(t *testing.T) {
 		{
 			analyzer: httpclienttimeout.Analyzer,
 			patterns: []string{"httpclienttimeout", "httpclienttimeoutnegative"},
+		},
+		{
+			analyzer: httpservertimeout.Analyzer,
+			patterns: []string{"httpservertimeout", "httpservertimeoutnegative"},
 		},
 		{
 			analyzer: nodeferfunclit.Analyzer,
