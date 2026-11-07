@@ -5,6 +5,7 @@ import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
 	"actalog/lint/httpclienttimeout"
+	"actalog/lint/httpservertimeout"
 	"actalog/lint/nodeferfunclit"
 	"actalog/lint/noemptyinterface"
 	"actalog/lint/noerrortextresponse"
@@ -20,6 +21,7 @@ import (
 func main() {
 	multichecker.Main(
 		httpclienttimeout.Analyzer,
+		httpservertimeout.Analyzer,
 		nodeferfunclit.Analyzer,
 		noemptyinterface.Analyzer,
 		noerrortextresponse.Analyzer,
