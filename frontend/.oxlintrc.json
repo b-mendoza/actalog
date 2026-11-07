@@ -1305,13 +1305,8 @@
     {
       "files": ["src/**/*.ts", "src/**/*.tsx"],
       "rules": {
-        "zod/no-conflicting-checks": "error",
-        "zod/no-transform-in-record-key": "error",
-        "zod/no-unnecessary-readonly": "error",
-        "zod/prefer-validate": "error",
         "react/capitalized-calls": "error"
       },
-      "jsPlugins": ["eslint-plugin-zod"],
       "env": {
         "browser": true,
         "node": true
