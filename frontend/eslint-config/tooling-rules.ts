@@ -28,34 +28,9 @@ export const toolingRules = defineConfig(
     },
   },
   {
-    files: ["eslint.config.ts"],
-    rules: {
-      // ESLint builds global ignore metadata before exporting its configuration.
-      [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
-        SEVERITY_LEVELS.Error,
-        { allow: { "eslint/config": ["globalIgnores"] } },
-      ],
-    },
-  },
-  {
-    files: ["oxlint-plugin-actalog/index.ts"],
-    rules: {
-      // definePlugin returns the plugin unchanged and provides its type contract.
-      [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
-        SEVERITY_LEVELS.Error,
-        { allow: { "@oxlint/plugins": ["definePlugin"] } },
-      ],
-    },
-  },
-  {
     files: ["oxlint-plugin-actalog/rules/*.ts"],
     rules: {
       [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
-      // defineRule returns each rule unchanged and types its visitor callbacks.
-      [`${PLUGIN_NAMES.Unicorn}/no-top-level-side-effects`]: [
-        SEVERITY_LEVELS.Error,
-        { allow: { "@oxlint/plugins": ["defineRule"] } },
-      ],
     },
   },
   {
