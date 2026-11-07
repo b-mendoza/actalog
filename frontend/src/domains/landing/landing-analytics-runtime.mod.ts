@@ -128,7 +128,21 @@ function observeLandingSections(): () => void {
   const observer = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        captureSectionEntry(entry, seen);
+        if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
+          continue;
+        }
+        const section = readListedValue(
+          entry.target.dataset["landingSection"],
+          LANDING_SECTION_IDS,
+        );
+        if (section == null || seen.has(section)) {
+          continue;
+        }
+        seen.add(section);
+        trackLandingEvent({
+          name: "section_viewed",
+          properties: { section },
+        });
       }
     },
     { threshold: [SECTION_VIEW_START] },
@@ -142,61 +156,37 @@ function observeLandingSections(): () => void {
   };
 }
 
-function captureSectionEntry(
-  entry: IntersectionObserverEntry,
-  seen: Set<LandingSectionId>,
-): void {
-  if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
-    return;
-  }
-  const section = readListedValue(
-    entry.target.dataset["landingSection"],
-    LANDING_SECTION_IDS,
-  );
-  if (section == null || seen.has(section)) {
-    return;
-  }
-  seen.add(section);
-  trackLandingEvent({
-    name: "section_viewed",
-    properties: { section },
-  });
-}
-
 function observeLandingScroll(): () => void {
   const seen = new Set<LandingScrollDepth>();
   const onScroll = (): void => {
-    captureScrollMarks(seen);
+    const maxScroll =
+      document.documentElement.scrollHeight - window.innerHeight;
+    if (maxScroll <= ZERO_SCROLL) {
+      return;
+    }
+    const percent = Math.floor(
+      (window.scrollY / maxScroll) * SCROLL_PERCENT_BASE,
+    );
+    for (const mark of LANDING_SCROLL_MARKS) {
+      if (percent < mark || seen.has(mark)) {
+        continue;
+      }
+      seen.add(mark);
+      trackLandingEvent({
+        name: "scroll_depth",
+        properties: { depth: mark },
+      });
+    }
   };
   const armId = setTimeout(() => {
     // eslint-disable-next-line unicorn/prefer-observer-apis -- Scroll percent is a document metric. IntersectionObserver watches elements.
     window.addEventListener("scroll", onScroll, { passive: true });
-    captureScrollMarks(seen);
+    onScroll();
   }, SCROLL_LOAD_DEBOUNCE_MS);
   return () => {
     clearTimeout(armId);
     window.removeEventListener("scroll", onScroll);
   };
-}
-
-function captureScrollMarks(seen: Set<LandingScrollDepth>): void {
-  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  if (maxScroll <= ZERO_SCROLL) {
-    return;
-  }
-  const percent = Math.floor(
-    (window.scrollY / maxScroll) * SCROLL_PERCENT_BASE,
-  );
-  for (const mark of LANDING_SCROLL_MARKS) {
-    if (percent < mark || seen.has(mark)) {
-      continue;
-    }
-    seen.add(mark);
-    trackLandingEvent({
-      name: "scroll_depth",
-      properties: { depth: mark },
-    });
-  }
 }
 
 function readListedValue<Value extends string>(
