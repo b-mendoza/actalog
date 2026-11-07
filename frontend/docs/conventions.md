@@ -76,6 +76,13 @@ Do not create a new signal or pass a signal from another request.
 httpClient.get("/api/health", { signal: signal ?? null });
 ```
 
+Interpolate only path segments into a backend path, after a fixed leading `/`.
+Do not interpolate an origin or a full URL.
+
+```ts
+httpClient.get(`/api/products/${productId}`, { signal: signal ?? null });
+```
+
 Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`.
 This prevents a browser from executing the server implementation.
 
