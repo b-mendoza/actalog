@@ -3,10 +3,11 @@ package noemptyinterface
 
 import (
 	"go/ast"
-	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
 
@@ -14,33 +15,28 @@ const diagnosticMessage = "replace the empty interface with a specific type or a
 
 // Analyzer reports empty interfaces outside required external method signatures.
 var Analyzer = &analysis.Analyzer{
-	Name: "noemptyinterface",
-	Doc:  "report empty interface types except in signatures required by implemented external interfaces",
-	Run:  run,
+	Name:     "noemptyinterface",
+	Doc:      "report empty interface types except in signatures required by implemented external interfaces",
+	Requires: []*analysis.Analyzer{inspect.Analyzer},
+	Run:      run,
 }
 
 func run(pass *analysis.Pass) (any, error) {
 	interfaces := importedInterfaces(pass.Pkg)
-	for _, file := range pass.Files {
-		checkFile(pass, file, interfaces)
-	}
+	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	files.Root().Inspect([]ast.Node{(*ast.FuncType)(nil), (*ast.Ident)(nil), (*ast.InterfaceType)(nil)}, func(cursor inspector.Cursor) bool {
+		if _, isFunctionType := cursor.Node().(*ast.FuncType); isFunctionType {
+			if method, isMethod := cursor.Parent().Node().(*ast.FuncDecl); isMethod && method.Recv != nil {
+				function, _ := pass.TypesInfo.Defs[method.Name].(*types.Func)
+				// Only the signature is required by the external contract, not the body.
+				return !requiredExternalMethod(function, interfaces)
+			}
+		}
+		reportEmptyInterface(pass, cursor.Node())
+		return true
+	})
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func checkFile(pass *analysis.Pass, file *ast.File, interfaces []*types.Interface) {
-	externalSignatures := externalSignaturePositions(pass, file, interfaces)
-	for node := range ast.Preorder(file) {
-		if externalSignatures[node.Pos()] {
-			continue
-		}
-		switch node.(type) {
-		case *ast.FuncType, *ast.TypeSpec:
-			continue
-		default:
-			reportEmptyInterface(pass, node)
-		}
-	}
 }
 
 func reportEmptyInterface(pass *analysis.Pass, node ast.Node) {
@@ -96,27 +92,6 @@ func packageInterfaces(pkg *types.Package) []*types.Interface {
 		}
 	}
 	return interfaces
-}
-
-// externalSignaturePositions exempts only methods with identical external
-// signatures whose receiver or pointer implements the full interface. Method
-// bodies remain checked because the external contract does not require them.
-func externalSignaturePositions(pass *analysis.Pass, file *ast.File, interfaces []*types.Interface) map[token.Pos]bool {
-	positions := make(map[token.Pos]bool)
-	for _, declaration := range file.Decls {
-		method, ok := declaration.(*ast.FuncDecl)
-		if !ok || method.Recv == nil {
-			continue
-		}
-		function, _ := pass.TypesInfo.Defs[method.Name].(*types.Func)
-		if !requiredExternalMethod(function, interfaces) {
-			continue
-		}
-		for node := range ast.Preorder(method.Type) {
-			positions[node.Pos()] = true
-		}
-	}
-	return positions
 }
 
 func requiredExternalMethod(method *types.Func, interfaces []*types.Interface) bool {
