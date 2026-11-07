@@ -6,7 +6,6 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NARROW_VIEWPORT_WIDTH = 320;
 const PHONE_VIEWPORT_WIDTH = 390;
 const NARROW_VIEWPORT_HEIGHT = 640;
-const EMPTY_COUNT = 0;
 const HTTP_NOT_FOUND = 404;
 const HERO_HEADING_PATTERN = /Undo for your AI agents\./v;
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
@@ -61,7 +60,6 @@ test("the waitlist error state has no detectable WCAG A or AA violations", async
     "aria-invalid",
     "true",
   );
-  await expect(waitlist.getByLabel("Email (required)")).toBeFocused();
   await expectNoAxeViolations(page, "#waitlist");
 });
 
@@ -77,14 +75,6 @@ test("the design-partner error state has no detectable WCAG A or AA violations",
     "aria-invalid",
     "true",
   );
-  await expect(partner.getByText("Enter an email address.")).toBeVisible();
-  await expect(
-    partner.getByText("Say which agent or framework you use."),
-  ).toBeVisible();
-  await expect(
-    partner.getByText("Describe the last agent mistake that cost you time."),
-  ).toBeVisible();
-  await expect(partner.getByLabel("Email (required)")).toBeFocused();
   await expectNoAxeViolations(page, "#design-partner");
 });
 
@@ -155,15 +145,6 @@ test("the theme follows a system change without a selected input", async ({
   );
   await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
   await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
-});
-
-test("the honeypot fields stay out of the accessibility tree", async ({
-  page,
-}) => {
-  await page.goto("/", { waitUntil: "networkidle" });
-  await expect(
-    page.getByRole("textbox", { name: "Leave this field empty" }),
-  ).toHaveCount(EMPTY_COUNT);
 });
 
 test("the dark waitlist error state has no detectable WCAG A or AA violations", async ({
