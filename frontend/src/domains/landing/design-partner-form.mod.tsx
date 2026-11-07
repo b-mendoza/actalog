@@ -11,7 +11,6 @@ import {
   FRAMEWORK_MAX_LENGTH,
   INCIDENT_MAX_LENGTH,
   toFrameworkProperty,
-  toSaveErrorType,
 } from "#/domains/landing/early-access-form.mod";
 import type { LandingEventProperties } from "#/domains/landing/landing-analytics.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
@@ -58,7 +57,7 @@ export function DesignPartnerForm(
         name: "form_submitted",
         properties: {
           form: "design_partner",
-          framework: toFrameworkProperty(input.framework, "other"),
+          framework: toFrameworkProperty(input.framework),
         },
       });
     } else {
@@ -71,7 +70,8 @@ export function DesignPartnerForm(
       trackLandingEvent({
         name: "form_error",
         properties: {
-          error_type: toSaveErrorType(result.reason),
+          error_type:
+            result.reason === "invalid" ? "validation" : result.reason,
           form: "design_partner",
         },
       });

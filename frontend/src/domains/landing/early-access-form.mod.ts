@@ -53,13 +53,10 @@ export const waitlistFormSchema = z.object({
   companyWebsite: z.string().trim(),
 });
 
-export function toFrameworkProperty(
-  value: string,
-  emptyValue: "none" | "other",
-): LandingFormFramework {
+export function toFrameworkProperty(value: string): LandingFormFramework {
   const normalized = value.toLowerCase();
   if (normalized === "") {
-    return emptyValue;
+    return "none";
   }
   if (normalized === "claude code") {
     return "claude_code";
@@ -74,13 +71,4 @@ export function toFrameworkProperty(
     return "langgraph";
   }
   return "other";
-}
-
-export function toSaveErrorType(
-  reason: "invalid" | "network" | "server",
-): "network" | "server" | "validation" {
-  if (reason === "invalid") {
-    return "validation";
-  }
-  return reason;
 }

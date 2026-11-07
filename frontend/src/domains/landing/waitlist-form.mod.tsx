@@ -9,7 +9,6 @@ import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,
   toFrameworkProperty,
-  toSaveErrorType,
   waitlistFormSchema,
 } from "#/domains/landing/early-access-form.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
@@ -52,7 +51,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
         name: "form_submitted",
         properties: {
           form: "waitlist",
-          framework: toFrameworkProperty(input.framework, "none"),
+          framework: toFrameworkProperty(input.framework),
         },
       });
     } else {
@@ -65,7 +64,8 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       trackLandingEvent({
         name: "form_error",
         properties: {
-          error_type: toSaveErrorType(result.reason),
+          error_type:
+            result.reason === "invalid" ? "validation" : result.reason,
           form: "waitlist",
         },
       });
