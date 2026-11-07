@@ -1,23 +1,8 @@
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { startInstance } from "#/start";
 
 const FORBIDDEN = 403;
-
-beforeEach(() => {
-  vi.stubEnv("BACKEND_URL", "https://backend.invalid/");
-  vi.stubEnv("POSTHOG_PROJECT_TOKEN", "phc_test_public_token");
-  vi.stubEnv("POSTHOG_DEBUG", "false");
-  vi.stubEnv("VERCEL_ENV", "preview");
-  vi.stubEnv("CONTACT_URL", "mailto:owner@actalog.test");
-  vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.invalid/early-access");
-  vi.stubEnv("SITE_URL", "https://actalog.com");
-  vi.stubEnv("PRIVACY_CONTACT_EMAIL", "owner@actalog.test");
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 test.each([
   {
