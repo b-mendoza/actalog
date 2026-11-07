@@ -375,6 +375,7 @@ BACKEND_URL: http://backend.invalid:8080
 
 ## Components and functions
 
+Use an Effect only to keep a component in sync with an external system, such as a browser API or an analytics client. Calculate derived values during render.
 Name each Effect hook for the work that it keeps in sync.
 
 ```ts
