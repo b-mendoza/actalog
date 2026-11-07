@@ -25,6 +25,13 @@ const mustUseResult = {
 
 export const sourceRules = defineConfig(
   {
+    files: ["src/start.ts"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/require-start-csrf-middleware`]:
+        SEVERITY_LEVELS.Error,
+    },
+  },
+  {
     files: ["**/*.{ts,tsx,mts,cts}"],
     plugins: {
       [PLUGIN_NAMES.Neverthrow]: {
