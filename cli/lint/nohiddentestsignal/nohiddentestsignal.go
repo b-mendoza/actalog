@@ -42,43 +42,25 @@ func run(pass *analysis.Pass) (any, error) {
 func reportForbiddenFunction(pass *analysis.Pass, cursor inspector.Cursor, function *types.Func) {
 	switch function.Pkg().Path() + "." + function.Name() {
 	case "testing.Skip", "testing.Skipf", "testing.SkipNow":
-		if !inFuzzTarget(pass.TypesInfo, cursor) {
-			pass.Reportf(cursor.Node().Pos(), "remove t.%s; skipping hides a missing test prerequisite, so make the prerequisite explicit and fail when it is missing", function.Name())
+		for literal := range cursor.Enclosing((*ast.FuncLit)(nil)) {
+			if inFuzzTarget(pass.TypesInfo, literal) {
+				return
+			}
 		}
+		pass.Reportf(cursor.Node().Pos(), "remove t.%s; skipping hides a missing test prerequisite, so make the prerequisite explicit and fail when it is missing", function.Name())
 	case "time.Sleep":
 		pass.Reportf(cursor.Node().Pos(), "replace time.Sleep with synchronization on the condition that the test needs; sleeps make the test depend on scheduler and machine speed")
 	}
 }
 
-func inFuzzTarget(typeInfo *types.Info, cursor inspector.Cursor) bool {
-	for parent := cursor.Parent(); parent.Node() != nil; parent = parent.Parent() {
-		if isFuzzTarget(typeInfo, parent) {
-			return true
+func inFuzzTarget(typeInfo *types.Info, literal inspector.Cursor) bool {
+	for enclosing := range literal.Enclosing((*ast.CallExpr)(nil)) {
+		call, _ := enclosing.Node().(*ast.CallExpr)
+		if len(call.Args) != 1 || ast.Unparen(call.Args[0]) != literal.Node() {
+			return false
 		}
+		function, _ := typeutil.Callee(typeInfo, call).(*types.Func)
+		return function != nil && function.Pkg() != nil && function.Pkg().Path() == "testing" && function.Name() == "Fuzz"
 	}
 	return false
-}
-
-func isFuzzTarget(typeInfo *types.Info, cursor inspector.Cursor) bool {
-	literal, isLiteral := cursor.Node().(*ast.FuncLit)
-	if !isLiteral {
-		return false
-	}
-	argument := cursor.Parent()
-	for {
-		if _, isParenthesized := argument.Node().(*ast.ParenExpr); !isParenthesized {
-			break
-		}
-		argument = argument.Parent()
-	}
-	call, isCall := argument.Node().(*ast.CallExpr)
-	if !isCall || len(call.Args) != 1 || ast.Unparen(call.Args[0]) != literal {
-		return false
-	}
-	return callsFuzz(typeInfo, call)
-}
-
-func callsFuzz(typeInfo *types.Info, call *ast.CallExpr) bool {
-	function, isFunction := typeutil.Callee(typeInfo, call).(*types.Func)
-	return isFunction && function.Pkg() != nil && function.Pkg().Path() == "testing" && function.Name() == "Fuzz"
 }
