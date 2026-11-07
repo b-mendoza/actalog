@@ -749,7 +749,7 @@
         "location": "anywhere"
       }
     ],
-    "no-undefined": "error",
+    "no-undefined": "off",
     "sonarjs/no-commented-code": "error",
     "no-restricted-imports": [
       "error",
