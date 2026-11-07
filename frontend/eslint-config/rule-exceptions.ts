@@ -6,6 +6,7 @@ export const duplicateAndConflictRules = {
   /**
    * These rules duplicate enabled core, unicorn, or typescript-eslint rules.
    * Core `prefer-object-has-own` covers `e18e/prefer-object-has-own`.
+   * `unicorn/prefer-url-can-parse` covers `e18e/prefer-url-canparse`.
    * `@typescript-eslint/prefer-regexp-exec` covers `sonarjs/prefer-regexp-exec`.
    * `e18e/prefer-string-fromcharcode` and `e18e/prefer-array-fill` instead
    * conflict with `unicorn/prefer-code-point` and `unicorn/no-array-from-fill`.
@@ -21,6 +22,7 @@ export const duplicateAndConflictRules = {
   [`${PLUGIN_NAMES.E18e}/prefer-object-has-own`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.E18e}/prefer-spread-syntax`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.E18e}/prefer-string-fromcharcode`]: SEVERITY_LEVELS.Off,
+  [`${PLUGIN_NAMES.E18e}/prefer-url-canparse`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.SonarJS}/prefer-regexp-exec`]: SEVERITY_LEVELS.Off,
 
   // These rules prefer patterns that other enabled rules forbid.
@@ -30,6 +32,9 @@ export const duplicateAndConflictRules = {
   [`${PLUGIN_NAMES.Unicorn}/no-useless-boolean-cast`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.TypescriptESLint}/non-nullable-type-assertion-style`]:
     SEVERITY_LEVELS.Off,
+
+  // Array.from does not pass the array as the third callback argument.
+  [`${PLUGIN_NAMES.E18e}/prefer-array-from-map`]: SEVERITY_LEVELS.Off,
 
   // These rules can crash lint or change program behavior with an autofix.
   [`${PLUGIN_NAMES.SonarJS}/no-regex-spaces`]: SEVERITY_LEVELS.Off,
