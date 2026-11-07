@@ -17,10 +17,6 @@ const restrictedSyntax = [
       "This hook name describes mount timing instead of synchronized work. Name the hook for the external system it keeps in sync, for example `useWindowResize`.",
   },
   {
-    selector: "SwitchStatement",
-    message: "Use a lookup map that raises an error for unknown keys instead.",
-  },
-  {
     selector: "ImportExpression[source.value='@tanstack/react-query']",
     message:
       "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
@@ -35,6 +31,10 @@ const restrictedSyntax = [
 
 export const syntaxRules = {
   "no-restricted-syntax": [SEVERITY_LEVELS.Error, ...restrictedSyntax],
-  "no-undefined": SEVERITY_LEVELS.Error,
   "object-shorthand": SEVERITY_LEVELS.Error,
+  // Unused catch bindings conflict with optional catch binding guidance.
+  "preserve-caught-error": [
+    SEVERITY_LEVELS.Error,
+    { requireCatchParameter: false },
+  ],
 } satisfies Linter.RulesRecord;

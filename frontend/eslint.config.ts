@@ -4,7 +4,7 @@
  * A new rule stays undefined in oxlint until the user updates that file.
  * Oxlint has no native no-restricted-syntax rule. Scoped syntax policies use
  * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
- * classes, lifecycle hook names, switch, dynamic Query imports, and IIFEs.
+ * classes, lifecycle hook names, dynamic Query imports, and IIFEs.
  * Each scoped syntax or import policy uses its own actalog rule id.
  * ESLint replaces a rule's whole array when a later block matches.
  * Separate ids keep each scoped policy independent.
