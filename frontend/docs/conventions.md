@@ -328,6 +328,8 @@ const handler = appBindingsMiddleware.options.server;
 expect.assert(handler != null);
 ```
 
+Put each `instanceof` check in `expect.assert`. Do not put it in another assertion, such as `expect.soft`.
+
 Keep a direct fetch fake only when MSW cannot keep the behavior, such as an exact injected error or a timeout that stays the same.
 
 ```ts
