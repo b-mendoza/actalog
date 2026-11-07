@@ -53,12 +53,9 @@ export function DesignPartnerForm(
     const result = await requestEarlyAccess(input);
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
-      trackLandingEvent({
-        name: "form_submitted",
-        properties: {
-          form: "design_partner",
-          framework: toFrameworkProperty(input.framework),
-        },
+      trackLandingEvent("form_submitted", {
+        form: "design_partner",
+        framework: toFrameworkProperty(input.framework),
       });
     } else {
       // A resolved storage failure must not mark the form as successfully submitted.
@@ -67,13 +64,9 @@ export function DesignPartnerForm(
       setStatus(
         "We could not save that. Try again, or reach us on X or LinkedIn.",
       );
-      trackLandingEvent({
-        name: "form_error",
-        properties: {
-          error_type:
-            result.reason === "invalid" ? "validation" : result.reason,
-          form: "design_partner",
-        },
+      trackLandingEvent("form_error", {
+        error_type: result.reason === "invalid" ? "validation" : result.reason,
+        form: "design_partner",
       });
     }
     const statusFocusDelayMs = 0;
@@ -106,9 +99,9 @@ export function DesignPartnerForm(
       ) {
         errorType = "empty_incident";
       }
-      trackLandingEvent({
-        name: "form_error",
-        properties: { error_type: errorType, form: "design_partner" },
+      trackLandingEvent("form_error", {
+        error_type: errorType,
+        form: "design_partner",
       });
     })(event);
   };
@@ -124,10 +117,7 @@ export function DesignPartnerForm(
           return;
         }
         hasStartedRef.current = true;
-        trackLandingEvent({
-          name: "form_started",
-          properties: { form: "design_partner" },
-        });
+        trackLandingEvent("form_started", { form: "design_partner" });
       }}
       onSubmit={onSubmit}
     >

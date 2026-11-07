@@ -40,10 +40,7 @@ export function ProposedTerminal() {
                 onClick={() => {
                   if (panel === tab.panel) return;
                   setPanel(tab.panel);
-                  trackLandingEvent({
-                    name: "terminal_tab_changed",
-                    properties: { tab: tab.panel },
-                  });
+                  trackLandingEvent("terminal_tab_changed", { tab: tab.panel });
                 }}
               >
                 {tab.label}

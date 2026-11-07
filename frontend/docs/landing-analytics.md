@@ -1,12 +1,10 @@
 # Landing analytics
 
-The root route loads browser-safe configuration through `getPostHogBrowserConfig()`. `PostHogProvider` owns initialization of the `posthog-js` singleton. The landing sends explicit events through `trackLandingEvent`. The SDK also sends automatic events. See the [runtime reference](architecture.md#runtime) for the provider and request data flow.
+See the [runtime reference](architecture.md#runtime) for PostHog initialization and request data flow.
 
 ## Capture rules
 
-The [environment schema](../src/shared/config/env/environment.mod.server.ts) excludes PostHog configuration in development. The root then renders without a PostHog provider. Production and test require a project token. Deployed previews also send analytics. There is no production-only gate or browser-host check in the application.
-
-The provider uses the options in [the browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts). Ingestion uses `/relay`, and the UI host is US Cloud. Automatic exception capture and web vitals are on. Session recording is off. Person profiles use `identified_only`.
+The [environment schema](../src/shared/config/env/environment.mod.server.ts) controls token requirements. The [browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) sets capture options. Deployed previews also send analytics. The application has no production-only gate or browser-host check.
 
 ## Events and funnel
 
@@ -32,11 +30,7 @@ The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_s
 | `theme_changed`         | The visitor selects a theme                          | `theme`                                   |
 | `outbound_link_clicked` | A cited source, founder, or social link is clicked   | `link_id`, `destination_host`, `location` |
 
-Tall sections count as viewed when they enter the viewport. The first scroll-depth measure waits 250 ms after load. CTA locations are `header` and `hero`.
-
-The form IDs are `design_partner` and `waitlist`. `framework` is one of `claude_code`, `cursor`, `codex`, `langgraph`, `none`, or `other`. Local error types are `empty_email`, `empty_framework`, `empty_incident`, `invalid_email`, and `validation`.
-
-`tab` is `terminal` for Terminal and `record` for Log. `theme` is `light` or `dark`. Outbound locations are `audience`, `comparison`, `faq`, `founder`, and `incident`. The event types and allowed IDs are defined in [the event contract](../src/domains/landing/landing-analytics.mod.ts).
+Tall sections count as viewed when they enter the viewport. The first scroll-depth measure waits 250 ms after mount. See [the event contract](../src/domains/landing/landing-analytics.mod.ts) for property categories and allowed IDs.
 
 Use `section_viewed` with `section=comparison` to measure comparison views. There is no separate comparison-view or command-copy event.
 
