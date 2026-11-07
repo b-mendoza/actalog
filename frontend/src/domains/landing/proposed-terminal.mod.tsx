@@ -35,7 +35,8 @@ export function ProposedTerminal() {
               <button
                 key={tab.panel}
                 aria-pressed={panel === tab.panel}
-                className={terminalTabClass(panel === tab.panel)}
+                className="landing-focusable font-geist-mono text-terminal-muted aria-pressed:border-terminal-accent aria-pressed:text-terminal-text inline-flex min-h-6 min-w-6 items-center justify-center border-b-2 border-transparent px-3 text-[length:0.875rem] leading-[1.57] aria-pressed:underline"
+                data-landing-terminal-tab=""
                 type="button"
                 onClick={() => {
                   if (panel === tab.panel) return;
@@ -92,11 +93,4 @@ export function ProposedTerminal() {
       </figure>
     </div>
   );
-}
-
-function terminalTabClass(isSelected: boolean): string {
-  if (isSelected) {
-    return "landing-focusable landing-terminal-tab-selected inline-flex min-h-6 min-w-6 items-center justify-center border-b-2 border-terminal-accent px-3 font-geist-mono text-[length:0.875rem] leading-[1.57] text-terminal-text underline";
-  }
-  return "landing-focusable inline-flex min-h-6 min-w-6 items-center justify-center border-b-2 border-transparent px-3 font-geist-mono text-[length:0.875rem] leading-[1.57] text-terminal-muted";
 }
