@@ -53,6 +53,17 @@ export const waitlistFormSchema = z.object({
   companyWebsite: z.string().trim(),
 });
 
+const COMPANY_WEBSITE_MAX_LENGTH = 0;
+const companyWebsiteSchema = z.string().trim().max(COMPANY_WEBSITE_MAX_LENGTH, {
+  error: "The company website field must stay empty.",
+});
+export const earlyAccessInputSchema = z.discriminatedUnion("form", [
+  designPartnerFormSchema.extend({ companyWebsite: companyWebsiteSchema }),
+  waitlistFormSchema.extend({ companyWebsite: companyWebsiteSchema }),
+]);
+
+export type EarlyAccessInput = z.input<typeof earlyAccessInputSchema>;
+
 export function toFrameworkProperty(value: string): LandingFormFramework {
   const normalized = value.toLowerCase();
   if (normalized === "") {

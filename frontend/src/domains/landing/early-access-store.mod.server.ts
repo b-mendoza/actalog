@@ -1,30 +1,7 @@
 import { ResultAsync } from "neverthrow";
-import * as z from "zod";
 
 import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
-import {
-  designPartnerFormSchema,
-  waitlistFormSchema,
-} from "#/domains/landing/early-access-form.mod";
-
-const COMPANY_WEBSITE_MAX_LENGTH = 0;
-const companyWebsiteSchema = z.string().trim().max(COMPANY_WEBSITE_MAX_LENGTH, {
-  error: "The company website field must stay empty.",
-});
-const designPartnerInputSchema = z.object({
-  ...designPartnerFormSchema.shape,
-  companyWebsite: companyWebsiteSchema,
-});
-const waitlistInputSchema = z.object({
-  ...waitlistFormSchema.shape,
-  companyWebsite: companyWebsiteSchema,
-});
-const earlyAccessInputSchema = z.discriminatedUnion("form", [
-  designPartnerInputSchema,
-  waitlistInputSchema,
-]);
-
-export type EarlyAccessInput = z.input<typeof earlyAccessInputSchema>;
+import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod";
 
 const STORE_TIMEOUT_MS = 5000;
 

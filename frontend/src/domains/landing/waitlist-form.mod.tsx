@@ -3,8 +3,8 @@ import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import type { EarlyAccessInput } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,

@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
+import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
-
-export type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
 
 export type EarlyAccessResult =
   | { stored: true }
