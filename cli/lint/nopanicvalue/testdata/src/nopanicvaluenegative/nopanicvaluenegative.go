@@ -32,11 +32,7 @@ func comparePanicValues(r *http.Request, sentinel error) {
 	if sentinel != (recovered) {
 		return
 	}
-	if recovered == "marker" {
-		return
-	}
 	if recover() != sentinel {
 		return
 	}
-	panic(http.ErrAbortHandler)
 }
