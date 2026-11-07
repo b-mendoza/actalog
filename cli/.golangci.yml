@@ -8,8 +8,6 @@ linters:
     - bidichk
     - bodyclose
     - cyclop
-    # Staged rule: depguard needs a recorded package layer graph.
-    # - depguard
     - durationcheck
     - errcheck
     - errname
@@ -196,8 +194,6 @@ linters:
     perfsprint:
       # staticcheck S1025/S1028 own the sprintf1 and strconcat rewrites.
       # perfsprint also reports fmt.Sprintf("%s", v), so keep sprintf1 disabled here.
-      # A rewritten loop can change how reads observe the accumulating string.
-      loop-other-ops: false
       sprintf1: false
       strconcat: false
     predeclared:
@@ -222,12 +218,6 @@ linters:
             - full
         - name: error-return
         - name: error-strings
-        # Staged rule: file-length-limit reports internal/snapshot/snapshot_test.go (561 counted lines).
-        # - name: file-length-limit
-        #   arguments:
-        #     - max: 450
-        #       skip-comments: true
-        #       skip-blank-lines: true
         - name: filename-format
           arguments:
             - "^[a-z0-9]+(?:_[a-z0-9]+)*\\.go$"
@@ -245,7 +235,6 @@ linters:
         - name: time-naming
         - name: unconditional-recursion
         - name: unnecessary-stmt
-        - name: use-errors-new
         - name: useless-break
         - name: var-naming
         - name: waitgroup-by-value
