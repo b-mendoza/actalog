@@ -1,5 +1,6 @@
 name: Backend Quality Checks
 
+# Keep these paths equal to the paths in the passed-run step.
 on:
   pull_request:
     paths:
