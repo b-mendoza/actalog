@@ -3,6 +3,7 @@
   "rules": {
     "actalog/require-start-csrf-middleware": "error",
     "actalog/no-module-scope-time": "error",
+    "actalog/no-playwright-elapsed-wait": "error",
     "actalog/no-discarded-result": "error",
     "actalog/no-e2e-network-mock": "error",
     "actalog/no-late-request-body-read": "error",

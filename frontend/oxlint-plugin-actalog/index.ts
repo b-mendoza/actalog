@@ -5,6 +5,7 @@ import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
 import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noModuleScopeTime from "./rules/no-module-scope-time.ts";
+import noPlaywrightElapsedWait from "./rules/no-playwright-elapsed-wait.ts";
 import noPlaywrightWebServer from "./rules/no-playwright-web-server.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
 import noServerModuleState from "./rules/no-server-module-state.ts";
@@ -31,6 +32,7 @@ export default definePlugin({
   rules: {
     "require-start-csrf-middleware": requireStartCsrfMiddleware,
     "no-module-scope-time": noModuleScopeTime,
+    "no-playwright-elapsed-wait": noPlaywrightElapsedWait,
     "no-discarded-result": noDiscardedResult,
     "no-e2e-network-mock": noE2ENetworkMock,
     "no-late-request-body-read": noLateRequestBodyRead,

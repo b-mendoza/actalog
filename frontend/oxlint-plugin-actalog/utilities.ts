@@ -249,3 +249,12 @@ export const importedName = (
   }
   return null;
 };
+
+export const isWithin = (
+  node: ESTree.Node,
+  container: ESTree.Node,
+): boolean => {
+  const [start, end] = node.range;
+  const [containerStart, containerEnd] = container.range;
+  return start >= containerStart && end <= containerEnd;
+};
