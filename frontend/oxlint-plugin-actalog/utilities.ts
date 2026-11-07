@@ -202,6 +202,16 @@ export const functionOwner = (node: ESTree.Node): ESTree.Node => {
   return current;
 };
 
+export const isGlobal = (
+  node: ESTree.Node,
+  name: string,
+  sourceCode: SourceCode,
+): boolean => {
+  if (node.type !== "Identifier" || node.name !== name) return false;
+  const variable = getReferencedVariable(node, sourceCode);
+  return variable == null || variable.defs.length === EMPTY_ITEM_COUNT;
+};
+
 export const constValue = (
   expression: ESTree.Node,
   sourceCode: SourceCode,
