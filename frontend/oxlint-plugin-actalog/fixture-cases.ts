@@ -81,6 +81,17 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "no-cwd-relative-recursive-rm",
+    "no-cwd-relative-recursive-rm.ts",
+    [
+      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
+      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
+      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
+      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
+      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
+    ],
+  ],
+  [
     "no-server-try-catch",
     "no-server-try-catch.ts",
     [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],

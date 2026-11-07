@@ -1,5 +1,6 @@
 import { definePlugin } from "@oxlint/plugins";
 
+import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
 import noDiscardedResult from "./rules/no-discarded-result.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
@@ -33,6 +34,7 @@ export default definePlugin({
     "require-start-csrf-middleware": requireStartCsrfMiddleware,
     "no-module-scope-time": noModuleScopeTime,
     "no-playwright-elapsed-wait": noPlaywrightElapsedWait,
+    "no-cwd-relative-recursive-rm": noCwdRelativeRecursiveRm,
     "no-discarded-result": noDiscardedResult,
     "no-e2e-network-mock": noE2ENetworkMock,
     "no-late-request-body-read": noLateRequestBodyRead,
