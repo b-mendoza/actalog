@@ -18,8 +18,6 @@ export const reactRules = defineConfig({
     [`${PLUGIN_NAMES.JSXA11yX}/control-has-associated-label`]: [
       SEVERITY_LEVELS.Error,
       {
-        labelAttributes: [],
-        controlComponents: [],
         ignoreElements: [
           "audio",
           "canvas",
