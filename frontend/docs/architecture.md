@@ -20,7 +20,9 @@ The [environment schema](../src/shared/config/env/environment.mod.server.ts) is 
 
 The root tRPC router registers only `products`. Its `getMessage` procedure requests relative `/api/health` through `httpClient`. It passes the request signal and validates the success body with Zod. Every outbound failure becomes a safe `BAD_GATEWAY` error.
 
-`requestEarlyAccess` calls a public POST server function. Its handler reads the validated endpoint from request bindings and passes it to `saveEarlyAccess`. Both lazy-loaded forms use React Hook Form with the Zod schemas in `early-access-form.mod.ts`. The server store reuses those schemas and adds the empty-honeypot constraint. It rejects invalid input before making the sink request. The stored row omits the honeypot. Network and non-success HTTP responses return distinct failure results.
+`requestEarlyAccess` calls a public POST server function. Its handler reads the validated endpoint from request bindings and passes it to `saveEarlyAccess`. Both lazy-loaded forms use React Hook Form with shared Zod schemas. The server store reuses those schemas and adds the empty-honeypot constraint. It rejects invalid input before making the sink request. The stored row omits the honeypot. Network and non-success HTTP responses return distinct failure results.
+
+During a save and after success, form fields stay `readOnly` and the submit control stays `aria-disabled`. Failed saves allow a retry. Completion moves focus to the status output. Each form gives the configured privacy email as the contact for removal requests.
 
 ## Backend HTTP
 
@@ -45,3 +47,19 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 Vitest runs tooling and server tests in Node. Client tests run in happy-dom. Playwright drives the production Docker runtime. Its main project checks page behavior and accessibility. Its analytics project stubs `/relay` to inspect events without sending the dummy token to PostHog Cloud.
 
 The CI workflow runs only lint and Vitest. Production builds and browser tests are local checks, not CI gates. The local browser suite does not prove successful external storage or Vercel relay routing. Health transport tests check the attempt timeout and retry count. They do not test the total timeout or either retry-delay cap.
+
+## Open owner questions
+
+- What exact CLI command and quickstart should the page show?
+- What can the product restore today, rather than in the planned design?
+- Where do snapshots live? What encrypts them? Who holds the signing key? What is the default retention?
+- What does "signed log" mean in the shipped design?
+- Is there an uncut demo video?
+- What founder bio and design-partner terms are approved?
+- Do the competitor descriptions and planned coverage rows still match the intended first release?
+- Who owns hosting, Search Console, and the Open Graph image?
+- Should a later hero experiment compare different copy?
+
+## Launch warning
+
+Before the early-access endpoint goes live, add a Vercel WAF rate-limit rule per IP address on the server function path. `submitEarlyAccess` is a public POST server function. Its only abuse control is the honeypot, and a direct caller can leave that field empty. The build serves server functions under `/_serverFn/`. `submitEarlyAccess` is the only POST server function, so a rule on POST requests to that path covers it. See [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
