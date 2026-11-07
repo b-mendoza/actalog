@@ -36,6 +36,12 @@ test("robots.txt publishes the sitemap URL", async ({ request }) => {
   expect(body).not.toContain("Disallow: /");
 });
 
+test("sitemap.xml uses the public site URL", async ({ request }) => {
+  const response = await request.get("/sitemap.xml");
+  expect(response.status()).toBe(HTTP_OK);
+  expect(await response.text()).toContain("<loc>https://actalog.com/</loc>");
+});
+
 test("the dark system theme applies without a selected input", async ({
   page,
 }) => {
