@@ -3,7 +3,6 @@ import { expect, test } from "@playwright/test";
 const HTTP_OK = 200;
 const EMPTY_COUNT = 0;
 const JSON_LD_SCRIPT_COUNT = 2;
-const PREVIEW_IDLE_MS = 2500;
 
 test("shows the Actalog landing", async ({ page }) => {
   await page.goto("/");
@@ -35,26 +34,6 @@ test("robots.txt publishes the sitemap URL", async ({ request }) => {
   expect(body).toContain("Allow: /");
   expect(body).toContain("Sitemap: https://actalog.com/sitemap.xml");
   expect(body).not.toContain("Disallow: /");
-});
-
-test("the preview landing does not send PostHog events", async ({ page }) => {
-  const relayUrls: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/relay")) {
-      relayUrls.push(request.url());
-    }
-  });
-
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Undo for your AI agents." }),
-  ).toBeVisible();
-  await page.waitForFunction(
-    (minMs: number) => performance.now() >= minMs,
-    PREVIEW_IDLE_MS,
-  );
-
-  expect(relayUrls).toEqual([]);
 });
 
 test("the dark system theme applies without a selected input", async ({

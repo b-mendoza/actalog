@@ -4,8 +4,8 @@ import path from "node:path";
 import { expect, test } from "vitest";
 import * as z from "zod";
 
-import { POSTHOG_UI_HOST } from "#/domains/landing/landing-analytics-client.mod";
 import { environmentSchema } from "#/shared/config/env/environment.mod.server";
+import { POSTHOG_UI_HOST } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 
 const VALID_ENVIRONMENT = {
   BACKEND_URL: "https://backend.test/",

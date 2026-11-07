@@ -1,4 +1,5 @@
 import geistSansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import { PostHogProvider } from "@posthog/react";
 import type {
   TanStackDevtoolsReactInit,
   TanStackDevtoolsReactPlugin,
@@ -8,13 +9,16 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   HeadContent,
+  Outlet,
   Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { createServerFn } from "@tanstack/react-start";
 import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import globalStyles from "#/app.css?url";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
+import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
 import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
 
 interface RouterContext {
@@ -67,7 +71,14 @@ const BASE_LINKS: Array<React.ComponentProps<"link">> = [
   },
 ];
 
+const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
+  getPostHogBrowserConfig(),
+);
+
 export const Route = createRootRouteWithContext<RouterContext>()({
+  // The configuration is fixed for each deployment.
+  staleTime: Infinity,
+  loader: async () => loadPostHogBrowserConfig(),
   head() {
     return {
       links: import.meta.env.DEV
@@ -85,9 +96,22 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       ],
     };
   },
+  component: RootComponent,
   notFoundComponent: LandingNotFound,
   shellComponent: DocumentShell,
 });
+
+export function RootComponent() {
+  const config = Route.useLoaderData();
+  if (config == null) {
+    return <Outlet />;
+  }
+  return (
+    <PostHogProvider apiKey={config.apiKey} options={config.options}>
+      <Outlet />
+    </PostHogProvider>
+  );
+}
 
 const DEVTOOLS_CONFIG = {
   position: "bottom-right",
