@@ -111,6 +111,16 @@ jobs:
 
       - wait-all:
 
+      - name: Record the passed run
+        if: steps.passed-run.outputs.found != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.passed-run.outputs.artifact-name }}
+          path: ${{ runner.temp }}/passed-run.txt
+          overwrite: true
+
+  # This job never skips. govulncheck reads a vulnerability database that
+  # changes over time, so the same files can fail later.
   security:
     name: Run backend security scan
     runs-on: ubuntu-latest
