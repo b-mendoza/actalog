@@ -3,6 +3,8 @@ package httpclienttimeout
 
 import (
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
 	"strings"
 
@@ -10,13 +12,12 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticMessage = "set Timeout on this http.Client; " +
-	"without an overall timeout a stalled response keeps the request open even while the caller stays connected"
+const diagnosticMessage = "set a positive Timeout on this http.Client; a missing or nonpositive timeout lets a stalled response keep the request open"
 
-// Analyzer reports http.Client values in non-test files that do not set Timeout.
+// Analyzer reports http.Client values in non-test files without a positive Timeout.
 var Analyzer = &analysis.Analyzer{
 	Name: "httpclienttimeout",
-	Doc:  "report http.Client values in non-test files that do not set Timeout",
+	Doc:  "report production http.Client values with missing or constant nonpositive timeouts",
 	Run:  run,
 }
 
@@ -44,21 +45,24 @@ func reportLiteralWithoutTimeout(pass *analysis.Pass, literal *ast.CompositeLit)
 	if pointer, isPointer := types.Unalias(literalType).(*types.Pointer); isPointer {
 		literalType = pointer.Elem()
 	}
-	if !isHTTPClient(literalType) || setsTimeout(literal) {
+	if !isHTTPClient(literalType) || setsTimeout(pass.TypesInfo, literal) {
 		return
 	}
 	pass.Reportf(literal.Pos(), diagnosticMessage)
 }
 
-func setsTimeout(literal *ast.CompositeLit) bool {
+func setsTimeout(typeInfo *types.Info, literal *ast.CompositeLit) bool {
 	for _, element := range literal.Elts {
 		field, isField := element.(*ast.KeyValueExpr)
 		if !isField {
 			continue
 		}
-		if key, isKey := field.Key.(*ast.Ident); isKey && key.Name == "Timeout" {
-			return true
+		key, isKey := field.Key.(*ast.Ident)
+		if !isKey || key.Name != "Timeout" {
+			continue
 		}
+		value := typeInfo.Types[field.Value].Value
+		return value == nil || constant.Compare(value, token.GTR, constant.MakeInt64(0))
 	}
 	return false
 }

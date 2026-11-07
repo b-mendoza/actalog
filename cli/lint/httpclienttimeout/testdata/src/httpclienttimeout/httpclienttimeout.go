@@ -1,11 +1,22 @@
 package httpclienttimeout
 
-import "net/http"
+import (
+	"net/http"
+	"time"
+)
 
 func clients(transport http.RoundTripper) []*http.Client {
 	return []*http.Client{
-		&http.Client{}, // want "set Timeout on this http\\.Client; without an overall timeout a stalled response keeps the request open even while the caller stays connected"
-		{Transport: transport}, // want "set Timeout on this http\\.Client"
-		new(http.Client),       // want "set Timeout on this http\\.Client"
+		&http.Client{},         // want "set a positive Timeout on this http\\.Client"
+		{Transport: transport}, // want "set a positive Timeout on this http\\.Client"
+		new(http.Client),       // want "set a positive Timeout on this http\\.Client"
+	}
+}
+
+func nonpositiveClients() []*http.Client {
+	const disabled = -time.Second
+	return []*http.Client{
+		{Timeout: 0},        // want "set a positive Timeout"
+		{Timeout: disabled}, // want "set a positive Timeout"
 	}
 }
