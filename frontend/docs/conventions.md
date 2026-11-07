@@ -312,7 +312,7 @@ const fetchMock = vi
 vi.stubGlobal("fetch", fetchMock);
 ```
 
-Run end-to-end tests against the production runtime. `compose.e2e.yaml` builds the services from the production Dockerfile and starts them. Playwright only drives the running services.
+Run end-to-end tests against the production runtime. `compose.e2e.yaml` builds the services from the production Dockerfile and starts them.
 Keep the suites as named projects in one Playwright configuration.
 
 ```ts
