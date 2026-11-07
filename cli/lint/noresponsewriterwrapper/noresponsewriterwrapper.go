@@ -2,7 +2,6 @@
 package noresponsewriterwrapper
 
 import (
-	"go/ast"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -18,25 +17,17 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	for _, file := range pass.Files {
-		for node := range ast.Preorder(file) {
-			if declaration, ok := node.(*ast.TypeSpec); ok {
-				checkDeclaration(pass, declaration)
-			}
+	for identifier, definition := range pass.TypesInfo.Defs {
+		object, ok := definition.(*types.TypeName)
+		if !ok || object.IsAlias() {
+			continue
+		}
+		named, ok := object.Type().(*types.Named)
+		if ok && hasResponseWriterField(named) && declaresWriteMethod(named) {
+			pass.Reportf(identifier.Pos(), diagnosticMessage)
 		}
 	}
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func checkDeclaration(pass *analysis.Pass, declaration *ast.TypeSpec) {
-	object, ok := pass.TypesInfo.Defs[declaration.Name].(*types.TypeName)
-	if !ok || object.IsAlias() {
-		return
-	}
-	named, ok := object.Type().(*types.Named)
-	if ok && hasResponseWriterField(named) && declaresWriteMethod(named) {
-		pass.Reportf(declaration.Pos(), diagnosticMessage)
-	}
 }
 
 func hasResponseWriterField(named *types.Named) bool {
