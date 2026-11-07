@@ -39,19 +39,16 @@ export function buildLandingHead(siteUrl: string): {
   meta: Array<Record<string, string>>;
   scripts: Array<{ children: string; type: string }>;
 } {
-  const links: Array<{ href: string; rel: string }> = [];
-  const meta = [...LANDING_STATIC_META];
   const pageUrl = `${siteUrl}/`;
   const ogImageUrl = `${siteUrl}${LANDING_OG_IMAGE_PATH}`;
-  links.push({ href: pageUrl, rel: "canonical" });
-  meta.push(
-    { content: pageUrl, property: "og:url" },
-    { content: ogImageUrl, property: "og:image" },
-    { content: ogImageUrl, name: "twitter:image" },
-  );
   return {
-    links,
-    meta,
+    links: [{ href: pageUrl, rel: "canonical" }],
+    meta: [
+      ...LANDING_STATIC_META,
+      { content: pageUrl, property: "og:url" },
+      { content: ogImageUrl, property: "og:image" },
+      { content: ogImageUrl, name: "twitter:image" },
+    ],
     scripts: [
       {
         children: JSON.stringify({
