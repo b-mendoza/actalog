@@ -1,6 +1,10 @@
 package noemptyinterface
 
-import "noemptyinterfacealiases"
+import (
+	_ "database/sql"
+	"database/sql/driver"
+	"noemptyinterfacealiases"
+)
 
 var value any // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
 
@@ -55,10 +59,10 @@ var values = map[string]any{ // want "declare the specific type this code handle
 	"answer": 42,
 }
 
-func parenConstraint[T ((any))](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func parenConstraint[T any](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
 }
 
-func parenLiteralConstraint[T ((interface{}))](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func parenLiteralConstraint[T interface{}](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
 }
 
 func selectedLineConstraint[T noemptyinterfacealiases.
@@ -75,5 +79,55 @@ func indexedConstraint[T genericEmpty[int]](value T) { // want "declare an expli
 func indexListConstraint[T genericEmptyPair[int, string]](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
 }
 
-func parenIndexedConstraint[T ((genericEmpty[int]))](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
+func parenIndexedConstraint[T genericEmpty[int]](value T) { // want "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
 }
+
+func constrainedAny[T interface {
+	any // want "remove the redundant any term; the other constraint terms already define the accepted types"
+	~int
+}](value T) {
+}
+func constrainedEmpty[T interface {
+	interface{} // want "remove the redundant any term"
+	~int
+}](value T) {
+}
+
+type scanner struct{}
+
+func (*scanner) Scan(src any) error { return nil }
+
+type valuer struct{}
+
+func (valuer) Value() (driver.Value, error) { return nil, nil }
+
+type wrongScanner struct{}
+
+func (*wrongScanner) Scan(src any) {} // want "declare the specific type this code handles"
+type scannerWithBody struct{}
+
+func (*scannerWithBody) Scan(src any) error {
+	var value any // want "declare the specific type this code handles"
+	_ = value
+	return nil
+}
+
+func emptyIntersection[T interface {
+	any         // want "an unconstrained type parameter hides"
+	interface{} // want "an unconstrained type parameter hides"
+}](value T) {
+}
+
+type partialRows struct{}
+
+func (partialRows) Next(values []driver.Value) error { return nil } // want "declare the specific type this code handles"
+
+type completeRows struct{}
+
+func (completeRows) Next(values []driver.Value) error { return nil }
+func (completeRows) Columns() []string                { return nil }
+func (completeRows) Close() error                     { return nil }
+
+type literalScanner struct{}
+
+func (*literalScanner) Scan(src interface{}) error { return nil }
