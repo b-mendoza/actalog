@@ -312,6 +312,15 @@ Use MSW at network boundaries in unit tests. Keep request construction and respo
 
 Call `server.listen`, `server.resetHandlers`, and `server.close` directly in the `beforeAll`, `afterEach`, and `afterAll` callbacks. Do not put them in a condition.
 
+Read or clone a request body in the MSW handler. Do not read it later from mock call records. This also applies through a helper, a returned value, or a reassigned variable.
+
+```ts
+const handlerResponse = vi.fn<HttpResponseResolver>(async ({ request }) => {
+  bodies.push(await request.json());
+  return HttpResponse.json({ ok: true });
+});
+```
+
 Narrow a value once with `expect.assert` before assertions that always run. Do this in test helpers too.
 
 ```ts
