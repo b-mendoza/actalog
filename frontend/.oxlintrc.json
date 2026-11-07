@@ -1788,6 +1788,13 @@
         "actalog/require-fetch-body-handling": "error"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
+      "files": ["e2e/**"],
+      "rules": {
+        "actalog/no-playwright-elapsed-wait": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     }
   ]
 }
