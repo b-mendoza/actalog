@@ -144,7 +144,8 @@ z.httpUrl();
 
 ## Errors and asynchronous code
 
-Map one dependency failure with `ResultAsync.fromPromise`. Await the result, check `isErr()`, and throw at the tRPC boundary.
+Wrap only the dependency call in `ResultAsync.fromPromise`, not the whole handler.
+Throw the mapped error at the tRPC boundary.
 This keeps programming errors out of dependency error mapping.
 
 ```ts
