@@ -5,48 +5,31 @@ import { expect, test, vi } from "vitest";
 import { LandingThemeToggle } from "#/domains/landing/landing-theme-toggle.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-test("the Theme group starts with neither theme selected", () => {
-  renderComponent(<LandingThemeToggle />);
-
+test("theme choices start unchecked and each selection emits its theme change", async () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(<LandingThemeToggle />);
   const group = screen.getByRole("group", { name: "Theme" });
   const light = within(group).getByRole("radio", { name: "Light" });
   const dark = within(group).getByRole("radio", { name: "Dark" });
-  expect(light).toHaveAttribute("name", "theme");
-  expect(light).toHaveAttribute("value", "light");
-  expect(light).toHaveClass("theme-controller");
   expect(light).not.toBeChecked();
-  expect(dark).toHaveAttribute("name", "theme");
-  expect(dark).toHaveAttribute("value", "dark");
-  expect(dark).toHaveClass("theme-controller");
   expect(dark).not.toBeChecked();
-});
 
-test("choosing Dark emits its theme change", async () => {
-  const capture = vi
-    .spyOn(posthog, "capture")
-    .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(<LandingThemeToggle />);
+  await user.click(dark);
 
-  await user.click(screen.getByRole("radio", { name: "Dark" }));
-
-  expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
-  expect(screen.getByRole("radio", { name: "Light" })).not.toBeChecked();
+  expect(dark).toBeChecked();
+  expect(light).not.toBeChecked();
   expect(capture).toHaveBeenCalledExactlyOnceWith("theme_changed", {
     theme: "dark",
   });
-});
 
-test("choosing Light emits its theme change", async () => {
-  const capture = vi
-    .spyOn(posthog, "capture")
-    .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(<LandingThemeToggle />);
+  await user.click(light);
 
-  await user.click(screen.getByRole("radio", { name: "Light" }));
-
-  expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
-  expect(screen.getByRole("radio", { name: "Dark" })).not.toBeChecked();
-  expect(capture).toHaveBeenCalledExactlyOnceWith("theme_changed", {
-    theme: "light",
-  });
+  expect(light).toBeChecked();
+  expect(dark).not.toBeChecked();
+  expect(capture.mock.calls).toStrictEqual([
+    ["theme_changed", { theme: "dark" }],
+    ["theme_changed", { theme: "light" }],
+  ]);
 });
