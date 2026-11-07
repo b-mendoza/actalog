@@ -273,22 +273,16 @@ In source modules, do not declare a parallel type that the schema does not check
 type MessageResponse = { status: string };
 ```
 
-Reject padding before `.trim()` for exact contract strings. Accepted strings must keep their original value.
+Trim every string schema in input and output schemas.
+Padding is almost never part of a value, and trimming stops it from reaching storage or comparisons.
+When trimming can change an accepted value, keep the schema untrimmed.
+Put an `eslint-disable-next-line zod/prefer-string-schema-with-trim` directive on the schema declaration.
+In the directive, explain why the untrimmed value is safe.
 
-```ts
-const exactTokenSchema = z
-  .string()
-  .refine((value) => value === value.trim(), {
-    error: "The token must not start or end with whitespace.",
-  })
-  .trim();
-```
-
-Do not trim first and accept padded strings:
-
-```ts
-const exactTokenSchema = z.string().trim().min(1);
-```
+Build schema arguments only from literals, imported bindings, and `const` values bound to them.
+`zod-compiler` compiles exported schemas at build time and can hoist only static values.
+A compiled schema returns arrays and other pass-through containers by reference, not as copies.
+It also ignores per-call `parse` and `safeParse` parameters, so put error maps on the schema.
 
 ## Tests
 
