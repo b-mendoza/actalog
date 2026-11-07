@@ -100,13 +100,9 @@ export interface LandingEventProperties {
   };
 }
 
-export type LandingEvent = {
-  [Name in keyof LandingEventProperties]: {
-    name: Name;
-    properties: LandingEventProperties[Name];
-  };
-}[keyof LandingEventProperties];
-
-export function trackLandingEvent(event: LandingEvent): void {
-  posthog.capture(event.name, event.properties);
+export function trackLandingEvent<Name extends keyof LandingEventProperties>(
+  name: Name,
+  properties: LandingEventProperties[Name],
+): void {
+  posthog.capture(name, properties);
 }

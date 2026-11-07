@@ -11,10 +11,7 @@ export function LandingThemeToggle() {
           type="radio"
           value="light"
           onChange={() => {
-            trackLandingEvent({
-              name: "theme_changed",
-              properties: { theme: "light" },
-            });
+            trackLandingEvent("theme_changed", { theme: "light" });
           }}
         />
         Light
@@ -26,10 +23,7 @@ export function LandingThemeToggle() {
           type="radio"
           value="dark"
           onChange={() => {
-            trackLandingEvent({
-              name: "theme_changed",
-              properties: { theme: "dark" },
-            });
+            trackLandingEvent("theme_changed", { theme: "dark" });
           }}
         />
         Dark

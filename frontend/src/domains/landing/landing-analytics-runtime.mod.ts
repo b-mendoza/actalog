@@ -72,10 +72,7 @@ function captureLandingCta(target: Element): void {
   if (cta == null || locationName == null) {
     return;
   }
-  trackLandingEvent({
-    name: "cta_clicked",
-    properties: { cta, location: locationName },
-  });
+  trackLandingEvent("cta_clicked", { cta, location: locationName });
 }
 
 function captureLandingOutbound(target: Element): void {
@@ -95,13 +92,10 @@ function captureLandingOutbound(target: Element): void {
   if (linkId == null || destinationHost == null || locationName == null) {
     return;
   }
-  trackLandingEvent({
-    name: "outbound_link_clicked",
-    properties: {
-      destination_host: destinationHost,
-      link_id: linkId,
-      location: locationName,
-    },
+  trackLandingEvent("outbound_link_clicked", {
+    destination_host: destinationHost,
+    link_id: linkId,
+    location: locationName,
   });
 }
 
@@ -117,10 +111,7 @@ function onLandingFaqToggle(event: Event): void {
   if (questionId == null) {
     return;
   }
-  trackLandingEvent({
-    name: "faq_opened",
-    properties: { question_id: questionId },
-  });
+  trackLandingEvent("faq_opened", { question_id: questionId });
 }
 
 function observeLandingSections(): () => void {
@@ -139,10 +130,7 @@ function observeLandingSections(): () => void {
           continue;
         }
         seen.add(section);
-        trackLandingEvent({
-          name: "section_viewed",
-          properties: { section },
-        });
+        trackLandingEvent("section_viewed", { section });
       }
     },
     { threshold: [SECTION_VIEW_START] },
@@ -172,10 +160,7 @@ function observeLandingScroll(): () => void {
         continue;
       }
       seen.add(mark);
-      trackLandingEvent({
-        name: "scroll_depth",
-        properties: { depth: mark },
-      });
+      trackLandingEvent("scroll_depth", { depth: mark });
     }
   };
   const armId = setTimeout(() => {

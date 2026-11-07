@@ -47,12 +47,9 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
     const result = await requestEarlyAccess(input);
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
-      trackLandingEvent({
-        name: "form_submitted",
-        properties: {
-          form: "waitlist",
-          framework: toFrameworkProperty(input.framework),
-        },
+      trackLandingEvent("form_submitted", {
+        form: "waitlist",
+        framework: toFrameworkProperty(input.framework),
       });
     } else {
       // A resolved storage failure must not mark the form as successfully submitted.
@@ -61,13 +58,9 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       setStatus(
         "We could not save that. Try again, or reach us on X or LinkedIn.",
       );
-      trackLandingEvent({
-        name: "form_error",
-        properties: {
-          error_type:
-            result.reason === "invalid" ? "validation" : result.reason,
-          form: "waitlist",
-        },
+      trackLandingEvent("form_error", {
+        error_type: result.reason === "invalid" ? "validation" : result.reason,
+        form: "waitlist",
       });
     }
     const statusFocusDelayMs = 0;
@@ -93,9 +86,9 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
             ? "empty_email"
             : "invalid_email";
       }
-      trackLandingEvent({
-        name: "form_error",
-        properties: { error_type: errorType, form: "waitlist" },
+      trackLandingEvent("form_error", {
+        error_type: errorType,
+        form: "waitlist",
       });
     })(event);
   };
@@ -111,10 +104,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
           return;
         }
         hasStartedRef.current = true;
-        trackLandingEvent({
-          name: "form_started",
-          properties: { form: "waitlist" },
-        });
+        trackLandingEvent("form_started", { form: "waitlist" });
       }}
       onSubmit={onSubmit}
     >
