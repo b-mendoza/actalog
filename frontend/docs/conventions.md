@@ -400,6 +400,8 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
 );
 ```
 
+Read the tRPC client and the query client from their React contexts where you use them. Do not pass them as props. This also applies through a prop spread, a custom hook, or a re-export.
+
 ## File names
 
 Add the `.server` suffix to each server-only module. The suffix keeps the module out of browser bundles.
