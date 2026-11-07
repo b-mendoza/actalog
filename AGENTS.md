@@ -16,7 +16,7 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 
 Use ASD-STE100 in user messages and Markdown edits. Write short, active sentences with one idea each. Use simple, consistent words. Keep technical names, identifiers, commands, and code exact.
 - Use general guides for general practices, not specific use cases, code patterns, or implementations.
-- Keep service conventions in `<service>/docs/conventions.md`. Record each chosen pattern and its reason; a rejected alternative is optional. Check that named identifiers exist. Exclude versions, file inventories, and commands. Remove conventions that lint enforces or the project changes.
+- Keep service conventions in `<service>/docs/conventions.md`. Check that named identifiers exist. Exclude versions, file inventories, and commands. Remove conventions that lint enforces or the project changes.
 - Keep command and environment inventories in their manifests and schemas, not guides.
 - Keep guidance only when it changes agent behavior. Turn observed failures into general practices or decided conventions. Remove duplicate guidance. Remove case-specific fixes that state neither a general practice nor a decided convention. Tie each line to an action. Prefer required actions; use standalone prohibitions for repeated failures.
 
