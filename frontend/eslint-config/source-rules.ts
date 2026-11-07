@@ -39,6 +39,13 @@ export const sourceRules = defineConfig(
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-module-scope-time`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  {
     files: ["**/*.{ts,tsx,mts,cts}"],
     plugins: {
       [PLUGIN_NAMES.Neverthrow]: {
