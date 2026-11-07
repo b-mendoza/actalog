@@ -1,14 +1,11 @@
 import { lazy, Suspense } from "react";
 
+import { LandingAbout } from "#/domains/landing/landing-about.mod";
 import { LandingAudience } from "#/domains/landing/landing-audience.mod";
 import { LandingComparison } from "#/domains/landing/landing-comparison.mod";
-import { LandingCoverage } from "#/domains/landing/landing-coverage.mod";
-import { LandingFaq } from "#/domains/landing/landing-faq.mod";
-import { LandingFounder } from "#/domains/landing/landing-founder.mod";
-import { LandingHowItWorks } from "#/domains/landing/landing-how-it-works.mod";
-import { LandingIncident } from "#/domains/landing/landing-incident.mod";
+import { LandingLimits } from "#/domains/landing/landing-limits.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
-import { LandingSecurity } from "#/domains/landing/landing-security.mod";
+import { LandingStory } from "#/domains/landing/landing-story.mod";
 import { LandingThemeToggle } from "#/domains/landing/landing-theme-toggle.mod";
 import { ProposedTerminal } from "#/domains/landing/proposed-terminal.mod";
 
@@ -144,14 +141,11 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
             <ProposedTerminal />
           </div>
         </section>
-        <LandingIncident />
-        <LandingHowItWorks />
+        <LandingStory />
         <LandingAudience />
         <LandingComparison />
-        <LandingCoverage />
-        <LandingSecurity />
-        <LandingFaq />
-        <LandingFounder />
+        <LandingLimits />
+        <LandingAbout />
         <section
           aria-labelledby="cta-heading"
           className="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
