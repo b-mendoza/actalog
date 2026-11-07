@@ -97,12 +97,7 @@
     "no-import-assign": ["error"],
     "no-irregular-whitespace": ["error"],
     "no-loss-of-precision": ["error"],
-    "no-misleading-character-class": [
-      "error",
-      {
-        "allowEscape": false
-      }
-    ],
+    "no-misleading-character-class": ["error"],
     "no-nonoctal-decimal-escape": ["error"],
     "no-obj-calls": ["error"],
     "no-prototype-builtins": ["error"],
