@@ -489,9 +489,7 @@
       }
     ],
     "unicorn/throw-new-error": "error",
-    "e18e/prefer-url-canparse": "off",
     "e18e/ban-dependencies": "error",
-    "e18e/prefer-array-from-map": "off",
     "e18e/prefer-timer-args": "error",
     "e18e/prefer-static-regex": "error",
     "sonarjs/class-name": "error",
@@ -749,7 +747,6 @@
         "location": "anywhere"
       }
     ],
-    "no-undefined": "off",
     "sonarjs/no-commented-code": "error",
     "no-restricted-imports": [
       "error",
@@ -1292,6 +1289,27 @@
       }
     },
     {
+      "files": ["src/start.ts"],
+      "rules": {
+        "actalog/require-start-csrf-middleware": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
+      "files": ["src/**/*.server.{ts,tsx}", "src/routes/api/**/*.{ts,tsx}"],
+      "rules": {
+        "actalog/require-fetch-body-handling": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "rules": {
+        "actalog/no-module-scope-time": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
       "files": ["src/**/*.ts", "src/**/*.tsx"],
       "rules": {
         "zod/no-conflicting-checks": "error",
@@ -1358,6 +1376,13 @@
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
+      "files": ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+      "rules": {
+        "actalog/no-cwd-relative-recursive-rm": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
       "files": [
         "e2e/**/*.ts",
         "playwright.config.ts",
@@ -1382,7 +1407,8 @@
     {
       "files": ["e2e/**"],
       "rules": {
-        "actalog/no-e2e-network-mock": "error"
+        "actalog/no-e2e-network-mock": "error",
+        "actalog/no-playwright-elapsed-wait": "error"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
@@ -1772,43 +1798,6 @@
             "message": "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior."
           }
         ]
-      },
-      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
-    },
-    {
-      "files": ["src/start.ts"],
-      "rules": {
-        "actalog/require-start-csrf-middleware": "error"
-      },
-      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
-    },
-    {
-      "files": ["src/**/*.server.{ts,tsx}", "src/routes/api/**/*.{ts,tsx}"],
-      "rules": {
-        "actalog/require-fetch-body-handling": "error"
-      },
-      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
-    },
-    {
-      "files": ["e2e/**"],
-      "rules": {
-        "actalog/no-playwright-elapsed-wait": "error"
-      },
-      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
-    },
-    {
-      "files": ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
-      "excludeFiles": ["src/**"],
-      "rules": {
-        "actalog/no-cwd-relative-recursive-rm": "error"
-      },
-      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
-    },
-    {
-      "files": ["src/**/*.{ts,tsx}"],
-      "excludeFiles": ["src/**/*.test.{ts,tsx}"],
-      "rules": {
-        "actalog/no-module-scope-time": "error"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     }
