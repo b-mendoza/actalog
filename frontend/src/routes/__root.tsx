@@ -6,6 +6,7 @@ import type {
 } from "@tanstack/react-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
+import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -118,6 +119,7 @@ const DEVTOOLS_CONFIG = {
 } satisfies TanStackDevtoolsReactInit["config"];
 
 const PLUGINS: TanStackDevtoolsReactPlugin[] = [
+  { name: "TanStack Query", render: <ReactQueryDevtoolsPanel /> },
   {
     name: "TanStack Router",
     render: <TanStackRouterDevtoolsPanel />,
