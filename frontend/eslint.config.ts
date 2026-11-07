@@ -206,9 +206,6 @@ export default defineConfig(
       [`${PLUGIN_NAMES.Unicorn}/prefer-string-raw`]: [SEVERITY_LEVELS.Error],
       [`${PLUGIN_NAMES.Unicorn}/no-array-callback-reference`]: [
         SEVERITY_LEVELS.Error,
-        {
-          ignore: [],
-        },
       ],
       "no-misleading-character-class": [
         SEVERITY_LEVELS.Error,
