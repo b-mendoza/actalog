@@ -257,8 +257,14 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     await linter.calculateConfigForFile("eslint.config.ts");
   }, CONFIG_LOAD_TIMEOUT_MS);
 
-  it("keeps the generated route tree ignored", async () => {
-    expect(await linter.isPathIgnored("src/routeTree.gen.ts")).toBe(true);
+  it.each([
+    ".output/server/index.mjs",
+    ".vercel/output/index.mjs",
+    "coverage/index.ts",
+    "oxlint-plugin-actalog/fixtures/negative/no-server-try-catch.ts",
+    "src/routeTree.gen.ts",
+  ])("ignores %s through ESLint global ignores", async (filePath) => {
+    expect(await linter.isPathIgnored(filePath)).toBe(true);
   });
 
   it.each<SyntaxCase>(cases)(

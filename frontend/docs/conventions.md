@@ -396,7 +396,13 @@ Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
 
 ## Lint rules and checks
 
-Leave `.oxlintrc.json` unchanged. The user owns rule activation in Oxlint. Put agent rule changes in the ESLint configuration.
+The ESLint configuration is the source of the lint policy. The user generates `.oxlintrc.json` from it. Leave `.oxlintrc.json` unchanged. Put agent rule and ignore changes in the ESLint configuration. A setting in `.oxlintrc.json` is a copy of an ESLint setting. Keep the ESLint setting when both files contain it.
+
+Put global ignores in the `globalIgnores` call in `eslint.config.ts`. The Oxlint bridge only turns off ESLint rules that Oxlint runs. Do not let it supply ESLint ignores.
+
+Keep `oxlint-plugin-actalog/fixtures/` in the global ignores. Fixes from the main lint rewrite fixtures. Each fixture must keep the exact code that its rule accepts or rejects.
+
+Write lint configuration tests against the ESLint configuration. A test must fail when the ESLint configuration loses the behavior, even when `.oxlintrc.json` still has a copy.
 
 When you add a Vitest discovery pattern, check that the ESLint test patterns cover it. Add a pattern only when the existing patterns do not cover it.
 

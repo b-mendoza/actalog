@@ -1,6 +1,7 @@
 /**
+ * This configuration is the source of the lint policy.
+ * The user generates .oxlintrc.json from it after each rule or ignore change.
  * Never edit .oxlintrc.json.
- * The user updates .oxlintrc.json after each rule change in these files.
  * A new rule stays undefined in oxlint until the user updates that file.
  * Oxlint has no native no-restricted-syntax rule. Scoped syntax policies use
  * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
@@ -69,9 +70,11 @@ const loveConfigs = defineConfig(
 
 const oxlintConfigs = defineConfig(
   // @ts-expect-error TS2345: eslint-plugin-oxlint returns configs with @types/eslint 9 LanguageOptions without a string index signature.
-  oxlint.buildFromOxlintConfigFile("./.oxlintrc.json", {
-    typeAware: true,
-  }),
+  oxlint
+    .buildFromOxlintConfigFile("./.oxlintrc.json", { typeAware: true })
+    // The user generates .oxlintrc.json from this file. Its ignorePatterns copy
+    // globalIgnores below. Drop the copy so a stale file cannot set ESLint ignores.
+    .filter((config) => config.rules !== undefined),
 );
 
 export default defineConfig(
