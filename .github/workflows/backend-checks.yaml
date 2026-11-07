@@ -20,6 +20,10 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    working-directory: cli
+
 jobs:
   quality-checks:
     name: Lint, vet and test the backend
@@ -78,31 +82,26 @@ jobs:
       # keep every check and remove the billed minute for a separate gate job.
       - name: Run golangci-lint
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: ./cli
         run: go tool task lint:golangci
         background: true
 
       - name: Run custom analyzers
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: ./cli
         run: go tool task lint:analyzers
         background: true
 
       - name: Test
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: ./cli
         run: go tool task test
         background: true
 
       - name: Verify modules
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: ./cli
         run: go mod verify
         background: true
 
       - name: Check module files are tidy
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: ./cli
         run: go mod tidy -diff
         background: true
 
@@ -131,5 +130,4 @@ jobs:
         uses: $/.github/actions/backend/setup-env
 
       - name: Run vulnerability scan
-        working-directory: ./cli
         run: go tool task security
