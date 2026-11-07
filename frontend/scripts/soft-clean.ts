@@ -1,4 +1,5 @@
 import { rm } from "node:fs/promises";
+import path from "node:path";
 
 const PATHS = [
   ".agents/",
@@ -9,8 +10,8 @@ const PATHS = [
 ];
 
 await Promise.all(
-  PATHS.map(async (path) =>
-    rm(path, {
+  PATHS.map(async (target) =>
+    rm(path.join(import.meta.dirname, "..", target), {
       force: true,
       recursive: true,
     }),
