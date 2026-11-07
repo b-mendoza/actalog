@@ -81,12 +81,6 @@ const cases: readonly SyntaxCase[] = [
     "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
   ],
   [
-    "rejects switch statements",
-    "src/policy.mod.ts",
-    [RULE_IDS.RestrictedSyntax],
-    "export const pick = (key: string) => {\n  switch (key) {\n    default:\n      return key;\n  }\n};",
-  ],
-  [
     "rejects dynamic imports of TanStack Query",
     "src/policy.mod.ts",
     [RULE_IDS.RestrictedSyntax],
@@ -203,7 +197,19 @@ const cases: readonly SyntaxCase[] = [
     "let value = 0;",
   ],
   [
-    "rejects try statements in server modules",
+    "allows switch statements",
+    "src/policy.mod.ts",
+    [],
+    'export function label(value: "ready" | "done") { switch (value) { case "ready": return "Ready"; case "done": return "Done"; } }',
+  ],
+  [
+    "allows cleanup without a catch in server modules",
+    "src/policy.mod.server.ts",
+    [],
+    "try { run(); } finally { cleanup(); }",
+  ],
+  [
+    "rejects catch clauses in server modules",
     "src/policy.mod.server.ts",
     [RULE_IDS.ServerTryCatch],
     "try {} catch {}",
