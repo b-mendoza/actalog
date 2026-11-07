@@ -54,6 +54,7 @@
   // "excludeFiles" in that rule's override.
   "ignorePatterns": [
     ".output/",
+    ".vercel/",
     "coverage/",
     "oxlint-plugin-actalog/fixtures/",
     "src/routeTree.gen.ts"
