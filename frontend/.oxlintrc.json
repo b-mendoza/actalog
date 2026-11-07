@@ -1803,6 +1803,14 @@
         "actalog/no-cwd-relative-recursive-rm": "error"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
+    },
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "excludeFiles": ["src/**/*.test.{ts,tsx}"],
+      "rules": {
+        "actalog/no-module-scope-time": "error"
+      },
+      "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     }
   ]
 }
