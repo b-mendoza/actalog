@@ -7,6 +7,7 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 const diagnosticMessage = "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
@@ -76,16 +77,7 @@ func denotesEmptyInterface(identifier *ast.Ident, typeInfo *types.Info) bool {
 // and implementation checks keep the exception limited to required signatures.
 func importedInterfaces(pkg *types.Package) []*types.Interface {
 	var interfaces []*types.Interface
-	seen := make(map[*types.Package]bool)
-	pending := append([]*types.Package(nil), pkg.Imports()...)
-	for len(pending) > 0 {
-		imported := pending[len(pending)-1]
-		pending = pending[:len(pending)-1]
-		if seen[imported] {
-			continue
-		}
-		seen[imported] = true
-		pending = append(pending, imported.Imports()...)
+	for _, imported := range typeutil.Dependencies(pkg.Imports()...) {
 		interfaces = append(interfaces, packageInterfaces(imported)...)
 	}
 	return interfaces
