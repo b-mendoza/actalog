@@ -310,6 +310,8 @@ await caller.query("products.getMessage");
 
 Use MSW at network boundaries in unit tests. Keep request construction and response handling in the test.
 
+Call `server.listen`, `server.resetHandlers`, and `server.close` directly in the `beforeAll`, `afterEach`, and `afterAll` callbacks. Do not put them in a condition.
+
 Narrow a value once with `expect.assert` before assertions that always run. Do this in test helpers too.
 
 ```ts
