@@ -5,6 +5,14 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
 export const toolingRules = defineConfig(
   {
+    files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+    ignores: ["src/**"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-cwd-relative-recursive-rm`]:
+        SEVERITY_LEVELS.Error,
+    },
+  },
+  {
     files: [
       "e2e/**/*.ts",
       "playwright.config.ts",
