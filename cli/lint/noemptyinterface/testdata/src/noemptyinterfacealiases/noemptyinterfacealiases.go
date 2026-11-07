@@ -1,5 +1,5 @@
 package noemptyinterfacealiases
 
-type Dynamic = any // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+type Dynamic = any // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-type Dynamic2 interface{} // want "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
+type Dynamic2 interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"

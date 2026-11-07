@@ -9,11 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-const (
-	typeParameterDiagnosticMessage       = "declare an explicit type constraint; an unconstrained type parameter hides the declaration's real contract"
-	redundantConstraintDiagnosticMessage = "remove the redundant any term; the other constraint terms already define the accepted types"
-	valueDiagnosticMessage               = "declare the specific type this code handles; the empty interface accepts every value and defers type errors to run time"
-)
+const diagnosticMessage = "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
 // Analyzer reports empty interfaces outside required external method signatures.
 var Analyzer = &analysis.Analyzer{
@@ -33,81 +29,28 @@ func run(pass *analysis.Pass) (any, error) {
 
 func checkFile(pass *analysis.Pass, file *ast.File, interfaces []*types.Interface) {
 	externalSignatures := externalSignaturePositions(pass, file, interfaces)
-	constraintTerms := make(map[token.Pos]bool)
 	for node := range ast.Preorder(file) {
 		if externalSignatures[node.Pos()] {
 			continue
 		}
-		switch node := node.(type) {
-		case *ast.FuncType:
-			appendConstraintTermPositions(pass.TypesInfo, constraintTerms, node.TypeParams)
-		case *ast.TypeSpec:
-			appendConstraintTermPositions(pass.TypesInfo, constraintTerms, node.TypeParams)
+		switch node.(type) {
+		case *ast.FuncType, *ast.TypeSpec:
+			continue
 		default:
-			reportEmptyInterface(pass, node, constraintTerms)
+			reportEmptyInterface(pass, node)
 		}
 	}
 }
 
-func appendConstraintTermPositions(typeInfo *types.Info, positions map[token.Pos]bool, typeParameters *ast.FieldList) {
-	if typeParameters == nil {
-		return
-	}
-	for _, field := range typeParameters.List {
-		name, _ := typeInfo.Defs[field.Names[0]].(*types.TypeName)
-		parameter, _ := name.Type().(*types.TypeParam)
-		constraint, _ := parameter.Constraint().Underlying().(*types.Interface)
-		appendConstraintExpressionPositions(positions, field.Type, constraint.Empty())
-	}
-}
-
-func appendConstraintExpressionPositions(positions map[token.Pos]bool, expression ast.Expr, unconstrained bool) {
-	positions[typeParameterConstraintPosition(expression)] = unconstrained
-	expression = ast.Unparen(expression)
-
-	if union, isUnion := expression.(*ast.BinaryExpr); isUnion && union.Op == token.OR {
-		appendConstraintExpressionPositions(positions, union.X, unconstrained)
-		appendConstraintExpressionPositions(positions, union.Y, unconstrained)
-		return
-	}
-
-	if interfaceType, isInterfaceType := expression.(*ast.InterfaceType); isInterfaceType {
-		appendEmbeddedConstraintPositions(positions, interfaceType, unconstrained)
-	}
-}
-
-func appendEmbeddedConstraintPositions(positions map[token.Pos]bool, interfaceType *ast.InterfaceType, unconstrained bool) {
-	for _, field := range interfaceType.Methods.List {
-		if len(field.Names) == 0 {
-			appendConstraintExpressionPositions(positions, field.Type, unconstrained)
-		}
-	}
-}
-
-func typeParameterConstraintPosition(expression ast.Expr) token.Pos {
-	for {
-		switch term := ast.Unparen(expression).(type) {
-		case *ast.IndexExpr:
-			expression = term.X
-		case *ast.IndexListExpr:
-			expression = term.X
-		case *ast.SelectorExpr:
-			return term.Sel.Pos()
-		default:
-			return term.Pos()
-		}
-	}
-}
-
-func reportEmptyInterface(pass *analysis.Pass, node ast.Node, constraintTerms map[token.Pos]bool) {
+func reportEmptyInterface(pass *analysis.Pass, node ast.Node) {
 	switch node := node.(type) {
 	case *ast.Ident:
 		if denotesEmptyInterface(node, pass.TypesInfo) {
-			reportDiagnostic(pass, node.Pos(), constraintTerms)
+			pass.Reportf(node.Pos(), diagnosticMessage)
 		}
 	case *ast.InterfaceType:
 		if len(node.Methods.List) == 0 {
-			reportDiagnostic(pass, node.Interface, constraintTerms)
+			pass.Reportf(node.Interface, diagnosticMessage)
 		}
 	}
 }
@@ -126,22 +69,6 @@ func denotesEmptyInterface(identifier *ast.Ident, typeInfo *types.Info) bool {
 	underlyingType := typeOfName.Underlying()
 	interfaceType, isInterface := underlyingType.(*types.Interface)
 	return isInterface && interfaceType.Empty()
-}
-
-func reportDiagnostic(
-	pass *analysis.Pass,
-	position token.Pos,
-	constraintTerms map[token.Pos]bool,
-) {
-	if unconstrained, isConstraintTerm := constraintTerms[position]; isConstraintTerm {
-		message := redundantConstraintDiagnosticMessage
-		if unconstrained {
-			message = typeParameterDiagnosticMessage
-		}
-		pass.Reportf(position, "%s", message)
-		return
-	}
-	pass.Reportf(position, valueDiagnosticMessage)
 }
 
 // importedInterfaces walks transitive imports because an external method contract
