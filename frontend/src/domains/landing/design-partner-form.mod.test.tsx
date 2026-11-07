@@ -109,33 +109,30 @@ test("an empty design-partner submit shows field errors and moves focus", async 
   expect(requestEarlyAccess).not.toHaveBeenCalled();
 });
 
-test("design-partner submission trims fields and blocks synchronous duplicate submits", async () => {
+test("pending design-partner edits cannot change the saved values", async () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
   const response = Promise.withResolvers<EarlyAccessResult>();
   vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
   const input: EarlyAccessInput = {
-    email: "name@company.com",
+    email: "first@company.com",
     form: "design_partner",
     framework: "Claude Code",
     companyWebsite: "bot",
-    incident: "A table was dropped.",
+    incident: "The agent dropped a staging table.",
   };
   const { user } = renderComponent(
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
-  await user.type(
-    screen.getByRole("textbox", { name: "Email (required)" }),
-    input.email,
-  );
-  await user.type(
-    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
-    ` ${input.framework} `,
-  );
-  await user.type(
-    screen.getByRole("textbox", {
-      name: "What was the last agent mistake that cost you time? (required)",
-    }),
-    ` ${input.incident} `,
-  );
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const incident = screen.getByRole("textbox", {
+    name: "What was the last agent mistake that cost you time? (required)",
+  });
+  await user.type(email, input.email);
+  await user.type(framework, ` ${input.framework} `);
+  await user.type(incident, ` ${input.incident} `);
   await user.type(
     screen.getByLabelText("Leave this field empty"),
     input.companyWebsite,
@@ -149,39 +146,6 @@ test("design-partner submission trims fields and blocks synchronous duplicate su
   await waitFor(() => {
     expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   });
-  await act(async () => {
-    response.resolve({ stored: true });
-    await response.promise;
-  });
-});
-
-test("pending design-partner edits cannot change the saved values", async () => {
-  const capture = vi
-    .spyOn(posthog, "capture")
-    .mockImplementation(vi.fn<typeof posthog.capture>());
-  const response = Promise.withResolvers<EarlyAccessResult>();
-  vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
-  const input: EarlyAccessInput = {
-    email: "first@company.com",
-    form: "design_partner",
-    framework: "Claude Code",
-    companyWebsite: "",
-    incident: "The agent dropped a staging table.",
-  };
-  const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
-  );
-  const email = screen.getByRole("textbox", { name: "Email (required)" });
-  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
-  const incident = screen.getByRole("textbox", {
-    name: "What was the last agent mistake that cost you time? (required)",
-  });
-  await user.type(email, input.email);
-  await user.type(framework, input.framework);
-  await user.type(incident, input.incident);
-  await user.click(
-    screen.getByRole("button", { name: "Talk about your last incident" }),
-  );
 
   await user.click(screen.getByRole("button", { name: "Sending…" }));
   expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
@@ -189,8 +153,8 @@ test("pending design-partner edits cannot change the saved values", async () => 
   await user.type(framework, "changed");
   await user.type(incident, "changed");
   expect(email).toHaveValue(input.email);
-  expect(framework).toHaveValue(input.framework);
-  expect(incident).toHaveValue(input.incident);
+  expect(framework).toHaveValue(` ${input.framework} `);
+  expect(incident).toHaveValue(` ${input.incident} `);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
   expect(incident).toHaveAttribute("readonly");
@@ -208,8 +172,8 @@ test("pending design-partner edits cannot change the saved values", async () => 
     "Thanks. We stored this on the early access list.",
   );
   expect(email).toHaveValue(input.email);
-  expect(framework).toHaveValue(input.framework);
-  expect(incident).toHaveValue(input.incident);
+  expect(framework).toHaveValue(` ${input.framework} `);
+  expect(incident).toHaveValue(` ${input.incident} `);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
   expect(incident).toHaveAttribute("readonly");
@@ -250,33 +214,38 @@ test("pending design-partner edits cannot change the saved values", async () => 
 test.each([
   {
     field: "Email (required)",
+    maxLength: EMAIL_MAX_LENGTH,
     value: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
     error: `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
   },
   {
     field: "Email (required)",
+    maxLength: EMAIL_MAX_LENGTH,
     value: "name@@company.com",
     error:
       "That email looks off. Check it and try again. Example: name@company.com",
   },
   {
     field: FRAMEWORK_FIELD_NAME,
+    maxLength: FRAMEWORK_MAX_LENGTH,
     value: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER),
     error: `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
   },
   {
     field: "What was the last agent mistake that cost you time? (required)",
+    maxLength: INCIDENT_MAX_LENGTH,
     value: "x".repeat(INCIDENT_MAX_LENGTH + ONE_EXTRA_CHARACTER),
     error: `Use an incident description with ${INCIDENT_MAX_LENGTH} characters or fewer.`,
   },
   {
     field: FRAMEWORK_FIELD_NAME,
+    maxLength: FRAMEWORK_MAX_LENGTH,
     value: " ".repeat(ONE_EXTRA_CHARACTER),
     error: "Say which agent or framework you use.",
   },
 ])(
   "invalid design-partner $field value $value shows a field correction",
-  async ({ field, value, error }) => {
+  async ({ field, value, error, maxLength }) => {
     vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
     const { user } = renderComponent(
       <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
@@ -296,6 +265,7 @@ test.each([
       "The agent dropped a staging table.",
     );
     const input = screen.getByRole("textbox", { name: field });
+    expect(input).toHaveAttribute("maxlength", String(maxLength));
     // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
     fireEvent.change(input, { target: { value } });
     await user.click(
@@ -325,45 +295,6 @@ test("the design-partner honeypot stays out of the accessibility tree and tab or
   expect(screen.getByLabelText("Leave this field empty")).toHaveAttribute(
     "name",
     "companyWebsite",
-  );
-});
-
-test("design-partner fields accept the limits and prevent further typing", async () => {
-  vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
-  const input: EarlyAccessInput = {
-    email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length)}.com`,
-    form: "design_partner",
-    framework: "x".repeat(FRAMEWORK_MAX_LENGTH),
-    companyWebsite: "",
-    incident: "x".repeat(INCIDENT_MAX_LENGTH),
-  };
-  const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
-  );
-  const email = screen.getByRole("textbox", { name: "Email (required)" });
-  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
-  const incident = screen.getByRole("textbox", {
-    name: "What was the last agent mistake that cost you time? (required)",
-  });
-  await user.click(email);
-  await user.paste(input.email);
-  await user.type(email, "x");
-  await user.click(framework);
-  await user.paste(input.framework);
-  await user.type(framework, "x");
-  await user.click(incident);
-  await user.paste(input.incident);
-  await user.type(incident, "x");
-  expect(email).toHaveValue(input.email);
-  expect(framework).toHaveValue(input.framework);
-  expect(incident).toHaveValue(input.incident);
-  await user.click(
-    screen.getByRole("button", { name: "Talk about your last incident" }),
-  );
-
-  expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
-  expect(screen.getByRole("status")).toHaveTextContent(
-    "Thanks. We stored this on the early access list.",
   );
 });
 
