@@ -92,6 +92,17 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "require-fetch-body-handling",
+    "require-fetch-body-handling.ts",
+    [
+      "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.",
+      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
+      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
+      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
+    ],
+  ],
+
+  [
     "no-server-try-catch",
     "no-server-try-catch.ts",
     [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],
