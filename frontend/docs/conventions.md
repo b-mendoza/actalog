@@ -69,6 +69,13 @@ export const appBindingsMiddleware = createMiddleware({
 });
 ```
 
+Do not create a client at module scope. This also applies to a local factory wrapper:
+
+```ts
+const createBackendClient = () => ky.create({ baseUrl });
+const backendClient = createBackendClient();
+```
+
 Set `signal` on each backend call to the request `AbortSignal` from the procedure options.
 Do not create a new signal or pass a signal from another request.
 
