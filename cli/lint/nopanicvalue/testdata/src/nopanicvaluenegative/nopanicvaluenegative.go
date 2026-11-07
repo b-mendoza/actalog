@@ -1,6 +1,9 @@
 package nopanicvaluenegative
 
-import "log/slog"
+import (
+	"log/slog"
+	"net/http"
+)
 
 func recordPanic(logger *slog.Logger) {
 	recovered := recover()
@@ -19,4 +22,21 @@ func discardPanic() {
 	if recover() != nil {
 		return
 	}
+}
+
+func comparePanicValues(r *http.Request, sentinel error) {
+	recovered := recover()
+	if recovered == http.ErrAbortHandler {
+		panic(http.ErrAbortHandler)
+	}
+	if sentinel != (recovered) {
+		return
+	}
+	if recovered == "marker" {
+		return
+	}
+	if recover() != sentinel {
+		return
+	}
+	panic(http.ErrAbortHandler)
 }
