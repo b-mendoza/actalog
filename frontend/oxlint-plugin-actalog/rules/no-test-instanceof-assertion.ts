@@ -9,7 +9,7 @@ export default defineRule({
     },
     messages: {
       policy:
-        "expect(value instanceof Type) does not narrow value for later assertions. Use expect.assert(value instanceof Type) first, then assert on the narrowed value.",
+        "expect(value instanceof Type) checks a boolean and does not narrow value for later assertions. Use expect.assert(value instanceof Type) before assertions that need the narrowed value. For a negative check, use expect(value).not.toBeInstanceOf(Type).",
     },
   },
   create(context) {
