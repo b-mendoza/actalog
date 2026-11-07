@@ -196,6 +196,13 @@ const health = await httpClient
 return messageResponseSchema.parse(health);
 ```
 
+Chain `.json(schema)` directly on the request. Do not keep the request for a later `.json()` call:
+
+```ts
+const request = httpClient.get("/api/health", { signal: signal ?? null });
+const health = await request.json();
+```
+
 Let a direct `.parse()` at a boundary throw unless the handler maps that failure.
 
 ```ts
