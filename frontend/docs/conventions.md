@@ -345,6 +345,22 @@ BACKEND_URL: http://backend.invalid:8080
 
 ## Components and functions
 
+Name each Effect hook for the work that it keeps in sync.
+
+```ts
+const useWindowResize = () => {
+  useEffect(() => {
+    const onResize = () => {
+      setWidth(window.innerWidth);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+};
+```
+
 Keep anonymous callbacks inline when you pass or store them.
 
 ```ts
