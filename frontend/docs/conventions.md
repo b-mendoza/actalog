@@ -371,7 +371,7 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
 
 ## File names
 
-Name server-only modules `*.mod.server.ts`. The server suffix keeps them out of browser bundles.
+Add the `.server` suffix to each server-only module. The suffix keeps the module out of browser bundles.
 Name tests `*.test.ts` or `*.test.tsx`. Vitest discovers only these names.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
 
