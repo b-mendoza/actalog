@@ -32,8 +32,6 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
       NODE_ENV: "test",
       BACKEND_URL: "https://backend.test/",
       POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
-      POSTHOG_DEBUG: "false",
-      VERCEL_ENV: "development",
       CONTACT_URL: "mailto:owner@actalog.test",
       EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
       SITE_URL: "https://actalog.com",

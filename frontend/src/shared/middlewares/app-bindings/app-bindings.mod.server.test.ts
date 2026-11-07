@@ -31,8 +31,6 @@ afterAll(() => {
 beforeEach(() => {
   vi.stubEnv("BACKEND_URL", "https://backend.test/");
   vi.stubEnv("POSTHOG_PROJECT_TOKEN", "phc_test_public_token");
-  vi.stubEnv("POSTHOG_DEBUG", "false");
-  vi.stubEnv("VERCEL_ENV", "development");
   vi.stubEnv("CONTACT_URL", "mailto:owner@actalog.test");
   vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
   vi.stubEnv("SITE_URL", "https://actalog.com");

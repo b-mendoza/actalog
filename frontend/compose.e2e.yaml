@@ -35,8 +35,6 @@ services:
     image: actalog-frontend-e2e:local
     environment:
       <<: *environment
-      VERCEL_ENV: preview
-      POSTHOG_DEBUG: "false"
       SITE_URL: https://actalog.com
     ports:
       - "127.0.0.1:3000:3000"

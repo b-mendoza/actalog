@@ -5,10 +5,6 @@ const BACKEND_URL_ERROR =
   "BACKEND_URL is required. Set it to the backend service URL.";
 const POSTHOG_PROJECT_TOKEN_ERROR =
   "POSTHOG_PROJECT_TOKEN is required. Set it to the PostHog project token.";
-const POSTHOG_DEBUG_ERROR =
-  "POSTHOG_DEBUG is required. Set it to true or false.";
-const VERCEL_ENV_ERROR =
-  "VERCEL_ENV is required. Set it to the deployment environment name.";
 const CONTACT_URL_ERROR =
   "CONTACT_URL is required. Set it to an HTTPS URL or a mailto link with a valid email address.";
 const EARLY_ACCESS_ENDPOINT_ERROR =
@@ -32,22 +28,12 @@ const posthogProjectTokenSchema = z
   .trim()
   .min(REQUIRED_LENGTH, { error: POSTHOG_PROJECT_TOKEN_ERROR });
 
-const posthogDebugSchema = z
-  .string({ error: POSTHOG_DEBUG_ERROR })
-  .trim()
-  .pipe(z.enum(["true", "false"], { error: POSTHOG_DEBUG_ERROR }))
-  .transform((value) => value === "true");
-
 const sharedEnvironmentShape = {
   BACKEND_URL: z
     .string({ error: BACKEND_URL_ERROR })
     .trim()
     .pipe(z.httpUrl({ error: BACKEND_URL_ERROR }))
     .transform((url) => new URL(url)),
-  VERCEL_ENV: z
-    .string({ error: VERCEL_ENV_ERROR })
-    .trim()
-    .min(REQUIRED_LENGTH, { error: VERCEL_ENV_ERROR }),
   CONTACT_URL: z
     .string({ error: CONTACT_URL_ERROR })
     .trim()
@@ -72,7 +58,6 @@ const deployedEnvironmentSchema = z.object({
   ...sharedEnvironmentShape,
   NODE_ENV: z.enum(["production", "test"], { error: NODE_ENV_ERROR }),
   POSTHOG_PROJECT_TOKEN: posthogProjectTokenSchema,
-  POSTHOG_DEBUG: posthogDebugSchema,
 });
 
 // Local development sends no analytics, so its object has no PostHog values.

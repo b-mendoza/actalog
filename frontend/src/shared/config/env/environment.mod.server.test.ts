@@ -12,11 +12,9 @@ const VALID_ENVIRONMENT = {
   CONTACT_URL: "https://cal.com/actalog/intro",
   EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
   NODE_ENV: "test",
-  POSTHOG_DEBUG: "false",
   POSTHOG_PROJECT_TOKEN: "test_project_token",
   PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
   SITE_URL: "https://actalog.com/path?query=value#fragment",
-  VERCEL_ENV: "custom-environment",
 };
 
 test.each([
@@ -32,7 +30,6 @@ test.each([
     "EARLY_ACCESS_ENDPOINT",
     "EARLY_ACCESS_ENDPOINT is required. Set it to the early access storage URL.",
   ],
-  ["POSTHOG_DEBUG", "POSTHOG_DEBUG is required. Set it to true or false."],
   [
     "POSTHOG_PROJECT_TOKEN",
     "POSTHOG_PROJECT_TOKEN is required. Set it to the PostHog project token.",
@@ -42,10 +39,6 @@ test.each([
     "PRIVACY_CONTACT_EMAIL is required. Set it to a valid email address for removal requests.",
   ],
   ["SITE_URL", "SITE_URL is required. Set it to the public site URL."],
-  [
-    "VERCEL_ENV",
-    "VERCEL_ENV is required. Set it to the deployment environment name.",
-  ],
 ] as const)(
   "%s rejects missing, empty, and blank values with a fix",
   (variable, message) => {
@@ -76,7 +69,6 @@ test("all environment values are trimmed and SITE_URL keeps only its origin", ()
   expect(parsed).toStrictEqual({
     ...VALID_ENVIRONMENT,
     BACKEND_URL: new URL("https://backend.test/"),
-    POSTHOG_DEBUG: false,
     SITE_URL: "https://actalog.com",
   });
 });
@@ -87,7 +79,6 @@ test.each([
   "EARLY_ACCESS_ENDPOINT",
   "SITE_URL",
   "PRIVACY_CONTACT_EMAIL",
-  "POSTHOG_DEBUG",
 ] as const)(
   "%s rejects a value that does not match its required format",
   (variable) => {
@@ -129,16 +120,6 @@ test.each([
   );
 });
 
-test("POSTHOG_DEBUG parses true as a boolean", () => {
-  const parsed = environmentSchema.parse({
-    ...VALID_ENVIRONMENT,
-    POSTHOG_DEBUG: " true ",
-  });
-
-  expect.assert(parsed.NODE_ENV !== "development");
-  expect(parsed.POSTHOG_DEBUG).toBe(true);
-});
-
 const NODE_ENV_ERROR =
   "NODE_ENV is required. Set it to development, production, or test.";
 
@@ -154,7 +135,7 @@ test("NODE_ENV rejects a missing, empty, or unknown value with a fix", () => {
   ).toThrow(NODE_ENV_ERROR);
 });
 
-test.each(["POSTHOG_PROJECT_TOKEN", "POSTHOG_DEBUG"] as const)(
+test.each(["POSTHOG_PROJECT_TOKEN"] as const)(
   "production rejects a missing %s",
   (variable) => {
     const missing = Object.fromEntries(
@@ -170,11 +151,8 @@ test.each(["POSTHOG_PROJECT_TOKEN", "POSTHOG_DEBUG"] as const)(
 );
 
 test("development parses an environment object without PostHog values", () => {
-  const {
-    POSTHOG_DEBUG: _debug,
-    POSTHOG_PROJECT_TOKEN: _token,
-    ...developmentEnvironment
-  } = VALID_ENVIRONMENT;
+  const { POSTHOG_PROJECT_TOKEN: _token, ...developmentEnvironment } =
+    VALID_ENVIRONMENT;
 
   const parsed = environmentSchema.parse({
     ...developmentEnvironment,
@@ -196,7 +174,6 @@ test("development leaves PostHog values out of its environment object", () => {
   });
 
   expect(parsed).not.toHaveProperty("POSTHOG_PROJECT_TOKEN");
-  expect(parsed).not.toHaveProperty("POSTHOG_DEBUG");
 });
 
 test.each([
@@ -205,7 +182,6 @@ test.each([
   ["EARLY_ACCESS_ENDPOINT", "EARLY_ACCESS_ENDPOINT is required."],
   ["PRIVACY_CONTACT_EMAIL", "PRIVACY_CONTACT_EMAIL is required."],
   ["SITE_URL", "SITE_URL is required."],
-  ["VERCEL_ENV", "VERCEL_ENV is required."],
 ] as const)("development rejects a missing %s", (variable, message) => {
   const missing = Object.fromEntries(
     Object.entries({ ...VALID_ENVIRONMENT, NODE_ENV: "development" }).filter(
