@@ -14,7 +14,8 @@ Write each backend call in its own procedure. That procedure owns the request co
 ```ts
 getMessage: publicProcedure.query(async ({ signal }) => {
   const { httpClient } = getAppBindings();
-  const responseResult = await ResultAsync.fromPromise(
+
+  const backendHealthStatusResult = await ResultAsync.fromPromise(
     httpClient
       .get("/api/health", {
         signal: signal ?? null,
@@ -27,10 +28,12 @@ getMessage: publicProcedure.query(async ({ signal }) => {
         message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
       }),
   );
-  if (responseResult.isErr()) {
-    throw responseResult.error;
+
+  if (backendHealthStatusResult.isErr()) {
+    throw backendHealthStatusResult.error;
   }
-  return responseResult.value;
+
+  return backendHealthStatusResult.value;
 }),
 ```
 
@@ -52,6 +55,7 @@ export const appBindingsMiddleware = createMiddleware({
   type: "request",
 }).server(async (options) => {
   const safeEnvironmentVariables = environmentSchema.parse(process.env);
+
   const httpClient = createHttpClient(safeEnvironmentVariables.BACKEND_URL);
   const telemetryHttpClient = createTelemetryHttpClient(
     safeEnvironmentVariables.BACKEND_URL,
@@ -59,19 +63,7 @@ export const appBindingsMiddleware = createMiddleware({
   );
 
   return AppBindingsStore.run(
-    {
-      captureNonProduction:
-        safeEnvironmentVariables.POSTHOG_CAPTURE_NON_PRODUCTION,
-      contactUrl: safeEnvironmentVariables.CONTACT_URL,
-      earlyAccessEndpoint: safeEnvironmentVariables.EARLY_ACCESS_ENDPOINT,
-      httpClient,
-      posthogDebug: safeEnvironmentVariables.POSTHOG_DEBUG,
-      posthogProjectToken: safeEnvironmentVariables.POSTHOG_PROJECT_TOKEN,
-      privacyContactEmail: safeEnvironmentVariables.PRIVACY_CONTACT_EMAIL,
-      siteEnvironment: safeEnvironmentVariables.VERCEL_ENV,
-      siteUrl: safeEnvironmentVariables.SITE_URL,
-      telemetryHttpClient,
-    },
+    { environment: safeEnvironmentVariables, httpClient, telemetryHttpClient },
     options.next,
   );
 });
@@ -83,7 +75,9 @@ This prevents a browser from executing the server implementation.
 ```ts
 export const getAppBindings = createServerOnlyFn(() => {
   const store = AppBindingsStore.getStore();
+
   invariant(store != null, "Failed to retrieve app bindings store");
+
   return store;
 });
 ```
@@ -131,7 +125,7 @@ ky.create({
   totalTimeout: 10_000,
 });
 
-z.url({ protocol: /^https?$/v });
+z.httpUrl();
 ```
 
 ## Errors and asynchronous code
@@ -164,39 +158,34 @@ return backendHealthStatusResult.value;
 Use `safeParse` when you check a value without throwing. Then branch on `success`.
 
 ```ts
-if (
-  cause instanceof HTTPError &&
-  contracts.backendErrorResponseSchema.safeParse(cause.data).success
-) {
-  code = backendStatusCodes[cause.response.status] ?? "BAD_GATEWAY";
+const parsed = earlyAccessInputSchema.safeParse(data);
+if (!parsed.success) {
+  return { reason: "invalid", stored: false };
 }
 ```
 
 Leave schema checks with tRPC `.input()` and Ky `.json()` when those APIs handle the call.
 
 ```ts
-publicProcedure.query(async ({ signal }) => {
-  const responseResult = await ResultAsync.fromPromise(
-    httpClient
-      .get("/api/health", { signal: signal ?? null })
-      .json(messageResponseSchema),
-    (cause: unknown) =>
-      new TRPCError({
-        cause,
-        code: "BAD_GATEWAY",
-        message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
-      }),
-  );
+const health = await httpClient
+  .get("/api/health", { signal: signal ?? null })
+  .json(messageResponseSchema);
 ```
 
 Do not parse the same success body again after Ky returns:
 
 ```ts
-const raw = await httpClient.get("/api/health").json();
-return messageResponseSchema.parse(raw);
+const health = await httpClient
+  .get("/api/health", { signal: signal ?? null })
+  .json(messageResponseSchema);
+return messageResponseSchema.parse(health);
 ```
 
 Let a direct `.parse()` at a boundary throw unless the handler maps that failure.
+
+```ts
+const safeEnvironmentVariables = environmentSchema.parse(process.env);
+```
 
 ## Route data
 
@@ -219,9 +208,7 @@ function IndexRoute() {
   const data = Route.useLoaderData();
   return (
     <LandingPage
-      analytics={data.analytics}
       contactUrl={data.contactUrl}
-      isEarlyAccessAvailable={data.isEarlyAccessAvailable}
       privacyContactEmail={data.privacyContactEmail}
     />
   );
@@ -286,13 +273,11 @@ const exactTokenSchema = z.string().trim().min(1);
 Call tRPC procedures through `createCallerFactory` with the real router type.
 
 ```ts
-const createAppCaller = createCallerFactory(appRouter);
+const createProductsCaller = createCallerFactory(productsRouter);
 
-const caller = createAppCaller(createTRPCRequestContext(request), {
+await createProductsCaller(createTRPCRequestContext(request), {
   signal: request.signal,
-}).products;
-
-const health = await caller.getMessage();
+}).getMessage();
 ```
 
 Do not call a procedure through a string path that drops router inference.
@@ -306,23 +291,42 @@ Use MSW at network boundaries in unit tests. Keep request construction and respo
 Keep a direct fetch fake only when MSW cannot keep the behavior, such as an exact injected error or a timeout that stays the same.
 
 ```ts
-const transportFailure = new Error("provider-credential-sentinel");
-const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(transportFailure);
+const fetchMock = vi
+  .fn<typeof fetch>()
+  .mockReturnValue(Promise.race<Response>([]));
 vi.stubGlobal("fetch", fetchMock);
 ```
 
-Run end-to-end tests against the built landing. Start the landing preview with the environment that the suite tests before you run the suite.
+Run end-to-end tests against the production runtime. `compose.e2e.yaml` builds the services from the production Dockerfile and starts them. Playwright only drives the running services.
+Keep the suites as named projects in one Playwright configuration.
 
 ```ts
 export default defineConfig({
+  projects: [
+    {
+      name: "main",
+      testIgnore: /analytics\.test\.ts/v,
+      use: { baseURL: "http://127.0.0.1:3000" },
+    },
+    {
+      name: "analytics",
+      testMatch: /analytics\.test\.ts/v,
+      use: {
+        baseURL: "http://127.0.0.1:3000",
+        ...devices["Desktop Chrome"],
+      },
+    },
+  ],
   testDir: "./e2e",
-  use: {
-    baseURL: PREVIEW_URL,
-  },
 });
 ```
 
 Point each external endpoint in the suite environment, such as the list sink, at a reserved `.invalid` host. The request then fails at once, and the suite does not depend on a third-party host.
+
+```yaml
+EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
+BACKEND_URL: http://backend.invalid:8080
+```
 
 ## Components and functions
 
@@ -337,7 +341,7 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
 ## File names
 
 Name server-only modules `*.mod.server.ts`. The server suffix keeps them out of browser bundles.
-Name tests `*.test.ts` or `*.test.tsx`.
+Name tests `*.test.ts` or `*.test.tsx`. Vitest discovers only these names.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
 
 Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
