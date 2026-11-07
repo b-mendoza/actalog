@@ -71,6 +71,16 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
   [
+    "no-playwright-elapsed-wait",
+    "no-playwright-elapsed-wait.ts",
+    [
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it: `await page.clock.install(); await page.goto("/"); await page.clock.runFor(2500);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it: `await page.clock.install(); await page.goto("/"); await page.clock.runFor(2500);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it: `await page.clock.install(); await page.goto("/"); await page.clock.runFor(2500);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it: `await page.clock.install(); await page.goto("/"); await page.clock.runFor(2500);`. Or wait for an observable app signal.',
+    ],
+  ],
+  [
     "no-server-try-catch",
     "no-server-try-catch.ts",
     [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],
