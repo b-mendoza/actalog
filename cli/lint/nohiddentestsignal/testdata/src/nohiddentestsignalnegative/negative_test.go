@@ -12,3 +12,18 @@ func TestAllowedCalls(t *testing.T) {
 	var localHelper helper
 	localHelper.Skip("not testing.T")
 }
+
+func FuzzRejectInput(f *testing.F) {
+	f.Fuzz(func(t *testing.T, value string) {
+		if value == "" {
+			t.Skip("empty input")
+		}
+		if value == "short" {
+			(t.Skipf)("short %s", value)
+		}
+		skip := t.SkipNow
+		if value == "invalid" {
+			skip()
+		}
+	})
+}
