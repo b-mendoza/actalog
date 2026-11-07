@@ -253,7 +253,7 @@ Export a schema-derived type when later code needs the checked shape.
 export type MessageResponse = z.output<typeof messageResponseSchema>;
 ```
 
-Do not invent a parallel type that the schema does not check.
+In source modules, do not declare a parallel type that the schema does not check.
 
 ```ts
 type MessageResponse = { status: string };
