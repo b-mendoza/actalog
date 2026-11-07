@@ -3,7 +3,7 @@ import { getAppBindings as readBindings } from "#/shared/middlewares/app-binding
 
 export function request(signal: AbortSignal, options: Options) {
   const bindings = readBindings();
-  const { telemetryHttpClient: client } = bindings;
+  const { httpClient: client } = bindings;
   client.get("/api/health", { signal });
   client.post("/api/uploads", { ...options, signal: signal ?? null });
   client.patch("/api/uploads", { signal, ["timeout"]: 100 });

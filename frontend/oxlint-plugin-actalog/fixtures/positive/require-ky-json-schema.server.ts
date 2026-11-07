@@ -3,7 +3,7 @@ import request from "ky";
 import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 export function load(signal: AbortSignal, schema: import("zod").ZodType) {
-  const { telemetryHttpClient: client } = readBindings();
+  const { httpClient: client } = readBindings();
   client.get("/api/health", { signal }).json(schema);
   request("/api/health").json(schema);
   request.post("/api/uploads").json(schema);

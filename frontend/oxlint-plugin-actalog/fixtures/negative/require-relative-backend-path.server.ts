@@ -1,7 +1,7 @@
 import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 export function request(signal: AbortSignal, backendUrl: string, path: string) {
-  const { telemetryHttpClient: client } = readBindings();
+  const { httpClient: client } = readBindings();
   client.get(`${backendUrl}/api/health`, { signal });
   client.post(path, { signal });
   client.put("https://backend.test/api/uploads", { signal });

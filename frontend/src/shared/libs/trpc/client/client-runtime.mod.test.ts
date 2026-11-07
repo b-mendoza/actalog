@@ -42,7 +42,6 @@ test("browser tRPC calls send the current PostHog IDs on every request", async (
     httpClient: ky.create({
       hooks: { beforeRequest: [() => Response.json(healthResponse)] },
     }),
-    telemetryHttpClient: ky.create(),
   });
   const fetchMock = vi
     .fn<typeof fetch>()
@@ -90,7 +89,6 @@ test("tRPC sends no PostHog IDs for an uninitialized browser", async () => {
     httpClient: ky.create({
       hooks: { beforeRequest: [() => Response.json(healthResponse)] },
     }),
-    telemetryHttpClient: ky.create(),
   });
   const fetchMock = vi
     .fn<typeof fetch>()

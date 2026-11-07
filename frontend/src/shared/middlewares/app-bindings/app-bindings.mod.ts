@@ -6,13 +6,11 @@ import type * as z from "zod";
 
 import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 import { createHttpClient } from "#/shared/libs/ky/http-client.mod.server";
-import { createTelemetryHttpClient } from "#/shared/libs/ky/telemetry-http-client.mod.server";
 import { invariant } from "#/shared/utils/invariant/invariant.mod";
 
 interface AppBindingsValue {
   environment: z.output<typeof environmentSchema>;
   httpClient: KyInstance;
-  telemetryHttpClient: KyInstance;
 }
 
 const AppBindingsStore = new AsyncLocalStorage<AppBindingsValue>();
@@ -23,13 +21,9 @@ export const appBindingsMiddleware = createMiddleware({
   const safeEnvironmentVariables = environmentSchema.parse(process.env);
 
   const httpClient = createHttpClient(safeEnvironmentVariables.BACKEND_URL);
-  const telemetryHttpClient = createTelemetryHttpClient(
-    safeEnvironmentVariables.BACKEND_URL,
-    options.request.headers,
-  );
 
   return AppBindingsStore.run(
-    { environment: safeEnvironmentVariables, httpClient, telemetryHttpClient },
+    { environment: safeEnvironmentVariables, httpClient },
     options.next,
   );
 });
