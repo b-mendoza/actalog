@@ -54,6 +54,14 @@ const REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE =
 
 export const fixtureCases: readonly FixtureCase[] = [
   [
+    "require-start-csrf-middleware",
+    "require-start-csrf-middleware.ts",
+    [
+      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
+      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
+    ],
+  ],
+  [
     "no-server-try-catch",
     "no-server-try-catch.ts",
     [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],

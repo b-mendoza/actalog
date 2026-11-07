@@ -193,3 +193,49 @@ export const getPatternPath = (
   const path = getPatternPath(parent.parent, pattern);
   return path == null ? null : [...path, key];
 };
+
+export const functionOwner = (node: ESTree.Node): ESTree.Node => {
+  let current = node;
+  while (current.type !== "Program" && !isFunction(current)) {
+    current = current.parent;
+  }
+  return current;
+};
+
+export const constValue = (
+  expression: ESTree.Node,
+  sourceCode: SourceCode,
+  seen = new Set<Variable>(),
+): ESTree.Node => {
+  const node = unwrapExpression(expression);
+  if (node.type !== "Identifier") return node;
+  const variable = getReferencedVariable(node, sourceCode);
+  if (variable == null || seen.has(variable)) return node;
+  seen.add(variable);
+  for (const definition of variable.defs) {
+    const value = getConstDeclaratorInitializer(definition);
+    if (value != null) return constValue(value, sourceCode, seen);
+  }
+  return node;
+};
+
+export const importedName = (
+  expression: ESTree.Node,
+  source: string,
+  sourceCode: SourceCode,
+): string | null => {
+  const node = constValue(expression, sourceCode);
+  if (node.type === "MemberExpression") {
+    return importedName(node.object, source, sourceCode) === "*"
+      ? getStaticPropertyName(node)
+      : null;
+  }
+  if (node.type !== "Identifier") return null;
+  const variable = getReferencedVariable(node, sourceCode);
+  const definitions = variable?.defs ?? [];
+  for (const definition of definitions) {
+    const name = getImportName(definition, source);
+    if (name != null) return name;
+  }
+  return null;
+};

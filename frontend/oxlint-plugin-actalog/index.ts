@@ -20,6 +20,7 @@ import requireModuleFileName from "./rules/require-module-file-name.ts";
 import requireModuleJsx from "./rules/require-module-jsx.ts";
 import requireRelativeBackendPath from "./rules/require-relative-backend-path.ts";
 import requireRuleContract from "./rules/require-rule-contract.ts";
+import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts";
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
@@ -27,6 +28,7 @@ import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 export default definePlugin({
   meta: { name: "actalog" },
   rules: {
+    "require-start-csrf-middleware": requireStartCsrfMiddleware,
     "no-discarded-result": noDiscardedResult,
     "no-e2e-network-mock": noE2ENetworkMock,
     "no-late-request-body-read": noLateRequestBodyRead,
