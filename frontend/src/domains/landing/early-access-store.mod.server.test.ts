@@ -14,6 +14,7 @@ import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server
 const HTTP_OK = 200;
 const HTTP_UNAVAILABLE = 503;
 const ONE_EXTRA_CHARACTER = 1;
+const TOTAL_CANCEL_CALLS = 2;
 
 const server = setupServer();
 
@@ -27,24 +28,6 @@ afterAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
-});
-
-test("a rejected list sink does not store a row", async () => {
-  server.use(
-    http.post("https://lists.test/early-access", () =>
-      HttpResponse.json({ ok: false }, { status: 500 }),
-    ),
-  );
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    companyWebsite: "",
-  };
-
-  await expect(
-    saveEarlyAccess(input, "https://lists.test/early-access"),
-  ).resolves.toStrictEqual({ reason: "server", stored: false });
 });
 
 test("a network failure from the list sink is a network reason", async () => {
@@ -226,11 +209,9 @@ test.each([
     expected: { reason: "server", stored: false },
   },
 ] as const)(
-  "a failed body cancellation preserves the store outcome for status $status",
+  "body cancellation preserves the store outcome for status $status",
   async ({ status, expected }) => {
-    const cancel = vi
-      .spyOn(ReadableStream.prototype, "cancel")
-      .mockRejectedValue(new Error("The response body could not be released"));
+    const cancel = vi.spyOn(ReadableStream.prototype, "cancel");
     server.use(
       http.post(
         "https://lists.invalid/early-access",
@@ -248,26 +229,13 @@ test.each([
       saveEarlyAccess(input, "https://lists.invalid/early-access"),
     ).resolves.toStrictEqual(expected);
     expect(cancel).toHaveBeenCalledOnce();
-  },
-);
 
-test.each([HTTP_OK, HTTP_UNAVAILABLE])(
-  "the store cancels an unused response body with status %i",
-  async (status) => {
-    const cancel = vi.spyOn(ReadableStream.prototype, "cancel");
-    server.use(
-      http.post(
-        "https://lists.invalid/early-access",
-        () => new HttpResponse("unused response body", { status }),
-      ),
+    cancel.mockRejectedValue(
+      new Error("The response body could not be released"),
     );
-    const input: EarlyAccessInput = {
-      email: "name@company.com",
-      form: "waitlist",
-      framework: "Claude Code",
-      companyWebsite: "",
-    };
-    await saveEarlyAccess(input, "https://lists.invalid/early-access");
-    expect(cancel).toHaveBeenCalledOnce();
+    await expect(
+      saveEarlyAccess(input, "https://lists.invalid/early-access"),
+    ).resolves.toStrictEqual(expected);
+    expect(cancel).toHaveBeenCalledTimes(TOTAL_CANCEL_CALLS);
   },
 );
