@@ -40,14 +40,8 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 
 ## Testing and tooling
 
-[package.json](../package.json) owns commands and toolchain pins. `eslint.config.ts` owns preset order, the Oxlint bridge, parser root, and rule groups. Topic modules under `eslint-config/` import their own plugins. The [lint plugin reference](../oxlint-plugin-actalog/README.md) records custom rules and static-check limits.
+[package.json](../package.json) owns commands and toolchain pins. The [lint plugin reference](../oxlint-plugin-actalog/README.md) records custom rules and static-check limits.
 
-Vitest has three projects. `tooling` runs ESLint configuration tests in Node. `server` runs server tests in Node without a setup file. `client` runs other source tests in happy-dom with `src/tests/setup-test-environment.ts`.
+Vitest runs tooling and server tests in Node. Client tests run in happy-dom. Playwright drives the production Docker runtime. Its main project checks page behavior and accessibility. Its analytics project stubs `/relay` to inspect events without sending the dummy token to PostHog Cloud.
 
-Tests cover health failure mapping, request cancellation, header isolation, forms, landing data, SDK idle startup and cleanup, and analytics privacy. Health transport tests check the attempt timeout and retry count. They do not test the total timeout or either retry-delay cap.
-
-`playwright.config.ts` defines `main` and `analytics`. The main project includes canonical metadata, robots, and sitemap checks. It also checks that preview capture stays off. The analytics project checks relay events and server-side submission validation. Axe and browser interaction tests cover themes, narrow widths, forced colors, form errors, focus, keyboard table scrolling, honeypot visibility, horizontal overflow, and 404 output.
-
-Browser tests run locally against the production Dockerfile's runtime image. `compose.e2e.yaml` builds one image and runs two services with separate environments. The lifecycle scripts in [package.json](../package.json) start them, run Playwright, and remove them. See the [end-to-end convention](conventions.md#tests) for ownership and network isolation.
-
-The CI workflow runs only lint and Vitest. Production builds and browser tests are local checks, not CI gates. The local browser suite does not prove successful external storage or Vercel relay routing.
+The CI workflow runs only lint and Vitest. Production builds and browser tests are local checks, not CI gates. The local browser suite does not prove successful external storage or Vercel relay routing. Health transport tests check the attempt timeout and retry count. They do not test the total timeout or either retry-delay cap.
