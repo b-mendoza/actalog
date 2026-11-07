@@ -77,12 +77,6 @@ export const appBindingsMiddleware = createMiddleware({
 });
 ```
 
-Do not store a client in a module-level `const`. That client can share state between requests.
-
-```ts
-const telemetryHttpClient = createTelemetryHttpClient(backendUrl);
-```
-
 Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`.
 This prevents a browser from executing the server implementation.
 
@@ -92,18 +86,6 @@ export const getAppBindings = createServerOnlyFn(() => {
   invariant(store != null, "Failed to retrieve app bindings store");
   return store;
 });
-```
-
-Pass the request `AbortSignal` to each backend HTTP call. Use a relative path after app bindings set the base URL.
-
-```ts
-httpClient.get("/api/health", { signal: signal ?? null });
-```
-
-Do not rebuild the backend origin in the procedure:
-
-```ts
-httpClient.get(`${backendUrl}/api/health`, { signal });
 ```
 
 Change timeout or retry policy only for the use case that needs it. Set the change on that request.
@@ -153,67 +135,6 @@ z.url({ protocol: /^https?$/v });
 ```
 
 ## Errors and asynchronous code
-
-Keep `neverthrow` in non-test `.server` modules under `src/` and in `scripts/`.
-Use `async`/`await` in other source files and in tests.
-This keeps `neverthrow` out of browser code.
-
-```ts
-import { ResultAsync } from "neverthrow";
-
-const backendHealthStatusResult = await ResultAsync.fromPromise(
-  httpClient
-    .get("/api/health", { signal: signal ?? null })
-    .json(messageResponseSchema),
-  (cause: unknown) =>
-    new TRPCError({
-      cause,
-      code: "BAD_GATEWAY",
-      message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
-    }),
-);
-```
-
-```ts
-export async function requestEarlyAccess(
-  input: EarlyAccessInput,
-): Promise<EarlyAccessResult> {
-  try {
-    return await submitEarlyAccess({ data: input });
-  } catch (error: unknown) {
-    if (error instanceof Error) {
-      return { reason: "network", stored: false };
-    }
-    return { reason: "network", stored: false };
-  }
-}
-```
-
-Do not import `neverthrow` in a route, component, or test.
-
-```ts
-import { ResultAsync } from "neverthrow";
-
-const result = await ResultAsync.fromPromise(
-  submitEarlyAccess({ data: input }),
-  () => ({ reason: "network", stored: false }) as const,
-);
-```
-
-`scripts/hard-clean.ts` and `scripts/soft-clean.ts` must run without installed dependencies. Use Node built-ins only.
-
-```ts
-import { rm } from "node:fs/promises";
-
-await Promise.all(
-  PATHS.map(async (path) =>
-    rm(path, {
-      force: true,
-      recursive: true,
-    }),
-  ),
-);
-```
 
 Map one dependency failure with `ResultAsync.fromPromise`. Await the result, check `isErr()`, and throw at the tRPC boundary.
 This keeps programming errors out of dependency error mapping.
@@ -276,21 +197,6 @@ return messageResponseSchema.parse(raw);
 ```
 
 Let a direct `.parse()` at a boundary throw unless the handler maps that failure.
-Handle every `Result` and awaited `ResultAsync`. Thenable lint checks do not prove that the code reads the inner result.
-
-```ts
-const responseResult = await ResultAsync.fromPromise(/* ... */);
-if (responseResult.isErr()) {
-  throw responseResult.error;
-}
-return responseResult.value;
-```
-
-Do not ignore the inner result:
-
-```ts
-await ResultAsync.fromPromise(/* ... */);
-```
 
 ## Route data
 
@@ -337,7 +243,6 @@ The browser receives the loader result. Return only values that are safe to expo
 ## Contracts
 
 Use Zod for validation in application code and tools.
-Treat dependency and tool output as `unknown` until a schema checks it. A type name does not check external data.
 
 ```ts
 const safeEnvironmentVariables = environmentSchema.parse(process.env);
@@ -345,15 +250,6 @@ const safeEnvironmentVariables = environmentSchema.parse(process.env);
 const health = await httpClient
   .get("/api/health", { signal: signal ?? null })
   .json(messageResponseSchema);
-```
-
-Do not trust a type name or a cast:
-
-```ts
-type MessageResponse = { status: string };
-
-const health = (await response.json()) as MessageResponse;
-return health.status;
 ```
 
 Export a schema-derived type when later code needs the checked shape.
@@ -387,22 +283,6 @@ const exactTokenSchema = z.string().trim().min(1);
 
 ## Tests
 
-Export a schema-derived type beside its schema when tests need it.
-
-```ts
-export const backendErrorResponseSchema = z.object({
-  error: z.string().trim().nonempty(),
-});
-
-export type BackendErrorResponse = z.output<typeof backendErrorResponseSchema>;
-```
-
-```ts
-const response: BackendErrorResponse = {
-  error: "processing capacity temporarily unavailable",
-};
-```
-
 Call tRPC procedures through `createCallerFactory` with the real router type.
 
 ```ts
@@ -422,43 +302,6 @@ await caller.query("products.getMessage");
 ```
 
 Use MSW at network boundaries in unit tests. Keep request construction and response handling in the test.
-Set `onUnhandledFrame` to `"error"` and reset handlers after each test.
-
-```ts
-const server = setupServer();
-
-beforeAll(() => {
-  server.listen({ onUnhandledFrame: "error" });
-});
-
-afterEach(() => {
-  server.resetHandlers();
-});
-
-afterAll(() => {
-  server.close();
-});
-```
-
-Read or clone the request body inside the MSW handler. Ky can consume the body before a later assertion reads it.
-
-```ts
-const backendBodies: unknown[] = [];
-const handler = vi.fn<HttpResponseResolver>(
-  async ({ request: backendRequest }) => {
-    backendBodies.push(await backendRequest.json());
-    return HttpResponse.json(response);
-  },
-);
-server.use(http.get("https://backend.test/api/events", handler));
-
-const { telemetryHttpClient } = getAppBindings();
-await telemetryHttpClient.get("/api/events");
-
-expect(handler).toHaveBeenCalledOnce();
-```
-
-Do not read `handlerInfo.request.json()` after Ky has already consumed the body.
 
 Keep a direct fetch fake only when MSW cannot keep the behavior, such as an exact injected error or a timeout that stays the same.
 
@@ -468,24 +311,7 @@ const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(transportFailure);
 vi.stubGlobal("fetch", fetchMock);
 ```
 
-Do not use MSW to replace a running service in end-to-end tests.
-
-Capture a rejected error, then narrow it once with `expect.assert` before assertions that always run. Apply this in test helpers too.
-
-```ts
-let failure: unknown = null;
-try {
-  await caller.getMessage();
-} catch (error) {
-  failure = error;
-}
-
-expect.assert(failure instanceof TRPCError);
-expect(failure.code).toBe("BAD_GATEWAY");
-expect(failure.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
-```
-
-Run end-to-end tests against the built landing. Start the landing preview with the environment that the suite tests before you run the suite. The Playwright config does not start servers.
+Run end-to-end tests against the built landing. Start the landing preview with the environment that the suite tests before you run the suite.
 
 ```ts
 export default defineConfig({
@@ -498,33 +324,7 @@ export default defineConfig({
 
 Point each external endpoint in the suite environment, such as the list sink, at a reserved `.invalid` host. The request then fails at once, and the suite does not depend on a third-party host.
 
-The suite uses no network mocks, with one exception. The analytics suite stubs the PostHog `/relay` path. That suite uses a dummy project token, and the stub keeps its events out of PostHog Cloud. The stub has one narrow lint exception that states this reason. Do not add other network stubs.
-
 ## Components and functions
-
-Name Effect hooks for the work they keep in sync, not for mount timing.
-
-```ts
-const useWindowResize = () => {
-  useEffect(() => {
-    const onResize = () => {
-      setWidth(window.innerWidth);
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-};
-```
-
-Do not name the hook for mount timing.
-
-```ts
-const useMount = (callback: () => void) => {
-  useEffect(callback, []);
-};
-```
 
 Keep anonymous callbacks inline when you pass or store them.
 
@@ -537,7 +337,7 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
 ## File names
 
 Name server-only modules `*.mod.server.ts`. The server suffix keeps them out of browser bundles.
-Name tests `*.test.ts` or `*.test.tsx`. Use `*.server.test.ts` for server tests so Vitest runs them in Node instead of a DOM environment.
+Name tests `*.test.ts` or `*.test.tsx`.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
 
 Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
