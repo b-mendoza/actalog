@@ -46,15 +46,6 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    rules: {
-      // Trimming changes accepted values, including secrets.
-      [`${PLUGIN_NAMES.Zod}/prefer-string-schema-with-trim`]:
-        SEVERITY_LEVELS.Off,
-      // Dynamic values are valid without zod-compiler, which is not installed.
-      [`${PLUGIN_NAMES.Zod}/no-dynamic-schema-value`]: SEVERITY_LEVELS.Off,
-    },
-  },
-  {
     files: ["**/*.{ts,tsx,mts,cts}"],
     plugins: {
       [PLUGIN_NAMES.Neverthrow]: {
