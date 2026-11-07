@@ -18,6 +18,7 @@ import (
 	"actalog/lint/nonillogger"
 	"actalog/lint/nopanicvalue"
 	"actalog/lint/nopartialrecordassert"
+	"actalog/lint/noresponsewriterwrapper"
 	"actalog/lint/notestpackagevar"
 	"actalog/lint/nourltext"
 )
@@ -68,6 +69,10 @@ func TestAnalyzers(t *testing.T) {
 		{
 			analyzer: nopartialrecordassert.Analyzer,
 			patterns: []string{"nopartialrecordassert", "nopartialrecordassertnegative"},
+		},
+		{
+			analyzer: noresponsewriterwrapper.Analyzer,
+			patterns: []string{"noresponsewriterwrapper", "noresponsewriterwrappernegative"},
 		},
 		{
 			analyzer: notestpackagevar.Analyzer,

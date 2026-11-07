@@ -14,6 +14,7 @@ import (
 	"actalog/lint/nonillogger"
 	"actalog/lint/nopanicvalue"
 	"actalog/lint/nopartialrecordassert"
+	"actalog/lint/noresponsewriterwrapper"
 	"actalog/lint/notestpackagevar"
 	"actalog/lint/nourltext"
 )
@@ -30,6 +31,7 @@ func main() {
 		nonillogger.Analyzer,
 		nopanicvalue.Analyzer,
 		nopartialrecordassert.Analyzer,
+		noresponsewriterwrapper.Analyzer,
 		notestpackagevar.Analyzer,
 		nourltext.Analyzer,
 	)
