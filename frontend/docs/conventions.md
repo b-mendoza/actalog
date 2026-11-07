@@ -296,6 +296,13 @@ await caller.query("products.getMessage");
 
 Use MSW at network boundaries in unit tests. Keep request construction and response handling in the test.
 
+Narrow a value once with `expect.assert` before assertions that always run. Do this in test helpers too.
+
+```ts
+const handler = appBindingsMiddleware.options.server;
+expect.assert(handler != null);
+```
+
 Keep a direct fetch fake only when MSW cannot keep the behavior, such as an exact injected error or a timeout that stays the same.
 
 ```ts
