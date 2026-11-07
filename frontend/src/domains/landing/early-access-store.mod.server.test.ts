@@ -106,50 +106,19 @@ test.each([
   },
   { framework: "Claude Code", incident: "" },
   { framework: "Claude Code", incident: " \n\t " },
-])(
-  "design partners require trimmed fields: %j",
-  async ({ framework, incident }) => {
-    server.use(
-      http.post(
-        "https://lists.test/early-access",
-        () => new HttpResponse(null, { status: 204 }),
-      ),
-    );
-    const input: EarlyAccessInput = {
-      email: "name@company.com",
-      form: "design_partner",
-      framework,
-      companyWebsite: "",
-      incident,
-    };
-
-    await expect(
-      saveEarlyAccess(input, "https://lists.test/early-access"),
-    ).resolves.toStrictEqual({ reason: "invalid", stored: false });
-  },
-);
-
-test.each([
   {
-    field: "email",
-    value: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
+    email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
   },
-  {
-    field: "framework",
-    value: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER),
-  },
-  {
-    field: "incident",
-    value: "x".repeat(INCIDENT_MAX_LENGTH + ONE_EXTRA_CHARACTER),
-  },
-])("the store rejects $field above its limit", async ({ field, value }) => {
+  { framework: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER) },
+  { incident: "x".repeat(INCIDENT_MAX_LENGTH + ONE_EXTRA_CHARACTER) },
+])("the store rejects invalid design-partner fields: %j", async (overrides) => {
   const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "design_partner",
     framework: "Claude Code",
     companyWebsite: "",
     incident: "A table was dropped.",
-    [field]: value,
+    ...overrides,
   };
 
   await expect(
