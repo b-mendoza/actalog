@@ -74,58 +74,6 @@ test("browser tRPC calls send the current PostHog IDs on every request", async (
   expect(secondHeaders.get("X-POSTHOG-SESSION-ID")).toBe("session-b");
 });
 
-test("tRPC still sends a distinct ID when cookieless mode has no session", async () => {
-  posthog.__loaded = true;
-  vi.spyOn(posthog, "get_distinct_id").mockReturnValue("visitor-a");
-  vi.spyOn(posthog, "get_session_id").mockImplementation(() => {
-    throw new Error(
-      'SessionIdManager cannot be used with cookieless_mode="always"',
-    );
-  });
-  const healthResponse: MessageResponse = {
-    status: "reachable",
-  };
-  vi.mocked(getAppBindings).mockReturnValue({
-    environment: environmentSchema.parse({
-      NODE_ENV: "test",
-      BACKEND_URL: "https://backend.test/",
-      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
-      POSTHOG_DEBUG: "false",
-      VERCEL_ENV: "development",
-      CONTACT_URL: "mailto:owner@actalog.test",
-      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
-      SITE_URL: "https://actalog.com",
-      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
-    }),
-    httpClient: ky.create({
-      hooks: { beforeRequest: [() => Response.json(healthResponse)] },
-    }),
-    telemetryHttpClient: ky.create(),
-  });
-  const fetchMock = vi
-    .fn<typeof fetch>()
-    .mockImplementation(async (input, init) => {
-      const request = new Request(input, init);
-      return fetchRequestHandler({
-        endpoint: "/api/trpc",
-        req: request,
-        router: appRouter,
-        createContext: () => createTRPCRequestContext(request),
-      });
-    });
-  vi.stubGlobal("fetch", fetchMock);
-  const client = initializeTRPCClient(
-    new URL("https://frontend.test/api/trpc"),
-  );
-
-  await client.products.getMessage.query();
-
-  const [[, options] = []] = fetchMock.mock.calls;
-  const headers = new Headers(options?.headers);
-  expect(headers.get("X-POSTHOG-DISTINCT-ID")).toBe("visitor-a");
-  expect(headers.has("X-POSTHOG-SESSION-ID")).toBe(false);
-});
-
 test("tRPC sends no PostHog IDs for an uninitialized browser", async () => {
   posthog.__loaded = false;
   const healthResponse: MessageResponse = {

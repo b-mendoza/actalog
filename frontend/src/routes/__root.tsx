@@ -4,11 +4,23 @@ import type {
   TanStackDevtoolsReactPlugin,
 } from "@tanstack/react-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import type { QueryClient } from "@tanstack/react-query";
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import globalStyles from "#/app.css?url";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
+import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
+
+interface RouterContext {
+  queryClient: QueryClient;
+  trpc: TRPCOptionsProxy<AppRouter>;
+}
 
 const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
   {
@@ -55,7 +67,7 @@ const BASE_LINKS: Array<React.ComponentProps<"link">> = [
   },
 ];
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   head() {
     return {
       links: import.meta.env.DEV
