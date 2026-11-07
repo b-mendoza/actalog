@@ -141,7 +141,7 @@ html {
     color: CanvasText;
   }
 
-  .landing .landing-terminal-tab-selected {
+  .landing [data-landing-terminal-tab][aria-pressed="true"] {
     color: HighlightText;
     background-color: Highlight;
     text-decoration: underline;

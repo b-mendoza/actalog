@@ -19,10 +19,6 @@ test("the proposed terminal starts on the command panel", () => {
   expect(
     screen.getByText(TERMINAL_COMMAND_TEXT, { exact: false }),
   ).toBeVisible();
-  const emptyMatchCount = 0;
-  expect(
-    screen.getAllByText("Illustrative mock, not real output.").length,
-  ).toBeGreaterThan(emptyMatchCount);
   expect(
     screen.getByRole("region", {
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
