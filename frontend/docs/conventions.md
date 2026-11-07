@@ -425,6 +425,8 @@ Register custom rules in `oxlint-plugin-actalog/index.ts`. Enable each rule in `
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
 
+Name the `create` parameter of each custom rule `context`. The rule-contract check finds `context.report` calls only by that name.
+
 Add a positive fixture and a negative fixture for each custom rule. Keep the exact count and ordered messages in `oxlint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
 
 Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
