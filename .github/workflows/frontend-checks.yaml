@@ -1,5 +1,7 @@
 name: Frontend Quality Checks
 
+# Keep these paths equal to the paths in the passed-run step. oxfmt runs from
+# frontend/ but reads the root .oxfmtrc.json and .gitignore.
 on:
   pull_request:
     paths:
