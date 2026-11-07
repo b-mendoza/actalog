@@ -38,16 +38,3 @@ services:
       SITE_URL: https://actalog.com
     ports:
       - "127.0.0.1:3000:3000"
-
-  analytics:
-    <<: *frontend
-    # Reuse the image built by main; do not pull or build a second image.
-    image: actalog-frontend-e2e:local
-    pull_policy: never
-    environment:
-      <<: *environment
-      VERCEL_ENV: production
-      POSTHOG_DEBUG: "true"
-      SITE_URL: https://analytics.e2e.test
-    ports:
-      - "127.0.0.1:3001:3000"

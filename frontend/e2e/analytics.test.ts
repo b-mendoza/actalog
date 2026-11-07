@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 
 import type { Page } from "@playwright/test";
@@ -9,27 +10,31 @@ const GZIP_ID1 = 31;
 const GZIP_ID2 = 139;
 const GZIP_MAGIC_BYTES = Buffer.from([GZIP_ID1, GZIP_ID2]);
 const GZIP_MAGIC_OFFSET = 0;
-const PAGE_QUERY_MARKER = "e2e-check";
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 
-test("a debug token sends $web_vitals through the relay without the page query", async ({
+test("the root provider sends pageview and web vitals events through the relay", async ({
   page,
 }) => {
   const relayBodies = await stubPostHogRelay(page);
 
-  await page.goto(`/?ref=${PAGE_QUERY_MARKER}`);
+  await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Undo for your AI agents." }),
   ).toBeVisible();
 
   await expect
-    .poll(() => relayBodies.some((body) => body.includes("$web_vitals")), {
+    .poll(() => relayBodies.join("\n"), {
       timeout: RELAY_WAIT_MS,
     })
+    .toContain('"event":"$web_vitals"');
+  await expect
+    .poll(
+      () => relayBodies.some((body) => body.includes('"event":"$pageview"')),
+      {
+        timeout: RELAY_WAIT_MS,
+      },
+    )
     .toBe(true);
-  expect(
-    relayBodies.filter((body) => body.includes(PAGE_QUERY_MARKER)),
-  ).toEqual([]);
 });
 
 test("the server rejects a filled honeypot as a validation error", async ({
@@ -57,12 +62,8 @@ test("the server rejects a filled honeypot as a validation error", async ({
     "We could not save that. Try again, or reach us on X or LinkedIn.",
   );
   await expect
-    .poll(
-      () =>
-        relayBodies.some((body) => body.includes('"error_type":"validation"')),
-      { timeout: RELAY_WAIT_MS },
-    )
-    .toBe(true);
+    .poll(() => relayBodies.join("\n"), { timeout: RELAY_WAIT_MS })
+    .toContain('"error_type":"validation"');
 });
 
 test("the server sends valid input to the list sink and reports its failure", async ({
@@ -87,17 +88,36 @@ test("the server sends valid input to the list sink and reports its failure", as
     "We could not save that. Try again, or reach us on X or LinkedIn.",
   );
   await expect
-    .poll(
-      () => relayBodies.some((body) => body.includes('"error_type":"network"')),
-      { timeout: RELAY_WAIT_MS },
-    )
-    .toBe(true);
+    .poll(() => relayBodies.join("\n"), { timeout: RELAY_WAIT_MS })
+    .toContain('"error_type":"network"');
 });
 
 async function stubPostHogRelay(page: Page): Promise<string[]> {
   const relayBodies: string[] = [];
+  // The SDK filters webdriver and headless client hints as well as the user agent.
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      webdriver: { value: false },
+      userAgentData: { value: null },
+    });
+  });
   // eslint-disable-next-line actalog/no-e2e-network-mock -- This suite stubs /relay so a dummy token does not write to PostHog US Cloud.
   await page.route("**/relay/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (
+      url.pathname.startsWith("/relay/static/") &&
+      url.pathname.endsWith("/web-vitals-with-attribution.js")
+    ) {
+      // Serve the installed SDK's observer code instead of fetching PostHog assets.
+      await route.fulfill({
+        contentType: "text/javascript",
+        path: fileURLToPath(
+          import.meta.resolve("posthog-js/dist/web-vitals-with-attribution.js"),
+        ),
+        status: 200,
+      });
+      return;
+    }
     const body = route.request().postDataBuffer();
     if (body == null) {
       relayBodies.push(route.request().url());

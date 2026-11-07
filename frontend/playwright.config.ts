@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 // Start the Docker services with `pnpm run e2e:up` before the suite runs.
 export default defineConfig({
@@ -12,10 +12,9 @@ export default defineConfig({
       name: "analytics",
       testMatch: /analytics\.test\.ts/v,
       use: {
-        baseURL: "http://analytics.e2e.test:3001",
-        launchOptions: {
-          args: ["--host-resolver-rules=MAP analytics.e2e.test 127.0.0.1"],
-        },
+        baseURL: "http://127.0.0.1:3000",
+        // Exercise human traffic without disabling the production SDK's bot filter.
+        ...devices["Desktop Chrome"],
       },
     },
   ],
