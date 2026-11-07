@@ -207,12 +207,7 @@ export default defineConfig(
       [`${PLUGIN_NAMES.Unicorn}/no-array-callback-reference`]: [
         SEVERITY_LEVELS.Error,
       ],
-      "no-misleading-character-class": [
-        SEVERITY_LEVELS.Error,
-        {
-          allowEscape: false,
-        },
-      ],
+      "no-misleading-character-class": [SEVERITY_LEVELS.Error],
       [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: [SEVERITY_LEVELS.Error],
     },
   },
