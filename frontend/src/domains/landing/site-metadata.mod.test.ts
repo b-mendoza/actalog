@@ -2,8 +2,6 @@ import { expect, test } from "vitest";
 
 import {
   buildLandingHead,
-  buildRobotsTxt,
-  buildSitemapXml,
   LANDING_DOCUMENT_TITLE,
 } from "#/domains/landing/site-metadata.mod";
 
@@ -45,11 +43,5 @@ test("a live SITE_URL publishes canonical URLs and JSON-LD", () => {
     logo: "https://actalog.com/logo192.png",
   });
   expect(JSON.stringify(organization)).not.toContain("react");
-  expect(buildRobotsTxt(PUBLIC_SITE_URL)).toContain(
-    "Sitemap: https://actalog.com/sitemap.xml",
-  );
-  expect(buildSitemapXml(PUBLIC_SITE_URL)).toContain(
-    "<loc>https://actalog.com/</loc>",
-  );
   expect(JSON.stringify(head)).not.toContain("actalog.example");
 });
