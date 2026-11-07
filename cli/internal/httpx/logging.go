@@ -1,9 +1,13 @@
 package httpx
 
 import (
+	"cmp"
+	"io"
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/felixge/httpsnoop"
 )
 
 const (
@@ -33,20 +37,29 @@ func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
 				slog.String(logKeyUserAgent, r.UserAgent()),
 			)
 
-			recorder := &loggingResponseWriter{ResponseWriter: w, status: http.StatusOK}
+			recorder := &responseMetrics{}
 			defer logRequestCompletion(logger, r, recorder, startedAt)
-			next.ServeHTTP(recorder, r)
+			next.ServeHTTP(httpsnoop.Wrap(w, httpsnoop.Hooks{
+				WriteHeader: recorder.writeHeader,
+				Write:       recorder.write,
+				ReadFrom:    recorder.readFrom,
+				Flush:       recorder.flush,
+				FlushError:  recorder.flushError,
+			}), r)
 		})
 	}
 }
 
-func logRequestCompletion(logger *slog.Logger, request *http.Request, recorder *loggingResponseWriter, startedAt time.Time) {
+func logRequestCompletion(logger *slog.Logger, request *http.Request, recorder *responseMetrics, startedAt time.Time) {
 	recovered := recover()
 	level := slog.LevelInfo
-	if recovered != nil {
-		if !recorder.wroteHeader {
+	if recorder.status == 0 {
+		recorder.status = http.StatusOK
+		if recovered != nil {
 			recorder.status = http.StatusInternalServerError
 		}
+	}
+	if recovered != nil {
 		level = slog.LevelError
 	}
 
@@ -54,7 +67,7 @@ func logRequestCompletion(logger *slog.Logger, request *http.Request, recorder *
 		slog.String(logKeyMethod, request.Method),
 		slog.String(logKeyPath, request.URL.Path),
 		slog.Int(logKeyStatus, recorder.status),
-		slog.Int(logKeyBytes, recorder.bytesWritten),
+		slog.Int64(logKeyBytes, recorder.bytesWritten),
 		slog.Int64(logKeyDurationMS, time.Since(startedAt).Milliseconds()),
 	}
 	if recovered != nil {
@@ -62,36 +75,59 @@ func logRequestCompletion(logger *slog.Logger, request *http.Request, recorder *
 	}
 	logger.LogAttrs(request.Context(), level, "request completed", attrs...)
 	if recovered != nil {
-		panic(recovered)
+		panic(http.ErrAbortHandler)
 	}
 }
 
-type loggingResponseWriter struct {
-	http.ResponseWriter
-	bytesWritten int
+// responseMetrics supplies hooks, not a ResponseWriter. httpsnoop preserves the
+// writer's optional interfaces; its CaptureMetrics does not track flush commits.
+// A zero status means that no final header has been written.
+type responseMetrics struct {
+	bytesWritten int64
 	status       int
-	wroteHeader  bool
 }
 
-func (w *loggingResponseWriter) Write(body []byte) (int, error) {
-	w.WriteHeader(http.StatusOK)
-
-	n, err := w.ResponseWriter.Write(body)
-	w.bytesWritten += n
-
-	return n, err
-}
-
-func (w *loggingResponseWriter) WriteHeader(statusCode int) {
-	if w.wroteHeader {
-		return
+func (m *responseMetrics) writeHeader(next httpsnoop.WriteHeaderFunc) httpsnoop.WriteHeaderFunc {
+	return func(code int) {
+		next(code)
+		// Unlike other 1xx responses, 101 commits the final header in net/http.
+		if code >= http.StatusOK || code == http.StatusSwitchingProtocols {
+			m.status = cmp.Or(m.status, code)
+		}
 	}
-
-	w.status = statusCode
-	w.wroteHeader = true
-	w.ResponseWriter.WriteHeader(statusCode)
 }
 
-func (w *loggingResponseWriter) Unwrap() http.ResponseWriter {
-	return w.ResponseWriter
+func (m *responseMetrics) write(next httpsnoop.WriteFunc) httpsnoop.WriteFunc {
+	return func(body []byte) (int, error) {
+		n, err := next(body)
+		m.status = cmp.Or(m.status, http.StatusOK)
+		m.bytesWritten += int64(n)
+		return n, err
+	}
+}
+
+func (m *responseMetrics) readFrom(next httpsnoop.ReadFromFunc) httpsnoop.ReadFromFunc {
+	return func(reader io.Reader) (int64, error) {
+		n, err := next(reader)
+		if n > 0 {
+			m.status = cmp.Or(m.status, http.StatusOK)
+		}
+		m.bytesWritten += n
+		return n, err
+	}
+}
+
+func (m *responseMetrics) flush(next httpsnoop.FlushFunc) httpsnoop.FlushFunc {
+	return func() {
+		next()
+		m.status = cmp.Or(m.status, http.StatusOK)
+	}
+}
+
+func (m *responseMetrics) flushError(next httpsnoop.FlushErrorFunc) httpsnoop.FlushErrorFunc {
+	return func() error {
+		err := next()
+		m.status = cmp.Or(m.status, http.StatusOK)
+		return err
+	}
 }
