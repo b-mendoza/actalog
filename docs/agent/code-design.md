@@ -10,6 +10,7 @@ Use these general design practices in every service and language. For facts, the
 ## Decisions
 
 - Make each decision in one place. Remove a guard or configuration site if another one enforces the same decision. No test can detect the loss of a duplicate guard because its removal changes no behavior.
+- Before you remove a duplicate decision, find its source. A generated file copies its source. It is not a second decision site. Keep the setting in the source. To change the generated file, change the source and generate the file again.
 
 ## Comments
 
