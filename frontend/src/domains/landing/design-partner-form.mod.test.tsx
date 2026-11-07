@@ -3,11 +3,9 @@ import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
-import type {
-  EarlyAccessInput,
-  EarlyAccessResult,
-} from "#/domains/landing/early-access.mod";
+import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,

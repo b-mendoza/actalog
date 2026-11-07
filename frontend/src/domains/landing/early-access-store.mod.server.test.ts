@@ -3,12 +3,12 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
+import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import {
   EMAIL_MAX_LENGTH,
   FRAMEWORK_MAX_LENGTH,
   INCIDENT_MAX_LENGTH,
 } from "#/domains/landing/early-access-form.mod";
-import type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
 import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
 
 const HTTP_OK = 200;
