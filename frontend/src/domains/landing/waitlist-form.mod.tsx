@@ -71,7 +71,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (isSubmitSuccessful || submitLockRef.current) {
+    if (submitLockRef.current) {
       return;
     }
     submitLockRef.current = true;
