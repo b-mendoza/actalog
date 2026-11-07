@@ -1,5 +1,4 @@
 const TABLE_TAB_INDEX = 0;
-const LAST_ROW_OFFSET = -1;
 
 export function LandingComparison() {
   const rows = [
@@ -159,11 +158,7 @@ export function LandingComparison() {
             {rows.map((row) => (
               <tr
                 key={row.strength}
-                className={
-                  row === rows.at(LAST_ROW_OFFSET)
-                    ? ""
-                    : "border-actalog-divider border-b"
-                }
+                className="border-actalog-divider border-b last:border-b-0"
               >
                 <th
                   className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
