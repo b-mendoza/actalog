@@ -32,6 +32,13 @@ export const sourceRules = defineConfig(
     },
   },
   {
+    files: ["src/**/*.server.{ts,tsx}", "src/routes/api/**/*.{ts,tsx}"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/require-fetch-body-handling`]:
+        SEVERITY_LEVELS.Error,
+    },
+  },
+  {
     files: ["**/*.{ts,tsx,mts,cts}"],
     plugins: {
       [PLUGIN_NAMES.Neverthrow]: {
