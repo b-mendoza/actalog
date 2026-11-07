@@ -18,6 +18,7 @@ import noTestTypeAssertionImport from "./rules/no-test-type-assertion-import.ts"
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
 import requireBackendRequestSignal from "./rules/require-backend-request-signal.ts";
 import requireColocatedTest from "./rules/require-colocated-test.ts";
+import requireFetchBodyHandling from "./rules/require-fetch-body-handling.ts";
 import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
 import requireModuleFileName from "./rules/require-module-file-name.ts";
 import requireModuleJsx from "./rules/require-module-jsx.ts";
@@ -35,6 +36,8 @@ export default definePlugin({
     "no-module-scope-time": noModuleScopeTime,
     "no-playwright-elapsed-wait": noPlaywrightElapsedWait,
     "no-cwd-relative-recursive-rm": noCwdRelativeRecursiveRm,
+    "require-fetch-body-handling": requireFetchBodyHandling,
+
     "no-discarded-result": noDiscardedResult,
     "no-e2e-network-mock": noE2ENetworkMock,
     "no-late-request-body-read": noLateRequestBodyRead,
