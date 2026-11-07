@@ -74,7 +74,7 @@ const oxlintConfigs = defineConfig(
     .buildFromOxlintConfigFile("./.oxlintrc.json", { typeAware: true })
     // The user generates .oxlintrc.json from this file. Its ignorePatterns copy
     // globalIgnores below. Drop the copy so a stale file cannot set ESLint ignores.
-    .filter((config) => config.rules !== undefined),
+    .filter((config) => config.rules != null),
 );
 
 export default defineConfig(
