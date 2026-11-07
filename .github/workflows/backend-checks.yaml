@@ -35,6 +35,43 @@ jobs:
         with:
           persist-credentials: false
 
+      # An earlier run that passed on the same input files gives the same
+      # result, so the job skips the checks. The key hashes the Git object IDs
+      # of every path that can change the result. A pull_request run hashes the
+      # merge commit, so the record also matches the push to main after a merge.
+      # Artifacts record the passes because a PR cache is not visible on main.
+      # A rerun always runs the checks.
+      - name: Look for a passed run on the same files
+        id: passed-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          object_ids=$(git rev-parse \
+            HEAD:.github/actions/backend \
+            HEAD:.github/workflows/backend-checks.yaml \
+            HEAD:cli)
+          key=$(sha256sum <<< "$object_ids" | cut -d ' ' -f 1)
+          name="backend-quality-checks-passed-$key"
+          echo "artifact-name=$name" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed-run.txt"
+
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            echo "A rerun runs all checks."
+            exit 0
+          fi
+
+          # Fork PR runs can upload artifacts. Count only runs from this repo.
+          if ! passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" \
+            --jq '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length'); then
+            echo "::warning::Could not read the passed-run records. All checks run."
+            exit 0
+          fi
+
+          if [ "$passed" -gt 0 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::A run passed these checks on the same files. The checks are skipped."
+          fi
+
       - name: "Setup Go"
         uses: $/.github/actions/backend/setup-env
 
