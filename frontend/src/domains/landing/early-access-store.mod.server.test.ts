@@ -11,6 +11,8 @@ import {
 import type { EarlyAccessInput } from "#/domains/landing/early-access-store.mod.server";
 import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
 
+const HTTP_OK = 200;
+const HTTP_UNAVAILABLE = 503;
 const ONE_EXTRA_CHARACTER = 1;
 
 const server = setupServer();
@@ -247,3 +249,56 @@ test.each([
     saveEarlyAccess(input, "https://lists.test/early-access"),
   ).resolves.toStrictEqual({ reason: "invalid", stored: false });
 });
+
+test.each([
+  { status: HTTP_OK, expected: { stored: true } },
+  {
+    status: HTTP_UNAVAILABLE,
+    expected: { reason: "server", stored: false },
+  },
+] as const)(
+  "a failed body cancellation preserves the store outcome for status $status",
+  async ({ status, expected }) => {
+    const cancel = vi
+      .spyOn(ReadableStream.prototype, "cancel")
+      .mockRejectedValue(new Error("The response body could not be released"));
+    server.use(
+      http.post(
+        "https://lists.invalid/early-access",
+        () => new HttpResponse("unused response body", { status }),
+      ),
+    );
+    const input: EarlyAccessInput = {
+      email: "name@company.com",
+      form: "waitlist",
+      framework: "Claude Code",
+      companyWebsite: "",
+    };
+
+    await expect(
+      saveEarlyAccess(input, "https://lists.invalid/early-access"),
+    ).resolves.toStrictEqual(expected);
+    expect(cancel).toHaveBeenCalledOnce();
+  },
+);
+
+test.each([HTTP_OK, HTTP_UNAVAILABLE])(
+  "the store cancels an unused response body with status %i",
+  async (status) => {
+    const cancel = vi.spyOn(ReadableStream.prototype, "cancel");
+    server.use(
+      http.post(
+        "https://lists.invalid/early-access",
+        () => new HttpResponse("unused response body", { status }),
+      ),
+    );
+    const input: EarlyAccessInput = {
+      email: "name@company.com",
+      form: "waitlist",
+      framework: "Claude Code",
+      companyWebsite: "",
+    };
+    await saveEarlyAccess(input, "https://lists.invalid/early-access");
+    expect(cancel).toHaveBeenCalledOnce();
+  },
+);
