@@ -342,6 +342,7 @@ vi.stubGlobal("fetch", fetchMock);
 ```
 
 Run end-to-end tests against the production runtime. `compose.e2e.yaml` builds the services from the production Dockerfile and starts them.
+Do not intercept or mock network requests in end-to-end tests.
 Keep the suites as named projects in one Playwright configuration.
 
 ```ts
