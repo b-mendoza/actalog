@@ -22,10 +22,6 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 - Keep command and environment inventories in their manifests and schemas, not guides.
 - Keep guidance only when it changes agent behavior. Turn observed failures into general practices or decided conventions. Remove duplicate guidance. Remove case-specific fixes that state neither a general practice nor a decided convention. Tie each line to an action. Prefer required actions; use standalone prohibitions for repeated failures.
 
-## Code
-
-- Send safe values to the browser only through server data. Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
-
 ## Subagents
 
 - Delegate broad searches, multi-file audits, self-contained investigations, parallel subtasks, and tasks that require delegation. Keep intermediate file dumps out of the main thread and conclusions in it. Give each agent a bounded goal, definition of done, scope, and result format. Ask before dispatch when unsure.
