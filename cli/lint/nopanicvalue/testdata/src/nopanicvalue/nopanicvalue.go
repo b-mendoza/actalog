@@ -1,12 +1,9 @@
 package nopanicvalue
 
-import (
-	"fmt"
-	"net/http"
-)
+import "net/http"
 
-func formatPanicValue() string {
-	return fmt.Sprint(recover()) // want "a panic value can contain private data"
+func storeDirectPanicValue(values []any) {
+	values[0] = recover() // want "a panic value can contain private data"
 }
 
 func storePanicValue(values []any) {
