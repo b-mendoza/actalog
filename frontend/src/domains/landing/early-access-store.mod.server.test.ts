@@ -130,8 +130,15 @@ test.each([
 );
 
 test.each(["waitlist", "design_partner"] as const)(
-  "saveEarlyAccess rejects a filled %s honeypot",
+  "saveEarlyAccess rejects a filled %s honeypot without sending a request",
   async (form) => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("https://lists.invalid/early-access", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ ok: true });
+      }),
+    );
     const input: EarlyAccessInput =
       form === "waitlist"
         ? {
@@ -151,10 +158,18 @@ test.each(["waitlist", "design_partner"] as const)(
     await expect(
       saveEarlyAccess(input, "https://lists.invalid/early-access"),
     ).resolves.toStrictEqual({ reason: "invalid", stored: false });
+    expect(bodies).toStrictEqual([]);
   },
 );
 
 test("saveEarlyAccess does not trim an invalid padded email into an accepted address", async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    http.post("https://lists.invalid/early-access", async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ ok: true });
+    }),
+  );
   const input: EarlyAccessInput = {
     email: " name@company.com",
     form: "waitlist",
@@ -165,6 +180,7 @@ test("saveEarlyAccess does not trim an invalid padded email into an accepted add
   await expect(
     saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "invalid", stored: false });
+  expect(bodies).toStrictEqual([]);
 });
 
 test.each([
