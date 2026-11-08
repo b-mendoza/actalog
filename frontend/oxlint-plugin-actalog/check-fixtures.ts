@@ -88,12 +88,7 @@ const getDiagnosticMessages = (
     .map((message) => message.message);
 };
 
-for (const [
-  ruleId,
-  fixtureFile,
-  expectedNegativeMessages,
-  expectedPositiveMessages = [],
-] of fixtureCases) {
+for (const [ruleId, fixtureFile, expectedNegativeMessages] of fixtureCases) {
   void test(`${ruleId} ${fixtureFile}`, (context: TestContext) => {
     const positivePath = path.join(
       "oxlint-plugin-actalog",
@@ -102,7 +97,7 @@ for (const [
       fixtureFile,
     );
     const positiveMessages = getDiagnosticMessages(positivePath, ruleId);
-    context.assert.deepStrictEqual(positiveMessages, expectedPositiveMessages);
+    context.assert.deepStrictEqual(positiveMessages, []);
     if (expectedNegativeMessages.length === EMPTY_MESSAGE_COUNT) return;
     const negativePath = path.join(
       "oxlint-plugin-actalog",
