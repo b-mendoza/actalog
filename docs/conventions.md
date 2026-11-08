@@ -43,3 +43,39 @@ test("enables strict mode", async () => {
   expect(JSON.parse(settings)).toHaveProperty("strict", true);
 });
 ```
+
+## Library first
+
+Before you build a capability, look for a library that provides it. Check the installed dependencies first. Use a library only when it is maintained, tested, documented, and compatible with the project license and runtime limits. Build the capability yourself only when no library meets these conditions. State the reason. Do not add a library when its integration is larger than the code that it replaces.
+
+Do not write a URL parser when the runtime supplies one:
+
+```ts
+const hostname = (value: string) => value.split("://")[1]?.split("/")[0];
+```
+
+```go
+func hostname(value string) string {
+	parts := strings.SplitN(value, "://", 2)
+	if len(parts) != 2 {
+		return ""
+	}
+	return strings.SplitN(parts[1], "/", 2)[0]
+}
+```
+
+Use the runtime's URL parser:
+
+```ts
+const hostname = (value: string) => new URL(value).hostname;
+```
+
+```go
+func hostname(value string) (string, error) {
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return "", err
+	}
+	return parsed.Hostname(), nil
+}
+```
