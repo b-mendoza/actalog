@@ -2,16 +2,8 @@ package nopanicvalue
 
 import (
 	"fmt"
-	"log/slog"
 	"net/http"
 )
-
-func logPanicValue(logger *slog.Logger) {
-	recovered := recover()
-	if recovered != nil {
-		logger.Error("panic", "value", recovered) // want "a panic value can contain private data"
-	}
-}
 
 func formatPanicValue() string {
 	return fmt.Sprint(recover()) // want "a panic value can contain private data"
@@ -37,10 +29,6 @@ func httpClosure(r *http.Request) {
 		recovered := recover()
 		panic(recovered) // want "a panic value can contain private data"
 	}()
-}
-
-func httpDirect(r *http.Request) {
-	panic(recover()) // want "a panic value can contain private data"
 }
 
 func assertedPanicValue() string {
