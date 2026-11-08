@@ -87,6 +87,7 @@ test("the server sends valid input to the list sink and reports its failure", as
   await expect(page.locator("#partner-status")).toHaveText(
     "We could not save that. Try again, or reach us on X or LinkedIn.",
   );
+  await expect(page.locator("#partner-status")).toBeFocused();
   await expect
     .poll(() => relayBodies.join("\n"), { timeout: RELAY_WAIT_MS })
     .toContain('"error_type":"network"');
