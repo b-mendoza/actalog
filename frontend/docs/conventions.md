@@ -262,14 +262,11 @@ In source modules, do not declare a parallel type that the schema does not check
 type MessageResponse = { status: string };
 ```
 
-Trim every string schema in input and output schemas.
-Padding is almost never part of a value, and trimming stops it from reaching storage or comparisons.
-When trimming can change an accepted value, keep the schema untrimmed.
+When trimming can change an accepted value, keep the string schema untrimmed.
 Put an `eslint-disable-next-line zod/prefer-string-schema-with-trim` directive on the schema declaration.
 In the directive, explain why the untrimmed value is safe.
 
-Build schema arguments only from literals, imported bindings, and `const` values bound to them.
-`zod-compiler` compiles exported schemas at build time and can hoist only static values.
+`zod-compiler` compiles exported schemas at build time.
 A compiled schema returns arrays and other pass-through containers by reference, not as copies.
 It also ignores per-call `parse` and `safeParse` parameters, so put error maps on the schema.
 
@@ -325,7 +322,6 @@ vi.stubGlobal("fetch", fetchMock);
 ```
 
 Run end-to-end tests against the production runtime. `compose.e2e.yaml` builds the services from the production Dockerfile and starts them.
-Do not intercept or mock network requests in end-to-end tests.
 Keep the suites as named projects in one Playwright configuration.
 
 ```ts
@@ -389,7 +385,7 @@ Read the tRPC client and the query client from their React contexts where you us
 
 Add the `.server` suffix to each server-only module. The suffix keeps the module out of browser bundles.
 Name tests `*.test.ts` or `*.test.tsx`. Vitest discovers only these names.
-Put each test beside the module that it tests, and start the test name with that module name. A name match alone does not show that the test covers the module.
+A test name that matches a module does not show that the test covers the module.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
 
 Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
