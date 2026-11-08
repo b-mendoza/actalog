@@ -64,22 +64,16 @@ export const earlyAccessInputSchema = z.discriminatedUnion("form", [
 
 export type EarlyAccessInput = z.input<typeof earlyAccessInputSchema>;
 
+const FRAMEWORK_PROPERTIES: ReadonlyMap<string, LandingFormFramework> = new Map(
+  [
+    ["", "none"],
+    ["claude code", "claude_code"],
+    ["cursor", "cursor"],
+    ["codex", "codex"],
+    ["langgraph", "langgraph"],
+  ],
+);
+
 export function toFrameworkProperty(value: string): LandingFormFramework {
-  const normalized = value.toLowerCase();
-  if (normalized === "") {
-    return "none";
-  }
-  if (normalized === "claude code") {
-    return "claude_code";
-  }
-  if (normalized === "cursor") {
-    return "cursor";
-  }
-  if (normalized === "codex") {
-    return "codex";
-  }
-  if (normalized === "langgraph") {
-    return "langgraph";
-  }
-  return "other";
+  return FRAMEWORK_PROPERTIES.get(value.toLowerCase()) ?? "other";
 }
