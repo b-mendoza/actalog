@@ -1,4 +1,3 @@
-import type { HttpResponseResolver } from "msw";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
@@ -45,26 +44,20 @@ test("a network failure from the list sink is a network reason", async () => {
   ).resolves.toStrictEqual({ reason: "network", stored: false });
 });
 
-test("a waitlist wire payload ignores an extra incident and omits the honeypot", async () => {
+test("saveEarlyAccess allows an empty waitlist framework and excludes private fields", async () => {
   const bodies: unknown[] = [];
-  const handlerResponse = vi.fn<HttpResponseResolver>(async ({ request }) => {
-    bodies.push(await request.json());
-    return HttpResponse.json({ ok: true });
-  });
-  server.use(http.post("https://lists.invalid/early-access", handlerResponse));
+  server.use(
+    http.post("https://lists.invalid/early-access", async ({ request }) => {
+      bodies.push(await request.json());
+      expect(request.headers.get("content-type")).toBe("application/json");
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
   const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "waitlist",
-    framework: "Claude Code",
-    companyWebsite: "",
-  };
-  const record: Omit<EarlyAccessInput, "companyWebsite"> & {
-    incident: string;
-  } = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    incident: "",
+    framework: " \n\t ",
+    companyWebsite: " \n\t ",
   };
 
   await expect(
@@ -76,8 +69,14 @@ test("a waitlist wire payload ignores an extra incident and omits the honeypot",
       "https://lists.invalid/early-access",
     ),
   ).resolves.toStrictEqual({ stored: true });
-  expect(handlerResponse).toHaveBeenCalledOnce();
-  expect(bodies).toStrictEqual([record]);
+  expect(bodies).toStrictEqual([
+    {
+      email: "name@company.com",
+      form: "waitlist",
+      framework: "",
+      incident: "",
+    },
+  ]);
 });
 
 test.each([
