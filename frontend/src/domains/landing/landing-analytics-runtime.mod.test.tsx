@@ -1,9 +1,19 @@
 import { fireEvent, screen } from "@testing-library/react";
 import posthog from "posthog-js";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
+import {
+  SCROLL_DEPTH_END,
+  SCROLL_DEPTH_HALF,
+  SCROLL_DEPTH_QUARTER,
+  SCROLL_DEPTH_THREE_QUARTERS,
+} from "#/domains/landing/landing-analytics.mod";
 import { LandingAnalyticsRuntime } from "#/domains/landing/landing-analytics-runtime.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 test("delegated click and FAQ signals check identifiers and stop after unmount", async () => {
   const capture = vi
@@ -122,4 +132,72 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
   ).toStrictEqual([["section_viewed", { section: "hero" }]]);
   unmount();
   expect(disconnect).toHaveBeenCalledExactlyOnceWith();
+});
+
+test("scroll depth waits for startup, handles zero height and skipped marks once, and stops on unmount", () => {
+  vi.useFakeTimers();
+  const viewportHeight = 800;
+  const documentHeight = 1600;
+  const threeQuarterScroll = 600;
+  const startupDelayMs = 250;
+  const finalTickMs = 1;
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const height = vi
+    .spyOn(document.documentElement, "scrollHeight", "get")
+    .mockReturnValue(viewportHeight);
+  vi.stubGlobal("innerHeight", viewportHeight);
+  vi.stubGlobal("scrollY", 0);
+  const { unmount: cancelStartup } = renderComponent(
+    <LandingAnalyticsRuntime />,
+  );
+  cancelStartup();
+  vi.advanceTimersByTime(startupDelayMs);
+  height.mockReturnValue(documentHeight);
+  vi.stubGlobal("scrollY", viewportHeight);
+  dispatchEvent(new Event("scroll"));
+  expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
+
+  const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
+  dispatchEvent(new Event("scroll"));
+  vi.advanceTimersByTime(startupDelayMs - finalTickMs);
+  expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
+  height.mockReturnValue(viewportHeight);
+  vi.advanceTimersByTime(finalTickMs);
+  expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
+  height.mockReturnValue(documentHeight);
+  vi.stubGlobal("scrollY", threeQuarterScroll);
+  dispatchEvent(new Event("scroll"));
+  dispatchEvent(new Event("scroll"));
+  expect(
+    capture.mock.calls.filter(([name]) => name === "scroll_depth"),
+  ).toStrictEqual([
+    ["scroll_depth", { depth: SCROLL_DEPTH_QUARTER }],
+    ["scroll_depth", { depth: SCROLL_DEPTH_HALF }],
+    ["scroll_depth", { depth: SCROLL_DEPTH_THREE_QUARTERS }],
+  ]);
+  vi.stubGlobal("scrollY", 0);
+  dispatchEvent(new Event("scroll"));
+  vi.stubGlobal("scrollY", viewportHeight);
+  dispatchEvent(new Event("scroll"));
+  dispatchEvent(new Event("scroll"));
+  expect(
+    capture.mock.calls.filter(([name]) => name === "scroll_depth"),
+  ).toStrictEqual([
+    ["scroll_depth", { depth: SCROLL_DEPTH_QUARTER }],
+    ["scroll_depth", { depth: SCROLL_DEPTH_HALF }],
+    ["scroll_depth", { depth: SCROLL_DEPTH_THREE_QUARTERS }],
+    ["scroll_depth", { depth: SCROLL_DEPTH_END }],
+  ]);
+  unmount();
+  vi.stubGlobal("scrollY", 0);
+  const { unmount: stopScroll } = renderComponent(<LandingAnalyticsRuntime />);
+  vi.advanceTimersByTime(startupDelayMs);
+  stopScroll();
+  capture.mockClear();
+  vi.stubGlobal("scrollY", viewportHeight);
+  dispatchEvent(new Event("scroll"));
+  vi.advanceTimersByTime(startupDelayMs);
+  expect(capture).not.toHaveBeenCalled();
 });
