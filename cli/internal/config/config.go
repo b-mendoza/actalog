@@ -11,10 +11,6 @@ import (
 	"github.com/go-playground/validator/v10/non-standard/validators"
 )
 
-// configValidator is shared across calls; the validator caches per-struct
-// reflection metadata, so it and its custom validations are initialized once.
-var configValidator = newConfigValidator()
-
 // Config is the validated environment configuration. Every field is guaranteed
 // to satisfy its validation tags once Load returns without error.
 type Config struct {
@@ -35,6 +31,11 @@ func Load() (Config, error) {
 
 	cfg.PostHogProjectToken = strings.TrimSpace(cfg.PostHogProjectToken)
 
+	configValidator, err := newConfigValidator()
+	if err != nil {
+		return Config{}, fmt.Errorf("creating configuration validator: %w", err)
+	}
+
 	if err := configValidator.Struct(cfg); err != nil {
 		return Config{}, fmt.Errorf("invalid configuration: %w", err)
 	}
@@ -42,16 +43,16 @@ func Load() (Config, error) {
 	return cfg, nil
 }
 
-func newConfigValidator() *validator.Validate {
+func newConfigValidator() (*validator.Validate, error) {
 	configValidator := validator.New(validator.WithRequiredStructEnabled())
 	if err := configValidator.RegisterValidation("notblank", validators.NotBlank); err != nil {
-		panic(fmt.Sprintf("registering notblank configuration validation: %v", err))
+		return nil, fmt.Errorf("registering notblank configuration validation: %w", err)
 	}
 
 	if err := configValidator.RegisterValidation("absolute", func(field validator.FieldLevel) bool {
 		return filepath.IsAbs(field.Field().String())
 	}); err != nil {
-		panic(fmt.Sprintf("registering absolute path configuration validation: %v", err))
+		return nil, fmt.Errorf("registering absolute path configuration validation: %w", err)
 	}
-	return configValidator
+	return configValidator, nil
 }
