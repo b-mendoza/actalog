@@ -21,6 +21,7 @@ This guide describes general practices. For facts, the code is the source of tru
 The architecture reference describes the current code. Verify it against the code. Follow the decided conventions in new and changed code.
 
 - [Architecture](docs/architecture.md) describes the package layout and runtime wiring.
+- Read and follow [Shared conventions](../docs/conventions.md) before changing backend code.
 - Read and follow [Conventions](docs/conventions.md) before changing backend code.
 
 Read the [root agent guide](../AGENTS.md) for shared general practices. Follow that guidance in this service.

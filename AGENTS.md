@@ -5,7 +5,7 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 ## Work
 
 - Review the request before acting. Explain wrong premises and give a reason for each objection. Propose a simpler approach when one exists. Help the user learn. Follow the request when no objection remains.
-- Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`.
+- Before code edits, read the shared [conventions](docs/conventions.md). Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`.
 - Read the relevant shared guide: [code design](docs/agent/code-design.md), [testing](docs/agent/testing.md), [workflow](docs/agent/workflow.md), or [verification](docs/agent/verification.md).
 - Use each service's lint configuration as its style standard.
 - Run the affected service's lint check after substantive changes and its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
@@ -15,6 +15,7 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 ## Writing
 
 Use ASD-STE100 in user messages and Markdown edits. Write short, active sentences with one idea each. Use simple, consistent words. Keep technical names, identifiers, commands, and code exact.
+
 - Use general guides for general practices, not specific use cases, code patterns, or implementations.
 - Keep service conventions in `<service>/docs/conventions.md`. Check that named identifiers exist. Exclude versions, file inventories, and commands. Remove conventions that lint enforces or the project changes.
 - Keep command and environment inventories in their manifests and schemas, not guides.
@@ -23,7 +24,6 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 ## Code
 
 - Before you build a capability, look for a library that provides it. Check the installed dependencies first. Use a library only when it is maintained, tested, documented, and compatible with the project license and runtime limits. Build the capability yourself only when no library meets these conditions, and state the reason. Do not add a library when its integration is larger than the code that it replaces.
-- Write each use case explicitly. Keep duplication at application call sites. Delete application helpers that only remove duplication. In tests, call the code under test explicitly in each test.
 - Make custom lint messages identify the problem, explain it, and give the fix. Do not explain how to silence or bypass the rule.
 - Fix failed-check causes. Keep exceptions at the narrowest supported scope and state the reason. Do not add broad file or scope exceptions.
 - Build test request and response payloads from concrete typed contracts at each call site. Serialize there and check each error. Use raw wire literals only in dedicated wire-contract tests.

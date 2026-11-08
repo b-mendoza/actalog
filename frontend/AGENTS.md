@@ -22,6 +22,7 @@ Use the package manager and version declared by the project manifest.
 ## Open when relevant
 
 - Read the [frontend design guide](docs/agent/code-conventions.md) for general practices.
+- Follow the [shared conventions](../docs/conventions.md) in new and changed code.
 - Follow the [decided frontend conventions](docs/conventions.md) in new and changed code. Report mismatches.
 - Follow [Route data](docs/conventions.md#route-data) for loader waits, query reads, and client access.
 
