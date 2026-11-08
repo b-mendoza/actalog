@@ -24,7 +24,6 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 
 ## Code
 
-- Before you build a capability, look for a library that provides it. Check the installed dependencies first. Use a library only when it is maintained, tested, documented, and compatible with the project license and runtime limits. Build the capability yourself only when no library meets these conditions, and state the reason. Do not add a library when its integration is larger than the code that it replaces.
 - Make custom lint messages identify the problem, explain it, and give the fix. Do not explain how to silence or bypass the rule.
 - Fix failed-check causes. Keep exceptions at the narrowest supported scope and state the reason. Do not add broad file or scope exceptions.
 - Build test request and response payloads from concrete typed contracts at each call site. Serialize there and check each error. Use raw wire literals only in dedicated wire-contract tests.
