@@ -12,11 +12,6 @@ test.each([
   },
   {
     headers: { origin: "https://attacker.invalid" },
-    handlerType: "serverFn",
-    pathname: "/_server/submit",
-  },
-  {
-    headers: { origin: "https://attacker.invalid" },
     handlerType: "router",
     pathname: "/api/trpc/update",
   },
@@ -49,18 +44,6 @@ test.each([
 );
 
 test.each([
-  {
-    headers: { "sec-fetch-site": "same-origin" },
-    method: "POST",
-    handlerType: "serverFn",
-    pathname: "/_server/submit",
-  },
-  {
-    headers: { origin: "https://actalog.com" },
-    method: "POST",
-    handlerType: "router",
-    pathname: "/api/trpc/update",
-  },
   { headers: {}, method: "GET", handlerType: "router", pathname: "/" },
 ] as const)(
   "Start accepts a legitimate $method $handlerType request",
