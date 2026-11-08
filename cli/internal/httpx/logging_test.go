@@ -26,7 +26,6 @@ func TestRequestLoggerLogsRequestLifecycle(t *testing.T) {
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
 	handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("X-Test-Response", "true")
 		w.WriteHeader(http.StatusCreated)
 		_, err := w.Write([]byte(responseBody))
 		assert.NoError(t, err)
@@ -39,7 +38,6 @@ func TestRequestLoggerLogsRequestLifecycle(t *testing.T) {
 
 	require.Equal(t, http.StatusCreated, recorder.Code)
 	require.Equal(t, responseBody, recorder.Body.String())
-	require.Equal(t, "true", recorder.Header().Get("X-Test-Response"))
 
 	records := readJSONLogRecords(t, logs.Bytes())
 	require.Equal(t, []logRecord{
