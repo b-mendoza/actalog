@@ -9,7 +9,7 @@ import (
 func logPanicValue(logger *slog.Logger) {
 	recovered := recover()
 	if recovered != nil {
-		logger.Error("panic", "value", recovered) // want "a panic value can contain private data; compare it without disclosure and record only that a panic occurred; in HTTP code, call panic[(]http.ErrAbortHandler[)] instead of re-raising the recovered value, because net/http writes that value to Server.ErrorLog"
+		logger.Error("panic", "value", recovered) // want "a panic value can contain private data"
 	}
 }
 
@@ -19,7 +19,7 @@ func formatPanicValue() string {
 
 func storePanicValue(values []any) {
 	var recovered = recover()
-	values[0] = recovered // want "a panic value can contain private data"
+	values[0] = recovered // want "^a panic value can contain private data; compare it without disclosure and record only that a panic occurred; in HTTP code, call panic[(]http[.]ErrAbortHandler[)] instead of re-raising the recovered value, because net/http writes that value to Server[.]ErrorLog$"
 }
 
 func assignPanicValue() (result any) {
@@ -29,17 +29,20 @@ func assignPanicValue() (result any) {
 
 func httpPanic(w http.ResponseWriter) {
 	recovered := recover()
-	panic(recovered) // want "call panic[(]http.ErrAbortHandler[)] instead of re-raising the recovered value.*net/http.*Server.ErrorLog"
+	panic(recovered) // want "a panic value can contain private data"
 }
+
 func httpClosure(r *http.Request) {
 	defer func() {
 		recovered := recover()
-		panic(recovered) // want "call panic[(]http.ErrAbortHandler[)] instead of re-raising the recovered value.*net/http.*Server.ErrorLog"
+		panic(recovered) // want "a panic value can contain private data"
 	}()
 }
+
 func httpDirect(r *http.Request) {
-	panic(recover()) // want "call panic[(]http.ErrAbortHandler[)] instead of re-raising the recovered value.*net/http.*Server.ErrorLog"
+	panic(recover()) // want "a panic value can contain private data"
 }
+
 func assertedPanicValue() string {
 	recovered := recover()
 	return recovered.(error).Error() // want "a panic value can contain private data"
