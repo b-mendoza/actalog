@@ -2,7 +2,7 @@
 
 ## Checks
 
-`check-fixtures.ts` uses `fixture.config.json`, not the main Oxlint config. Positive fixtures expect no diagnostics from the rule under test unless the case specifies positive messages. `require-module-file-name` specifies one positive message because its `Program` check reports every file. File scopes belong in the ESLint configuration, not in that rule. The check compares exact ordered messages. It validates the tool output, including `diagnostics` and a positive `number_of_files`. It rejects diagnostic text with leading or trailing whitespace. The fixture check runs separately from the main lint and test checks.
+`check-fixtures.ts` uses `fixture.config.json`, not the main Oxlint config. Positive fixtures expect no diagnostics from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The ESLint configuration test checks its message and file scopes. The check compares exact ordered messages. It validates the tool output, including `diagnostics` and a positive `number_of_files`. The fixture check runs separately from the main lint and test checks.
 
 Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures still run from the frontend root. The check validates each diagnostic file name and sorts diagnostics by file name. It keeps message order within each file.
 

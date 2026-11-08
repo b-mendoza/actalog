@@ -88,11 +88,6 @@ const cases: readonly SyntaxCase[] = [
   ["allows the start entry file", "src/start.ts", []],
   ["allows the test setup file", "src/tests/setup-test-environment.ts", []],
   [
-    "rejects source names without mod",
-    "src/a-plain.ts",
-    [RULE_IDS.ModuleFileName],
-  ],
-  [
     "rejects TSX modules without JSX",
     "src/b-empty.mod.tsx",
     [RULE_IDS.ModuleJSX],
@@ -265,6 +260,23 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     "src/routeTree.gen.ts",
   ])("ignores %s through ESLint global ignores", async (filePath) => {
     expect(await linter.isPathIgnored(filePath)).toBe(true);
+  });
+
+  it("rejects source names without mod with the module-name repair", async () => {
+    const [result] = await linter.lintText("export {};", {
+      filePath: "src/a-plain.ts",
+    });
+
+    expect.assert(result != null);
+    expect(
+      result.messages.map(({ ruleId, message }) => ({ ruleId, message })),
+    ).toEqual([
+      {
+        ruleId: RULE_IDS.ModuleFileName,
+        message:
+          "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
+      },
+    ]);
   });
 
   it.each<SyntaxCase>(cases)(
