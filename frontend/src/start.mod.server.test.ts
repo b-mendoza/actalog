@@ -51,11 +51,9 @@ test("Start rejects unsafe router requests before app bindings", async () => {
   expect(response.status).toBe(FORBIDDEN);
 });
 
-test.each([
-  { headers: {}, method: "GET", handlerType: "router", pathname: "/" },
-] as const)(
-  "Start accepts a legitimate $method $handlerType request",
-  async ({ headers, method, handlerType, pathname }) => {
+test.each(["GET", "HEAD", "OPTIONS"])(
+  "Start skips CSRF for public router %s requests",
+  async (method) => {
     const options = await startInstance.getOptions();
     expect.assert(options.requestMiddleware != null);
     const [middleware] = options.requestMiddleware;
@@ -63,19 +61,19 @@ test.each([
     expect.assert(handler != null);
     const completed = new Error("The request reached its handler");
     const next = vi.fn<() => Promise<never>>().mockRejectedValue(completed);
+
     await expect(
       handler({
-        request: new Request(`https://actalog.com${pathname}`, {
+        request: new Request("https://actalog.com/", {
           method,
-          headers,
+          headers: { origin: "https://attacker.invalid" },
         }),
-        pathname,
+        pathname: "/",
         // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
         context: undefined,
-        handlerType,
+        handlerType: "router",
         next,
       }),
     ).rejects.toBe(completed);
-    expect(next).toHaveBeenCalledOnce();
   },
 );
