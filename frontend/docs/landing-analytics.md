@@ -40,7 +40,7 @@ Explicit event properties omit email, names, and free-text form answers. Framewo
 
 The application has no custom sanitizer or cookieless mode. It does not remove query strings, fragments, or nested fields from automatic SDK events. The SDK uses its default persistence and automatic capture rules. Do not treat the explicit event contract as a privacy guarantee for all SDK traffic.
 
-The application does not identify visitors. `identified_only` limits person profiles to identified users; it does not disable anonymous events. Session recording is off.
+The application does not identify visitors. `identified_only` limits person profiles to identified users; it does not disable anonymous events.
 
 Ingestion uses the first-party `/relay` path. [`vercel.json`](../../vercel.json) rewrites it to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites together. A first-party relay does not hide the request IP from the ingestion service.
 
