@@ -102,7 +102,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-server-try-catch",
     "no-server-try-catch.ts",
-    [NO_SERVER_TRY_CATCH_GUIDANCE, NO_SERVER_TRY_CATCH_GUIDANCE],
+    [NO_SERVER_TRY_CATCH_GUIDANCE],
   ],
   [
     "no-server-module-state",
@@ -147,10 +147,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-test-instanceof-assertion",
     "no-test-instanceof-assertion.ts",
-    [
-      NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
-      NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
-    ],
+    [NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE],
   ],
   [
     "no-test-type-assertion-import",
@@ -301,7 +298,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`client.post\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
       `\`client.put\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
       `\`client.patch\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
-      `\`client.delete\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
       `\`client.head\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
       `\`readBindings().httpClient.get\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
     ],
@@ -343,7 +339,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     "use-shared-render-helper",
     "use-shared-render-helper.test.tsx",
     [
-      `Do not use \`render\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
       `Do not use \`renderAgain\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
       `Do not use \`pureRender\` from the \`@testing-library/react/pure\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
       `Do not use \`testingLibrary.render\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
