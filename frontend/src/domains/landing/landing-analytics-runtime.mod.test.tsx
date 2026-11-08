@@ -71,3 +71,55 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
   fireEvent(faq, new Event("toggle"));
   expect(capture).not.toHaveBeenCalled();
 });
+
+test("section views ignore hidden and unknown sections, emit once, and disconnect on unmount", () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const BrowserObserver = IntersectionObserver;
+  const observer = new BrowserObserver(vi.fn<IntersectionObserverCallback>());
+  const notify = vi.fn<IntersectionObserverCallback>();
+  const disconnect = vi.spyOn(observer, "disconnect");
+  const observe = vi.spyOn(observer, "observe");
+  vi.stubGlobal(
+    "IntersectionObserver",
+    // eslint-disable-next-line prefer-arrow-callback -- The browser calls this replacement with new, so it must be constructable.
+    vi.fn(function (callback: IntersectionObserverCallback) {
+      notify.mockImplementation(callback);
+      return observer;
+    }),
+  );
+  renderComponent(
+    <>
+      <section aria-label="Hero" data-landing-section="hero" />
+      <section aria-label="Unknown" data-landing-section="unknown" />
+    </>,
+  );
+  const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
+  const hero = screen.getByRole("region", { name: "Hero" });
+  const unknown = screen.getByRole("region", { name: "Unknown" });
+  expect(observe).toHaveBeenCalledWith(hero);
+  expect(observe).toHaveBeenCalledWith(unknown);
+  const rect = hero.getBoundingClientRect();
+  const entry = {
+    boundingClientRect: rect,
+    intersectionRatio: 0,
+    intersectionRect: rect,
+    isIntersecting: false,
+    rootBounds: rect,
+    target: hero,
+    time: 0,
+  } satisfies IntersectionObserverEntry;
+  notify(
+    [entry, { ...entry, target: unknown, isIntersecting: true }],
+    observer,
+  );
+  expect(capture).not.toHaveBeenCalledWith("section_viewed", expect.anything());
+  notify([{ ...entry, isIntersecting: true }], observer);
+  notify([entry, { ...entry, isIntersecting: true }], observer);
+  expect(
+    capture.mock.calls.filter(([name]) => name === "section_viewed"),
+  ).toStrictEqual([["section_viewed", { section: "hero" }]]);
+  unmount();
+  expect(disconnect).toHaveBeenCalledExactlyOnceWith();
+});
