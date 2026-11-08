@@ -72,9 +72,8 @@ const oxlintConfigs = defineConfig(
   // @ts-expect-error TS2345: eslint-plugin-oxlint returns configs with @types/eslint 9 LanguageOptions without a string index signature.
   oxlint
     .buildFromOxlintConfigFile("./.oxlintrc.json", { typeAware: true })
-    // The user generates .oxlintrc.json from this file. Its ignorePatterns copy
-    // globalIgnores below. Drop the copy so a stale file cannot set ESLint ignores.
-    .filter((config) => config.rules != null),
+    // Rule-less copies must not set ESLint ignores or add empty overrides.
+    .filter((config) => Object.keys(config.rules ?? {}).length > 0),
 );
 
 export default defineConfig(
