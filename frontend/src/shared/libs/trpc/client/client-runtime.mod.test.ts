@@ -1,24 +1,35 @@
-import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import ky from "ky";
+import { TRPCClientError } from "@trpc/client";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
 import posthog from "posthog-js";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
-import type { MessageResponse } from "#/domains/products/products-router.mod.server";
-import { environmentSchema } from "#/shared/config/env/environment.mod.server";
 import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
-import { appRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
-import { createTRPCRequestContext } from "#/shared/libs/trpc/utils/initializer/initializer.mod.server";
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
-vi.mock(import("#/shared/middlewares/app-bindings/app-bindings.mod"), () => ({
-  getAppBindings: vi.fn(),
-}));
+const server = setupServer();
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+});
 
 afterEach(() => {
   posthog.__loaded = false;
+  server.resetHandlers();
+});
+
+afterAll(() => {
+  server.close();
 });
 
 test("browser tRPC calls send the current PostHog IDs on every request", async () => {
+  const headers: Headers[] = [];
+  const trpcURL = new URL("/api/trpc", location.origin);
+  server.use(
+    http.get(`${trpcURL.href}/products.getMessage`, ({ request }) => {
+      headers.push(request.headers);
+      return HttpResponse.error();
+    }),
+  );
   posthog.__loaded = true;
   vi.spyOn(posthog, "get_distinct_id")
     .mockReturnValueOnce("visitor-a")
@@ -26,90 +37,48 @@ test("browser tRPC calls send the current PostHog IDs on every request", async (
   vi.spyOn(posthog, "get_session_id")
     .mockReturnValueOnce("session-a")
     .mockReturnValue("session-b");
-  const healthResponse: MessageResponse = {
-    status: "reachable",
-  };
-  vi.mocked(getAppBindings).mockReturnValue({
-    environment: environmentSchema.parse({
-      NODE_ENV: "test",
-      BACKEND_URL: "https://backend.test/",
-      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
-      CONTACT_URL: "mailto:owner@actalog.test",
-      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
-      SITE_URL: "https://actalog.com",
-      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
-    }),
-    httpClient: ky.create({
-      hooks: { beforeRequest: [() => Response.json(healthResponse)] },
-    }),
-  });
-  const fetchMock = vi
-    .fn<typeof fetch>()
-    .mockImplementation(async (input, init) => {
-      const request = new Request(input, init);
-      return fetchRequestHandler({
-        endpoint: "/api/trpc",
-        req: request,
-        router: appRouter,
-        createContext: () => createTRPCRequestContext(request),
-      });
-    });
-  vi.stubGlobal("fetch", fetchMock);
-  const client = initializeTRPCClient(
-    new URL("https://frontend.test/api/trpc"),
+  const client = initializeTRPCClient(trpcURL);
+
+  await expect(client.products.getMessage.query()).rejects.toThrow(
+    TRPCClientError,
+  );
+  await expect(client.products.getMessage.query()).rejects.toThrow(
+    TRPCClientError,
   );
 
-  await client.products.getMessage.query();
-  await client.products.getMessage.query();
-
-  const [[, firstOptions] = [], [, secondOptions] = []] = fetchMock.mock.calls;
-  const firstHeaders = new Headers(firstOptions?.headers);
-  const secondHeaders = new Headers(secondOptions?.headers);
-  expect(firstHeaders.get("X-POSTHOG-DISTINCT-ID")).toBe("visitor-a");
-  expect(firstHeaders.get("X-POSTHOG-SESSION-ID")).toBe("session-a");
-  expect(secondHeaders.get("X-POSTHOG-DISTINCT-ID")).toBe("visitor-b");
-  expect(secondHeaders.get("X-POSTHOG-SESSION-ID")).toBe("session-b");
+  expect(
+    headers.map((requestHeaders) => [
+      requestHeaders.get("X-POSTHOG-DISTINCT-ID"),
+      requestHeaders.get("X-POSTHOG-SESSION-ID"),
+    ]),
+  ).toStrictEqual([
+    ["visitor-a", "session-a"],
+    ["visitor-b", "session-b"],
+  ]);
 });
 
 test("tRPC sends no PostHog IDs for an uninitialized browser", async () => {
+  const headers: Headers[] = [];
+  const trpcURL = new URL("/api/trpc", location.origin);
+  server.use(
+    http.get(`${trpcURL.href}/products.getMessage`, ({ request }) => {
+      headers.push(request.headers);
+      return HttpResponse.error();
+    }),
+  );
   posthog.__loaded = false;
-  const healthResponse: MessageResponse = {
-    status: "reachable",
-  };
-  vi.mocked(getAppBindings).mockReturnValue({
-    environment: environmentSchema.parse({
-      NODE_ENV: "test",
-      BACKEND_URL: "https://backend.test/",
-      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
-      CONTACT_URL: "mailto:owner@actalog.test",
-      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
-      SITE_URL: "https://actalog.com",
-      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
-    }),
-    httpClient: ky.create({
-      hooks: { beforeRequest: [() => Response.json(healthResponse)] },
-    }),
-  });
-  const fetchMock = vi
-    .fn<typeof fetch>()
-    .mockImplementation(async (input, init) => {
-      const request = new Request(input, init);
-      return fetchRequestHandler({
-        endpoint: "/api/trpc",
-        req: request,
-        router: appRouter,
-        createContext: () => createTRPCRequestContext(request),
-      });
-    });
-  vi.stubGlobal("fetch", fetchMock);
-  const client = initializeTRPCClient(
-    new URL("https://frontend.test/api/trpc"),
+  vi.spyOn(posthog, "get_distinct_id").mockReturnValue("visitor-private");
+  vi.spyOn(posthog, "get_session_id").mockReturnValue("session-private");
+  const client = initializeTRPCClient(trpcURL);
+
+  await expect(client.products.getMessage.query()).rejects.toThrow(
+    TRPCClientError,
   );
 
-  await client.products.getMessage.query();
-
-  const [[, options] = []] = fetchMock.mock.calls;
-  const headers = new Headers(options?.headers);
-  expect(headers.has("X-POSTHOG-DISTINCT-ID")).toBe(false);
-  expect(headers.has("X-POSTHOG-SESSION-ID")).toBe(false);
+  expect(
+    headers.map((requestHeaders) => [
+      requestHeaders.get("X-POSTHOG-DISTINCT-ID"),
+      requestHeaders.get("X-POSTHOG-SESSION-ID"),
+    ]),
+  ).toStrictEqual([[null, null]]);
 });
