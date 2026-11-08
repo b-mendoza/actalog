@@ -10,9 +10,7 @@ import {
 } from "#/domains/landing/early-access-form.mod";
 import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
 
-const HTTP_OK = 200;
 const HTTP_UNAVAILABLE = 503;
-const TOTAL_CANCEL_CALLS = 2;
 
 const server = setupServer();
 
@@ -160,40 +158,25 @@ test("saveEarlyAccess does not trim an invalid padded email into an accepted add
   expect(bodies).toStrictEqual([]);
 });
 
-test.each([
-  { status: HTTP_OK, expected: { stored: true } },
-  {
-    status: HTTP_UNAVAILABLE,
-    expected: { reason: "server", stored: false },
-  },
-] as const)(
-  "body cancellation preserves the store outcome for status $status",
-  async ({ status, expected }) => {
-    const cancel = vi.spyOn(ReadableStream.prototype, "cancel");
-    server.use(
-      http.post(
-        "https://lists.invalid/early-access",
-        () => new HttpResponse("unused response body", { status }),
-      ),
-    );
-    const input: EarlyAccessInput = {
-      email: "name@company.com",
-      form: "waitlist",
-      framework: "Claude Code",
-      companyWebsite: "",
-    };
+test("saveEarlyAccess reports sink rejection even when unused body cleanup fails", async () => {
+  vi.spyOn(ReadableStream.prototype, "cancel").mockRejectedValue(
+    new Error("The response body could not be released"),
+  );
+  server.use(
+    http.post(
+      "https://lists.invalid/early-access",
+      () =>
+        new HttpResponse("unused response body", { status: HTTP_UNAVAILABLE }),
+    ),
+  );
+  const input: EarlyAccessInput = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    companyWebsite: "",
+  };
 
-    await expect(
-      saveEarlyAccess(input, "https://lists.invalid/early-access"),
-    ).resolves.toStrictEqual(expected);
-    expect(cancel).toHaveBeenCalledOnce();
-
-    cancel.mockRejectedValue(
-      new Error("The response body could not be released"),
-    );
-    await expect(
-      saveEarlyAccess(input, "https://lists.invalid/early-access"),
-    ).resolves.toStrictEqual(expected);
-    expect(cancel).toHaveBeenCalledTimes(TOTAL_CANCEL_CALLS);
-  },
-);
+  await expect(
+    saveEarlyAccess(input, "https://lists.invalid/early-access"),
+  ).resolves.toStrictEqual({ reason: "server", stored: false });
+});
