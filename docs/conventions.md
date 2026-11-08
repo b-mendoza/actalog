@@ -104,3 +104,41 @@ const diagnosticMessage =
 ```go
 const diagnosticMessage = "This HTTP client has no timeout. A stalled response can keep the request open. Set a positive Timeout."
 ```
+
+## Failed checks and exceptions
+
+Fix failed-check causes. Keep exceptions at the narrowest supported scope and state the reason. Do not add broad file or scope exceptions.
+
+Do not hide an unchecked failure:
+
+```ts
+import { writeFile } from "node:fs/promises";
+
+export async function writeReport(path: string, data: string) {
+  void writeFile(path, data);
+}
+```
+
+```go
+func writeReport(writer io.Writer, data []byte) error {
+	_, _ = writer.Write(data)
+	return nil
+}
+```
+
+Let the caller receive the failure:
+
+```ts
+import { writeFile } from "node:fs/promises";
+
+export async function writeReport(path: string, data: string) {
+  await writeFile(path, data);
+}
+```
+
+```go
+func writeReport(writer io.Writer, data []byte) error {
+	_, err := writer.Write(data)
+	return err
+}
+```

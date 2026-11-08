@@ -21,7 +21,7 @@ Use these general test practices in every service and language. For facts, the c
 
 ## Test failures
 
-- Fix the cause of a failing test. Fix the code or the synchronization. If the test is wrong, change it in a separate step and explain that change.
+- If the test is wrong, change it in a separate step and explain that change.
 - Confirm that a bug-fix test fails without the fix. A test that passes with and without the change does not prove the bug or the fix.
 - Before you keep or delete a test, break the code it claims to guard. Confirm that the test fails. Run each temporary check in a scratch copy outside the shared worktree.
 
