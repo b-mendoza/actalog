@@ -236,7 +236,7 @@ export const Route = createFileRoute("/")({
 });
 ```
 
-The browser receives the loader result. Return only values that are safe to expose.
+The browser receives the loader result. Send values to the browser only through server data. Return only values that are safe to expose.
 
 ## Contracts
 
