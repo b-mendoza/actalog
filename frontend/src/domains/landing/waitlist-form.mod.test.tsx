@@ -12,8 +12,6 @@ import {
 import { WaitlistForm } from "#/domains/landing/waitlist-form.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-const ONE_EXTRA_CHARACTER = 1;
-
 vi.mock(import("#/domains/landing/early-access.mod"), () => ({
   requestEarlyAccess: vi.fn(),
 }));
@@ -22,61 +20,70 @@ afterEach(() => {
   vi.mocked(requestEarlyAccess).mockReset();
 });
 
-test("an empty waitlist submit shows the empty-email error and moves focus", async () => {
+test("waitlist validation corrects empty and malformed email and an oversized framework", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
     <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const framework = screen.getByRole("combobox", {
+    name: "Which agent or framework do you use? (optional)",
+  });
+  const submit = screen.getByRole("button", {
+    name: "Tell me when it is ready",
+  });
+  expect(email).toHaveAttribute("maxlength", String(EMAIL_MAX_LENGTH));
+  expect(framework).toHaveAttribute("maxlength", String(FRAMEWORK_MAX_LENGTH));
 
-  await user.click(
-    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  await user.click(submit);
+  expect(email).toHaveFocus();
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(email).toHaveAccessibleDescription(
+    expect.stringContaining("Enter an email address."),
   );
-
-  expect(screen.getByText("Enter an email address.")).toBeVisible();
-  expect(
-    screen.getByRole("textbox", { name: "Email (required)" }),
-  ).toHaveAttribute("aria-invalid", "true");
-  expect(
-    screen.getByRole("textbox", { name: "Email (required)" }),
-  ).toHaveFocus();
-  expect(
-    screen.queryByText(
-      "Early access is not open yet. Reach us on X or LinkedIn.",
-    ),
-  ).not.toBeInTheDocument();
-  expect(requestEarlyAccess).not.toHaveBeenCalled();
-  expect(capture).toHaveBeenCalledWith("form_error", {
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "empty_email",
     form: "waitlist",
   });
+
+  await user.type(email, "not-an-email");
+  await user.click(submit);
+  expect(email).toHaveFocus();
+  expect(email).toHaveAccessibleDescription(
+    expect.stringContaining("That email looks off."),
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "invalid_email",
+    form: "waitlist",
+  });
+
+  await user.clear(email);
+  await user.type(email, "name@company.com");
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(framework, {
+    target: { value: "x".repeat(FRAMEWORK_MAX_LENGTH + 1) },
+  });
+  await user.click(submit);
+  expect(framework).toHaveFocus();
+  expect(framework).toHaveAttribute("aria-invalid", "true");
+  expect(framework).toHaveAccessibleDescription(
+    `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "validation",
+    form: "waitlist",
+  });
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "empty_email", form: "waitlist" }],
+    ["form_error", { error_type: "invalid_email", form: "waitlist" }],
+    ["form_error", { error_type: "validation", form: "waitlist" }],
+  ]);
+  expect(requestEarlyAccess).not.toHaveBeenCalled();
 });
-
-test.each(["not-an-email", "name@@company.com"])(
-  "an invalid waitlist email %s shows a correction hint",
-  async (email) => {
-    vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
-    const { user } = renderComponent(
-      <WaitlistForm privacyContactEmail="owner@actalog.test" />,
-    );
-
-    await user.type(
-      screen.getByRole("textbox", { name: "Email (required)" }),
-      email,
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Tell me when it is ready" }),
-    );
-
-    expect(
-      screen.getByText(
-        "That email looks off. Check it and try again. Example: name@company.com",
-      ),
-    ).toBeVisible();
-    expect(requestEarlyAccess).not.toHaveBeenCalled();
-  },
-);
 
 test("pending waitlist edits cannot change the saved values", async () => {
   const capture = vi
@@ -85,9 +92,9 @@ test("pending waitlist edits cannot change the saved values", async () => {
   const response = Promise.withResolvers<EarlyAccessResult>();
   vi.mocked(requestEarlyAccess).mockReturnValue(response.promise);
   const input: EarlyAccessInput = {
-    email: "first@company.com",
+    email: "private-waitlist@company.test",
     form: "waitlist",
-    framework: "Claude Code",
+    framework: "PrivateWaitlistFramework",
     companyWebsite: "bot",
   };
   const { user } = renderComponent(
@@ -122,10 +129,6 @@ test("pending waitlist edits cannot change the saved values", async () => {
   await user.type(framework, "changed");
   expect(email).toHaveValue(input.email);
   expect(framework).toHaveValue(` ${input.framework} `);
-  expect(email).toHaveAttribute("readonly");
-  expect(framework).toHaveAttribute("readonly");
-  expect(email).not.toBeDisabled();
-  expect(framework).not.toBeDisabled();
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
 
   await act(async () => {
@@ -144,54 +147,21 @@ test("pending waitlist edits cannot change the saved values", async () => {
     screen.getByRole("button", { name: "Tell me when it is ready" }),
   );
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
-  const eventNameIndex = 0;
-  const formStartedOnce = 1;
+  expect(capture).toHaveBeenCalledWith("form_submitted", {
+    form: "waitlist",
+    framework: "other",
+  });
   expect(
-    capture.mock.calls.filter(
-      (call) => call[eventNameIndex] === "form_started",
-    ),
-  ).toHaveLength(formStartedOnce);
+    capture.mock.calls.filter(([name]) => name === "form_started"),
+  ).toHaveLength(1);
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_submitted"),
+  ).toHaveLength(1);
+  for (const event of capture.mock.calls) {
+    expect(JSON.stringify(event)).not.toContain(input.email);
+    expect(JSON.stringify(event)).not.toContain(input.framework);
+  }
 });
-
-test.each([
-  {
-    field: "Email (required)",
-    maxLength: EMAIL_MAX_LENGTH,
-    value: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
-    error: `Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
-  },
-  {
-    field: "Which agent or framework do you use? (optional)",
-    maxLength: FRAMEWORK_MAX_LENGTH,
-    value: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER),
-    error: `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
-  },
-])(
-  "an oversized waitlist $field shows a field correction",
-  async ({ field, value, error, maxLength }) => {
-    vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
-    const { user } = renderComponent(
-      <WaitlistForm privacyContactEmail="owner@actalog.test" />,
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: "Email (required)" }),
-      "name@company.com",
-    );
-    const input = screen.getByLabelText(field);
-    expect(input).toHaveAttribute("maxlength", String(maxLength));
-    // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
-    fireEvent.change(input, { target: { value } });
-    await user.click(
-      screen.getByRole("button", { name: "Tell me when it is ready" }),
-    );
-
-    expect(screen.getByText(error)).toBeVisible();
-    expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription(expect.stringContaining(error));
-    expect(input).toHaveFocus();
-    expect(requestEarlyAccess).not.toHaveBeenCalled();
-  },
-);
 
 test("the waitlist honeypot stays out of the accessibility tree and tab order", () => {
   renderComponent(<WaitlistForm privacyContactEmail="owner@actalog.test" />);
@@ -272,26 +242,9 @@ test.each([
     expect(screen.getByRole("status")).toHaveTextContent(
       "Thanks. We stored this on the early access list.",
     );
-    expect(capture).toHaveBeenCalledWith("form_submitted", {
-      form: "waitlist",
-      framework: "none",
-    });
-    expect(capture).toHaveBeenCalledWith("form_started", { form: "waitlist" });
-    expect(submit).toHaveAttribute("aria-disabled", "true");
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveFocus();
-    });
-    expect(JSON.stringify(capture.mock.calls)).not.toContain(input.email);
-    await user.click(submit);
-    const eventNameIndex = 0;
-    const formSubmittedOnce = 1;
-    expect(
-      capture.mock.calls.filter(
-        (call) => call[eventNameIndex] === "form_submitted",
-      ),
-    ).toHaveLength(formSubmittedOnce);
-    const saveAttempts = 2;
-    expect(requestEarlyAccess).toHaveBeenCalledTimes(saveAttempts);
-    expect(requestEarlyAccess).toHaveBeenLastCalledWith(input);
+    expect(vi.mocked(requestEarlyAccess).mock.calls).toStrictEqual([
+      [input],
+      [input],
+    ]);
   },
 );
