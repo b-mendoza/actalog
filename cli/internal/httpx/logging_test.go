@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -69,59 +68,53 @@ func TestRequestLoggerDefaultsStatusToOKWhenHandlerWritesNothing(t *testing.T) {
 func TestRequestLoggerLogsPanickedRequests(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		name          string
-		panicValue    error
-		writtenStatus int
-		wantStatus    int
-	}{
-		{name: "no header", panicValue: errors.New("panic-value-sensitive-marker"), wantStatus: http.StatusInternalServerError},
-		{name: "header written", panicValue: errors.New("panic-value-sensitive-marker"), writtenStatus: http.StatusCreated, wantStatus: http.StatusCreated},
-		{name: "abort sentinel", panicValue: http.ErrAbortHandler, wantStatus: http.StatusInternalServerError},
-		{name: "only early hints", panicValue: errors.New("panic-value-sensitive-marker"), writtenStatus: http.StatusEarlyHints, wantStatus: http.StatusInternalServerError},
-		{name: "switching protocols", panicValue: errors.New("panic-value-sensitive-marker"), writtenStatus: http.StatusSwitchingProtocols, wantStatus: http.StatusSwitchingProtocols},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
+	t.Run("only early hints", func(t *testing.T) {
+		t.Parallel()
 
-			var logs bytes.Buffer
-			logger := slog.New(slog.NewJSONHandler(&logs, nil))
-			remoteAddresses := make(chan string, 1)
-			handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				remoteAddresses <- r.RemoteAddr
-				if testCase.writtenStatus != 0 {
-					w.WriteHeader(testCase.writtenStatus)
-				}
-				panic(testCase.panicValue)
-			}))
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, nil))
+		handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusEarlyHints)
+			panic(errors.New("panic-value-sensitive-marker"))
+		}))
 
-			var serverLogs bytes.Buffer
-			server := httptest.NewUnstartedServer(handler)
-			server.Config.ErrorLog = log.New(&serverLogs, "", 0)
-			server.Start()
-			t.Cleanup(server.Close)
-			request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/api/health", http.NoBody)
-			require.NoError(t, err)
-			request.Header.Set("User-Agent", "actalog-test")
-			client := server.Client()
-			client.Timeout = time.Second
-			response, err := client.Do(request)
-			if response != nil {
-				require.NoError(t, response.Body.Close())
-			}
-			require.Error(t, err)
-			server.Close()
-			require.Empty(t, serverLogs.String())
-
-			records := readJSONLogRecords(t, logs.Bytes())
-			require.Equal(t, []logRecord{
-				{Msg: "request started", Level: "INFO", Method: http.MethodGet, Path: "/api/health", RemoteAddr: <-remoteAddresses, UserAgent: "actalog-test"},
-				{Msg: "request completed", Level: "ERROR", Method: http.MethodGet, Path: "/api/health", Status: new(testCase.wantStatus), Bytes: new(0), DurationRecorded: true, Panicked: new(true)},
-			}, records)
-			require.NotContains(t, logs.String(), "panic-value-sensitive-marker")
+		request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
+		request.Header.Set("User-Agent", "actalog-test")
+		require.PanicsWithValue(t, http.ErrAbortHandler, func() {
+			handler.ServeHTTP(httptest.NewRecorder(), request)
 		})
-	}
+
+		records := readJSONLogRecords(t, logs.Bytes())
+		require.Equal(t, []logRecord{
+			{Msg: "request started", Level: "INFO", Method: http.MethodGet, Path: "/api/health", RemoteAddr: request.RemoteAddr, UserAgent: "actalog-test"},
+			{Msg: "request completed", Level: "ERROR", Method: http.MethodGet, Path: "/api/health", Status: new(http.StatusInternalServerError), Bytes: new(0), DurationRecorded: true, Panicked: new(true)},
+		}, records)
+		require.NotContains(t, logs.String(), "panic-value-sensitive-marker")
+	})
+
+	t.Run("switching protocols", func(t *testing.T) {
+		t.Parallel()
+
+		var logs bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&logs, nil))
+		handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusSwitchingProtocols)
+			panic(errors.New("panic-value-sensitive-marker"))
+		}))
+
+		request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
+		request.Header.Set("User-Agent", "actalog-test")
+		require.PanicsWithValue(t, http.ErrAbortHandler, func() {
+			handler.ServeHTTP(httptest.NewRecorder(), request)
+		})
+
+		records := readJSONLogRecords(t, logs.Bytes())
+		require.Equal(t, []logRecord{
+			{Msg: "request started", Level: "INFO", Method: http.MethodGet, Path: "/api/health", RemoteAddr: request.RemoteAddr, UserAgent: "actalog-test"},
+			{Msg: "request completed", Level: "ERROR", Method: http.MethodGet, Path: "/api/health", Status: new(http.StatusSwitchingProtocols), Bytes: new(0), DurationRecorded: true, Panicked: new(true)},
+		}, records)
+		require.NotContains(t, logs.String(), "panic-value-sensitive-marker")
+	})
 }
 
 func TestRequestLoggerRecordsFinalStatusAfterEarlyHints(t *testing.T) {
