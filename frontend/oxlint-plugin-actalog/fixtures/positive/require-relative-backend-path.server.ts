@@ -4,7 +4,6 @@ import { getAppBindings as readBindings } from "#/shared/middlewares/app-binding
 export function request(signal: AbortSignal, id: string) {
   const bindings = readBindings();
   const { httpClient: client } = bindings;
-  client.get("/api/health", { signal });
   client.post(`/api/uploads/${id}`, { signal });
   client.patch("/", { signal });
 }

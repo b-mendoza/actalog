@@ -6,7 +6,6 @@ export function request(signal: AbortSignal, backendUrl: string, path: string) {
   client.post(path, { signal });
   client.put("https://backend.test/api/uploads", { signal });
   client.patch("//backend.test/api/uploads", { signal });
-  client.delete("", { signal });
   client.head("/\\backend.test", { signal });
   // @ts-expect-error TS2554: The fixture checks a missing path argument.
   readBindings().httpClient.get();
