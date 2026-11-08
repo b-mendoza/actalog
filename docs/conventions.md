@@ -187,3 +187,40 @@ recorder := httptest.NewRecorder()
 _, err = recorder.Write(body)
 require.NoError(t, err)
 ```
+
+## Environment values
+
+Define environment variables only in the [frontend schema](../frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](../cli/internal/config/config.go). Reject missing or invalid values there.
+
+Read raw environment values only in frontend app-bindings middleware or backend `config.Load()`. Pass validated values through `getAppBindings()`, parameters, or request bindings. Add no later checks, defaults, or fallbacks.
+
+Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
+
+Do not read raw environment values or add defaults in application functions:
+
+```ts
+const backendUrl = new URL(process.env.BACKEND_URL ?? "http://localhost:8080");
+```
+
+```go
+func address() string {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	return ":" + port
+}
+```
+
+Use the validated configuration:
+
+```ts
+const { environment } = getAppBindings();
+const backendUrl = environment.BACKEND_URL;
+```
+
+```go
+func address(cfg config.Config) string {
+	return fmt.Sprintf(":%d", cfg.Port)
+}
+```
