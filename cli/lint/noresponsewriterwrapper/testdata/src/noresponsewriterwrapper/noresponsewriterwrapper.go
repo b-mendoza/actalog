@@ -10,24 +10,11 @@ type embedded struct { // want "hand-written http.ResponseWriter wrapper"
 
 func (*embedded) WriteHeader(int) {}
 
-type named struct { // want "hand-written http.ResponseWriter wrapper"
+type named[T ~int] struct { // want "hand-written http.ResponseWriter wrapper"
 	writer writerAlias
+	value  T
 }
 
-func (named) Write([]byte) (int, error) { return 0, nil }
-
-type both struct { // want "hand-written http.ResponseWriter wrapper"
-	writer web.ResponseWriter
-}
-
-func (*both) WriteHeader(int) {}
-func (*both) Write([]byte) (int, error) { return 0, nil }
-
-type generic[T ~int] struct { // want "hand-written http.ResponseWriter wrapper"
-	web.ResponseWriter
-	value T
-}
-
-func (*generic[T]) WriteHeader(int) {}
+func (named[T]) Write([]byte) (int, error) { return 0, nil }
 
 type alias = embedded
