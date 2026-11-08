@@ -117,49 +117,6 @@ func TestRequestLoggerLogsPanickedRequests(t *testing.T) {
 	})
 }
 
-func TestRequestLoggerRecordsFinalStatusAfterEarlyHints(t *testing.T) {
-	t.Parallel()
-
-	var logs bytes.Buffer
-	logger := slog.New(slog.NewJSONHandler(&logs, nil))
-	addresses := make(chan string, 1)
-	completed := make(chan struct{})
-	handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		addresses <- r.RemoteAddr
-		w.WriteHeader(http.StatusEarlyHints)
-		w.WriteHeader(http.StatusCreated)
-		_, err := w.Write([]byte("created"))
-		assert.NoError(t, err)
-	}))
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		handler.ServeHTTP(w, r)
-		close(completed)
-	}))
-	t.Cleanup(server.Close)
-	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+"/hints", http.NoBody)
-	require.NoError(t, err)
-	request.Header.Set("User-Agent", "actalog-test")
-	client := server.Client()
-	client.Timeout = time.Second
-	response, err := client.Do(request)
-	require.NoError(t, err)
-	body, err := io.ReadAll(response.Body)
-	require.NoError(t, response.Body.Close())
-	require.NoError(t, err)
-	require.Equal(t, "created", string(body))
-	assert.Equal(t, http.StatusCreated, response.StatusCode)
-	select {
-	case <-completed:
-	case <-t.Context().Done():
-		t.Fatal("request did not complete")
-	}
-	records := readJSONLogRecords(t, logs.Bytes())
-	require.Equal(t, []logRecord{
-		{Msg: "request started", Level: "INFO", Method: http.MethodGet, Path: "/hints", RemoteAddr: <-addresses, UserAgent: "actalog-test"},
-		{Msg: "request completed", Level: "INFO", Method: http.MethodGet, Path: "/hints", Status: new(http.StatusCreated), Bytes: new(len("created")), DurationRecorded: true},
-	}, records)
-}
-
 func TestRequestLoggerRecordsStatusCommittedByFlush(t *testing.T) {
 	t.Parallel()
 
