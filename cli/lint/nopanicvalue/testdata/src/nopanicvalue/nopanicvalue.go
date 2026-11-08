@@ -16,7 +16,7 @@ func assignPanicValue() (result any) {
 	return
 }
 
-func httpPanic(w http.ResponseWriter) {
+var httpPanic = func(w http.ResponseWriter) {
 	recovered := recover()
 	panic(recovered) // want "a panic value can contain private data"
 }
