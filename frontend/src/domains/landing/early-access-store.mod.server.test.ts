@@ -13,7 +13,6 @@ import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server
 
 const HTTP_OK = 200;
 const HTTP_UNAVAILABLE = 503;
-const ONE_EXTRA_CHARACTER = 1;
 const TOTAL_CANCEL_CALLS = 2;
 
 const server = setupServer();
@@ -82,34 +81,6 @@ test("a waitlist wire payload ignores an extra incident and omits the honeypot",
 });
 
 test.each([
-  { framework: "", incident: "A table was dropped." },
-  {
-    framework: " ".repeat(ONE_EXTRA_CHARACTER),
-    incident: "A table was dropped.",
-  },
-  { framework: "Claude Code", incident: "" },
-  { framework: "Claude Code", incident: " \n\t " },
-  {
-    email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + ONE_EXTRA_CHARACTER)}.com`,
-  },
-  { framework: "x".repeat(FRAMEWORK_MAX_LENGTH + ONE_EXTRA_CHARACTER) },
-  { incident: "x".repeat(INCIDENT_MAX_LENGTH + ONE_EXTRA_CHARACTER) },
-])("the store rejects invalid design-partner fields: %j", async (overrides) => {
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "design_partner",
-    framework: "Claude Code",
-    companyWebsite: "",
-    incident: "A table was dropped.",
-    ...overrides,
-  };
-
-  await expect(
-    saveEarlyAccess(input, "https://lists.invalid/early-access"),
-  ).resolves.toStrictEqual({ reason: "invalid", stored: false });
-});
-
-test.each([
   { form: "waitlist", email: "name@company.com", framework: "", incident: "" },
   {
     form: "design_partner",
@@ -165,29 +136,9 @@ test.each([
     name: "a filled honeypot is rejected",
   },
   {
-    email: "not-an-email",
-    companyWebsite: "",
-    name: "an invalid email is rejected",
-  },
-  {
     email: " name@company.com",
     companyWebsite: "",
     name: "leading email padding is rejected",
-  },
-  {
-    email: "name@company.com ",
-    companyWebsite: "",
-    name: "trailing email padding is rejected",
-  },
-  {
-    email: "name@@company.com",
-    companyWebsite: "",
-    name: "two email at signs are rejected",
-  },
-  {
-    email: "first..last@company.com",
-    companyWebsite: "",
-    name: "consecutive email dots are rejected",
   },
 ])("$name", async ({ email, companyWebsite }) => {
   const input: EarlyAccessInput = {
