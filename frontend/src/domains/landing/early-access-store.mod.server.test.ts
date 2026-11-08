@@ -129,23 +129,37 @@ test.each([
   },
 );
 
-test.each([
-  {
-    email: "name@company.com",
-    companyWebsite: "https://spam.invalid",
-    name: "a filled honeypot is rejected",
+test.each(["waitlist", "design_partner"] as const)(
+  "saveEarlyAccess rejects a filled %s honeypot",
+  async (form) => {
+    const input: EarlyAccessInput =
+      form === "waitlist"
+        ? {
+            email: "name@company.com",
+            form,
+            framework: "",
+            companyWebsite: "https://spam.invalid",
+          }
+        : {
+            email: "name@company.com",
+            form,
+            framework: "Claude Code",
+            companyWebsite: "https://spam.invalid",
+            incident: "A table was dropped.",
+          };
+
+    await expect(
+      saveEarlyAccess(input, "https://lists.invalid/early-access"),
+    ).resolves.toStrictEqual({ reason: "invalid", stored: false });
   },
-  {
-    email: " name@company.com",
-    companyWebsite: "",
-    name: "leading email padding is rejected",
-  },
-])("$name", async ({ email, companyWebsite }) => {
+);
+
+test("saveEarlyAccess does not trim an invalid padded email into an accepted address", async () => {
   const input: EarlyAccessInput = {
-    email,
+    email: " name@company.com",
     form: "waitlist",
     framework: "",
-    companyWebsite,
+    companyWebsite: "",
   };
 
   await expect(
