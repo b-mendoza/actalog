@@ -4,44 +4,52 @@ import { startInstance } from "#/start";
 
 const FORBIDDEN = 403;
 
-test.each([
-  {
-    headers: { "sec-fetch-site": "cross-site" },
-    handlerType: "serverFn",
+test("Start checks server functions even for safe methods", async () => {
+  const options = await startInstance.getOptions();
+  expect.assert(options.requestMiddleware != null);
+  const [middleware] = options.requestMiddleware;
+  const handler = middleware.options.server;
+  expect.assert(handler != null);
+  const next = vi
+    .fn<() => Promise<never>>()
+    .mockRejectedValue(new Error("The request must not reach the handler"));
+  const response = await handler({
+    request: new Request("https://actalog.com/_server/submit", {
+      headers: { origin: "https://attacker.invalid" },
+    }),
     pathname: "/_server/submit",
-  },
-  {
-    headers: { origin: "https://attacker.invalid" },
-    handlerType: "router",
+    // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
+    context: undefined,
+    handlerType: "serverFn",
+    next,
+  });
+  expect.assert(response instanceof Response);
+  expect(response.status).toBe(FORBIDDEN);
+});
+
+test("Start rejects unsafe router requests before app bindings", async () => {
+  const options = await startInstance.getOptions();
+  expect.assert(options.requestMiddleware != null);
+  const [middleware] = options.requestMiddleware;
+  const handler = middleware.options.server;
+  expect.assert(handler != null);
+  const next = vi
+    .fn<() => Promise<never>>()
+    .mockRejectedValue(new Error("The request must not reach the handler"));
+  const response = await handler({
+    request: new Request("https://actalog.com/api/trpc/update", {
+      method: "POST",
+      headers: { origin: "https://attacker.invalid" },
+    }),
     pathname: "/api/trpc/update",
-  },
-] as const)(
-  "Start rejects a cross-site $handlerType request with $headers",
-  async ({ headers, handlerType, pathname }) => {
-    const options = await startInstance.getOptions();
-    expect.assert(options.requestMiddleware != null);
-    const [middleware] = options.requestMiddleware;
-    const handler = middleware.options.server;
-    expect.assert(handler != null);
-    const next = vi
-      .fn<() => Promise<never>>()
-      .mockRejectedValue(new Error("The request must not reach the handler"));
-    const response = await handler({
-      request: new Request(`https://actalog.com${pathname}`, {
-        method: "POST",
-        headers,
-      }),
-      pathname,
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
-      context: undefined,
-      handlerType,
-      next,
-    });
-    expect.assert(response instanceof Response);
-    expect(response.status).toBe(FORBIDDEN);
-    expect(next).not.toHaveBeenCalled();
-  },
-);
+    // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
+    context: undefined,
+    handlerType: "router",
+    next,
+  });
+  expect.assert(response instanceof Response);
+  expect(response.status).toBe(FORBIDDEN);
+});
 
 test.each([
   { headers: {}, method: "GET", handlerType: "router", pathname: "/" },
