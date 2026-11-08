@@ -64,10 +64,11 @@ function captureLandingCta(target: Element): void {
   if (!(ctaNode instanceof HTMLElement)) {
     return;
   }
-  const cta = readListedValue(ctaNode.dataset["landingCta"], LANDING_CTA_IDS);
-  const locationName = readListedValue(
-    ctaNode.dataset["landingCtaLocation"],
-    LANDING_CTA_LOCATIONS,
+  const cta = LANDING_CTA_IDS.find(
+    (id) => id === ctaNode.dataset["landingCta"],
+  );
+  const locationName = LANDING_CTA_LOCATIONS.find(
+    (id) => id === ctaNode.dataset["landingCtaLocation"],
   );
   if (cta == null || locationName == null) {
     return;
@@ -80,14 +81,12 @@ function captureLandingOutbound(target: Element): void {
   if (!(outboundNode instanceof HTMLAnchorElement)) {
     return;
   }
-  const linkId = readListedValue(
-    outboundNode.dataset["landingOutbound"],
-    LANDING_OUTBOUND_IDS,
+  const linkId = LANDING_OUTBOUND_IDS.find(
+    (id) => id === outboundNode.dataset["landingOutbound"],
   );
   const destinationHost = readDestinationHost(outboundNode.href);
-  const locationName = readListedValue(
-    outboundNode.dataset["landingOutboundLocation"],
-    LANDING_OUTBOUND_LOCATIONS,
+  const locationName = LANDING_OUTBOUND_LOCATIONS.find(
+    (id) => id === outboundNode.dataset["landingOutboundLocation"],
   );
   if (linkId == null || destinationHost == null || locationName == null) {
     return;
@@ -104,9 +103,8 @@ function onLandingFaqToggle(event: Event): void {
   if (!(target instanceof HTMLDetailsElement) || !target.open) {
     return;
   }
-  const questionId = readListedValue(
-    target.dataset["landingFaq"],
-    LANDING_FAQ_IDS,
+  const questionId = LANDING_FAQ_IDS.find(
+    (id) => id === target.dataset["landingFaq"],
   );
   if (questionId == null) {
     return;
@@ -122,10 +120,8 @@ function observeLandingSections(): () => void {
         if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
           continue;
         }
-        const section = readListedValue(
-          entry.target.dataset["landingSection"],
-          LANDING_SECTION_IDS,
-        );
+        const sectionId = entry.target.dataset["landingSection"];
+        const section = LANDING_SECTION_IDS.find((id) => id === sectionId);
         if (section == null || seen.has(section)) {
           continue;
         }
@@ -172,13 +168,6 @@ function observeLandingScroll(): () => void {
     clearTimeout(armId);
     window.removeEventListener("scroll", onScroll);
   };
-}
-
-function readListedValue<Value extends string>(
-  value: string | undefined,
-  allowed: readonly Value[],
-): Value | null {
-  return allowed.find((candidate) => candidate === value) ?? null;
 }
 
 function readDestinationHost(href: string): string | null {
