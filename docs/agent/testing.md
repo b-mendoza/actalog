@@ -16,9 +16,7 @@ Use these general test practices in every service and language. For facts, the c
 
 ## Assertions
 
-- Import production constants when a test must verify the use of a specific constant. Do not duplicate the constant value in the test. An import prevents the production and test strings from becoming different. A change to the production constant makes the test fail by design.
-- For each constant that can change cost, behavior, or a contract without an error, write a brittle test that checks its exact wiring. Import the production constant and assert its exact wiring. The suite can be the only check that detects this regression.
-- Test a value's wiring through the code that uses it.
+- Import production constants when testing their use. For each constant whose wiring can change cost, behavior, or a contract without an error, check its exact wiring through the code that uses it.
 - Use inline literals for simple test data. Use a builder or factory when several tests share non-trivial setup. A builder or factory adds indirection without value in other cases.
 
 ## Test failures
