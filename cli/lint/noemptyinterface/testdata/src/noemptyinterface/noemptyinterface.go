@@ -21,9 +21,3 @@ func (*scannerWithBody) Scan(src any) error {
 type partialRows struct{}
 
 func (partialRows) Next(values []driver.Value) error { return nil } // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
-
-type completeRows struct{}
-
-func (completeRows) Next(values []driver.Value) error { return nil }
-func (completeRows) Columns() []string                { return nil }
-func (completeRows) Close() error                     { return nil }
