@@ -15,7 +15,3 @@ Use these general design practices in every service and language. For facts, the
 ## Comments
 
 - Use a comment to explain a reason that the code cannot express. The reason can be a constraint, a trade-off, or a non-obvious invariant. Do not use a comment to narrate code behavior or change history. Put change notes such as "removed X" and "now uses Y instead" in the commit message.
-
-## Dependency injection
-
-- Read dependencies through request-scoped application bindings. Do not store dependencies in mutable module-level state.
