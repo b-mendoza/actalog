@@ -110,7 +110,7 @@
     "oxlint": "1.91.0",
     "oxlint-tsgolint": "7.0.2006",
     "react-doctor": "0.9.22",
-    "tsrs": "0.18.0-ts7.1.0-dev.20260929",
+    "tsrs": "0.23.0-ts7.1.0-beta",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
     "vite": "8.3.5",
