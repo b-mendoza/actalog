@@ -5,9 +5,13 @@ import (
 	"time"
 )
 
+func runCallback(callback func()) { callback() }
+
 func TestHiddenSignals(t *testing.T) {
-	t.Skipf("missing %s", "prerequisite") // want "remove t\\.Skipf"
-	var skipNow = t.SkipNow               // want "remove t\\.SkipNow"
+	runCallback(func() {
+		(t.Skipf)("missing %s", "prerequisite") // want "remove t\\.Skipf"
+	})
+	var skipNow = t.SkipNow // want "remove t\\.SkipNow"
 	skipNow()
 }
 
