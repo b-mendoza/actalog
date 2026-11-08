@@ -15,7 +15,6 @@ Use the package manager and version declared by the project manifest.
 ## Always
 
 - Check the required tools and versions before work. Use the configured setup process when a tool is missing or has the wrong version.
-- Fix the cause of a failed check. A narrow exception is acceptable when it has a stated reason. Do not use a broad exception.
 - Give every generic an explicit, meaningful constraint. The constraint must name the accepted types or the operations that the generic code requires.
 - Use the formatter configured by the project.
 
