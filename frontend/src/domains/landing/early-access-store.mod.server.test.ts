@@ -32,7 +32,7 @@ afterEach(() => {
 
 test("a network failure from the list sink is a network reason", async () => {
   server.use(
-    http.post("https://lists.test/early-access", () => HttpResponse.error()),
+    http.post("https://lists.invalid/early-access", () => HttpResponse.error()),
   );
   const input: EarlyAccessInput = {
     email: "name@company.com",
@@ -42,7 +42,7 @@ test("a network failure from the list sink is a network reason", async () => {
   };
 
   await expect(
-    saveEarlyAccess(input, "https://lists.test/early-access"),
+    saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "network", stored: false });
 });
 
@@ -52,7 +52,7 @@ test("a waitlist wire payload ignores an extra incident and omits the honeypot",
     bodies.push(await request.json());
     return HttpResponse.json({ ok: true });
   });
-  server.use(http.post("https://lists.test/early-access", handlerResponse));
+  server.use(http.post("https://lists.invalid/early-access", handlerResponse));
   const input: EarlyAccessInput = {
     email: "name@company.com",
     form: "waitlist",
@@ -74,7 +74,7 @@ test("a waitlist wire payload ignores an extra incident and omits the honeypot",
         ...input,
         incident: "An incident must not be stored for the waitlist.",
       },
-      "https://lists.test/early-access",
+      "https://lists.invalid/early-access",
     ),
   ).resolves.toStrictEqual({ stored: true });
   expect(handlerResponse).toHaveBeenCalledOnce();
@@ -105,7 +105,7 @@ test.each([
   };
 
   await expect(
-    saveEarlyAccess(input, "https://lists.test/early-access"),
+    saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "invalid", stored: false });
 });
 
@@ -122,7 +122,7 @@ test.each([
   async ({ form, email, framework, incident }) => {
     const bodies: unknown[] = [];
     server.use(
-      http.post("https://lists.test/early-access", async ({ request }) => {
+      http.post("https://lists.invalid/early-access", async ({ request }) => {
         bodies.push(await request.json());
         return new HttpResponse(null, { status: 204 });
       }),
@@ -152,7 +152,7 @@ test.each([
     };
 
     await expect(
-      saveEarlyAccess(input, "https://lists.test/early-access"),
+      saveEarlyAccess(input, "https://lists.invalid/early-access"),
     ).resolves.toStrictEqual({ stored: true });
     expect(bodies).toStrictEqual([record]);
   },
@@ -161,7 +161,7 @@ test.each([
 test.each([
   {
     email: "name@company.com",
-    companyWebsite: "https://spam.test",
+    companyWebsite: "https://spam.invalid",
     name: "a filled honeypot is rejected",
   },
   {
@@ -198,7 +198,7 @@ test.each([
   };
 
   await expect(
-    saveEarlyAccess(input, "https://lists.test/early-access"),
+    saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "invalid", stored: false });
 });
 
