@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
+import posthog from "posthog-js";
 import { renderToReadableStream } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
@@ -80,4 +81,25 @@ test("the page passes contact and privacy addresses to both forms", async () => 
   expect(waitlist).toHaveTextContent(
     "Write to privacy@actalog.test to be removed.",
   );
+});
+
+test("the page emits a theme change for each explicit choice", async () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(
+    <LandingPage
+      contactUrl="https://contact.actalog.test/intro"
+      privacyContactEmail="owner@actalog.test"
+    />,
+  );
+  const group = screen.getByRole("group", { name: "Theme" });
+  await user.click(within(group).getByRole("radio", { name: "Dark" }));
+  await user.click(within(group).getByRole("radio", { name: "Light" }));
+  expect(
+    capture.mock.calls.filter(([name]) => name === "theme_changed"),
+  ).toStrictEqual([
+    ["theme_changed", { theme: "dark" }],
+    ["theme_changed", { theme: "light" }],
+  ]);
 });
