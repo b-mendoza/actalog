@@ -49,15 +49,12 @@ func TestRequestLoggerLogsRequestLifecycle(t *testing.T) {
 	require.NotContains(t, logs.String(), responseBody)
 }
 
-func TestRequestLoggerDefaultsStatusToOKWhenHandlerOnlyWritesBody(t *testing.T) {
+func TestRequestLoggerDefaultsStatusToOKWhenHandlerWritesNothing(t *testing.T) {
 	t.Parallel()
 
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logs, nil))
-	handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, err := w.Write([]byte("ok"))
-		assert.NoError(t, err)
-	}))
+	handler := httpx.RequestLogger(logger)(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {}))
 
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	handler.ServeHTTP(httptest.NewRecorder(), request)
@@ -65,7 +62,7 @@ func TestRequestLoggerDefaultsStatusToOKWhenHandlerOnlyWritesBody(t *testing.T) 
 	records := readJSONLogRecords(t, logs.Bytes())
 	require.Equal(t, []logRecord{
 		{Msg: "request started", Level: "INFO", Method: http.MethodGet, Path: "/api/health", RemoteAddr: request.RemoteAddr},
-		{Msg: "request completed", Level: "INFO", Method: http.MethodGet, Path: "/api/health", Status: new(http.StatusOK), Bytes: new(len("ok")), DurationRecorded: true},
+		{Msg: "request completed", Level: "INFO", Method: http.MethodGet, Path: "/api/health", Status: new(http.StatusOK), Bytes: new(0), DurationRecorded: true},
 	}, records)
 }
 
