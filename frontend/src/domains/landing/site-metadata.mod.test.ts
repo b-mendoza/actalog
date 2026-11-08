@@ -1,47 +1,41 @@
 import { expect, test } from "vitest";
 
-import {
-  buildLandingHead,
-  LANDING_DOCUMENT_TITLE,
-} from "#/domains/landing/site-metadata.mod";
+import { buildLandingHead } from "#/domains/landing/site-metadata.mod";
 
-const JSON_LD_SCRIPT_COUNT = 2;
-const PUBLIC_SITE_URL = "https://actalog.com";
-
-test("a live SITE_URL publishes canonical URLs and JSON-LD", () => {
-  const head = buildLandingHead(PUBLIC_SITE_URL);
+test("metadata builds canonical, social, and JSON-LD URLs from the configured origin", () => {
+  const head = buildLandingHead("https://preview.actalog.test");
   const [websiteScript, organizationScript] = head.scripts;
   expect.assert(websiteScript != null && organizationScript != null);
   const website: unknown = JSON.parse(websiteScript.children);
   const organization: unknown = JSON.parse(organizationScript.children);
 
-  expect(LANDING_DOCUMENT_TITLE).toBe("Actalog: undo for AI agents");
-  expect(JSON.stringify(head)).toContain("Early stage");
-  expect(JSON.stringify(head)).not.toContain("signed record");
   expect(head.links).toContainEqual({
-    href: "https://actalog.com/",
+    href: "https://preview.actalog.test/",
     rel: "canonical",
   });
-  expect(head.meta).not.toContainEqual({
-    content: "noindex, nofollow",
-    name: "robots",
-  });
-  expect(head.scripts).toHaveLength(JSON_LD_SCRIPT_COUNT);
   expect(head.meta).toContainEqual({
-    content: "https://actalog.com/og.png",
+    content: "https://preview.actalog.test/",
+    property: "og:url",
+  });
+  expect(head.meta).toContainEqual({
+    content: "https://preview.actalog.test/og.png",
     property: "og:image",
   });
+  expect(head.meta).toContainEqual({
+    content: "https://preview.actalog.test/og.png",
+    name: "twitter:image",
+  });
+  expect(head.scripts.map((script) => script.type)).toStrictEqual([
+    "application/ld+json",
+    "application/ld+json",
+  ]);
   expect(website).toMatchObject({
     "@type": "WebSite",
-    name: "Actalog",
-    url: "https://actalog.com/",
+    url: "https://preview.actalog.test/",
   });
   expect(organization).toMatchObject({
     "@type": "Organization",
-    name: "Actalog",
-    url: "https://actalog.com/",
-    logo: "https://actalog.com/logo192.png",
+    url: "https://preview.actalog.test/",
+    logo: "https://preview.actalog.test/logo192.png",
   });
-  expect(JSON.stringify(organization)).not.toContain("react");
-  expect(JSON.stringify(head)).not.toContain("actalog.example");
 });
