@@ -13,7 +13,7 @@ export const Route = rootWithContext<{
 
 export function RouteView() {
   const { trpc: routeRpc, queryClient: routeCache } = Route.useRouteContext();
-  return <Child trpc={routeRpc} queryClient={routeCache} />;
+  return <Child transport={routeRpc} cache={routeCache} />;
 }
 
 export function ComponentView() {
