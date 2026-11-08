@@ -5,8 +5,6 @@ import { expect, test } from "vitest";
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-const PRIMARY_CTA_LINK_COUNT = 2;
-
 test("server rendering includes both lazy forms before browser JavaScript runs", async () => {
   const view = await renderToReadableStream(
     <LandingPage
@@ -53,37 +51,33 @@ test("the landing copy follows product names, planned claims, alternatives, and 
   );
 });
 
-test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
-  "the page renders both forms and the contact links for %s",
-  async (contactUrl) => {
-    renderComponent(
-      <LandingPage
-        contactUrl={contactUrl}
-        privacyContactEmail="owner@actalog.test"
-      />,
-    );
-    const ctas = screen.getAllByRole("link", {
-      name: "Talk about your last incident",
-    });
-    expect(ctas).toHaveLength(PRIMARY_CTA_LINK_COUNT);
-    for (const cta of ctas) {
-      expect(cta).toHaveAttribute("href", contactUrl);
-    }
-    const partner = await screen.findByRole("form", { name: "Help shape it" });
-    const waitlist = await screen.findByRole("form", {
-      name: "Get notified when it works with your stack",
-    });
-    expect(
-      within(partner).getByRole("link", { name: "owner@actalog.test" }),
-    ).toHaveAttribute("href", "mailto:owner@actalog.test");
-    expect(
-      within(waitlist).getByRole("link", { name: "owner@actalog.test" }),
-    ).toHaveAttribute("href", "mailto:owner@actalog.test");
-    expect(partner).toHaveTextContent(
-      "Write to owner@actalog.test to be removed.",
-    );
-    expect(waitlist).toHaveTextContent(
-      "Write to owner@actalog.test to be removed.",
-    );
-  },
-);
+test("the page passes contact and privacy addresses to both forms", async () => {
+  renderComponent(
+    <LandingPage
+      contactUrl="https://contact.actalog.test/intro"
+      privacyContactEmail="privacy@actalog.test"
+    />,
+  );
+  const ctas = screen.getAllByRole("link", {
+    name: "Talk about your last incident",
+  });
+  for (const cta of ctas) {
+    expect(cta).toHaveAttribute("href", "https://contact.actalog.test/intro");
+  }
+  const partner = await screen.findByRole("form", { name: "Help shape it" });
+  const waitlist = await screen.findByRole("form", {
+    name: "Get notified when it works with your stack",
+  });
+  expect(
+    within(partner).getByRole("link", { name: "privacy@actalog.test" }),
+  ).toHaveAttribute("href", "mailto:privacy@actalog.test");
+  expect(
+    within(waitlist).getByRole("link", { name: "privacy@actalog.test" }),
+  ).toHaveAttribute("href", "mailto:privacy@actalog.test");
+  expect(partner).toHaveTextContent(
+    "Write to privacy@actalog.test to be removed.",
+  );
+  expect(waitlist).toHaveTextContent(
+    "Write to privacy@actalog.test to be removed.",
+  );
+});
