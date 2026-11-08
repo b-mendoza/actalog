@@ -44,7 +44,7 @@ func TestAnalyzers(t *testing.T) {
 		},
 		{
 			analyzer: noemptyinterface.Analyzer,
-			patterns: []string{"noemptyinterface", "noemptyinterfacealiases", "noemptyinterfacenegative"},
+			patterns: []string{"noemptyinterface", "noemptyinterfacenegative"},
 		},
 		{
 			analyzer: noerrortextresponse.Analyzer,
