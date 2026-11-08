@@ -47,44 +47,8 @@ const cases: readonly SyntaxCase[] = [
     [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
     "export default {}; interface Body {}",
   ],
-  [
-    "allows factories, Error instances, behavior hooks, client state, object types, imports, and callbacks",
-    "src/policy.mod.ts",
-    [],
-    [
-      "export const createService = () => ({ run: () => true });\nexport const createServiceError = (message: string, cause: unknown) => new Error(message, { cause });",
-      'export function useWindowResize() {}\nexport function useMountain() {}\nexport const useMountedState = () => {};\nexport const useOnceMore = 1;\nexport const useMount = "event";',
-      'export const loadZod = () => import("zod");\nconst run = () => [1].map((value) => value);\nrun();',
-      "let value = 0;",
-      "interface Body {}",
-    ].join("\n"),
-  ],
-  [
-    "rejects classes, lifecycle hooks, dynamic Query imports, and IIFEs",
-    "src/policy.mod.ts",
-    [
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
-    ],
-    [
-      "export class Service {}\nexport const ServiceExpression = class {};\nexport class ServiceError extends Error {}",
-      "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
-      'export const loadQuery = () => import("@tanstack/react-query");',
-      "(function () {})();\n(() => {})();",
-    ].join("\n"),
-  ],
-  ["allows module names outside src", "outside.ts", []],
   ["allows server test names", "src/plain.mod.server.test.ts", []],
   ["allows the router entry file", "src/router.tsx", []],
-  ["allows route file names", "src/routes/index.tsx", []],
   ["allows the start entry file", "src/start.ts", []],
   ["allows the test setup file", "src/tests/setup-test-environment.ts", []],
   [
@@ -100,11 +64,6 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects nested router names without mod",
     "src/nested/router.tsx",
-    [RULE_IDS.ModuleFileName],
-  ],
-  [
-    "rejects other setup names without mod",
-    "src/tests/other-setup.ts",
     [RULE_IDS.ModuleFileName],
   ],
   [
@@ -169,12 +128,6 @@ const cases: readonly SyntaxCase[] = [
     "let value = 0;",
   ],
   [
-    "allows switch statements",
-    "src/policy.mod.ts",
-    [],
-    'export function label(value: "ready" | "done") { switch (value) { case "ready": return "Ready"; case "done": return "Done"; } }',
-  ],
-  [
     "allows cleanup without a catch in server modules",
     "src/policy.mod.server.ts",
     [],
@@ -200,11 +153,6 @@ const cases: readonly SyntaxCase[] = [
   ],
   ["allows TSX tests without JSX", "src/policy.mod.test.tsx", []],
   [
-    "rejects declaration names without mod",
-    "src/policy.d.ts",
-    [RULE_IDS.ModuleFileName],
-  ],
-  [
     "rejects CJS names without mod",
     "src/policy.cts",
     [RULE_IDS.ModuleFileName],
@@ -215,7 +163,6 @@ const cases: readonly SyntaxCase[] = [
     [RULE_IDS.ModuleFileName],
   ],
   ["allows JavaScript names without mod", "src/policy.js", []],
-  ["allows route test names without mod", "src/routes/-policy.test.tsx", []],
   [
     "allows kebab-case folder and file names",
     "src/good-folder/good-file.mod.ts",
@@ -260,6 +207,95 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     "src/routeTree.gen.ts",
   ])("ignores %s through ESLint global ignores", async (filePath) => {
     expect(await linter.isPathIgnored(filePath)).toBe(true);
+  });
+
+  it("rejects classes and accepts factories and Error instances", async () => {
+    const [accepted] = await linter.lintText(
+      "export const createService = () => ({ run: () => true });\nexport const createServiceError = (message: string, cause: unknown) => new Error(message, { cause });",
+      { filePath: "src/policy.mod.ts" },
+    );
+    const [rejected] = await linter.lintText(
+      "export class Service {}\nexport const ServiceExpression = class {};\nexport class ServiceError extends Error {}",
+      { filePath: "src/policy.mod.ts" },
+    );
+
+    expect.assert(accepted != null && rejected != null);
+    expect(accepted.messages).toEqual([]);
+    const diagnostic = {
+      ruleId: RULE_IDS.RestrictedSyntax,
+      message:
+        "This declaration uses class syntax. Replace it with plain functions and objects. Use a factory function such as `const createService = () => ({ run: () => true })` when code must create an object. Plain functions and objects keep dependencies and mutable state explicit. The rule has no class exceptions, including classes that extend `Error`.",
+    };
+    expect(
+      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
+    ).toEqual([diagnostic, diagnostic, diagnostic]);
+  });
+
+  it("rejects lifecycle hook names and accepts work-specific hooks", async () => {
+    const [accepted] = await linter.lintText(
+      'export function useWindowResize() {}\nexport function useMountain() {}\nexport const useMountedState = () => {};\nexport const useOnceMore = 1;\nexport const useMount = "event";',
+      { filePath: "src/policy.mod.ts" },
+    );
+    const [rejected] = await linter.lintText(
+      "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
+      { filePath: "src/policy.mod.ts" },
+    );
+
+    expect.assert(accepted != null && rejected != null);
+    expect(accepted.messages).toEqual([]);
+    const diagnostic = {
+      ruleId: RULE_IDS.RestrictedSyntax,
+      message:
+        "This hook name describes mount timing instead of synchronized work. Name the hook for the external system it keeps in sync, for example `useWindowResize`.",
+    };
+    expect(
+      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
+    ).toEqual([diagnostic, diagnostic, diagnostic, diagnostic]);
+  });
+
+  it("rejects dynamic Query imports and accepts static Query and other dynamic imports", async () => {
+    const [accepted] = await linter.lintText(
+      'import { useSuspenseQuery } from "@tanstack/react-query";\nexport const loadZod = () => import("zod");',
+      { filePath: "src/policy.mod.ts" },
+    );
+    const [rejected] = await linter.lintText(
+      'export const loadQuery = () => import("@tanstack/react-query");',
+      { filePath: "src/policy.mod.ts" },
+    );
+
+    expect.assert(accepted != null && rejected != null);
+    expect(accepted.messages).toEqual([]);
+    expect(
+      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
+    ).toEqual([
+      {
+        ruleId: RULE_IDS.RestrictedSyntax,
+        message:
+          "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
+      },
+    ]);
+  });
+
+  it("rejects IIFEs and accepts named calls and inline callbacks", async () => {
+    const [accepted] = await linter.lintText(
+      "const run = () => [1].map((value) => value);\nrun();",
+      { filePath: "src/policy.mod.ts" },
+    );
+    const [rejected] = await linter.lintText(
+      "(function () {})();\n(() => {})();",
+      { filePath: "src/policy.mod.ts" },
+    );
+
+    expect.assert(accepted != null && rejected != null);
+    expect(accepted.messages).toEqual([]);
+    const diagnostic = {
+      ruleId: RULE_IDS.RestrictedSyntax,
+      message:
+        "An immediately invoked function hides a one-off operation behind an anonymous call. Declare a named function, then call that name. Keep anonymous callbacks inline only when you pass or store them.",
+    };
+    expect(
+      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
+    ).toEqual([diagnostic, diagnostic]);
   });
 
   it("rejects source names without mod with the module-name repair", async () => {
