@@ -2,6 +2,9 @@ package nopanicvalue
 
 import "net/http"
 
+type request = http.Request
+type requestAlias = *request
+
 func storeDirectPanicValue(values []any) {
 	values[0] = recover() // want "a panic value can contain private data"
 }
@@ -21,7 +24,7 @@ var httpPanic = func(w http.ResponseWriter) {
 	panic(recovered) // want "a panic value can contain private data"
 }
 
-func httpClosure(r *http.Request) {
+func httpClosure(r requestAlias) {
 	defer func() {
 		recovered := recover()
 		panic(recovered) // want "a panic value can contain private data"
