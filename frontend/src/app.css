@@ -132,31 +132,10 @@ html {
     outline-offset: -4px;
   }
 
-  .landing .bg-terminal-bg {
-    background-color: Canvas;
-  }
-
-  .landing .text-terminal-text,
-  .landing .text-terminal-muted {
-    color: CanvasText;
-  }
-
   .landing [data-landing-terminal-tab][aria-pressed="true"] {
     color: HighlightText;
     background-color: Highlight;
     text-decoration: underline;
-  }
-
-  .landing .text-terminal-accent,
-  .landing .text-terminal-snapshot,
-  .landing .text-terminal-signed,
-  .landing .text-terminal-error {
-    color: LinkText;
-  }
-
-  .landing .border-terminal-border,
-  .landing .border-terminal-accent {
-    border-color: CanvasText;
   }
 }
 
