@@ -112,3 +112,48 @@ test("getMessage rejects a backend payload outside the health response schema", 
   expect(failure.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
   expect.assert(failure.cause instanceof SchemaValidationError);
 });
+
+test("getMessage forwards caller cancellation to the backend request", async () => {
+  const requestStarted = Promise.withResolvers<null>();
+  const responseReady = Promise.withResolvers<null>();
+  const response: MessageResponse = { status: "reachable" };
+  server.use(
+    http.get("https://backend.test/api/health", async () => {
+      requestStarted.resolve(null);
+      await responseReady.promise;
+      return HttpResponse.json(response);
+    }),
+  );
+  const controller = new AbortController();
+  const request = new Request("https://frontend.test/", {
+    signal: controller.signal,
+  });
+  vi.mocked(getAppBindings).mockReturnValue({
+    environment: environmentSchema.parse({
+      NODE_ENV: "test",
+      BACKEND_URL: "https://backend.test/",
+      POSTHOG_PROJECT_TOKEN: "phc_test_public_token",
+      CONTACT_URL: "mailto:owner@actalog.test",
+      EARLY_ACCESS_ENDPOINT: "https://lists.test/early-access",
+      SITE_URL: "https://actalog.com",
+      PRIVACY_CONTACT_EMAIL: "owner@actalog.test",
+    }),
+    httpClient: ky.create({ baseUrl: new URL("https://backend.test/") }),
+  });
+  const cancellation = new DOMException(
+    "The caller stopped the request",
+    "AbortError",
+  );
+  const result = createProductsCaller(createTRPCRequestContext(request), {
+    signal: request.signal,
+  }).getMessage();
+
+  await requestStarted.promise;
+  controller.abort(cancellation);
+  responseReady.resolve(null);
+  await expect(result).rejects.toMatchObject({
+    code: "BAD_GATEWAY",
+    message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+    cause: cancellation,
+  });
+});
