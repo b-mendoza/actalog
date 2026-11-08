@@ -1,7 +1,5 @@
 package nopanicvaluenegative
 
-import "net/http"
-
 func recordPanic() {
 	recovered := recover()
 	if recovered != nil {
@@ -17,15 +15,7 @@ func discardPanic() {
 	_ = recover()
 }
 
-func comparePanicValues(r *http.Request, sentinel error) {
-	recovered := recover()
-	if recovered == http.ErrAbortHandler {
-		panic(http.ErrAbortHandler)
-	}
-	if sentinel != (recovered) {
-		return
-	}
-	if recover() != sentinel {
-		return
-	}
+func shadowedRecover() string {
+	recover := func() string { return "not a builtin" }
+	return recover()
 }

@@ -31,7 +31,8 @@ func httpClosure(r requestAlias) {
 	}()
 }
 
-func assertedPanicValue() string {
+func shadowedPanicValue() {
+	panic := func(any) {}
 	recovered := recover()
-	return recovered.(error).Error() // want "a panic value can contain private data"
+	panic(recovered) // want "a panic value can contain private data"
 }
