@@ -24,8 +24,6 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 
 ## Code
 
-- Define environment variables only in the [frontend schema](frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](cli/internal/config/config.go). Reject missing or invalid values there.
-- Read raw environment values only in frontend app-bindings middleware or backend `config.Load()`. Pass validated values through `getAppBindings()`, parameters, or request bindings. Add no later checks, defaults, or fallbacks.
 - Send safe values to the browser only through server data. Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
 
 ## Subagents
