@@ -79,3 +79,28 @@ func hostname(value string) (string, error) {
 	return parsed.Hostname(), nil
 }
 ```
+
+## Custom lint messages
+
+Make custom lint messages identify the problem, explain it, and give the fix. Do not explain how to silence or bypass the rule.
+
+Do not give a message that leaves the cause and fix unclear:
+
+```ts
+const diagnosticMessage = "Invalid HTTP client.";
+```
+
+```go
+const diagnosticMessage = "Invalid HTTP client."
+```
+
+Name the problem, its effect, and the repair:
+
+```ts
+const diagnosticMessage =
+  "This HTTP client has no timeout. A stalled response can keep the request open. Set a positive timeout.";
+```
+
+```go
+const diagnosticMessage = "This HTTP client has no timeout. A stalled response can keep the request open. Set a positive Timeout."
+```
