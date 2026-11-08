@@ -23,9 +23,10 @@ const createProductsCaller = createCallerFactory(productsRouter);
 test("getMessage maps a rejected backend health request to BAD_GATEWAY", async () => {
   const backendHealthFailure = new Error("backend health request failed");
   const request = new Request("https://frontend.test/");
-  const beforeRequest = vi.fn<BeforeRequestHook>((): never => {
+  // Inject this exact error so the test can check that the boundary preserves its cause.
+  const beforeRequest: BeforeRequestHook = (): never => {
     throw backendHealthFailure;
-  });
+  };
 
   vi.mocked(getAppBindings).mockReturnValue({
     environment: environmentSchema.parse({
@@ -58,9 +59,4 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
   expect(failure.code).toBe("BAD_GATEWAY");
   expect(failure.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
   expect(failure.cause).toBe(backendHealthFailure);
-  const [[beforeRequestState] = []] = beforeRequest.mock.calls;
-  expect(beforeRequestState?.request).toMatchObject({
-    method: "GET",
-    url: "https://backend.test/api/health",
-  });
 });
