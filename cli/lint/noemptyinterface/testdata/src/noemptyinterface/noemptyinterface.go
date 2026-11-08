@@ -6,18 +6,18 @@ import (
 	_ "noemptyinterfacealiases"
 )
 
-type namedEmpty interface{} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
+type namedEmpty interface{} // want "^replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract$"
 
-func namedConstraint[T namedEmpty](value T) {} // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
+func namedConstraint[T namedEmpty](value T) {} // want "replace the empty interface"
 
 type scannerWithBody struct{}
 
 func (*scannerWithBody) Scan(src any) error {
-	var value any // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
+	var value any // want "replace the empty interface"
 	_ = value
 	return nil
 }
 
 type partialRows struct{}
 
-func (partialRows) Next(values []driver.Value) error { return nil } // want "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
+func (partialRows) Next(values []driver.Value) error { return nil } // want "replace the empty interface"
