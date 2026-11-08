@@ -79,54 +79,32 @@ test("saveEarlyAccess allows an empty waitlist framework and excludes private fi
   ]);
 });
 
-test.each([
-  { form: "waitlist", email: "name@company.com", framework: "", incident: "" },
-  {
+test("saveEarlyAccess sends trimmed design-partner values at the allowed limits", async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    http.post("https://lists.invalid/early-access", async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ ok: true });
+    }),
+  );
+  const email = `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length)}.com`;
+  const framework = "x".repeat(FRAMEWORK_MAX_LENGTH);
+  const incident = "x".repeat(INCIDENT_MAX_LENGTH);
+  const input: EarlyAccessInput = {
+    email,
     form: "design_partner",
-    email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length)}.com`,
-    framework: "x".repeat(FRAMEWORK_MAX_LENGTH),
-    incident: "x".repeat(INCIDENT_MAX_LENGTH),
-  },
-] as const)(
-  "the store accepts $form boundary values",
-  async ({ form, email, framework, incident }) => {
-    const bodies: unknown[] = [];
-    server.use(
-      http.post("https://lists.invalid/early-access", async ({ request }) => {
-        bodies.push(await request.json());
-        return new HttpResponse(null, { status: 204 });
-      }),
-    );
-    const input: EarlyAccessInput =
-      form === "design_partner"
-        ? {
-            email,
-            form,
-            framework: ` ${framework} `,
-            companyWebsite: " \n\t ",
-            incident: ` ${incident} `,
-          }
-        : {
-            email,
-            form,
-            framework: ` ${framework} `,
-            companyWebsite: " \n\t ",
-          };
-    const record: Omit<EarlyAccessInput, "companyWebsite"> & {
-      incident: string;
-    } = {
-      email,
-      form,
-      framework,
-      incident,
-    };
+    framework: ` ${framework} `,
+    companyWebsite: " \n\t ",
+    incident: ` ${incident} `,
+  };
 
-    await expect(
-      saveEarlyAccess(input, "https://lists.invalid/early-access"),
-    ).resolves.toStrictEqual({ stored: true });
-    expect(bodies).toStrictEqual([record]);
-  },
-);
+  await expect(
+    saveEarlyAccess(input, "https://lists.invalid/early-access"),
+  ).resolves.toStrictEqual({ stored: true });
+  expect(bodies).toStrictEqual([
+    { email, form: "design_partner", framework, incident },
+  ]);
+});
 
 test.each(["waitlist", "design_partner"] as const)(
   "saveEarlyAccess rejects a filled %s honeypot without sending a request",
