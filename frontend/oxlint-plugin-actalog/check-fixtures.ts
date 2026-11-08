@@ -8,7 +8,6 @@ import * as z from "zod";
 
 import { fixtureCases } from "./fixture-cases.ts";
 
-const EMPTY_MESSAGE_COUNT = 0;
 const FILE_ORDER = new Intl.Collator("en");
 const FAILURE_EXIT_CODE = 1;
 const SUCCESS_EXIT_CODE = 0;
@@ -22,12 +21,8 @@ const oxlintPath = path.join(
   "oxlint",
 );
 
-// eslint-disable-next-line zod/prefer-string-schema-with-trim -- The .refine() check rejects padding, so .trim() cannot change an accepted value.
-const oxlintJsonStringSchema = z
-  .string()
-  .refine((value) => value === value.trim(), {
-    error: "The diagnostic string must not start or end with whitespace.",
-  });
+// eslint-disable-next-line zod/prefer-string-schema-with-trim -- Preserve tool output for exact diagnostic comparisons.
+const oxlintJsonStringSchema = z.string();
 
 const oxlintJsonMessageSchema = z.object({
   code: z.nullish(oxlintJsonStringSchema),
@@ -98,7 +93,7 @@ for (const [ruleId, fixtureFile, expectedNegativeMessages] of fixtureCases) {
     );
     const positiveMessages = getDiagnosticMessages(positivePath, ruleId);
     context.assert.deepStrictEqual(positiveMessages, []);
-    if (expectedNegativeMessages.length === EMPTY_MESSAGE_COUNT) return;
+    if (expectedNegativeMessages.length === 0) return;
     const negativePath = path.join(
       "oxlint-plugin-actalog",
       "fixtures",
