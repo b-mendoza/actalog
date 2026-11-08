@@ -28,7 +28,7 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
       <a
         data-landing-outbound="founder_x"
         data-landing-outbound-location="founder"
-        href="https://x.com/beMendoza_"
+        href="https://x.com/private-path?secret=private-query"
       >
         Founder
       </a>
@@ -38,24 +38,32 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
     </>,
   );
   const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
-  capture.mockClear();
   const join = screen.getByText("Join");
   const faq = screen.getByRole<HTMLDetailsElement>("group", {
     name: "Git answer",
   });
   await user.click(join);
   await user.click(screen.getByRole("button", { name: "Unknown" }));
-  await user.click(screen.getByRole("link", { name: "Founder" }));
-  fireEvent(faq, new Event("toggle"));
-  await user.click(screen.getByText("Git"));
-  expect(capture.mock.calls).toStrictEqual([
+  expect(
+    capture.mock.calls.filter(([name]) => name === "cta_clicked"),
+  ).toStrictEqual([
     ["cta_clicked", { cta: "primary_design_partner", location: "hero" }],
+  ]);
+  await user.click(screen.getByRole("link", { name: "Founder" }));
+  expect(
+    capture.mock.calls.filter(([name]) => name === "outbound_link_clicked"),
+  ).toStrictEqual([
     [
       "outbound_link_clicked",
       { destination_host: "x.com", link_id: "founder_x", location: "founder" },
     ],
-    ["faq_opened", { question_id: "git_enough" }],
   ]);
+  fireEvent(faq, new Event("toggle"));
+  expect(capture).not.toHaveBeenCalledWith("faq_opened", expect.anything());
+  await user.click(screen.getByText("Git"));
+  expect(
+    capture.mock.calls.filter(([name]) => name === "faq_opened"),
+  ).toStrictEqual([["faq_opened", { question_id: "git_enough" }]]);
 
   unmount();
   capture.mockClear();
