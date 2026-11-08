@@ -209,8 +209,8 @@ export const fixtureCases: readonly FixtureCase[] = [
     "no-query-client-props",
     "no-query-client-props.tsx",
     [
-      `\`routeRpc\` passes a query client through the \`trpc\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,
-      `\`routeCache\` passes a query client through the \`queryClient\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,
+      `\`routeRpc\` passes a query client through the \`transport\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,
+      `\`routeCache\` passes a query client through the \`cache\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,
       `\`client\` passes a query client through the \`client\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,
       `\`alias\` passes a query client through the \`alias\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,
       `\`readCache()\` passes a query client through the \`direct\` prop. ${NO_QUERY_CLIENT_PROPS_GUIDANCE}`,

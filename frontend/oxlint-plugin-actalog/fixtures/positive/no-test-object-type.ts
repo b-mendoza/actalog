@@ -1,4 +1,4 @@
-export type Union = { value: string } | null;
-export type Intersection = { value: string } & { other: number };
-export type ArrayType = { value: string }[];
+import type { Payload } from "../support/test-object-schema.ts";
+
+export const payload: Payload = { value: "ready" };
 export type Handler = (input: string) => void;
