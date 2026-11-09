@@ -1,0 +1,457 @@
+{
+  "checked_at_utc": "2026-11-09T07:47:08.136762+00:00",
+  "status": "scoped-checks-pass; complete under amended scope; ACT-62 tracker completion pending user approval",
+  "execution_scope_status": "COMPLETE",
+  "task_status": "COMPLETE",
+  "finalized_locally_at_utc": "2026-11-09T07:56:15Z",
+  "local_finalization_checks": {
+    "exactly_six_allowed_files_changed": true,
+    "tracked_product_diff_unchanged": true,
+    "task_plan_changes_limited_to_task_1_completion_metadata": true,
+    "other_tasks_and_owner_check_text_unchanged": true,
+    "global_progress_only_task_1_row_and_log_changed": true,
+    "13_ordered_surfaces_14_products_49_sources_37_cases": true,
+    "six_moved_three_accepted_four_os_deferred": true,
+    "18_owner_checks_exact": true,
+    "four_nonblocking_gates_and_zero_fix_counters_agree": true,
+    "current_local_statuses_complete": true,
+    "prior_matrix_task_status_labels_explicitly_superseded": true,
+    "case_results_matrix_sources_snapshots_and_raw_evidence_unchanged": true,
+    "act73_no_work_or_act6_dependency": true,
+    "tracker_calls_zero_done_not_attempted": true
+  },
+  "completion_scope": "T1-GAPS amended scope only; not a product-wide coverage guarantee",
+  "formal_gates": {
+    "requirements": "PASS",
+    "clean_code": "PASS",
+    "architecture": "PASS WITH SUGGESTIONS",
+    "security": "PASS"
+  },
+  "gate_evidence": {
+    "source": "Supplied final gate reports; no new review ran during local finalization.",
+    "requirements": "All eight amended DoD items pass.",
+    "clean_code": "No findings.",
+    "architecture": {
+      "suggestion_status": "addressed",
+      "correction_path": "docs/ACT-6-task-1-survey/current-matrix.json",
+      "correction": "Native session_id is the session key. Main-agent and subagent IDs stay distinct inside that shared session. Issued or rotated fixture tokens are not the production contract.",
+      "rereview_performed": false,
+      "verdict_unchanged": true
+    },
+    "security": {
+      "issues": 0,
+      "advisories": 0,
+      "text_files_scanned": 484,
+      "potential_secrets": 0,
+      "placeholder_env_redacted_false_positives": 23
+    }
+  },
+  "fix_counters": {
+    "requirements": 0,
+    "clean_code": 0,
+    "architecture": 0,
+    "security": 0
+  },
+  "tracker_completion": "skipped; user withheld approval; ACT-62 completion pending user approval",
+  "tracker": {
+    "primary_reference": "ACT-62",
+    "last_recorded_status": "In Progress",
+    "status_requeried": false,
+    "done_attempted": false,
+    "calls_performed": 0,
+    "reason": "User forbids all tracker calls and the Done transition."
+  },
+  "superseded_status_fields": {
+    "path": "docs/ACT-6-task-1-survey/current-matrix.json",
+    "fields": [],
+    "meaning": "Coordinator aligned the three prior pending-verification labels with completed local gates. Observations and coverage limits are unchanged."
+  },
+  "counts": {
+    "named_surfaces": 13,
+    "product_rows": 14,
+    "sources": 49,
+    "cases": 37,
+    "snapshot_hashes_checked": 36,
+    "grok_probe_rows": 50,
+    "grok_webhook_rows": 20,
+    "moved_gaps": 6,
+    "accepted_gaps": 3,
+    "owner_tasks": 5,
+    "owner_checks": 18,
+    "user_deferred_os_checks": 4
+  },
+  "checks": {
+    "matrix_source_case_schema_and_links": true,
+    "retained_paths_exist": true,
+    "desk_rows_not_observed": true,
+    "snapshot_hashes_match": true,
+    "case_execution_statuses_and_original_fields_unchanged": true,
+    "matrix_observations_and_capabilities_unchanged": true,
+    "nine_dispositions_and_owner_refs": true,
+    "18_owner_checks_exact": true,
+    "task_plan_restored_byte_for_byte": true,
+    "only_allowed_docs_changed": true,
+    "source_records_and_original_snapshots_unchanged": true,
+    "act73_has_no_dependency": true
+  },
+  "negative_controls_rejected": {
+    "missing_row": true,
+    "duplicate_row": true,
+    "misordered_row": true,
+    "missing_capability": true,
+    "invalid_capability_status": true,
+    "broken_source_link": true,
+    "missing_version": true,
+    "false_desk_observation": true,
+    "missing_source_field": true,
+    "missing_case_field": true,
+    "invalid_case_status": true,
+    "invalid_evidence_kind": true,
+    "missing_retained_path": true
+  },
+  "disposition_negative_controls_rejected": {
+    "missing_gap": true,
+    "wrong_owner": true,
+    "accepted_as_moved": true,
+    "false_new_proof": true,
+    "act73_dependency": true
+  },
+  "case_status_counts": {
+    "not-run": 21,
+    "blocked": 2,
+    "pass": 13,
+    "inapplicable": 1
+  },
+  "validator_notes": [
+    "The first run rejected seven pre-existing cases without the optional coverage field. The validator was corrected to keep coverage optional, then all checks passed. No case field changed to satisfy the check."
+  ],
+  "scope_disposition_path": "docs/ACT-6-task-1-survey/closing-scope-disposition.json",
+  "acceptance_gaps": [
+    {
+      "gap_id": 1,
+      "requirement": "Native Claude lifecycle",
+      "requirement_ids": ["DoD 1/6", "G4/G6", "C07"],
+      "disposition": "MOVED",
+      "owners": [
+        {
+          "task": 10,
+          "issue": "ACT-54"
+        },
+        {
+          "task": 11,
+          "issue": "ACT-70"
+        }
+      ],
+      "evidence_limit": "Clear/resume/fork, late-event association, post-transition live feedback and key retirement with record preservation remain unproved.",
+      "new_behavior_proof": false
+    },
+    {
+      "gap_id": 2,
+      "requirement": "Native correlation and task validation",
+      "requirement_ids": ["DoD 1/6", "G4/G6", "C05-C06/C08"],
+      "disposition": "MOVED",
+      "owners": [
+        {
+          "task": 4,
+          "issue": "ACT-53"
+        },
+        {
+          "task": 8,
+          "issue": "ACT-68"
+        },
+        {
+          "task": 10,
+          "issue": "ACT-54"
+        }
+      ],
+      "evidence_limit": "Context markers do not prove explicit MCP arguments, every invalid key/task branch or two isolated live sessions.",
+      "new_behavior_proof": false
+    },
+    {
+      "gap_id": 3,
+      "requirement": "Full current schemas and capture",
+      "requirement_ids": ["DoD 1", "G1/G4", "C01"],
+      "disposition": "MOVED",
+      "owners": [
+        {
+          "task": 9,
+          "issue": "ACT-69"
+        },
+        {
+          "task": 10,
+          "issue": "ACT-54"
+        },
+        {
+          "task": 11,
+          "issue": "ACT-70"
+        }
+      ],
+      "evidence_limit": "Full Claude schemas and prompt/reply capture and full cooperative Grok input/output coverage remain unproved.",
+      "new_behavior_proof": false
+    },
+    {
+      "gap_id": 4,
+      "requirement": "Separate native failure branches",
+      "requirement_ids": ["DoD 1/3", "G5", "C02-C03"],
+      "disposition": "MOVED",
+      "owners": [
+        {
+          "task": 4,
+          "issue": "ACT-53"
+        },
+        {
+          "task": 8,
+          "issue": "ACT-68"
+        },
+        {
+          "task": 10,
+          "issue": "ACT-54"
+        }
+      ],
+      "evidence_limit": "Combined hook faults and local fixtures do not prove isolated native faults, end-to-end relay/write failure or feedback bounds.",
+      "new_behavior_proof": false
+    },
+    {
+      "gap_id": 5,
+      "requirement": "Native privacy boundaries",
+      "requirement_ids": ["DoD 1/6", "G7", "C09"],
+      "disposition": "MOVED",
+      "owners": [
+        {
+          "task": 4,
+          "issue": "ACT-53"
+        },
+        {
+          "task": 9,
+          "issue": "ACT-69"
+        },
+        {
+          "task": 10,
+          "issue": "ACT-54"
+        },
+        {
+          "task": 11,
+          "issue": "ACT-70"
+        }
+      ],
+      "evidence_limit": "Local sentinels do not prove all native per-stage privacy opt-ins and redaction.",
+      "new_behavior_proof": false
+    },
+    {
+      "gap_id": 6,
+      "requirement": "Independent skipped-action trace",
+      "requirement_ids": ["DoD 4", "G2", "C01"],
+      "disposition": "ACCEPTED",
+      "owners": [],
+      "evidence_limit": "P3 server log shows no action report; Bot and user confirmed the file. No independent raw scratch-marker trace is retained.",
+      "new_behavior_proof": false,
+      "evidence_paths": [
+        "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/grok-bot-probe-log-tail-p1-p5.jsonl.txt",
+        "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/grok-bot-probes-p1-p5-2026-11-09.md"
+      ]
+    },
+    {
+      "gap_id": 7,
+      "requirement": "Remaining Grok binding and feedback branches",
+      "requirement_ids": ["DoD 1/3/6", "G2/G5/G6", "C02/C05-C08"],
+      "disposition": "MOVED",
+      "owners": [
+        {
+          "task": 4,
+          "issue": "ACT-53"
+        },
+        {
+          "task": 8,
+          "issue": "ACT-68"
+        },
+        {
+          "task": 9,
+          "issue": "ACT-69"
+        }
+      ],
+      "evidence_limit": "Measured feedback latency, all invalid task/key branches, shared-store isolation and late-event lifecycle behavior remain unproved.",
+      "new_behavior_proof": false
+    },
+    {
+      "gap_id": 8,
+      "requirement": "Approval and negative send-gate evidence",
+      "requirement_ids": ["DoD 5", "G3", "C11"],
+      "disposition": "ACCEPTED",
+      "owners": [],
+      "evidence_limit": "Approvals are in the workflow conversation. One real POST has a receipt and verified delivery. Exact approvals and local negative approval/destination/count tests are not retained in this set.",
+      "new_behavior_proof": false,
+      "evidence_paths": [
+        "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/grok-bot-webhook-receipt-2026-11-09.md",
+        "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/grok-bot-webhook-log-tail.jsonl.txt"
+      ]
+    },
+    {
+      "gap_id": 9,
+      "requirement": "Independent cleanup comparison",
+      "requirement_ids": ["DoD 5/8", "G9", "C04/C12"],
+      "disposition": "ACCEPTED",
+      "owners": [],
+      "evidence_limit": "User confirmed cleanup in the app; Bot reported ACT6 cleanup done. No independent final configuration/process comparison is retained.",
+      "new_behavior_proof": false,
+      "evidence_paths": [
+        "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey.md",
+        "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-decisions.md"
+      ]
+    }
+  ],
+  "user_deferred": [
+    "Linux relay/setup",
+    "different-UID rejection",
+    "actual reboot persistence",
+    "macOS Background Items inspection"
+  ],
+  "changed_paths": [
+    "docs/ACT-6-task-1-progress.md",
+    "docs/ACT-6-task-1-survey.md",
+    "docs/ACT-6-task-1-survey/closing-scope-disposition.json",
+    "docs/ACT-6-task-1-survey/current-cases.jsonl",
+    "docs/ACT-6-task-1-survey/current-matrix.json",
+    "docs/ACT-6-task-1-survey/current-validation.json",
+    "docs/ACT-6-tasks.md"
+  ],
+  "originals_backup_path": "/var/folders/6w/t9v3njls00xc9s8z_vh_s22c0000gn/T/act6-t1-documentation-ovv20n5g",
+  "local_finalization_changed_paths": [
+    "docs/ACT-6-tasks.md",
+    "docs/ACT-6-task-1-progress.md",
+    "docs/ACT-6-progress.md",
+    "docs/ACT-6-task-1-survey.md",
+    "docs/ACT-6-task-1-survey/current-validation.json",
+    "docs/ACT-6-task-1-survey/closing-scope-disposition.json"
+  ],
+  "local_finalization_baseline_path": "/var/folders/6w/t9v3njls00xc9s8z_vh_s22c0000gn/T/act6-t1-finalization-n2q7f8f1/baseline.json",
+  "limits": [
+    "No native probe, service lint/test, network request or tracker mutation ran.",
+    "Case statuses are retained execution results, not current Task 1 blockers.",
+    "No not-run or blocked case became a pass.",
+    "MOVED and ACCEPTED are scope decisions, not new behavior proof.",
+    "Source hashes and schemas do not prove vendor behavior or source meaning.",
+    "The prior credential-marker scan was not rerun.",
+    "All four supplied formal gates are non-blocking; no new review ran during finalization.",
+    "Local completion is under amended scope only, not a product-wide coverage guarantee.",
+    "ACT-62 completion alone remains pending user approval. Its last recorded status is In Progress; Done was not attempted and no tracker call ran.",
+    "The matrix's prior task-completion labels are superseded by this record. The matrix and all case results remain unchanged in this finalization."
+  ],
+  "historical_checkpoint_before_T1_GAPS": {
+    "checked_at_utc": "2026-11-09T07:30:20.314630+00:00",
+    "status": "structural-checks-pass; acceptance-BLOCKED",
+    "counts": {
+      "named_surfaces": 13,
+      "product_rows": 14,
+      "sources": 49,
+      "cases": 37,
+      "snapshot_hashes_checked": 36,
+      "grok_probe_rows": 50,
+      "grok_webhook_rows": 20
+    },
+    "checks": {
+      "matrix_source_case_schema_and_links": true,
+      "retained_paths_exist": true,
+      "desk_rows_not_observed": true,
+      "grok_log_claims_checked": true,
+      "snapshot_hashes_match": true,
+      "new_evidence_credential_marker_scan": true,
+      "four_numbered_gaps_preserved": true
+    },
+    "negative_controls_rejected": {
+      "missing_row": true,
+      "duplicate_row": true,
+      "misordered_row": true,
+      "missing_capability": true,
+      "invalid_capability_status": true,
+      "broken_source_link": true,
+      "missing_version": true,
+      "false_desk_observation": true,
+      "missing_source_field": true,
+      "missing_case_field": true,
+      "invalid_case_status": true,
+      "invalid_evidence_kind": true,
+      "missing_retained_path": true
+    },
+    "case_status_counts": {
+      "not-run": 21,
+      "blocked": 2,
+      "pass": 13,
+      "inapplicable": 1
+    },
+    "limits": [
+      "No probes, service lint/tests, network, tracker or git actions ran.",
+      "Schema and hash checks do not prove source meaning or vendor coverage.",
+      "Pattern scan is not a complete secret audit.",
+      "Historical paths inside old snapshots remain provenance, not current retained links.",
+      "Cleanup remains user/coordinator/Bot report, not independent final comparison.",
+      "Prior current-validation.json was a structural checkpoint only; this file replaces that checkpoint."
+    ],
+    "acceptance_gaps": [
+      {
+        "number": 1,
+        "cases": ["claude-code-C07"],
+        "gap": "Native clear/resume/fork, late events, live feedback and retirement."
+      },
+      {
+        "number": 2,
+        "cases": [
+          "claude-code-C01",
+          "claude-code-C02",
+          "claude-code-C03",
+          "claude-code-C05",
+          "claude-code-C06",
+          "claude-code-C08",
+          "claude-code-C09"
+        ],
+        "gap": "Exhaustive current hooks and remaining native binding, failure, coverage and privacy checks."
+      },
+      {
+        "number": 3,
+        "cases": [
+          "grok-bot-C01",
+          "grok-bot-C02",
+          "grok-bot-C05",
+          "grok-bot-C06",
+          "grok-bot-C07",
+          "grok-bot-C09",
+          "grok-bot-C11"
+        ],
+        "gap": "Remaining native/schema/privacy evidence, raw skipped trace, exact approvals and negative send-gate tests."
+      },
+      {
+        "number": 4,
+        "cases": ["grok-bot-C04", "grok-bot-C12"],
+        "gap": "Independent final Grok configuration/process cleanup comparison or explicit acceptance of reported cleanup."
+      }
+    ],
+    "user_deferred": [
+      "Linux relay/setup",
+      "different-UID rejection",
+      "actual reboot persistence",
+      "macOS Background Items inspection"
+    ],
+    "final_scope_check": {
+      "at_utc": "2026-11-09T07:35:57.540665+00:00",
+      "checks": {
+        "13_surfaces": true,
+        "14_products": true,
+        "grok_cooperative": true,
+        "GBOT_deferred_ACT73": true,
+        "49_sources_parse": true,
+        "37_cases_parse": true
+      },
+      "note": "First local assertion expected parentheses absent in the documented status string; corrected that validator assumption. No product behavior changed.",
+      "execution_gate": "BLOCKED",
+      "documentation_gate": "BLOCKED",
+      "remaining_gates": "Not advanced past upstream block",
+      "act73_dependency": false
+    }
+  },
+  "post_finalization_metadata_alignment": {
+    "paths": [
+      "docs/ACT-6-task-1-survey/current-matrix.json",
+      "docs/ACT-6-task-1-survey/current-validation.json"
+    ],
+    "change": "Align task completion metadata only; no case result or capability changed."
+  }
+}
