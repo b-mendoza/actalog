@@ -1,4 +1,4 @@
-// Package config parses and validates environment variables into typed backend configuration.
+// Package config loads and validates health settings and the local data directory from environment variables.
 package config
 
 import (
@@ -8,82 +8,52 @@ import (
 
 	"github.com/caarlos0/env/v11"
 	"github.com/go-playground/validator/v10"
-	"github.com/go-playground/validator/v10/non-standard/validators"
 )
 
-// Mode selects the settings needed by one startup path.
-type Mode string
-
-const (
-	// Local keeps recovery commands independent of health and telemetry settings.
-	Local Mode = "local"
-
-	// Health selects the deployed HTTP service, which requires telemetry credentials.
-	Health Mode = "health"
-)
-
-// Config contains validated settings for the selected mode. Other fields are unset.
-type Config struct {
-	Port                int
-	PostHogProjectToken string
-	DataDir             string
+// Health holds the deployed HTTP service settings.
+type Health struct {
+	Port                int    `env:"PORT" envDefault:"8080" validate:"gte=1,lte=65535"`
+	PostHogProjectToken string `env:"POSTHOG_PROJECT_TOKEN" validate:"required,startswith=phc_"`
 }
 
-type localEnvironment struct {
+type dataDirectory struct {
 	DataDir string `env:"ACTALOG_DATA_DIR,expand" envDefault:"${HOME}/.local/share/actalog" validate:"required,absolute"`
 }
 
-type healthEnvironment struct {
-	Port                int    `env:"PORT" envDefault:"8080" validate:"gte=1,lte=65535"`
-	PostHogProjectToken string `env:"POSTHOG_PROJECT_TOKEN" validate:"notblank,startswith=phc_"`
-}
-
-// Load parses and validates only the selected mode's environment settings.
-func Load(mode Mode) (Config, error) {
-	configValidator, err := newConfigValidator()
+// LoadHealth parses and validates the deployed HTTP service settings.
+func LoadHealth() (Health, error) {
+	cfg, err := env.ParseAs[Health]()
 	if err != nil {
-		return Config{}, fmt.Errorf("creating configuration validator: %w", err)
+		return Health{}, fmt.Errorf("reading environment: %w", err)
 	}
-	var cfg Config
-	var validationErr error
-	switch mode {
-	case Local:
-		local, err := env.ParseAs[localEnvironment]()
-		if err != nil {
-			return Config{}, fmt.Errorf("reading environment: %w", err)
-		}
-		validationErr = configValidator.Struct(local)
-		cfg.DataDir = local.DataDir
-	case Health:
-		health, err := env.ParseAs[healthEnvironment]()
-		if err != nil {
-			return Config{}, fmt.Errorf("reading environment: %w", err)
-		}
-		health.PostHogProjectToken = strings.TrimSpace(health.PostHogProjectToken)
-		validationErr = configValidator.Struct(health)
-		cfg.Port = health.Port
-		cfg.PostHogProjectToken = health.PostHogProjectToken
-	default:
-		return Config{}, fmt.Errorf("invalid configuration mode: %q", mode)
+	cfg.PostHogProjectToken = strings.TrimSpace(cfg.PostHogProjectToken)
+	if err := validate(cfg); err != nil {
+		return Health{}, err
 	}
-
-	if validationErr != nil {
-		return Config{}, fmt.Errorf("invalid configuration: %w", validationErr)
-	}
-
 	return cfg, nil
 }
 
-func newConfigValidator() (*validator.Validate, error) {
-	configValidator := validator.New(validator.WithRequiredStructEnabled())
-	if err := configValidator.RegisterValidation("notblank", validators.NotBlank); err != nil {
-		return nil, fmt.Errorf("registering notblank configuration validation: %w", err)
+// LoadDataDir parses and validates the local data directory.
+func LoadDataDir() (string, error) {
+	cfg, err := env.ParseAs[dataDirectory]()
+	if err != nil {
+		return "", fmt.Errorf("reading environment: %w", err)
 	}
+	if err := validate(cfg); err != nil {
+		return "", err
+	}
+	return cfg.DataDir, nil
+}
 
+func validate[T Health | dataDirectory](cfg T) error {
+	configValidator := validator.New(validator.WithRequiredStructEnabled())
 	if err := configValidator.RegisterValidation("absolute", func(field validator.FieldLevel) bool {
 		return filepath.IsAbs(field.Field().String())
 	}); err != nil {
-		return nil, fmt.Errorf("registering absolute path configuration validation: %w", err)
+		return fmt.Errorf("registering absolute path configuration validation: %w", err)
 	}
-	return configValidator, nil
+	if err := configValidator.Struct(cfg); err != nil {
+		return fmt.Errorf("invalid configuration: %w", err)
+	}
+	return nil
 }
