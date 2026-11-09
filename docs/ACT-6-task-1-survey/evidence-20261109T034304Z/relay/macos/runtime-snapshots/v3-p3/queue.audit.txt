@@ -1,0 +1,2 @@
+{"event_id":"idle-1","kind":"tool","session":"s","task":"t"}
+{"event_id":"idle-2","kind":"tool","session":"s","task":"t"}

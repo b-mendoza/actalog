@@ -1,0 +1,52 @@
+[
+  {
+    "sha256": "d0fa36bfc9fd453f44f134a1d81b97089e6b72dc91cbb50b41a8257313d596cb",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/cli_go.mod.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/cli/go.mod"
+  },
+  {
+    "sha256": "4a7923fb76fd3a3fd8fd56364ec85c4bd05e55d1c70bd737c8b02eb5e0e3f889",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/frontend_package.json.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/frontend/package.json"
+  },
+  {
+    "sha256": "5ab906dd75e44e6c7f4ba3784ee03a2bb7a48ed224422b6ce9a3137f987360e7",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_ACT-6-task-1-brief.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-brief.md"
+  },
+  {
+    "sha256": "4ab5443d33fbb8ad2ebde4f2ec0628e2dc48a5bbd2e73576dbe913784ae730f4",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_ACT-6-task-1-execution-plan.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-execution-plan.md"
+  },
+  {
+    "sha256": "5bab3e0bc873619e861d75a65b91c7a006c763d6956f2793f04c3696dc5fcb7b",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_ACT-6-task-1-test-spec.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-test-spec.md"
+  },
+  {
+    "sha256": "f9bcab2be68bcdb8f44b3c5aa6f97921c9f533c5180e2daf1c8f150767adf8bc",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_ACT-6-task-1-refactoring-plan.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-refactoring-plan.md"
+  },
+  {
+    "sha256": "e6a006fa91bdd62e5f0fbaf3b4259e5a949f5eb7daabcc78bb871797a4d9553c",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_ACT-6-task-1-decisions.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-decisions.md"
+  },
+  {
+    "sha256": "2482fba768d0e536a40e53ea63f1263951ffa9e6249998137d24961e3a8a37da",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_agent_testing.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/agent/testing.md"
+  },
+  {
+    "sha256": "d52b5a1fe28c97582ff6b4a1ff558b24b39a47095cb9d100d92678defb01af9c",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/docs_agent_verification.md.txt",
+    "source": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/agent/verification.md"
+  },
+  {
+    "full_source_sha256": "8d535079658f063bcef358ef4c1c1b52b8e88dacfc22cbf4db0f6bf8abe40637",
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/input-snapshots/getpeereid-declaration.txt",
+    "source": "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/unistd.h"
+  }
+]

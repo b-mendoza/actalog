@@ -1,0 +1,1 @@
+{"directory_mode":"0o700","monotonic_ns":21850211165208,"pid":31380,"socket_mode":"0o600"}

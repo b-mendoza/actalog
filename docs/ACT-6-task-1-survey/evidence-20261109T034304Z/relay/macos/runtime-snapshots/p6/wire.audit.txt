@@ -1,0 +1,1 @@
+{"event_id":"write-fail","kind":"tool","session":"s","task":"t"}

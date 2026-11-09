@@ -1,0 +1,2584 @@
+[
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1",
+    "size": 288,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/ready",
+    "sha256": "44c4dcd2d0d218d42afa1c458bd19f7bd45e4690d71fa30abd0aee57cf2430e5",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p1/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/records",
+    "sha256": "72cf4969fbaea63ceedf2721a0e37301b3930e4c1431724e2a73bb19f91b2a13",
+    "size": 131,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p1/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/starts",
+    "sha256": "734ab441aae276eed6ff496efcd9a97b8febda0803914747dc82979cba8bccfc",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p1/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/stops",
+    "sha256": "811864fe892df8b9477c9ef828ecb73a5a8a82b63252444be39a3ddb371ac13e",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p1/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p1/wire.audit",
+    "sha256": "72cf4969fbaea63ceedf2721a0e37301b3930e4c1431724e2a73bb19f91b2a13",
+    "size": 131,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p1/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/go",
+    "sha256": "4cd0e21a9a0795a14ec9aa5f0e7d1abff0492565770e43eafdf1e3e8afed1f33",
+    "size": 2,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p2/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/queue.audit",
+    "sha256": "439d37b8308095ad4bdea1c193db1cf2ac6a25390adebb2bd7ab7d6c665d4618",
+    "size": 918,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p2/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/ready",
+    "sha256": "11aad6e8d21010f1b96118d6dc1d612c1c08e5ae62c16d4327eed5549654ca40",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p2/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/records",
+    "sha256": "64d31ef9faf92b8780a16630731c2711f059f04a2c99840445257b84c84bed9b",
+    "size": 456,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p2/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/starts",
+    "sha256": "76b67666b3fc1b1548672a47a57dd00681780f1a442e2b235fd450aca69da8c9",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p2/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p2/stops",
+    "sha256": "706b58047738b7cfaece6df95f0d0b8f86ef408b26cb0f5ccce64155ebb8517d",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p2/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3",
+    "size": 320,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p3/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/queue.audit",
+    "sha256": "8267c20cde549556bd8552f96ed5593310aa7ce9913e1bdc5424841a0d9a0f3a",
+    "size": 122,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p3/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/ready",
+    "sha256": "3bd9f81e50bc840c1bcdb17bbe39446bc6b7d6330a19b5cf2232f1ca98cee0da",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p3/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/records",
+    "sha256": "8267c20cde549556bd8552f96ed5593310aa7ce9913e1bdc5424841a0d9a0f3a",
+    "size": 122,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p3/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/starts",
+    "sha256": "5fd36d4c750148c8f6776451400fbecb1f1dbf4412f6080510b7b0b81d4791d8",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p3/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p3/stops",
+    "sha256": "40922f668a39bd375d4d8f63ea1e22e6547f381e860b4d2afc334827757cd2fd",
+    "size": 120,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p3/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p4",
+    "size": 96,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p4/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/queue.audit",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/ready",
+    "sha256": "9d8877e3f32264d30278527b4e2304874cfcbe259fc8c38471393b5f5098cdd8",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/records",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/starts",
+    "sha256": "ca842efd514dd53383d4454c2b5cf16de46e95f4854e511fe5301ae8cfada0b5",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/stops",
+    "sha256": "9860b7b6ef1142bc28afac17a8023af045a256cb5612f7b4757a4aa7454a2894",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p5/wire.audit",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p5/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/losses",
+    "sha256": "5300f14b2548a85056e5cd5d683f86cde76d6d8956587fe34b6e850f69f2efc1",
+    "size": 54,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p6/losses.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/queue.audit",
+    "sha256": "d78b71835cf91cdd2a72bfc8496cac339465c12ca488be63bf1968c9b1228a0e",
+    "size": 65,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p6/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/ready",
+    "sha256": "f21f353851780f1352f353dadc1a1b45397c84bb9cc8a160b9d76f13aec05233",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p6/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/records",
+    "size": 64,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/starts",
+    "sha256": "256dccb4746d59a084fb783cd87f2da0ab10f8fc9ec45f217563b36638bb03e6",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p6/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/stops",
+    "sha256": "adf8b60963fc46803a335e2459799a081b240f4cf796d9217e9815517cbd72d0",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p6/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p6/wire.audit",
+    "sha256": "d78b71835cf91cdd2a72bfc8496cac339465c12ca488be63bf1968c9b1228a0e",
+    "size": 65,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p6/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/losses",
+    "sha256": "db0c17e391c313103f0a53dd77831829fa4d80cb7f31b8938104b9add858e37c",
+    "size": 29,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/losses.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/queue.audit",
+    "sha256": "9a652ac799840e1dc1094cfe742391b2ae848c87ddddb5f30fef0eab503b0fa1",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/ready",
+    "sha256": "730c9958cea9eac2b7430fb6caebe3782c040453b2f2d4778aa75fe3c7c60eb5",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/records",
+    "sha256": "dad85d6feca459a2828b1b11fe5404aed03f8650b1deee76c59ebaaea295d385",
+    "size": 118,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/starts",
+    "sha256": "d6e0d389690a3c1ef2605202c35a8dc307994d6e69d316337ed125daf0affc93",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/stops",
+    "sha256": "310374286807a0500b9e7eb159c77ee9767b0f7e454afdbd96cd28d68f5dced6",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p7/wire.audit",
+    "sha256": "9a652ac799840e1dc1094cfe742391b2ae848c87ddddb5f30fef0eab503b0fa1",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p7/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/queue.audit",
+    "sha256": "011ae9f64162d7c94c3a6e50d98395b0cbe66f0e36b4c1fb01c1333489445145",
+    "size": 99,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/ready",
+    "sha256": "d114efb46e437d3c6fa4735393759465ff7e7b2e186928ddcbd37b50d912b4a2",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/records",
+    "sha256": "52105bff972032753e8ade93c6633a6efad0fa5c0f5f32aca17ebda4f0af34fa",
+    "size": 394,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/starts",
+    "sha256": "5f896db99904504990ee41ef42a7400302a3951cf2038c701b3645429d0f5f5e",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/stops",
+    "sha256": "6b78979f4aab3e1ed75d36ae8c82cedfbc53aa4994e768c5a4d36a01a9694862",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p8/wire.audit",
+    "sha256": "47f975138974d813bce5a1ee52b534f52f8e5b63b4b451450266b67e38f22d65",
+    "size": 295,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p8/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p9",
+    "size": 128,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p9/state",
+    "sha256": "a050ef06ea542b8fd8781f1e945f9adcd03c7ae5190719e66ba826e2059fce12",
+    "size": 17,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p9/state.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p9/state.records",
+    "sha256": "e647dd36d865115cbdc8582ab81efd32031dab152884873b3d601f700c94c0e2",
+    "size": 61,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p9/state.records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10",
+    "size": 256,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10/ready",
+    "sha256": "bba260df4873185ab152a53fe50134a947377227fd841cf6724d5ad2072c9f73",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p10/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10/starts",
+    "sha256": "f1732c9cdf7a2795625acd9d54f63047c70da8205a46310b929f537d7ebbc4bc",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p10/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10/stops",
+    "sha256": "55941f948bcf0ff42b319ec8e0c8a7066e69faf4f3f9cadcf8108bd40a1e092d",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p10/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p10/wire.audit",
+    "sha256": "78d87eaf090303a31138b4c1492cac455ad4e013b8592525949381d22217b389",
+    "size": 19,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p10/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/queue.audit",
+    "sha256": "f85a5c8cea91a299f241ae52e5551e90930ba615d8f23401d5f3425c16a7fec2",
+    "size": 20959,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/ready",
+    "sha256": "b05b79b3e582d51232d8c9ff1fe48650cc003f3f79d7eb9c392eab01910a4d9a",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/records",
+    "sha256": "82831c289731a64e40e4f7af3b119c1d861db38f87806e5cde0f5422a6a7c70e",
+    "size": 50879,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/starts",
+    "sha256": "f6c52cd16bfb928b3b21a221072221e2daa1c358f0e09566bc1e37e95e12d693",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/stops",
+    "sha256": "c5d76fc6c17df63d218209a7e8bce63e3b2e4b2210771a1b595f4362b3121dff",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/p12/wire.audit",
+    "sha256": "1b80bd17ac72fa4e416fe09bf141787f0146107b7dce24f636dbdac099b8946b",
+    "size": 50820,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/p12/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1",
+    "size": 288,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/ready",
+    "sha256": "934b712901dc0d0ae8ae535e264ba00976cc5a222b87d5ff53b2e2491d7d26dc",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p1/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/records",
+    "sha256": "72cf4969fbaea63ceedf2721a0e37301b3930e4c1431724e2a73bb19f91b2a13",
+    "size": 131,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p1/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/starts",
+    "sha256": "35122918e970b18a09406a8daab0e0c7ed5436cb42d7c7d468149ccd5666eed4",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p1/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/stops",
+    "sha256": "116f30e7dac5f80a2adacdf1f84e3ea70f516c095bf5a6acf2dbc1aac1c2fd46",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p1/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p1/wire.audit",
+    "sha256": "72cf4969fbaea63ceedf2721a0e37301b3930e4c1431724e2a73bb19f91b2a13",
+    "size": 131,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p1/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/action.progress",
+    "sha256": "9328704af53aeda69aecd6c0289c90e41f952c0652bad63462f346664a14dafc",
+    "size": 1389,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/go",
+    "sha256": "4cd0e21a9a0795a14ec9aa5f0e7d1abff0492565770e43eafdf1e3e8afed1f33",
+    "size": 2,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/queue.audit",
+    "sha256": "9a64c4ce57080e43023af1aa6a39838ed63821435ce8bafca1dc6e2c8c999b91",
+    "size": 918,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/ready",
+    "sha256": "b0762844d970599e07b9d6665ed094bd02d276ba3468f00b72100486bfa134d8",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/records",
+    "sha256": "080ebaf1abd95ee548b6bafacccf4fe67749a29b857f33394a3fff37315e366c",
+    "size": 457,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/starts",
+    "sha256": "e8932696398d54ccf7eaf43f2409e3e65de8ef62cf2525bd1038fda9a04ba01c",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p2/stops",
+    "sha256": "105ff18f60f5e86b3237ab0c62f8fe66c0474ff34e621abeec07c8f8defc0ca1",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p2/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/action.progress",
+    "sha256": "7bb923ea418ed86fc2a9aab6aeb9f08334e6593ba43b5cb592ccd92b2ffa8c1c",
+    "size": 178,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/queue.audit",
+    "sha256": "8267c20cde549556bd8552f96ed5593310aa7ce9913e1bdc5424841a0d9a0f3a",
+    "size": 122,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/ready",
+    "sha256": "84256a34d0c4250cca9f4e4fb9b5643f591b0dc0338bf0e3dd6dfad4c9fa85ee",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/records",
+    "sha256": "8267c20cde549556bd8552f96ed5593310aa7ce9913e1bdc5424841a0d9a0f3a",
+    "size": 122,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/starts",
+    "sha256": "c7f90a9c2417133a002adf7841da4f88a94f327d8dc50cadcdd524314507da91",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p3/stops",
+    "sha256": "9efad1e4d1f63e4437701473d9e21792a1e8b752a60ab76b4d9f951277f84ff4",
+    "size": 120,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p3/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p4",
+    "size": 96,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p4/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/action.progress",
+    "sha256": "42f084c5b75363c7cf7d5bc6cb6e43b23e6065c1f4f0166e8b0c48cb0a1654ca",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/queue.audit",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/ready",
+    "sha256": "7b218a9f14c9a2ba74818e54f9a0a28e118368df1bbf1614cc33e7371341ffb0",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/records",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/starts",
+    "sha256": "d9250f22e3043f6c3ad5e4f3084c4b0f66f54b92f6eb78dac82c7aabc3c301ea",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/stops",
+    "sha256": "71a8bb3f727e0d92c3f88ba25de61595d131178598aa43bd6de12582e3c8fff5",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p5/wire.audit",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p5/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/action.progress",
+    "sha256": "756c71041bab9ce95c1a15a4247757e0268081fe6223c4f3986af9a393e3431c",
+    "size": 97,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/losses",
+    "sha256": "5300f14b2548a85056e5cd5d683f86cde76d6d8956587fe34b6e850f69f2efc1",
+    "size": 54,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/losses.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/queue.audit",
+    "sha256": "d78b71835cf91cdd2a72bfc8496cac339465c12ca488be63bf1968c9b1228a0e",
+    "size": 65,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/ready",
+    "sha256": "920905ba0ce679548c380cd0d8ab2c9aad039f75a3353df23085d590de5a3afe",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/records",
+    "size": 64,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/starts",
+    "sha256": "22c7f7962d50849a6e8572e3c5d2f53f53886f82ef767873293981362810f0c7",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/stops",
+    "sha256": "d6ff98b596b1d43f6f6c0cfbd37f4dd70a97fd2669e624d92429faa981c8a128",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p6/wire.audit",
+    "sha256": "d78b71835cf91cdd2a72bfc8496cac339465c12ca488be63bf1968c9b1228a0e",
+    "size": 65,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p6/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7",
+    "size": 416,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/action.progress",
+    "sha256": "99cfcedaad693d55a8afe5e10cd8fbc55bae60dac65de923b3602409cf331d09",
+    "size": 87,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/losses",
+    "sha256": "db0c17e391c313103f0a53dd77831829fa4d80cb7f31b8938104b9add858e37c",
+    "size": 29,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/losses.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/queue.audit",
+    "sha256": "9a652ac799840e1dc1094cfe742391b2ae848c87ddddb5f30fef0eab503b0fa1",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/ready",
+    "sha256": "8f7e1f0df47c678bf3076196e3893d03df826c53d4e2529314555ddc14c1e790",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/records",
+    "sha256": "dad85d6feca459a2828b1b11fe5404aed03f8650b1deee76c59ebaaea295d385",
+    "size": 118,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/starts",
+    "sha256": "de4267755c007c1608f1ef1547dd4c82cdfb8cb55db639d382c6af9c689eea64",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/stops",
+    "sha256": "0c57e7e15bcf1a375e07e6c570b23faf9634c131d9b6811c48926b57a8f2cade",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p7/wire.audit",
+    "sha256": "9a652ac799840e1dc1094cfe742391b2ae848c87ddddb5f30fef0eab503b0fa1",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p7/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/action.progress",
+    "sha256": "dcfec16821ac3c397f81d9f308ed1ba8ce9067621f531ae3117cce59c144014d",
+    "size": 180,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/queue.audit",
+    "sha256": "1448852a77a520d89bb2bc9552095b494a0e6203caf9ef7b25f2e3b5e33a3c13",
+    "size": 161,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/ready",
+    "sha256": "6e23012c679e74595dc5c119c8574f7247253b0c04519a04d5ab1b4cf0645b1c",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/records",
+    "sha256": "c988dbc07e9bd436ae7c2092a8bb2e37096ad8a478edf16a2a8727bb0278e6af",
+    "size": 456,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/starts",
+    "sha256": "be676682b9f6a029bba1f2c1fff5d4892e769e4de2464ca7218d6c0d6a677e28",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/stops",
+    "sha256": "c718f54a6f70f011cdb96748bdd5016e5585940394ec2c1c288454044cd1bbf7",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p8/wire.audit",
+    "sha256": "47f975138974d813bce5a1ee52b534f52f8e5b63b4b451450266b67e38f22d65",
+    "size": 295,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p8/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9",
+    "size": 416,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/action.progress",
+    "sha256": "b2e2b530bd50278b5b849b048518bcf86ae9238d62f1a337662758a9daf85bb6",
+    "size": 181,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/queue.audit",
+    "sha256": "b6fb10b737b1d8993f93346998c4766ceae95a736879aa4db467caff7f8fafb9",
+    "size": 64,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/ready",
+    "sha256": "c4b7546369186e4bf9f73e21121b902195db8434f75229778fc490614e21a7eb",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/records",
+    "sha256": "b6fb10b737b1d8993f93346998c4766ceae95a736879aa4db467caff7f8fafb9",
+    "size": 64,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/starts",
+    "sha256": "5c21a73018925e570af7c8ed10286c441479630b767c4136c88681d5ba75c4f4",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/state",
+    "sha256": "a050ef06ea542b8fd8781f1e945f9adcd03c7ae5190719e66ba826e2059fce12",
+    "size": 17,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/state.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/state.records",
+    "sha256": "e647dd36d865115cbdc8582ab81efd32031dab152884873b3d601f700c94c0e2",
+    "size": 61,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/state.records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p9/stops",
+    "sha256": "187af2d9ba3f075c5f38687eccf5fa0419586f7a25809f6a6081c1dd5e40c709",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p9/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10",
+    "size": 256,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10/ready",
+    "sha256": "4b74e43218d8babf2b2f9821f67a64b98b827840c8ebda1397592817c78b9ad6",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p10/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10/starts",
+    "sha256": "9a17fdbf95b1db1b1caeb4730fcc31245bef70f95c57f4f9fd3a4f0d218d5cd7",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p10/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10/stops",
+    "sha256": "b4fe91c5a52b823a31a280421c16871f4b22a0733a767f9c9db5a067668a4a20",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p10/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p10/wire.audit",
+    "sha256": "78d87eaf090303a31138b4c1492cac455ad4e013b8592525949381d22217b389",
+    "size": 19,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p10/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/action.progress",
+    "sha256": "9797b3c62ce15daa2090c713cecc9aa7372a44c3f58a313e2abe1cc9e652fc1f",
+    "size": 17907,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/queue.audit",
+    "sha256": "f85a5c8cea91a299f241ae52e5551e90930ba615d8f23401d5f3425c16a7fec2",
+    "size": 20959,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/ready",
+    "sha256": "18b1c6fb2141f81909bedb95dea814ec15fc532669f201739c37a0b84de5ec3b",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/records",
+    "sha256": "82831c289731a64e40e4f7af3b119c1d861db38f87806e5cde0f5422a6a7c70e",
+    "size": 50879,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/starts",
+    "sha256": "4c17d49b15f71e5f8b0101881c7bcfbbfc23ded410978b22b41ce55309781261",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/stops",
+    "sha256": "b186d7dc80940aadd379428fd16372111b83186d98fb8253b6a2196bb9bc13c0",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v2-p12/wire.audit",
+    "sha256": "1b80bd17ac72fa4e416fe09bf141787f0146107b7dce24f636dbdac099b8946b",
+    "size": 50820,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v2-p12/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1",
+    "size": 288,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/ready",
+    "sha256": "6ccd63909a519da2f8cdb4d1070b32d3e08a3f6052ae6be5004639c6548e8f72",
+    "size": 90,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p1/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/records",
+    "sha256": "72cf4969fbaea63ceedf2721a0e37301b3930e4c1431724e2a73bb19f91b2a13",
+    "size": 131,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p1/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/starts",
+    "sha256": "93cab34a156a12d54277dcd76cc26f7bee1c4e3bdef3c00469e74365b9a79812",
+    "size": 43,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p1/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/stops",
+    "sha256": "072f799148e122be239c885b28e0aea20b8610a9201d3141e7eb62d09084e5a8",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p1/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p1/wire.audit",
+    "sha256": "72cf4969fbaea63ceedf2721a0e37301b3930e4c1431724e2a73bb19f91b2a13",
+    "size": 131,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p1/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/action.progress",
+    "sha256": "f20332cfb401c50e3d5954c964fd8d1cbdad7bb97792e750669d22fc3df87919",
+    "size": 1398,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/go",
+    "sha256": "4cd0e21a9a0795a14ec9aa5f0e7d1abff0492565770e43eafdf1e3e8afed1f33",
+    "size": 2,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/queue.audit",
+    "sha256": "31495eb5ef5e637325eb3837fa3305587d940380b7960d3f7d0000c3db04817f",
+    "size": 918,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/ready",
+    "sha256": "e622cb37aa0a8d8741dd9696f1485f79f3896b6a64cd0769a6c73c9c9fa062cb",
+    "size": 90,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/records",
+    "sha256": "08f653002c81b36b40aa018cb7e07a6fd1e5a025d53a65389286d659687781e1",
+    "size": 458,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/starts",
+    "sha256": "e67cc2e98179d8bf7c0c07898de4c710b7b48c86e13471e969691a578fc70c78",
+    "size": 43,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p2/stops",
+    "sha256": "aaaa01d8ff4642f9ce008105f82398aa2c7dc326b803d63447074d39695aca4a",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p2/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3",
+    "size": 352,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/action.progress",
+    "sha256": "7bb923ea418ed86fc2a9aab6aeb9f08334e6593ba43b5cb592ccd92b2ffa8c1c",
+    "size": 178,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/queue.audit",
+    "sha256": "8267c20cde549556bd8552f96ed5593310aa7ce9913e1bdc5424841a0d9a0f3a",
+    "size": 122,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/ready",
+    "sha256": "335bc0929918e1272ae7323a63659bfd1a82a1828de2e46c75ab591f5457804b",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/records",
+    "sha256": "8267c20cde549556bd8552f96ed5593310aa7ce9913e1bdc5424841a0d9a0f3a",
+    "size": 122,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/starts",
+    "sha256": "65cfce5c6e5c6a1e7f96fbbd8991ee6c5fe22cc8c0df6297ce5b573c659a2753",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p3/stops",
+    "sha256": "db7e3615f2fb4ea46d41125d805470fe6092a276f75b71a7ed78d636dcdd7aa2",
+    "size": 120,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p3/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p4",
+    "size": 96,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p4/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/action.progress",
+    "sha256": "42f084c5b75363c7cf7d5bc6cb6e43b23e6065c1f4f0166e8b0c48cb0a1654ca",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/queue.audit",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/ready",
+    "sha256": "0fc77bb3e2e413dc6d319e95fa471d6757f5732d19859fb001cbd0fef80c7f02",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/records",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/starts",
+    "sha256": "f5737a1fa722505425de8873ecdd801e9c39e0ff7c08aa69fe2dc8dd9f4b1ea2",
+    "size": 88,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/stops",
+    "sha256": "c75e762704a1d06f0930baf95dde22aa617172e75665c126114f89fdffd602da",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p5/wire.audit",
+    "sha256": "d90fa6079c6c5696e9592727cdd19f780883e4eb59d7c80b4f03699048268d04",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p5/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/action.progress",
+    "sha256": "756c71041bab9ce95c1a15a4247757e0268081fe6223c4f3986af9a393e3431c",
+    "size": 97,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/losses",
+    "sha256": "5300f14b2548a85056e5cd5d683f86cde76d6d8956587fe34b6e850f69f2efc1",
+    "size": 54,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/losses.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/queue.audit",
+    "sha256": "d78b71835cf91cdd2a72bfc8496cac339465c12ca488be63bf1968c9b1228a0e",
+    "size": 65,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/ready",
+    "sha256": "eab315d50dd1c1bdf489f60870086f9641ef8ffd616e4970870678da9edd7905",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/records",
+    "size": 64,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/starts",
+    "sha256": "8df0c54b58fcbcf124c8df058039af35851b3977889e8204c2be2f03ad534149",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/stops",
+    "sha256": "b62e3ff1f429488595cf61314b53be772cf25ce7c0a314c631e0a7c580786cd1",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p6/wire.audit",
+    "sha256": "d78b71835cf91cdd2a72bfc8496cac339465c12ca488be63bf1968c9b1228a0e",
+    "size": 65,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p6/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7",
+    "size": 416,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/action.progress",
+    "sha256": "99cfcedaad693d55a8afe5e10cd8fbc55bae60dac65de923b3602409cf331d09",
+    "size": 87,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/losses",
+    "sha256": "db0c17e391c313103f0a53dd77831829fa4d80cb7f31b8938104b9add858e37c",
+    "size": 29,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/losses.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/queue.audit",
+    "sha256": "9a652ac799840e1dc1094cfe742391b2ae848c87ddddb5f30fef0eab503b0fa1",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/ready",
+    "sha256": "9207f7e08531de29ed0c672b790ce85e38847a4d57877534b710826ffa8a56dc",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/records",
+    "sha256": "dad85d6feca459a2828b1b11fe5404aed03f8650b1deee76c59ebaaea295d385",
+    "size": 118,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/starts",
+    "sha256": "5e0aa154d99d8ea0666d6d1d6e58f07f121817eebb1fe4ad15fcd520507fa36a",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/stops",
+    "sha256": "1918f1faeb912eea4b7a7fc88f34defe7c7661142928a3234987fe3c4d3e9dc5",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p7/wire.audit",
+    "sha256": "9a652ac799840e1dc1094cfe742391b2ae848c87ddddb5f30fef0eab503b0fa1",
+    "size": 59,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p7/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/action.progress",
+    "sha256": "dcfec16821ac3c397f81d9f308ed1ba8ce9067621f531ae3117cce59c144014d",
+    "size": 180,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/queue.audit",
+    "sha256": "1448852a77a520d89bb2bc9552095b494a0e6203caf9ef7b25f2e3b5e33a3c13",
+    "size": 161,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/ready",
+    "sha256": "4af797e2a42d73fafbf7ec2e56551a524cfbc6ef5e44bf085d10a5419453de07",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/records",
+    "sha256": "c988dbc07e9bd436ae7c2092a8bb2e37096ad8a478edf16a2a8727bb0278e6af",
+    "size": 456,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/starts",
+    "sha256": "b8be8f8e4da0716857d31255377ffe514b244b3d9e8cd514d2e1012df20f1691",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/stops",
+    "sha256": "dcf0a478a647b8e908e928ca285f22023dc58d559df8d9085bbd5a8b14566379",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p8/wire.audit",
+    "sha256": "47f975138974d813bce5a1ee52b534f52f8e5b63b4b451450266b67e38f22d65",
+    "size": 295,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p8/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9",
+    "size": 416,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/action.progress",
+    "sha256": "b2e2b530bd50278b5b849b048518bcf86ae9238d62f1a337662758a9daf85bb6",
+    "size": 181,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/queue.audit",
+    "sha256": "b6fb10b737b1d8993f93346998c4766ceae95a736879aa4db467caff7f8fafb9",
+    "size": 64,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/ready",
+    "sha256": "3b21d9a13d31424b5417536f96723544e95f0902ab5aaa3e067349a832dc7a57",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/records",
+    "sha256": "b6fb10b737b1d8993f93346998c4766ceae95a736879aa4db467caff7f8fafb9",
+    "size": 64,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/starts",
+    "sha256": "9cf17c2df67615d184bca0cff5974eff8ef188b849fc242592d4432163d5cb34",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/state",
+    "sha256": "a050ef06ea542b8fd8781f1e945f9adcd03c7ae5190719e66ba826e2059fce12",
+    "size": 17,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/state.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/state.records",
+    "sha256": "e647dd36d865115cbdc8582ab81efd32031dab152884873b3d601f700c94c0e2",
+    "size": 61,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/state.records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p9/stops",
+    "sha256": "6b0bd90f21ede045c1f9974a76ec912b004c187b2c67bb01c9831562a60c1638",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p9/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10",
+    "size": 256,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10/ready",
+    "sha256": "05089968669434d3489938afc87a8265cdd69311240f6735c72b83b731728322",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p10/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10/starts",
+    "sha256": "0bb429c5985b4210edf5b4cbefae83df53f87741cc8cb9eb4748e3e3bef16658",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p10/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10/stops",
+    "sha256": "bb15ef323d3320a3f52e3c33efe1e8c523a60ddd7aece71468c7a685276ad8ec",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p10/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p10/wire.audit",
+    "sha256": "78d87eaf090303a31138b4c1492cac455ad4e013b8592525949381d22217b389",
+    "size": 19,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p10/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o700",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12",
+    "size": 384,
+    "type": "directory",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/action.progress",
+    "sha256": "9797b3c62ce15daa2090c713cecc9aa7372a44c3f58a313e2abe1cc9e652fc1f",
+    "size": 17907,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/action.progress.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/q",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/q.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/q.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/queue.audit",
+    "sha256": "f85a5c8cea91a299f241ae52e5551e90930ba615d8f23401d5f3425c16a7fec2",
+    "size": 20959,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/queue.audit.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/ready",
+    "sha256": "53b30c44edbfc4216802c238c13e28b00c3f5a678083ec3bf8fa5dc71008defa",
+    "size": 91,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/ready.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/records",
+    "sha256": "3fa645008d9f808abc4335211cd9aff3e9e3834ecf56eb34a6a8369b8b5fb7da",
+    "size": 41859,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/records.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/start.lock",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0,
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/starts",
+    "sha256": "3d5b938dc7dcf5db313386bba6fd38851c1f4f6e82ca316b02d4b401cee49f71",
+    "size": 44,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/starts.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/stops",
+    "sha256": "c9741c27beffade90e926a85176ca2aeb12941fbe6c197da0131538d9cb69298",
+    "size": 60,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/stops.txt",
+    "type": "file",
+    "uid": 501
+  },
+  {
+    "mode": "0o600",
+    "path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/runtime/v3-p12/wire.audit",
+    "sha256": "57d9e608cd28f08d432a2bab456f1119872004ac4d7ed5cd7bf670e8c4b33f2c",
+    "size": 41800,
+    "snapshot": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/runtime-snapshots/v3-p12/wire.audit.txt",
+    "type": "file",
+    "uid": 501
+  }
+]

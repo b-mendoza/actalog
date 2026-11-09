@@ -1,0 +1,2 @@
+{"event_id":"slow","kind":"tool","session":"s","task":"t"}
+{"event_id":"slow","kind":"tool","session":"s","task":"t"}

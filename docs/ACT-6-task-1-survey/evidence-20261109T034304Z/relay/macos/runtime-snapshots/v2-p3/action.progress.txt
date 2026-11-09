@@ -1,0 +1,2 @@
+{"action":"synthetic-noop","completed":true,"event_id":"idle-1","gap":"startup_spooled"}
+{"action":"synthetic-noop","completed":true,"event_id":"idle-2","gap":"startup_spooled"}
