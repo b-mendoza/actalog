@@ -21,7 +21,7 @@ tasks:
   run:
     desc: Run the project
     cmds:
-      - go run .
+      - go run . serve
 
   test:
     desc: Run the test suite with the race detector and coverage

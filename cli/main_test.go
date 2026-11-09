@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -181,27 +182,13 @@ func (writer *failingResponseWriter) Write([]byte) (int, error) {
 
 func TestDispatchRejectsUnknownCommandWithoutHTTPConfiguration(t *testing.T) {
 	t.Setenv("PORT", "invalid")
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
 	guard := &localStartupGuard{}
 	var output bytes.Buffer
 	code := dispatch(t.Context(), []string{"unknown"}, &output, guard.dependencies())
 	require.Equal(t, 1, code)
-	var result recovery.Result
-	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
-	require.Equal(t, "usage", result.Operation)
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Contains(t, result.Error.Message, "usage:")
-	require.NotContains(t, output.String(), "actalog stopped")
-	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
-	require.Equal(t, 1, result.SchemaVersion)
-	require.Nil(t, result.SnapshotID)
-	require.Empty(t, result.Conflicts)
-	require.Equal(t, "none", result.Effect)
-	require.Equal(t, "not_attempted", result.Log)
-	require.NotNil(t, result.Next)
+	assertUsageResult(t, output.Bytes())
 	guard.assertIdle(t)
 }
 
@@ -210,6 +197,8 @@ func TestDispatchUsageWireContract(t *testing.T) {
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, args := range [][]string{
+		nil,
+		{"serve", "extra"},
 		{"unknown"},
 		{"snapshot", "--include-ignored", "secret"},
 		{"snapshot", "extra"},
@@ -298,6 +287,80 @@ func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 			guard.assertIdle(t)
 		})
 	}
+}
+
+func TestDispatchEmptyArgumentsStayLocal(t *testing.T) {
+	for _, testCase := range []struct {
+		name  string
+		token string
+		port  string
+	}{
+		{name: "absent credentials", port: "invalid"},
+		//nolint:gosec // This token is synthetic test input, not a credential.
+		{name: "valid health settings", token: "phc_synthetic_project_token", port: "8080"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PORT", testCase.port)
+			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.token)
+			if testCase.token == "" {
+				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+			}
+			guard := &localStartupGuard{}
+			var output bytes.Buffer
+			require.Equal(t, 1, dispatch(t.Context(), nil, &output, guard.dependencies()))
+			assertUsageResult(t, output.Bytes())
+			guard.assertIdle(t)
+		})
+	}
+}
+
+func TestDispatchRejectsExtraServeArgumentsBeforeConfiguration(t *testing.T) {
+	t.Setenv("PORT", "invalid")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+	guard := &localStartupGuard{}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"serve", "extra"}, &output, guard.dependencies()))
+	assertUsageResult(t, output.Bytes())
+	guard.assertIdle(t)
+}
+
+func TestDispatchServeValidatesHealthConfiguration(t *testing.T) {
+	t.Setenv("PORT", "8080")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+	guard := &localStartupGuard{}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"serve"}, &output, guard.dependencies()))
+	records := readStartupLogs(t, output.Bytes())
+	require.Len(t, records, 1)
+	require.Contains(t, records[0].Error, "invalid configuration")
+	require.Contains(t, records[0].Error, "PostHogProjectToken")
+	require.Equal(t, []startupLogRecord{{Level: "ERROR", Message: "actalog stopped", Error: records[0].Error}}, records)
+	guard.assertIdle(t)
+}
+
+func assertUsageResult(t *testing.T, output []byte) {
+	t.Helper()
+	var result recovery.Result
+	require.NoError(t, json.Unmarshal(output, &result))
+	require.Equal(t, "usage", result.Operation)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Contains(t, result.Error.Message, "serve")
+	require.NotContains(t, string(output), "synthetic_credential")
+	require.NotContains(t, string(output), "phc_synthetic_project_token")
+	require.NotContains(t, string(output), "actalog stopped")
+	require.NotContains(t, string(output), "actalog listening")
+	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
+	require.Equal(t, 1, result.SchemaVersion)
+	require.Nil(t, result.SnapshotID)
+	require.Empty(t, result.Conflicts)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NotNil(t, result.Next)
+	require.Equal(t, "correct_input", result.Next.Action)
 }
 
 // Construction is the first prohibited action. The returned runtime also detects
@@ -517,6 +580,87 @@ func newDispatchRepository(t *testing.T) string {
 		require.NoError(t, err, "%s", output)
 	}
 	return path
+}
+
+func TestDispatchServeStartsConfiguredHealthHandler(t *testing.T) {
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "  phc_synthetic_project_token  ")
+	t.Setenv("PORT", "3000")
+	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	var events []string
+	var output bytes.Buffer
+	dependencies := startupDependencies{
+		newTelemetry: func(_ context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
+			require.Equal(t, "phc_synthetic_project_token", token)
+			events = append(events, "construct")
+			return healthRuntime{logger: logger, shutdown: func() error {
+				events = append(events, "shutdown")
+				return nil
+			}}, nil
+		},
+		runHTTP: func(_ context.Context, server *http.Server, _ *slog.Logger) error {
+			events = append(events, "http")
+			require.Equal(t, ":3000", server.Addr)
+			recorder := httptest.NewRecorder()
+			server.Handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody))
+			require.Equal(t, http.StatusOK, recorder.Code)
+			require.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
+			require.True(t, bytes.Equal([]byte("{\"status\":\"reachable\"}\n"), recorder.Body.Bytes()),
+				"health response must match the exact wire bytes, including the final newline")
+			return nil
+		},
+	}
+	require.Equal(t, 0, dispatch(t.Context(), []string{"serve"}, &output, dependencies))
+	require.Equal(t, []string{"construct", "http", "shutdown"}, events)
+	require.Equal(t, []startupLogRecord{
+		{Level: "INFO", Message: "request started"},
+		{Level: "INFO", Message: "request completed"},
+	}, readStartupLogs(t, output.Bytes()))
+}
+
+func TestDispatchServeClosesAfterActiveCancellation(t *testing.T) {
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	t.Setenv("PORT", "8080")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	started := make(chan struct{})
+	finished := make(chan int, 1)
+	var events []string
+	var output bytes.Buffer
+	dependencies := startupDependencies{
+		newTelemetry: func(_ context.Context, _ string, logger *slog.Logger) (healthRuntime, error) {
+			events = append(events, "construct")
+			return healthRuntime{logger: logger, shutdown: func() error {
+				events = append(events, "shutdown")
+				return nil
+			}}, nil
+		},
+		runHTTP: func(ctx context.Context, _ *http.Server, _ *slog.Logger) error {
+			events = append(events, "http")
+			close(started)
+			<-ctx.Done()
+			events = append(events, "http finished")
+			return nil
+		},
+	}
+	go func() {
+		finished <- dispatch(ctx, []string{"serve"}, &output, dependencies)
+	}()
+	deadline := time.NewTimer(5 * time.Second)
+	defer deadline.Stop()
+	select {
+	case <-started:
+		cancel()
+	case <-deadline.C:
+		t.Fatal("HTTP runner did not start")
+	}
+	select {
+	case code := <-finished:
+		require.Zero(t, code)
+	case <-deadline.C:
+		t.Fatal("dispatch did not finish after cancellation")
+	}
+	require.Equal(t, []string{"construct", "http", "http finished", "shutdown"}, events)
+	require.Empty(t, output.String())
 }
 
 func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
