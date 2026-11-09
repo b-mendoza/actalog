@@ -15,7 +15,7 @@ ACT-6 builds event capture, correlated local records, and feedback delivery thro
 | Task | Subtask Key | Title                                                       | Status                                              | Dependencies | Priority                                                       |
 | ---- | ----------- | ----------------------------------------------------------- | --------------------------------------------------- | ------------ | -------------------------------------------------------------- |
 | 1    | ACT-62      | Survey all integration surfaces, starting with Grok Bot     | Done (ACT-62 closed 2026-11-09 under T1-GAPS scope) | None         | Risk=5 Complexity=4 Value-unlock=5 Dependency=5 \| Total=19/20 |
-| 2    | ACT-63      | Correct ACT-6 conflicts in product decisions                | Backlog                                             | 1            | Risk=3 Complexity=2 Value-unlock=5 Dependency=5 \| Total=15/20 |
+| 2    | ACT-63      | Correct ACT-6 conflicts in product decisions                | Done                                                | 1            | Risk=3 Complexity=2 Value-unlock=5 Dependency=5 \| Total=15/20 |
 | 3    | ACT-64      | Separate local startup from telemetry                       | Backlog                                             | 2            | Risk=5 Complexity=4 Value-unlock=5 Dependency=5 \| Total=19/20 |
 | 4    | ACT-53      | Build the local capture relay and conformance contract      | Backlog                                             | 3            | Risk=5 Complexity=5 Value-unlock=5 Dependency=5 \| Total=20/20 |
 | 5    | ACT-65      | Add release signing and install integrity checks            | Backlog                                             | 2            | Risk=5 Complexity=4 Value-unlock=4 Dependency=4 \| Total=17/20 |
@@ -190,11 +190,17 @@ Jira Subtask: ACT-63
 
 **Definition of done:**
 
-- [ ] The file permits the approved ACT-6 experiment despite the unmet interview gate. It does not claim that interviews occurred.
-- [ ] ACT-6 guidance uses native setup plus the shared local path, not a required wrapper or MCP proxy. First-release scope distinguishes Claude Code from cooperative Grok Bot.
-- [ ] Failure guidance says fail open with gaps. Blocking and human escalation are least-desirable ACT-8 choices, not automatic failure behavior.
-- [ ] The file distinguishes correlation now from identity reuse and future identity goals. It says build first and open-source later without publishing anything.
-- [ ] Review the diff against both decision iterations. Every changed passage resolves an ACT-6 conflict; unrelated and unrejected future goals remain intact.
+- [x] The file permits the approved ACT-6 experiment despite the unmet interview gate. It does not claim that interviews occurred.
+- [x] ACT-6 guidance uses native setup plus the shared local path, not a required wrapper or MCP proxy. First-release scope distinguishes Claude Code from cooperative Grok Bot.
+- [x] Failure guidance says fail open with gaps. Blocking and human escalation are least-desirable ACT-8 choices, not automatic failure behavior.
+- [x] The file distinguishes correlation now from identity reuse and future identity goals. It says build first and open-source later without publishing anything.
+- [x] Review the diff against both decision iterations. Every changed passage resolves an ACT-6 conflict; unrelated and unrejected future goals remain intact.
+
+**Status:** Complete. Requirements verification PASS; clean code PASS WITH SUGGESTIONS; architecture PASS WITH SUGGESTIONS; security PASS. No gate has a blocking finding. All four fix counters are 0. Linear ACT-63 is Done.
+
+**Implementation summary:** Corrected ACT-6 conflicts in six product sections: Purpose and problem, Validation and ownership, Open source boundary, MVP scope, Build order, and Interview plan. Separated local capture, correlation, and feedback from ACT-8 validation and later identity goals. Defined native setup, the shared local path, cooperative Grok Bot limits, fail-open behavior, runtime locality, and later source publication. Qualified the interview gate and broader roadmap without removing future goals. Preserved recovery decisions, commercial hypotheses, interview methods, roadmap estimates, and the undecided license. Independent verification confirmed all five completion items and manual check groups G1-G8. Format and whitespace checks passed. Three design conflicts are recorded for Task 11 and ACT-70. The clean-code link suggestion was not applied because the task plan is not a stable product reference. No runtime behavior or release delivery was tested.
+
+**Files changed:** `docs/product-decisions.md` is the only implementation file. `docs/ACT-6-tasks.md` records Task 2 completion and the three Task 11 follow-ups. No code, test, or configuration file changed.
 
 **Likely files / artifacts affected:** Existing `docs/product-decisions.md` only. No service source, package, or infrastructure changes.
 
