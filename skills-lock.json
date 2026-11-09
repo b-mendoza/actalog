@@ -17,7 +17,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/clarifying-assumptions/SKILL.md",
-      "computedHash": "327128021d8ca408e47bbc62ff5cbaf423d052b2f31081ffe7f631fdb6efe1aa"
+      "computedHash": "c8667ca1bfefdda7b2c90fa9106ae243d0e528afdc682b8a4a8901acc23b7d48"
     },
     "clean-code": {
       "source": "sickn33/antigravity-awesome-skills",
