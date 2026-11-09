@@ -1,0 +1,23 @@
+{
+  "source_id": "t3-readme",
+  "row_id": "t3-code",
+  "exact_url": "https://github.com/pingdotgg/t3code",
+  "vendor_product": "T3 Code, pingdotgg/T3 Tools",
+  "documented_version": "not stated",
+  "claim": "Official project identity and provider arrangement",
+  "retrieved_at_utc": "2026-11-09T03:50:51.538171+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://github.com/pingdotgg/t3code",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-readme/source.html",
+  "sha256": "6921752b66041672a399d728ef846b6945c4dcbd116f1e7a4100dca3290cf352",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:52.320332+00:00",
+  "edition": "See row findings; not inferred from installed software",
+  "seed_reverified": false,
+  "evidence_limit": "Official documentation only. Runtime behavior not observed. Mutable unversioned page; hashes preserve this retrieval. No native probes.",
+  "quoted_excerpt_or_null": "Grok Build, OpenCode, Google Antigravity, and fx. If they're set up on your computer, T3 Code can control them. \"Wait, what are you selling me?\" Nothing. We built T3 Code because we wanted the best possible development experience w",
+  "local_text_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-readme/source-text.txt"
+}

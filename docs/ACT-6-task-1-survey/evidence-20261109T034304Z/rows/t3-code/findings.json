@@ -1,0 +1,225 @@
+{
+  "row_id": "t3-code",
+  "order": 6,
+  "vendor_product_edition": "T3 Code by pingdotgg/T3 Tools. Local server with desktop/web/mobile clients; provider CLIs are separate products.",
+  "identity_status": "supported by official repository",
+  "OS_runtime_product_version": "Electron desktop plus local server; provider config lives on server machine. No current release stated. Context7 indexed v0.1.6 but it is not accepted as current installed version.",
+  "source_ids": [
+    "t3-readme",
+    "t3-outside",
+    "t3-ids",
+    "t3-claude"
+  ],
+  "documented_events": [
+    "No released public T3 capture-hook schema established",
+    "V2 design RuntimeEvent is specified, not proof of deployed public API"
+  ],
+  "exact_fields": {
+    "design_only_RuntimeEvent": "id,type,threadId,runId|null,nodeId|null,parentNodeId|null,providerSessionId|null,providerThreadId|null,providerTurnId|null,nativeItemRef|null,requestId|null,providerRefs,payload,createdAt. Never label as observed native payload.",
+    "documented_control": "t3 thread start/send/show/list; --json always includes thread id but exact key not stated in user doc; --wait exit1 failed/stopped, exit2 waiting for user. Outside MCP doc names no tools or request/response field schemas.",
+    "candidate_design_correlation": "ProviderRefs and IdentityBinding; native_exact,native_scoped,ordinal,fingerprint,synthetic. Weaker correlation values are not TC7 native identity proof."
+  },
+  "capabilities": {
+    "tool": {
+      "status": "unverified",
+      "reason": "UI/provider integration and internal design are not a public interceptor contract",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "shell": {
+      "status": "unverified",
+      "reason": "Provider behavior varies",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "file": {
+      "status": "unverified",
+      "reason": "Provider behavior varies",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "MCP": {
+      "status": "supported",
+      "reason": "Environment exposes OAuth MCP control ingress at https://environment/mcp; local clients may use localhost. This is not a local stdio capture API. Provider-configured local MCP is a separate path.",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "prompt_reply": {
+      "status": "supported",
+      "reason": "Thread start/send/show/wait provide control and reply access, not complete observation",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "multi_step_session": {
+      "status": "unverified",
+      "reason": "Thread controls documented; full lifecycle/child native correlation only design evidence inspected",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "next_hook_feedback": {
+      "status": "unverified",
+      "reason": "No native T3 capture-hook response schema established",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "synchronous_feedback": {
+      "status": "unverified",
+      "reason": "--wait returns result to caller; it does not feed feedback into a pending provider action",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "MCP_feedback": {
+      "status": "supported",
+      "reason": "Outside-agent MCP returns thread/control data to the caller; not provider-wide action feedback",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "one_event_block": {
+      "status": "unverified",
+      "reason": "Permission modes are broad limits, not documented per-action Actalog callback",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "escalation": {
+      "status": "supported",
+      "reason": "--wait exit2 indicates user answer needed; native action-specific signal schema unverified",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "setup_removal": {
+      "status": "supported",
+      "reason": "Outside MCP approved via OAuth; revoke in Sharing & access immediately cuts access; 30-day sign-in. Configured provider instance needs separate scoped setup. No service install or real config change performed.",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "unchanged_launch": {
+      "status": "unverified",
+      "reason": "T3 normally controls existing provider CLIs. Integration that relies on different launch arguments or a proxy still needs proof. No wrapper assumed.",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "correlation_attribution": {
+      "status": "unverified",
+      "reason": "App thread ID established; provider mapping design not release proof. Cannot map current child runtime to T3 parent from a docs schema. Native provider refs must remain scoped.",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "privacy": {
+      "status": "supported",
+      "reason": "Hosted outside agents receive environment access; scopes may cover every project. OAuth identity is not a substitute for action/session attribution. Config directories and history reside on selected server machine.",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "complete_coverage": {
+      "status": "unverified",
+      "reason": "T3 event/control docs and underlying provider events must be separately audited; do not count both as complete capture",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    },
+    "ACT-61_need": {
+      "status": "unverified",
+      "reason": "Likely investigate provider-level hook path first; a T3 adapter may need public event integration beyond control MCP. Proxy not established.",
+      "observation": "not observed",
+      "source_ids": [
+        "t3-readme",
+        "t3-outside",
+        "t3-ids",
+        "t3-claude"
+      ]
+    }
+  },
+  "gaps": [
+    "No installed T3 version or provider selection observed",
+    "No released public event capture contract established",
+    "V2 correlation document is prescriptive",
+    "No child/parent/CLI native linkage tested"
+  ],
+  "observation": "not observed",
+  "field_schema_limit": "Exact identifiers and enum values come from inspected docs. Types/optionality not explicitly printed remain unknown; examples are not inferred as full schemas.",
+  "source_evidence_paths": [
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-readme/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-outside/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-ids/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-claude/record.json"
+  ]
+}

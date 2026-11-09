@@ -1,0 +1,18 @@
+{
+  "source_id": "t3-ids",
+  "row_id": "t3-code",
+  "exact_url": "https://github.com/pingdotgg/t3code/blob/main/docs/orchestration-v2/entity-ids-and-correlation.md",
+  "vendor_product": "T3 Code, pingdotgg/T3 Tools",
+  "documented_version": "design V2, not release evidence",
+  "claim": "Prescriptive correlation design, not implemented-event proof",
+  "retrieved_at_utc": "2026-11-09T03:50:53.179688+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://github.com/pingdotgg/t3code/blob/main/docs/orchestration-v2/entity-ids-and-correlation.md",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/t3-code/sources/t3-ids/source.html",
+  "sha256": "f8807b892b7300e99466a2c1330e67c7f023d7fbe673e98a55d3e9caa3fc942d",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:54.067962+00:00"
+}
