@@ -1,0 +1,23 @@
+{
+  "source_id": "cowork-start",
+  "row_id": "claude-cowork",
+  "exact_url": "https://support.claude.com/en/articles/13345190-getting-started-with-cowork",
+  "vendor_product": "Anthropic Claude Cowork",
+  "documented_version": "not stated",
+  "claim": "Current cloud execution, desktop bridge, connected-folder scope",
+  "retrieved_at_utc": "2026-11-09T03:50:57.451760+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/claude-cowork/sources/cowork-start/source.html",
+  "sha256": "1866687ba222dfb9aee0472b85aa3af1a6279a82ce1a16dcaa154062160b6547",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:58.457534+00:00",
+  "edition": "See row findings; not inferred from installed software",
+  "seed_reverified": false,
+  "evidence_limit": "Official documentation only. Runtime behavior not observed. Mutable unversioned page; hashes preserve this retrieval. No native probes.",
+  "quoted_excerpt_or_null": "s your tasks Cowork runs your tasks in the cloud. Claude's work runs on Anthropic's servers, in an isolated environment, and your sessions and files are saved to your Claude account. Work continues if you close ",
+  "local_text_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/claude-cowork/sources/cowork-start/source-text.txt"
+}
