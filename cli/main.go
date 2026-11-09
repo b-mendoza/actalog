@@ -53,6 +53,10 @@ type startupDependencies struct {
 }
 
 func newHealthTelemetry(ctx context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
+	// Export failures stay local so a failed export cannot create another exported log.
+	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
+		logger.WarnContext(ctx, "could not export PostHog logs", slog.Any(logKeyError, err))
+	}))
 	runtime, err := telemetry.New(ctx, token, logger)
 	if err != nil {
 		return healthRuntime{}, err
@@ -106,11 +110,6 @@ func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDep
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
 	}
-
-	// Export failures stay local so a failed export cannot create another exported log.
-	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
-		logger.WarnContext(ctx, "could not export PostHog logs", slog.Any(logKeyError, err))
-	}))
 	runtime, err := dependencies.newTelemetry(ctx, cfg.PostHogProjectToken, logger)
 	if err != nil {
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
