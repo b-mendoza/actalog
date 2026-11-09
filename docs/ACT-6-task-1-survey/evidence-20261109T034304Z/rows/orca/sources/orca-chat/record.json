@@ -1,0 +1,23 @@
+{
+  "source_id": "orca-chat",
+  "row_id": "orca",
+  "exact_url": "https://onorca.dev/docs/agents/native-chat",
+  "vendor_product": "Candidate: Stably AI Orca",
+  "documented_version": "not stated",
+  "claim": "Chat UI observations and provider status are not a documented public event API",
+  "retrieved_at_utc": "2026-11-09T03:50:55.645174+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://www.onorca.dev/docs/agents/native-chat",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/orca/sources/orca-chat/source.html",
+  "sha256": "548c4d4fc2b7ca0c9da282528d3f45246fa0f43bb3f5423be666842688275091",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:56.155085+00:00",
+  "edition": "See row findings; not inferred from installed software",
+  "seed_reverified": false,
+  "evidence_limit": "Official documentation only. Runtime behavior not observed. Mutable unversioned page; hashes preserve this retrieval. No native probes.",
+  "quoted_excerpt_or_null": "es. Questions from the agent When Claude shows an AskUserQuestion (or similar structured permission/question card), Chat UI should render the question card in the transcript so you can ",
+  "local_text_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/orca/sources/orca-chat/source-text.txt"
+}
