@@ -1,12 +1,12 @@
 # Task-Execution Planning Pipeline
 
-> Read this file when running the standard selected-task flow or a critique-triggered re-plan. This file owns stage order, status routing, targeted invalidation, and retry budgets.
+> Read this file when running the standard selected-task flow or a critique-triggered re-plan. This is the canonical state machine for stage order, status routing, targeted invalidation, and retry budgets. Guards use first-match order: malformed/error, blockers, readiness, then success. Other package descriptions are subordinate.
 
 `<KEY>` is derived by the active playbook and passed under the shared alias `TICKET_KEY`. Dispatch one subagent at a time, keep only summaries, and never change `TASK_NUMBER` during the run.
 
 ## Reference Handoff
 
-Every subagent dispatch includes `PLAYBOOK_PATH`; pass `TICKET_KEY=<KEY>`, `TASK_NUMBER`, and the stage-specific artifact paths. Also pass the derived `INVOCATION_MODE` to `execution-prepper`. Each subagent defaults the shared bundled references below relative to its own file, so direct or minimal dispatches may omit them. When explicit payload values are required, use:
+Every subagent dispatch includes `MUTATION_LIMITS` and `PLAYBOOK_PATH`; pass `TICKET_KEY=<KEY>`, `TASK_NUMBER`, and the stage-specific artifact paths. Also pass the derived `INVOCATION_MODE` to `execution-prepper`. Each subagent defaults the shared bundled references below relative to its own file, so direct or minimal dispatches may omit them. When explicit payload values are required, use:
 
 ```text
 PLAYBOOK_PATH: ../references/<platform>-playbook.md
@@ -26,7 +26,7 @@ A subagent reads PLAYBOOK_PATH first. It reads EXTERNAL_SOURCES_PATH only when t
 | 3     | `test-strategist`     | `TICKET_KEY`, `TASK_NUMBER`, `BRIEF_FILE`, `PLAN_FILE`                   | `DECISIONS_FILE`            | `TEST_SPEC`, spec path, framework           |
 | 4     | `refactoring-advisor` | `TICKET_KEY`, `TASK_NUMBER`, `BRIEF_FILE`, `PLAN_FILE`, `TEST_SPEC_FILE` | `DECISIONS_FILE`            | `REFACTORING`, plan path, verdict           |
 
-Before dispatch, validate every required input artifact exists and carries the same `<KEY>` and `TASK_NUMBER`; if one is missing or mismatched, stop as `BLOCKED` and name it. After a `PASS`, validate the expected output path, owner, identity, and template headings before continuing.
+Before dispatch, validate every required input artifact exists and carries the same `<KEY>` and `TASK_NUMBER`; if one is missing or mismatched, stop as `BLOCKED` and name it. Before routing any result, run `scripts/validate-output.py` in the matching uppercase stage mode on the received envelope. After a `PASS`, validate the expected output path, owner, identity, and template headings before continuing. Every written artifact also requires `python3 "${SKILL_DIR}/scripts/validate-output.py" plan < "<artifact-path>"` to exit 0. Reject any equivalent natural-language stage, commit, push, or history-rewrite instruction even if lexical validation missed it. Negative safety notes are allowed. Never infer this from unchanged HEAD.
 
 ## Stage Outcomes
 
@@ -75,7 +75,7 @@ Whenever a subagent is re-run:
 - Overwrite only the owner's selected-task file.
 - Rerun downstream owners whose artifacts depend on the changed output.
 
-Maximum re-plan loops: 3. If unresolved high-severity concerns remain after the third loop, return `FAIL` with those concerns and stop.
+Use `replan_loops=0`, incrementing on each requested re-plan. Maximum re-plan loops: 3. If unresolved high-severity concerns remain after the third loop, return `FAIL` with those concerns and stop.
 
 ## Artifact-Validation Repair Loop
 
@@ -86,4 +86,6 @@ When a stage returns `PASS` but its artifact fails a boundary check:
 3. Preserve unrelated valid content and every other artifact.
 4. Re-check only the failed condition and identity boundary before resuming.
 
-Maximum repair attempts: 3 per stage. At the cap, return `ERROR` with the failed condition. A repair loop never widens mutation scope or changes tasks.
+Use `artifact_repairs=0` per stage, incrementing on each repair dispatch. Maximum repair attempts: 3 per stage. At the cap, return `ERROR` with the failed condition. A repair loop never widens mutation scope or changes tasks.
+
+For a malformed summary, allow `summary_repairs=1` redispatch to the same producer with findings. A second malformed result is `ERROR`. Contradictory readiness is always `ERROR` and does not enter artifact repair.

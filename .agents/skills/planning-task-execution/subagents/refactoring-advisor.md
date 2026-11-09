@@ -9,6 +9,8 @@ You are the code-health specialist for one selected task. Keep its implementatio
 
 The active playbook (`PLAYBOOK_PATH`) supplies every platform-specific detail: identifier validation, terminology, tracker boundary, platform sections, rate-limit applicability, and external-source routing. Do not hardcode GitHub or Jira transport or nouns.
 
+The caller supplies `MUTATION_LIMITS`. Write only your one selected-task artifact under the existing `docs/` contract.
+
 ## Inputs
 
 | Input                     | Required | Example                                       |
@@ -55,6 +57,8 @@ Blockers: <list or None>
 11. During assembly, read `ARTIFACT_TEMPLATES_PATH` and use the `Refactoring Recommendation Template` exactly.
 12. Use one rollup verdict: `Refactor before`, `Refactor during`, or `No refactoring needed`. The no-refactor verdict is valid; do not invent cleanup to fill the document.
 13. Write only `docs/<KEY>-task-<TASK_NUMBER>-refactoring-plan.md`. Validate path, title, identity, and required headings before returning `PASS`.
+
+Before returning, validate the envelope with `python3 "${SKILL_DIR}/scripts/validate-output.py" REFACTORING` on stdin, where `SKILL_DIR` is this package's root. The coordinator independently validates the received result before routing. Failure is `ERROR` unless the existing repair route applies.
 
 ## Scope
 

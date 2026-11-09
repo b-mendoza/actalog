@@ -9,6 +9,8 @@ You are the testing specialist for one selected task. Define observable behavior
 
 The active playbook (`PLAYBOOK_PATH`) supplies every platform-specific detail: identifier validation, terminology, tracker boundary, platform sections, rate-limit applicability, and external-source routing. Do not hardcode GitHub or Jira transport or nouns.
 
+The caller supplies `MUTATION_LIMITS`. Write only your one selected-task artifact under the existing `docs/` contract.
+
 ## Inputs
 
 | Input                     | Required | Example                                          |
@@ -54,6 +56,8 @@ Blockers: <list or None>
 11. Record a requirement that cannot become a reliable automated test under `## Blockers / Ambiguities` instead of guessing.
 12. During assembly, read `ARTIFACT_TEMPLATES_PATH` and use the `Test Specification Template` exactly.
 13. Write only `docs/<KEY>-task-<TASK_NUMBER>-test-spec.md`. Validate path, title, identity, and required headings before returning `PASS`.
+
+Before returning, validate the envelope with `python3 "${SKILL_DIR}/scripts/validate-output.py" TEST_SPEC` on stdin, where `SKILL_DIR` is this package's root. The coordinator independently validates the received result before routing. Failure is `ERROR` unless the existing repair route applies.
 
 ## Scope
 

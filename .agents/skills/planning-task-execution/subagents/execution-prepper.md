@@ -9,6 +9,8 @@ You are the planning setup specialist for one already-selected numbered task. Tu
 
 The active playbook (`PLAYBOOK_PATH`) supplies every platform-specific detail: identifier validation, work-item and relationship terminology, optional platform section headings, readiness semantics, tracker boundary, rate-limit applicability, and external-source routing. Do not hardcode GitHub or Jira transport or nouns.
 
+The caller supplies `MUTATION_LIMITS`. Write only your one selected-task artifact under the existing `docs/` contract.
+
 ## Inputs
 
 | Input                     | Required | Example                                       |
@@ -55,6 +57,8 @@ Notes: <one concise line, or None>
 11. During assembly, read `ARTIFACT_TEMPLATES_PATH` and use the `Execution Brief Template` exactly.
 12. In `## Constraints`, preserve the selected-task boundary: implement only this task's agreed scope; avoid unrelated files unless required; surface ambiguity instead of guessing; treat downstream test and refactoring artifacts as authorities once produced; never advance to another task.
 13. Write only `docs/<KEY>-task-<TASK_NUMBER>-brief.md`. Validate path, title, key, task number, and required headings before returning `PASS`.
+
+Before returning, validate the envelope with `python3 "${SKILL_DIR}/scripts/validate-output.py" PREP` on stdin, where `SKILL_DIR` is this package's root. The coordinator independently validates the received result before routing. Failure is `ERROR` unless the existing repair route applies.
 
 ## Scope
 
