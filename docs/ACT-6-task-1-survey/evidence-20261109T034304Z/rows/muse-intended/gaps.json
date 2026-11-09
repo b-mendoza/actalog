@@ -1,0 +1,33 @@
+{
+  "row_id": "muse-intended",
+  "recorded_at_utc": "2026-11-09T04:53:46.745269+00:00",
+  "retrieval_status": "partial-content-retrieved",
+  "http_status": 200,
+  "blocked_fetch": false,
+  "fetch_attempts": 1,
+  "usable_product_body_links_found": 0,
+  "linked_docs_retrieved": [],
+  "no_further_fetch_reason": "The single retrieved response exposed a title, metadata, and a JSON-LD FAQ, but no usable product body links for integration or privacy documentation. No URL was guessed.",
+  "delegation": {
+    "attempted": false,
+    "availability_from_task_brief": "unavailable: parent_not_active",
+    "not_retested": true
+  },
+  "gaps": [
+    "The response contains a title, metadata, and a structured FAQ, but not rendered product body links. No usable official integration, privacy, or help documentation URL was exposed in that content. No link target was guessed.",
+    "No integration schemas, event names, stable external identifiers, setup/removal steps, feedback contract, single-event blocking contract, or fail-open behavior were established.",
+    "Product-specific retention, training use, deletion, export, supported operating systems, runtime, and version remain unverified.",
+    "No native tests, accounts, credentials, authenticated pages, application actions, or model calls were used.",
+    "The single HTTP request returned 200. No access block occurred. No retry, alternate URL, scraper, browser, or delegated read was used. T3 codex delegation was reported unavailable by the task brief with parent_not_active; this run did not test it."
+  ],
+  "coverage_interpretation": "All 17 Actalog integration capabilities remain unverified. The product has documented consumer functions; these are not equivalent to observer hooks or supported integration contracts.",
+  "separate_intended_product": {
+    "product": "Meta Muse Code",
+    "urls": [
+      "https://dev.meta.ai/docs/muse-code",
+      "https://dev.meta.ai/docs/muse-code/extending"
+    ],
+    "old_findings_path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/evidence-20261109T034304Z/rows/muse/findings.json",
+    "reason": "The user confirmed both products. Muse Code integration claims belong to a separate sub-row and are not evidence for consumer Muse."
+  }
+}

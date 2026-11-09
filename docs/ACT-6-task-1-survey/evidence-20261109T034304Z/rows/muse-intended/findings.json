@@ -1,0 +1,63 @@
+{
+  "row_id": "muse-intended",
+  "order": 13,
+  "vendor_product_edition": "Meta Muse, the personal AI agent at https://ai.meta.com/muse/. The user confirmed both this product and Meta Muse Code. This is the consumer Muse sub-row; Muse Code has separate evidence.",
+  "identity_status": "User-confirmed URL; the retrieved official page title and embedded structured FAQ identify Meta's personal AI agent Muse. No account or native application was opened.",
+  "OS_runtime_product_version": "Not established. The retrieved structured FAQ mentions an app and background operation but does not name supported operating systems, a runtime, or a product version.",
+  "source_ids": ["muse-intended-home"],
+  "documented_events": [],
+  "documented_events_limit": "No integration event names or lifecycle event schemas were found in the retrieved title, metadata, or embedded structured FAQ. Consumer actions and permission prompts are not integration events.",
+  "exact_fields": {
+    "hooks": "No hook configuration, event payload, input/output schema, response enum, timeout, or exit-code contract found in the retrieved product content.",
+    "MCP": "Connectors are named as a way to connect apps and services. No MCP support, transport, local server registration, or MCP envelope is established.",
+    "identity": "No externally delivered session, conversation, task, turn, agent, tool-call, or parent identifier is established. The page URL and internal website routing identifiers are not agent telemetry contracts.",
+    "permissions": "The FAQ describes allowing an action once, always allowing it, or denying it. It also describes per-connection default permission settings. These are consumer controls, not documented wire values or an Actalog callback schema.",
+    "privacy": "The FAQ claims a protective layer stops information sharing without approval. It says users can review activity, manage permissions, and report issues. No product-specific retention, training use, deletion, export, local storage, or telemetry policy was retrieved.",
+    "integration": "No public registration contract for an Actalog connector, local hook, SDK, API, event stream, or webhook was established. No usable integration documentation link was exposed in the retrieved content."
+  },
+  "documented_product_behavior": [
+    {"claim": "The FAQ says Muse can answer questions, browse the web, make purchases, generate images, create documents, and connect apps and services via Connectors.", "excerpt_id": "muse-intended-actions"},
+    {"claim": "The FAQ describes multi-step work and continued background operation after the app is closed. This does not establish a session observation interface.", "excerpt_id": "muse-intended-multistep"},
+    {"claim": "The FAQ describes permission prompts before certain actions and choices to allow once, always allow, or deny. This does not establish a programmatic single-event block.", "excerpt_id": "muse-intended-permission"},
+    {"claim": "The FAQ describes activity review, permission management, and issue reporting. It does not establish a telemetry export or machine-readable escalation interface.", "excerpt_id": "muse-intended-safety"}
+  ],
+  "capabilities": {
+    "tool": {"status": "unverified", "reason": "Built-in actions and Connectors are described. No tool event stream or observation callback is established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "shell": {"status": "unverified", "reason": "No shell execution or shell-event integration contract is established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "file": {"status": "unverified", "reason": "The FAQ says Muse can create documents. It does not establish local file access or file-event capture.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "MCP": {"status": "unverified", "reason": "The word Connectors does not establish MCP support, a local transport, or an Actalog server registration path.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "prompt_reply": {"status": "unverified", "reason": "The FAQ describes questions and tasks but no prompt/reply export or event schema.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "multi_step_session": {"status": "unverified", "reason": "Multi-step and background work are documented consumer behavior. Session boundaries, lifecycle delivery, and native IDs for external capture are not established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "next_hook_feedback": {"status": "unverified", "reason": "No hook registration or next-event feedback contract is established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "synchronous_feedback": {"status": "unverified", "reason": "Consumer permission prompts do not establish an external synchronous feedback callback.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "MCP_feedback": {"status": "unverified", "reason": "No MCP integration or tool-result feedback contract is established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "one_event_block": {"status": "unverified", "reason": "Users can allow once or deny certain actions. No programmatic one-event block, matching rule, or fail-open response contract is established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "escalation": {"status": "unverified", "reason": "Activity review and issue reporting are described. No Actalog-triggered escalation interface or machine-readable signal is established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "setup_removal": {"status": "unverified", "reason": "Per-connection permission settings are described. Actalog integration setup, disable, removal, and cleanup steps are not established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "unchanged_launch": {"status": "unverified", "reason": "No supported Actalog integration was established, so unchanged launch with that integration cannot be assessed.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "correlation_attribution": {"status": "unverified", "reason": "No external session, task, turn, agent, parent, or tool-call identifiers, resume rules, or late-event guarantees are established.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "privacy": {"status": "unverified", "reason": "The product FAQ describes approval and activity controls. It does not establish Actalog data exposure, data minimization, retention, training use, deletion, or integration privacy boundaries.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "complete_coverage": {"status": "unverified", "reason": "No integration event contract or native observation exists in this evidence. Consumer actions do not prove complete event capture.", "observation": "not observed", "source_ids": ["muse-intended-home"]},
+    "ACT-61_need": {"status": "unverified", "reason": "Do not select a proxy from this product page. A supported native capture path and proxy eligibility are both unknown. A network proxy alone would not establish complete tool coverage or agent attribution.", "observation": "not observed", "source_ids": ["muse-intended-home"]}
+  },
+  "gaps": [
+    "The response contains a title, metadata, and a structured FAQ, but not rendered product body links. No usable official integration, privacy, or help documentation URL was exposed in that content. No link target was guessed.",
+    "No integration schemas, event names, stable external identifiers, setup/removal steps, feedback contract, single-event blocking contract, or fail-open behavior were established.",
+    "Product-specific retention, training use, deletion, export, supported operating systems, runtime, and version remain unverified.",
+    "No native tests, accounts, credentials, authenticated pages, application actions, or model calls were used.",
+    "The single HTTP request returned 200. No access block occurred. No retry, alternate URL, scraper, browser, or delegated read was used. T3 codex delegation was reported unavailable by the task brief with parent_not_active; this run did not test it."
+  ],
+  "observation": "not observed",
+  "field_schema_limit": "Exact quotations come from the retrieved official page's embedded JSON-LD FAQ. Consumer wording is not treated as an API schema. Absence from this limited response is not proof that a capability does not exist.",
+  "separate_intended_product": {
+    "product": "Meta Muse Code",
+    "urls": ["https://dev.meta.ai/docs/muse-code", "https://dev.meta.ai/docs/muse-code/extending"],
+    "old_findings_path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/evidence-20261109T034304Z/rows/muse/findings.json",
+    "reason": "The user confirmed both products. Muse Code hook events, MUSE_SESSION_ID, MCP configuration, and terminal/CI claims apply only to its own sub-row, not to consumer Muse."
+  },
+  "source_evidence_paths": [
+    "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/evidence-20261109T034304Z/rows/muse-intended/sources/muse-intended-home/record.json",
+    "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/evidence-20261109T034304Z/rows/muse-intended/sources/muse-intended-home/response.html",
+    "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/evidence-20261109T034304Z/rows/muse-intended/sources/muse-intended-home/structured-data.json"
+  ]
+}

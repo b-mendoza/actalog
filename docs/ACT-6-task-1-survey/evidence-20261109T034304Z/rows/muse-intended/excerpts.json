@@ -1,0 +1,56 @@
+[
+  {
+    "excerpt_id": "muse-intended-identity",
+    "source_id": "muse-intended-home",
+    "exact_url": "https://ai.meta.com/muse/",
+    "retrieved_at_utc": "2026-11-09T04:52:27.104811+00:00",
+    "evidence_type": "HTML-embedded JSON-LD, not rendered browser content",
+    "json_pointer": "/@graph/0/description",
+    "quote": "Meet Muse, Meta's personal AI agent. Learn what it can do across everyday tasks, how it works, and how it helps you get more done."
+  },
+  {
+    "excerpt_id": "muse-intended-actions",
+    "source_id": "muse-intended-home",
+    "exact_url": "https://ai.meta.com/muse/",
+    "retrieved_at_utc": "2026-11-09T04:52:27.104811+00:00",
+    "evidence_type": "HTML-embedded JSON-LD, not rendered browser content",
+    "json_pointer": "/@graph/4/mainEntity/0/acceptedAnswer/text",
+    "quote": "Muse can answer questions, complete tasks, browse the web , make purchases, generate images, create documents, and connect with your favorite apps and services via Connectors . It can also set reminders, track goals, and monitor things you care about, all working in the background on your behalf. Learn how we designed Muse ."
+  },
+  {
+    "excerpt_id": "muse-intended-multistep",
+    "source_id": "muse-intended-home",
+    "exact_url": "https://ai.meta.com/muse/",
+    "retrieved_at_utc": "2026-11-09T04:52:27.104811+00:00",
+    "evidence_type": "HTML-embedded JSON-LD, not rendered browser content",
+    "json_pointer": "/@graph/4/mainEntity/1/acceptedAnswer/text",
+    "quote": "Because it\u2019s agentic AI , when you give Muse a task, it figures out which built-in skills it needs and gets to work. It can browse the web, pull information from connected apps, and take action across multiple steps. You stay in control by setting permissions, reviewing and approving what it does along the way."
+  },
+  {
+    "excerpt_id": "muse-intended-safety",
+    "source_id": "muse-intended-home",
+    "exact_url": "https://ai.meta.com/muse/",
+    "retrieved_at_utc": "2026-11-09T04:52:27.104811+00:00",
+    "evidence_type": "HTML-embedded JSON-LD, not rendered browser content",
+    "json_pointer": "/@graph/4/mainEntity/3/acceptedAnswer/text",
+    "quote": "Yes. Muse is built with automated protections, agentic AI security standards, and user controls designed to prevent harmful content and unauthorized actions. It also uses a protective layer to stop your information from being shared without your approval. You can review your agent's activity , manage permissions, and report issues at any time."
+  },
+  {
+    "excerpt_id": "muse-intended-background",
+    "source_id": "muse-intended-home",
+    "exact_url": "https://ai.meta.com/muse/",
+    "retrieved_at_utc": "2026-11-09T04:52:27.104811+00:00",
+    "evidence_type": "HTML-embedded JSON-LD, not rendered browser content",
+    "json_pointer": "/@graph/4/mainEntity/4/acceptedAnswer/text",
+    "quote": "Yes. When you ask Muse to do something, it keeps working in the background whether you're actively using the app or not. For example, if you ask it to monitor daily weather reports and alert you about rain, it will do that on its own without you needing to check in."
+  },
+  {
+    "excerpt_id": "muse-intended-permission",
+    "source_id": "muse-intended-home",
+    "exact_url": "https://ai.meta.com/muse/",
+    "retrieved_at_utc": "2026-11-09T04:52:27.104811+00:00",
+    "evidence_type": "HTML-embedded JSON-LD, not rendered browser content",
+    "json_pointer": "/@graph/4/mainEntity/5/acceptedAnswer/text",
+    "quote": "Yes. Muse is designed to ask your permission before taking certain actions, like sending messages, making purchases, or sharing information with a connected app. You can choose to allow an action once, always allow it, or deny it. You can manage your default permission settings for every connection at any time."
+  }
+]

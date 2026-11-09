@@ -1,0 +1,11 @@
+{
+  "source_id": "muse-code-product-confirmed",
+  "exact_url": "https://dev.meta.ai/products/muse-code",
+  "final_url": "https://dev.meta.ai/products/muse-code",
+  "retrieved_at_utc": "2026-11-09T04:59:40.730964+00:00",
+  "http_status": 200,
+  "sha256": "7c0e36e67f1f5b0c234f2d2e795e67632516382f75191d9a241662ebb5253a03",
+  "local_snapshot_path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-302963f4/docs/ACT-6-task-1-survey/evidence-20261109T034304Z/rows/muse-code-update/response.html",
+  "claim": "Meta Muse Code identity and links to its docs; CLI platform/install/model claims are not hook schemas.",
+  "observation": "not observed"
+}
