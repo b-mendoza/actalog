@@ -1,0 +1,225 @@
+{
+  "row_id": "chatgpt-desktop",
+  "order": 10,
+  "vendor_product_edition": "OpenAI current ChatGPT desktop app includes Chat, Work and Codex. Keep modes separate; do not substitute OpenAI API or legacy Chat-only app.",
+  "identity_status": "supported by current official quickstart; installed legacy/current app and selected mode unknown",
+  "OS_runtime_product_version": "Quickstart lists macOS/Windows/Linux; no build number. Local environments are Codex-only in desktop. No native app observed.",
+  "source_ids": [
+    "chatgpt-quickstart",
+    "chatgpt-local-env",
+    "chatgpt-config",
+    "codex-hooks"
+  ],
+  "documented_events": [
+    "Codex/local hook events as row04",
+    "No mode-independent Chat/Work lifecycle hook schema established"
+  ],
+  "exact_fields": {
+    "Codex_hooks": "See codex row: session_id,turn_id,agent_id,tool_use_id and event-specific fields. They are not proof that every Chat or Work mode action invokes them.",
+    "local_config": "~/.codex/config.toml or trusted .codex/config.toml; mcp_servers.<id>.command,args,cwd,env,env_vars,environment_id,enabled,required,tool_timeout_sec,etc.; hooks.<Event>,features.hooks. Work Cloud ignores local/plugin/command hooks even with local computer access; only Global admin MCP hooks apply.",
+    "local_environment": "Setup scripts run on new worktree/chat creation; exact environment file fields not printed. This is not a per-action hook."
+  },
+  "capabilities": {
+    "tool": {
+      "status": "supported",
+      "reason": "Codex mode local tool hooks documented; generic Chat/Work coverage unverified",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "shell": {
+      "status": "supported",
+      "reason": "Codex local terminal/worktree tooling; mode-specific hook gaps persist",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "file": {
+      "status": "supported",
+      "reason": "Chosen local folders and Codex tools; not full desktop audit",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "MCP": {
+      "status": "supported",
+      "reason": "Local Codex config supports stdio; do not infer web remote MCP means desktop local capture",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "prompt_reply": {
+      "status": "supported",
+      "reason": "Codex UserPromptSubmit/Stop; Chat/Work mode callbacks unverified",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "multi_step_session": {
+      "status": "unverified",
+      "reason": "Native IDs documented for Codex, cross-mode lifecycle/bindings not proved",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "next_hook_feedback": {
+      "status": "supported",
+      "reason": "Codex local async/event context path only; other modes unverified",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "synchronous_feedback": {
+      "status": "supported",
+      "reason": "Codex event-specific hook response; no generic desktop mode guarantee",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "MCP_feedback": {
+      "status": "supported",
+      "reason": "Codex local tool results and hooks; cloud orchestration scopes differ",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "one_event_block": {
+      "status": "supported",
+      "reason": "Codex local PreToolUse deny only; not blanket Chat/Work gate and has documented exclusions",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "escalation": {
+      "status": "supported",
+      "reason": "Codex systemMessage/permission paths; local Work UI semantics not verified",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "setup_removal": {
+      "status": "supported",
+      "reason": "Persistent Codex config and Settings Hooks review/trust; local environments saved under project .codex; delete/disable owned entries only. No app change performed.",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "unchanged_launch": {
+      "status": "supported",
+      "reason": "Desktop Settings/persistent config, not a wrapper; correct mode must be selected",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "correlation_attribution": {
+      "status": "unverified",
+      "reason": "Codex IDs usable only in known Codex native scope. No cross-mode ID binding; do not equate app login with session.",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "privacy": {
+      "status": "supported",
+      "reason": "Local/cloud storage and logs differ. Config offers history.persistence and OTel opt-ins; network proxy and web domain filters do not restrict MCP traffic. No local data read.",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "complete_coverage": {
+      "status": "unverified",
+      "reason": "All-mode desktop coverage not established; Codex has explicit hosted/specialized-tool omissions",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    },
+    "ACT-61_need": {
+      "status": "unverified",
+      "reason": "Choose target app generation and mode first. Native Codex hook path possible; generic Chat/Work may require different supported integration. Do not assume proxy provides tool interception.",
+      "observation": "not observed",
+      "source_ids": [
+        "chatgpt-quickstart",
+        "chatgpt-local-env",
+        "chatgpt-config",
+        "codex-hooks"
+      ]
+    }
+  },
+  "gaps": [
+    "Help pages for custom MCP and app migration returned403; no retries/bypass",
+    "Current quickstart/config read from independent official sources",
+    "No installed build/mode",
+    "No generic Chat/Work event schema"
+  ],
+  "observation": "not observed",
+  "field_schema_limit": "Exact identifiers and enum values come from inspected docs. Types/optionality not explicitly printed remain unknown; examples are not inferred as full schemas.",
+  "source_evidence_paths": [
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/codex/sources/codex-hooks/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/chatgpt-desktop/sources/chatgpt-quickstart/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/chatgpt-desktop/sources/chatgpt-local-env/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/chatgpt-desktop/sources/chatgpt-config/record.json"
+  ]
+}
