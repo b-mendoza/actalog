@@ -4,18 +4,22 @@ This file defines product intent, scope, and decisions. Its text rules apply to 
 
 ## Purpose and problem
 
-Actalog validates AI agent actions before they run, with a signed log of what happened. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts and human monitoring do not scale.
+The broader product goal is to validate AI agent actions before they run, with a signed log of what happened. ACT-6 covers capture, correlated local records, and test-producer feedback. ACT-8 owns classification, validation, qualification, judging, and evaluation. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts and human monitoring do not scale.
 
-The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, whether the next action matches the delegated task, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer is part of the current scope. The signed log records the delegated task and validation evidence. This evidence shows why the agent erred and why validation did not stop it.
+The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, whether the next action matches the delegated task, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer remains a later product goal, outside ACT-6. The signed log will record the delegated task and validation evidence. This evidence will show why the agent erred and why validation did not stop it.
+
+ACT-6 session keys provide deterministic correlation, not authentication or reusable identity. Native session IDs identify sessions. Agent IDs identify agents within those sessions. Unknown bindings remain unbound.
 
 ## Validation and ownership
+
+These validation goals belong to ACT-8, not ACT-6. ACT-6 supplies only a block capability tied to one pending event. It does not supply a session hold or a hold/resume product.
 
 - Actalog leads with prevention and validation. Before the agent acts, it checks task match. It judges the likelihood of success or failure for the operator. Teams and individuals can then delegate destructive or irreversible tasks to an agent. They can give the agent more ownership. The agent can act without active supervision. Actalog is not a firewall. Blocking is not its main control. It builds validation that reduces the risk and the impact of destructive or irreversible actions.
 - Judge risk by impact and the likelihood of success or failure. Reversibility does not lower risk. A database migration rollback can cause data loss or downtime.
 - Validation judges a simple file or database table read as low risk and lets it run.
 - Validation escalates. It starts with a fast, low-cost check. When that check cannot reach a confident decision, a slower and more expensive check runs. Improve the checks when user data shows gaps.
-- Validation asks a human only when risk is high or the outcome is uncertain. If validation cannot run, returns an error, or cannot reach a confident decision, hold the action for human approval. Constant approval prompts cause decision fatigue and mistakes.
-- A correct, on-task action can still be a failure. Buying the requested domain at a price that is too high is a failure for the operator. Validation must hold that purchase and ask a human.
+- Blocking and human escalation are the least-desirable outcomes. ACT-8 chooses them only when necessary. Uncertainty or a failed check does not automatically require human approval. Actalog errors, timeouts, relay failure, record-write failure, and judge unavailability must fail open and report the gap. Constant approval prompts cause decision fatigue and mistakes.
+- A correct, on-task action can still be a failure. Buying the requested domain at a price that is too high is a failure for the operator. ACT-8 must assess that risk. It chooses blocking or human escalation only when necessary, not an automatic purchase hold.
 - Undo is the safety net. Recover if something still fails.
 - Actalog provides validation as a service to agents already in use. It fills gaps in their checks against the delegated task. It does not require a new frontier model. This work happens after launch. It is not model training or pre-launch testing.
 - Playgrounds, environments, and sandboxes are internal fidelity tools. A sandbox can support validation by running a destructive or irreversible task in a controlled way.
@@ -23,11 +27,11 @@ The goal is a system of record for agent identity, permissions, and actions, not
 
 ## Open source boundary
 
-- These parts are open source from the first commit: the identity and permissions layer, the signed log specification and the verifier.
-- These parts are closed source: undo, extensions and their interface contract, the integrations that Actalog builds, and the engine that runs and manages them.
+- Build first and publish source later, not at the first release. Later publication includes the thin local hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier. This future publication adds no identity layer to ACT-6.
+- These parts remain closed source: undo, extensions and their interface contract, Actalog-built integrations outside the local parts listed above, and the engine that runs and manages them.
 - Only Actalog builds extensions.
-- Reason for the open parts: open trust layers help people trust Actalog from the start. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
-- Reason for the closed parts: open extensions and integrations give other people what they need to build a replacement. The tested integrations are the hard part.
+- Reason for the open parts: open trust layers help people trust Actalog. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
+- Reason for the closed parts: open extensions and the other closed integrations give other people what they need to build a replacement. Those tested integrations are the hard part.
 
 The source boundary is decided. The license is not.
 
@@ -67,9 +71,18 @@ The public name is Actalog. "Bedrock" was the codename.
 
 ## MVP scope
 
-In scope:
+ACT-6 is the current experiment. Its planned first-release scope is:
 
-- MCP proxy and CLI shim for Claude Code with hooks and MCP, Codex CLI, and Cursor with MCP.
+- One shared local path with thin adapters and one-time native setup. Normal launch commands stay unchanged. No wrapper is required.
+- Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement.
+- The local Actalog MCP feedback server. This is not an MCP proxy. The optional proxy is deferred.
+- Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through local command MCP. MCP returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
+- Records and test-producer feedback stay on the machine that runs the integration. For Grok Bot, this is the Bot's cloud computer. ACT-6 permits no Actalog off-machine runtime traffic.
+- Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
+
+The broader MVP goals below do not gate ACT-6:
+
+- Later adapters for Codex CLI and Cursor.
 - Pre-action snapshots and reversal for local files, git, Postgres on Neon/Supabase, and S3/R2.
 - Project or user policy, a timeline UI, and a per-session signed log.
 
@@ -80,7 +93,7 @@ Out of scope:
 
 ## Build order
 
-The product offer leads with validation. Early build work still starts with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from scope.
+The broader product offer leads with validation. The roadmap below starts with recovery that developers can use. It does not gate the ACT-6 experiment or require identity, policy, recovery, or later adapters before ACT-6 can finish. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from the broader product scope.
 
 The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
 
@@ -94,7 +107,7 @@ One constraint remains open: which surfaces let Actalog capture state before an 
 4. **Postgres and S3/R2, weeks 4 to 5.** Build the [database](design.md#postgres) and [object storage](design.md#s3--r2) snapshot and restore mechanisms.
 5. **Signed log, timeline, and demo, weeks 5 to 6.** Complete the [signed log](design.md#signed-log), local verify command, and [timeline UI](design.md#timeline-and-rollback). Add Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. A planned local cutover design for that replay is in the [hot-swap database demo](hot-swap-database-demo.md).
 
-Exit only when every in-scope harness and target works, including reversal of destructive actions. Check the [local verification guarantees and limits](design.md#local-verification-mvp).
+Exit the broader MVP only when every in-scope harness and target works, including reversal of destructive actions. This is not an ACT-6 exit requirement. Check the [local verification guarantees and limits](design.md#local-verification-mvp).
 
 ### Phase 2: Developers and teams
 
@@ -135,7 +148,7 @@ Actalog targets validation before action, plus a readable, cross-vendor log with
 
 ## Interview plan
 
-Complete 10 to 15 interviews before more build work.
+The interview gate is not met. ACT-6 may proceed before the interviews. Its first experimental users are individuals using CLI harnesses, ADEs, and AI assistants. Complete 10 to 15 interviews before other build work.
 
 These segments are hypotheses, in the proposed order. Choose one through this interview plan. Developers expect near-free tools. Test price with interviews rather than treat a pricing model as decided.
 
@@ -146,7 +159,7 @@ These segments are hypotheses, in the proposed order. Choose one through this in
 | Agent platform builders, including sandboxes and agent SaaS                     | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering          |
 | Media, fintech, and regulated organizations                                     | Irreplaceable assets and compliance audits                            | Later, high-value contracts with long sales cycles |
 
-The startup segment is the current preference. Which single segment should Actalog serve first?
+The startup segment remains the commercial hypothesis, not the ACT-6 experimental audience. Which single paying segment should Actalog serve first?
 
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
