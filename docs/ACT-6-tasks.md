@@ -601,6 +601,12 @@ Jira Subtask: ACT-70
 
 **Dependency rationale:** Tasks 9 and 10 supply both real integration evidence sets. Their prerequisite closure includes every earlier first-release task. Review the complete signed release and establish v1 here, not at relay or survey completion.
 
+### Design conflicts from Task 2
+
+- `docs/design.md:11`, `:22`, and `:64` still describe the MCP proxy and CLI shim, `actalog run -- <harness> [args]`, and fail-closed policy on validation failure. These conflict with native setup, the deferred proxy, and fail-open in `docs/product-decisions.md`.
+- `docs/design.md:134-143` defines `session_key` as the public key of a per-session keypair and requires session claims for every record. `docs/product-decisions.md` says ACT-6 session keys provide correlation only. Unknown bindings remain unbound.
+- `docs/design.md:151` says local parts stay on the developer's machine. `docs/product-decisions.md` defines locality relative to the integration machine. This includes Grok Bot's cloud computer.
+
 ## Task 12: Integrate the OpenCode plugin
 
 Jira Subtask: ACT-57
