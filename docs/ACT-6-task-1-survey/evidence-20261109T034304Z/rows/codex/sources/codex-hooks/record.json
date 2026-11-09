@@ -1,0 +1,23 @@
+{
+  "source_id": "codex-hooks",
+  "row_id": "codex",
+  "exact_url": "https://learn.chatgpt.com/docs/hooks",
+  "vendor_product": "OpenAI Codex",
+  "documented_version": "not stated",
+  "claim": "Released hook behavior reference, schemas, subagent IDs, coverage limits",
+  "retrieved_at_utc": "2026-11-09T03:50:49.887699+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://learn.chatgpt.com/docs/hooks",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/codex/sources/codex-hooks/source.html",
+  "sha256": "89bc8317aa72334fc2d5842a4f6812daa9a63c52da064e9236e3862cb99bc4aa",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:50.385362+00:00",
+  "edition": "See row findings; not inferred from installed software",
+  "seed_reverified": false,
+  "evidence_limit": "Official documentation only. Runtime behavior not observed. Mutable unversioned page; hashes preserve this retrieval. No native probes.",
+  "quoted_excerpt_or_null": " tool paths can opt out of the default hook path. Treat tool hooks as a useful guardrail, not a complete enforcement boundary. Common input fields Every command hook receives one JSON object on stdin . These are the shared fields you will usually",
+  "local_text_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/codex/sources/codex-hooks/source-text.txt"
+}

@@ -1,0 +1,204 @@
+{
+  "row_id": "codex",
+  "order": 4,
+  "vendor_product_edition": "OpenAI Codex local CLI and Codex mode in ChatGPT desktop. IDE/cloud are separate deployment scopes.",
+  "identity_status": "supported by official docs; row does not mean the OpenAI API",
+  "OS_runtime_product_version": "Native local CLI command hooks. No current/minimum CLI build stated. Context7 main-branch schemas can be unreleased; use direct release behavior reference. No installed version observed.",
+  "source_ids": [
+    "codex-hooks",
+    "chatgpt-config"
+  ],
+  "documented_events": [
+    "PreToolUse",
+    "PermissionRequest",
+    "PostToolUse",
+    "PreCompact",
+    "PostCompact",
+    "UserPromptSubmit",
+    "SubagentStop",
+    "Stop",
+    "PreModelRequest",
+    "PostModelRequest",
+    "Interrupt",
+    "SessionStart",
+    "SubagentStart",
+    "SessionEnd"
+  ],
+  "exact_fields": {
+    "common": "session_id:string,transcript_path:string|null,cwd:string,hook_event_name:string,model:string; turn_id on turn-scoped hooks; permission_mode on listed lifecycle/tool events.",
+    "session": "SessionStart source:startup|resume|clear|compact|fork -> hookSpecificOutput.additionalContext or plain stdout. SessionEnd reason:other; advisory, synchronous, timeout 1s default/3s maximum; no MCP handler.",
+    "tool": "PreToolUse: turn_id,tool_name,tool_use_id,tool_input -> hookSpecificOutput.permissionDecision:deny or allow,permissionDecisionReason,updatedInput,additionalContext; legacy decision:block and exit 2 also deny. PostToolUse adds tool_response; decision:block supplies feedback, additionalContext and systemMessage accepted; cannot undo side effects.",
+    "permission": "PermissionRequest: turn_id,tool_name,tool_input,tool_input.description? -> decision.behavior:allow|deny,message?; unsupported updatedInput/updatedPermissions/interrupt fail closed.",
+    "prompt_stop": "UserPromptSubmit: turn_id,prompt -> plain text/additionalContext; decision:block or exit2 rejects prompt. Stop: turn_id,stop_hook_active,last_assistant_message -> decision:block/reason continues; continue:false takes precedence.",
+    "subagent": "SubagentStart/SubagentStop: turn_id,agent_id,agent_type,permission_mode; Stop additionally agent_transcript_path,stop_hook_active,last_assistant_message. Parent session_id shared. Start context reaches child; continue:false does not cancel child start.",
+    "model": "PreModelRequest/PostModelRequest: model,turn_id,agent_id?/agent_type?; Post status:completed|failed|cancelled,error,token_usage. Diagnostic only, cannot block or inject.",
+    "MCP_config": "mcp_servers.<id>: command,args,cwd,env,env_vars; enabled,required,startup_readiness,startup_timeout_sec,tool_timeout_sec,enabled_tools,disabled_tools; environment_id defaults local. These are config fields, not hook or authentication IDs."
+  },
+  "capabilities": {
+    "tool": {
+      "status": "supported",
+      "reason": "PreToolUse/PostToolUse; specialized and hosted-tool exclusions",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "shell": {
+      "status": "supported",
+      "reason": "Bash tool hooks; write_stdin does not rerun PreToolUse",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "file": {
+      "status": "supported",
+      "reason": "Tool-level apply_patch and file actions where they use the hook path; no filesystem-wide monitor",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "MCP": {
+      "status": "supported",
+      "reason": "Local stdio config and mcp_tool hook handlers; handlers reuse an already connected server and never start/reconnect it",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "prompt_reply": {
+      "status": "supported",
+      "reason": "UserPromptSubmit; Stop last_assistant_message; model request diagnostic events",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "multi_step_session": {
+      "status": "supported",
+      "reason": "session_id,turn_id,agent_id; explicit compact/resume/fork source",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "next_hook_feedback": {
+      "status": "supported",
+      "reason": "Async result is injected after active request/tool calls for next model request; otherwise waits for next user turn. Ending session discards undelivered output. Finishing background hook does not start a turn.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "synchronous_feedback": {
+      "status": "supported",
+      "reason": "additionalContext or event-specific block reason in same active loop; event-dependent schemas required",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "MCP_feedback": {
+      "status": "supported",
+      "reason": "mcp_tool hook response and normal MCP results; errors/missing servers fail open. SessionStart hook can run before MCP readiness.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "one_event_block": {
+      "status": "supported",
+      "reason": "PreToolUse deny/exit2 blocks pending tool. Not complete enforcement. Unsupported PreToolUse fields fail open; unsupported PermissionRequest reserved fields fail closed. Must test narrow one-event recovery separately.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "escalation": {
+      "status": "supported",
+      "reason": "systemMessage can notify user; PermissionRequest decision can allow/deny, normal prompt remains without a decision. Do not map Claude ask or defer values into Codex.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "setup_removal": {
+      "status": "supported",
+      "reason": "User/project hooks.json or inline config.toml; plugin hooks supported. Non-managed hooks require hash-based trust; changed scripts need review. /hooks disables individual hooks; features.hooks=false disables globally. Remove owned config only; restoration not observed.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "unchanged_launch": {
+      "status": "supported",
+      "reason": "Persistent trusted config loads with normal codex command. No wrapper required. Trust approval is an installation step, not permission to bypass trust.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "correlation_attribution": {
+      "status": "supported",
+      "reason": "Main session_id shared by subagents with distinct agent_id; turn_id/tool_use_id. Native key delivery, crossed feedback, late events and CLI linkage not tested.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "privacy": {
+      "status": "supported",
+      "reason": "Hook inputs expose prompts/tool input/results/transcript path and final response. Large additionalContext spills under temp hook_outputs/session_id. Redact before every such write. Config history/logging/export controls are independent; no real data read.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "complete_coverage": {
+      "status": "unsupported",
+      "reason": "As a complete interception claim, docs explicitly reject it: hosted tools such as WebSearch bypass hooks, write_stdin does not re-run PreToolUse, and specialized paths can opt out.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    },
+    "ACT-61_need": {
+      "status": "unverified",
+      "reason": "A later proxy or other provider change may be needed for uncovered actions. Do not assume a model API proxy captures local tools or hosted action boundaries. No proxy built.",
+      "observation": "not observed",
+      "source_ids": [
+        "codex-hooks",
+        "chatgpt-config"
+      ]
+    }
+  },
+  "gaps": [
+    "No native test",
+    "No supported build pinned",
+    "Full hooks reference is current but exact installed parity unknown",
+    "MCP detailed schema also read from current config reference and Context7 main; no native MCP ID delivery proved"
+  ],
+  "observation": "not observed",
+  "field_schema_limit": "Exact identifiers and enum values come from inspected docs. Types/optionality not explicitly printed remain unknown; examples are not inferred as full schemas.",
+  "source_evidence_paths": [
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/codex/sources/codex-hooks/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/chatgpt-desktop/sources/chatgpt-config/record.json"
+  ]
+}
