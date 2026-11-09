@@ -106,11 +106,10 @@ func dispatch(ctx context.Context, args []string, output io.Writer, dependencies
 // runHealth constructs clients and closes telemetry after the HTTP server stops.
 func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDependencies) error {
 	cfg, err := config.Load(config.Health)
-	if err != nil {
-		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
-		return err
+	var runtime healthRuntime
+	if err == nil {
+		runtime, err = dependencies.newTelemetry(ctx, cfg.PostHogProjectToken, logger)
 	}
-	runtime, err := dependencies.newTelemetry(ctx, cfg.PostHogProjectToken, logger)
 	if err != nil {
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
