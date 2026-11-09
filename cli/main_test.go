@@ -26,10 +26,19 @@ func TestRunReturnsInvalidConfiguration(t *testing.T) {
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 
-	err := run(context.Background(), slog.New(slog.DiscardHandler))
+	guard := &localStartupGuard{}
+	var logs bytes.Buffer
+	err := runHealth(context.Background(), slog.New(slog.NewJSONHandler(&logs, nil)), guard.dependencies())
+	guard.assertIdle(t)
 
 	require.ErrorContains(t, err, "invalid configuration")
 	require.ErrorContains(t, err, "Port")
+	records := readStartupLogs(t, logs.Bytes())
+	require.Len(t, records, 1)
+	require.Contains(t, records[0].Error, "invalid configuration")
+	require.Contains(t, records[0].Error, "Port")
+	require.Equal(t, []startupLogRecord{{Level: "ERROR", Message: "actalog stopped", Error: records[0].Error}}, records)
+	require.NotContains(t, logs.String(), "phc_synthetic_project_token")
 }
 
 func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
@@ -172,8 +181,9 @@ func TestDispatchRejectsUnknownCommandWithoutHTTPConfiguration(t *testing.T) {
 	t.Setenv("PORT", "invalid")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	guard := &localStartupGuard{}
 	var output bytes.Buffer
-	code := dispatch(context.Background(), []string{"unknown"}, &output)
+	code := dispatch(t.Context(), []string{"unknown"}, &output, guard.dependencies())
 	require.Equal(t, 1, code)
 	var result recovery.Result
 	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
@@ -190,6 +200,7 @@ func TestDispatchRejectsUnknownCommandWithoutHTTPConfiguration(t *testing.T) {
 	require.Equal(t, "none", result.Effect)
 	require.Equal(t, "not_attempted", result.Log)
 	require.NotNil(t, result.Next)
+	guard.assertIdle(t)
 }
 
 func TestDispatchUsageWireContract(t *testing.T) {
@@ -208,8 +219,9 @@ func TestDispatchUsageWireContract(t *testing.T) {
 		{"pg", "rollback"},
 	} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			guard := &localStartupGuard{}
 			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(context.Background(), args, &output))
+			require.Equal(t, 1, dispatch(t.Context(), args, &output, guard.dependencies()))
 			var result map[string]json.RawMessage
 			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
 			require.ElementsMatch(t, []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}, slices.Collect(maps.Keys(result)))
@@ -218,6 +230,7 @@ func TestDispatchUsageWireContract(t *testing.T) {
 			var failure recovery.CommandError
 			require.NoError(t, json.Unmarshal(result["error"], &failure))
 			require.Equal(t, "INVALID_INPUT", failure.Code)
+			guard.assertIdle(t)
 		})
 	}
 }
@@ -228,8 +241,9 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
 	for _, args := range [][]string{{"snapshot"}, {"rollback", "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			guard := &localStartupGuard{}
 			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(context.Background(), args, &output))
+			require.Equal(t, 1, dispatch(t.Context(), args, &output, guard.dependencies()))
 			var result recovery.Result
 			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
 			require.Equal(t, "usage", result.Operation)
@@ -239,6 +253,7 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 			require.Contains(t, result.Error.Message, "configuration")
 			require.Contains(t, result.Error.Message, "DataDir")
 			require.Equal(t, "none", result.Effect)
+			guard.assertIdle(t)
 		})
 	}
 }
@@ -250,8 +265,9 @@ func TestDispatchLocalCommandRequiresPostHogToken(t *testing.T) {
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, args := range [][]string{{"snapshot", "--repo", t.TempDir()}, {"rollback", "--repo", t.TempDir(), "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
+			guard := &localStartupGuard{}
 			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(context.Background(), args, &output))
+			require.Equal(t, 1, dispatch(t.Context(), args, &output, guard.dependencies()))
 			var result recovery.Result
 			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
 			require.Equal(t, "usage", result.Operation)
@@ -266,6 +282,162 @@ func TestDispatchLocalCommandRequiresPostHogToken(t *testing.T) {
 			require.Empty(t, result.Conflicts)
 			require.NotNil(t, result.Next)
 			require.Equal(t, "correct_input", result.Next.Action)
+			guard.assertIdle(t)
 		})
 	}
+}
+
+// Construction is the first prohibited action. The returned runtime also detects
+// downstream use if a regression enters health mode despite this guard.
+type localStartupGuard struct {
+	slog.Handler
+	constructs    int
+	httpStarts    int
+	exportingLogs int
+	shutdowns     int
+}
+
+func (guard *localStartupGuard) dependencies() startupDependencies {
+	return startupDependencies{newTelemetry: guard.newTelemetry, runHTTP: guard.runHTTP}
+}
+
+func (guard *localStartupGuard) newTelemetry(context.Context, string, *slog.Logger) (healthRuntime, error) {
+	guard.constructs++
+	return healthRuntime{logger: slog.New(guard), shutdown: guard.shutdown}, nil
+}
+
+func (guard *localStartupGuard) runHTTP(context.Context, *http.Server, *slog.Logger) error {
+	guard.httpStarts++
+	return errors.New("forbidden health startup")
+}
+
+func (guard *localStartupGuard) shutdown() error {
+	guard.shutdowns++
+	return nil
+}
+
+func (*localStartupGuard) Enabled(context.Context, slog.Level) bool { return true }
+
+func (guard *localStartupGuard) Handle(context.Context, slog.Record) error {
+	guard.exportingLogs++
+	return nil
+}
+
+func (guard *localStartupGuard) assertIdle(t *testing.T) {
+	t.Helper()
+	require.Zero(t, guard.constructs, "local dispatch constructed telemetry")
+	require.Zero(t, guard.httpStarts, "local dispatch started HTTP")
+	require.Zero(t, guard.exportingLogs, "local dispatch used the exporting logger")
+	require.Zero(t, guard.shutdowns, "local dispatch closed telemetry")
+}
+
+type startupLogRecord struct {
+	Level   string `json:"level"`
+	Message string `json:"msg"`
+	Error   string `json:"error"`
+}
+
+func readStartupLogs(t *testing.T, output []byte) []startupLogRecord {
+	t.Helper()
+	var records []startupLogRecord
+	for line := range bytes.Lines(output) {
+		var record startupLogRecord
+		require.NoError(t, json.Unmarshal(line, &record))
+		records = append(records, record)
+	}
+	return records
+}
+
+func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
+	factoryErr := errors.New("factory sentinel")
+	httpErr := errors.New("HTTP sentinel")
+	shutdownErr := errors.New("shutdown sentinel")
+	for _, testCase := range []struct {
+		name        string
+		factoryErr  error
+		httpErr     error
+		shutdownErr error
+		wantEvents  []string
+		wantErrors  []error
+		wantLogs    []healthLogRecord
+	}{
+		{name: "constructor failure", factoryErr: factoryErr, wantErrors: []error{factoryErr}, wantEvents: []string{"construct"}, wantLogs: []healthLogRecord{
+			{Source: "local", Message: "actalog stopped", Error: "factory sentinel", Value: "request-value"},
+		}},
+		{name: "HTTP failure", httpErr: httpErr, wantErrors: []error{httpErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
+			{Source: "telemetry", Message: "actalog stopped", Error: "HTTP sentinel", Value: "request-value"},
+		}},
+		{name: "cleanup failure", shutdownErr: shutdownErr, wantErrors: []error{shutdownErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
+			{Source: "local", Message: "could not close PostHog telemetry", Error: "shutdown sentinel", Value: "request-value"},
+		}},
+		{name: "joined failures", httpErr: httpErr, shutdownErr: shutdownErr, wantErrors: []error{httpErr, shutdownErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
+			{Source: "telemetry", Message: "actalog stopped", Error: "HTTP sentinel", Value: "request-value"},
+			{Source: "local", Message: "could not close PostHog telemetry", Error: "shutdown sentinel", Value: "request-value"},
+		}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PORT", "8080")
+			t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+			var events []string
+			var records []healthLogRecord
+			local := slog.New(&healthLogHandler{Handler: slog.DiscardHandler, source: "local", records: &records})
+			remote := slog.New(&healthLogHandler{Handler: slog.DiscardHandler, source: "telemetry", records: &records})
+			ctx, cancel := context.WithCancel(context.WithValue(t.Context(), healthContextKey{}, "request-value"))
+			defer cancel()
+			dependencies := startupDependencies{
+				newTelemetry: func(context.Context, string, *slog.Logger) (healthRuntime, error) {
+					events = append(events, "construct")
+					if testCase.factoryErr != nil {
+						return healthRuntime{}, testCase.factoryErr
+					}
+					return healthRuntime{logger: remote, shutdown: func() error {
+						events = append(events, "shutdown")
+						return testCase.shutdownErr
+					}}, nil
+				},
+				runHTTP: func(context.Context, *http.Server, *slog.Logger) error {
+					events = append(events, "http")
+					cancel()
+					return testCase.httpErr
+				},
+			}
+			err := runHealth(ctx, local, dependencies)
+			for _, expected := range testCase.wantErrors {
+				require.ErrorIs(t, err, expected)
+			}
+			require.Equal(t, testCase.wantEvents, events)
+			require.Equal(t, testCase.wantLogs, records)
+		})
+	}
+}
+
+type healthContextKey struct{}
+
+type healthLogRecord struct {
+	Source   string
+	Message  string
+	Error    string
+	Canceled bool
+	Value    string
+}
+
+type healthLogHandler struct {
+	slog.Handler
+	source  string
+	records *[]healthLogRecord
+}
+
+func (*healthLogHandler) Enabled(context.Context, slog.Level) bool { return true }
+
+func (handler *healthLogHandler) Handle(ctx context.Context, record slog.Record) error {
+	value, _ := ctx.Value(healthContextKey{}).(string)
+	observed := healthLogRecord{Source: handler.source, Message: record.Message, Canceled: ctx.Err() != nil, Value: value}
+	record.Attrs(func(attr slog.Attr) bool {
+		if attr.Key == "error" {
+			observed.Error = attr.Value.String()
+		}
+		return true
+	})
+	*handler.records = append(*handler.records, observed)
+	return nil
 }
