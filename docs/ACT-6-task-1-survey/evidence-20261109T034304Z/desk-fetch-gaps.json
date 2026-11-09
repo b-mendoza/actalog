@@ -1,0 +1,18 @@
+{
+  "attempted_at_precision":"The WebFetch interface did not expose an exact attempt timestamp. These attempts occurred during the 2026-11-09T03:43:41Z to 2026-11-09T03:50:48Z source-reading window.",
+  "blocked_read_policy":"No URL below was retried. No alternate URL to the same failed page was fetched. Required codex delegation was unavailable under parent_not_active, and this bounded task explicitly prohibited delegation. Independent official pages continued.",
+  "failures":[
+    {"row_id":"orca","exact_url":"https://onorca.dev/docs/agents/hooks","status":404,"tool":"WebFetch","source_id":"orca-hooks-failed","body_retrieved":false,"note":"Guessed path failed. A later search located hooks-memory, but that alternate page was not fetched. Native hook details remain a gap."},
+    {"row_id":"chatgpt-desktop","exact_url":"https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt","status":403,"tool":"WebFetch","source_id":"chatgpt-custom-mcp-failed","body_retrieved":false,"note":"No workaround. Independent official quickstart/config pages support limited desktop findings; search summaries are not used as exact quotations."},
+    {"row_id":"chatgpt-desktop","exact_url":"https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app","status":403,"tool":"WebFetch","source_id":"chatgpt-migration-failed","body_retrieved":false,"note":"No workaround. Independent quickstart establishes current app modes, not migration date."},
+    {"row_id":"codex","exact_url":"https://learn.chatgpt.com/docs/mcp","status":404,"tool":"WebFetch","source_id":"codex-mcp-failed","body_retrieved":false,"note":"Guessed path failed. Correct MCP path later appeared in search but was not fetched. Separate config reference and Context7 source snippets establish local MCP fields."}
+  ],
+  "redirects":[
+    {"exact_url":"https://developers.openai.com/codex/hooks/","status":308,"location":"https://learn.chatgpt.com/docs/hooks","followed":true,"note":"Server-provided redirect, not a blocked-page bypass; destination was retrieved and archived as codex-hooks."}
+  ],
+  "unresolved_identity_questions":[
+    "Does Orca mean Stably AI's Orca at github.com/stablyai/orca and onorca.dev?",
+    "Does Instinct mean Spear Street Technology Inc.'s personal assistant at instinct.com?",
+    "Does Muse mean Meta Muse Code at dev.meta.ai/docs/muse-code, rather than Meta consumer Muse or another Muse product?"
+  ]
+}
