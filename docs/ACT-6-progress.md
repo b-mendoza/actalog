@@ -62,3 +62,5 @@
 2026-11-09 09:06 UTC — Task 2 Phase 5: complete — Planned a one-file correction of docs/product-decisions.md across six sections; 5 open questions for Phase 6; no refactoring
 2026-11-09 09:11 UTC — Task 2 Phase 6: complete — Critique iteration 1 passed with 0 items (HIGH=0, MEDIUM=0, LOW=0); no re-plan, no blockers; decisions file has no new decisions
 2026-11-09 09:36 UTC — Task 2 Phase 7: complete — docs/product-decisions.md corrected in six sections (uncommitted on feature branch); requirements PASS, clean code and architecture PASS WITH SUGGESTIONS, security PASS; fix counters 0; ACT-63 Done; 3 design.md follow-ups added to Task 11 and ACT-70
+2026-11-09 09:52 UTC — Task 3 started: Separate local startup from telemetry
+2026-11-09 10:05 UTC — Task 3 Phase 5: complete — Planned mode-specific config.Load, explicit serve health command with Dockerfile/Taskfile launcher update, injected telemetry factory sentinels; refactor during (rename run, pass deps, drop slog.SetDefault)
