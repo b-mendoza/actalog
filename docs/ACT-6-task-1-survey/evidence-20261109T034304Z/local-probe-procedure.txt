@@ -1,0 +1,121 @@
+ACT-6 Task 1. Bounded local probe procedure and limits.
+
+Authority and scope
+The caller approved only disposable local probes under this run root:
+/tmp/actalog-ACT-6-task-1/20261109T034304Z
+No repository file, tracker, real harness configuration, account, credential,
+network endpoint, OS service, or Bot was changed. No native vendor probe ran.
+The Grok Bot approval gate also keeps Claude Code native probes blocked.
+All measured behavior is a local simulation, not a vendor capability claim.
+
+Runtime and dependencies
+Selected executable: /opt/homebrew/bin/python3, Python 3.15.2.
+Host: macOS 27.2 build 26B123, Darwin 27.2.0, arm64, Mac17,8.
+Memory: 51539607552 bytes. Logical CPUs: 18. UID and EUID: 501.
+The runtime inventory found only pip 26.2.2 among Python distributions.
+Read cli/go.mod and frontend/package.json without running either application.
+Use standard-library socket, fcntl, ctypes, json, secrets, pathlib, subprocess,
+and unittest. Their integration is smaller than a new dependency. No MCP
+protocol is implemented. No dependency was installed. No environment value
+was read or defined. Python ran with -I -B to isolate imports and avoid caches.
+Python socket does not expose getpeereid. The local SDK declares libc
+getpeereid(int, uid_t *, gid_t *). ctypes calls it at each socket endpoint.
+
+Command
+python3 -I -B /tmp/actalog-ACT-6-task-1/20261109T034304Z/scratch/relay/probe.py test
+The final suite ran 12 tests in 35.263 seconds and exited 0.
+The same command ran twice before the final run. Both runs passed 12 tests.
+run-1 and run-2 preserve their source and outputs. revision-notes.json states
+why the final source changed. Use final files for conclusions. Earlier runs
+used different wire payload sizes and must not supply the final comparison.
+
+Cases
+1. Start a private Unix socket and query actual peer credentials at both ends.
+   Assert UID 501 at both endpoints, socket mode 0600, directory mode 0700.
+2. Release 16 fresh hook processes from a local file gate. Delay relay readiness
+   1.5 seconds. Use nonblocking flock and pass its descriptor to the one relay.
+   All hooks finished in 403.532166 ms, before readiness. One relay started.
+   Eight events entered the 458-byte spool. Eight events were dropped with
+   explicit spool_full_drop_new replies. Every hook permitted progress.
+   The first two runs also recorded scheduler-dependent spool_busy loss.
+3. Stop on 0.3-second idle, remove socket, then lazily restart for another event.
+4. Bound spool to 8 records and 8192 bytes. Reject the ninth event. Reject a
+   single 8291-byte record. Drop the new event; retain accepted records.
+5. Exit relay on an actual request with code 23. Recover the stale socket and
+   released lock. Spool and later capture the event with a replacement relay.
+6. Make the record path a directory to cause actual EISDIR on write. Return
+   record_write_failed and progress=true. Keep independent action.progress
+   and loss records outside the failed record sink.
+7. Delay record handling 800 ms against a 500 ms socket timeout. The hook
+   returned in 640.862417 ms including Python startup, permitted progress,
+   and spooled its event. The existing lock prevented a second relay.
+8. Use distinct synthetic prompt, command, file, and secret sentinels. Verify
+   metadata-only output through a fresh hook with no opt-in. Select each
+   content opt-in separately. Redact before queue.audit, spool, socket wire,
+   and records. Inspect those stages for the secret sentinel. Source fixtures
+   intentionally contain the synthetic input tokens; emitted records do not.
+9. Record off before persisting off-state. Five separate state processes read
+   off, off, off, on, on. A fresh hook in off-state made no queue or relay start.
+   A fresh hook after on resumed capture. This is not a reboot or a real CLI.
+10. Send one malformed local wire schema. Return invalid_wire_event, no record,
+    and progress=true. This is not a native vendor wire contract.
+11. Check a proposed in-memory correlation fixture. Generate 256-bit random
+    session/task IDs through secrets.token_hex(32). Check five synthetic
+    trigger categories, valid bindings, missing/unknown/other-session keys,
+    missing/unknown/other-session/closed task IDs, and retired keys. Preserve
+    existing records. Reject invalid association with bootstrap/retry guidance.
+    Six valid records survived. No invalid binding added a record. No live
+    trigger was sent. IDs correlate records; they do not authenticate callers.
+12. Measure process-to-socket and persistent socket latency independently.
+
+Final latency method
+Use time.monotonic_ns. Run 20 warmups then 200 measured samples per path.
+Keep all 440 raw samples. Percentiles use nearest rank:
+sorted_samples[ceil(percentile / 100 * n) - 1]. Exclude warmups.
+Both paths transmit the identical 95-byte sanitized JSON line. The hook
+receives a 136-byte typed JSON line on stdin before sanitization. Inspect all
+440 wire frames to verify the bytes, not only the declared size.
+Wire SHA256: 7fbb13d623300d3c8b8653383c3a6d988bdb1504ae07ed00440d95789f67ac51
+
+Process-to-socket boundary: parent before Popen through child completion.
+Includes Python startup/imports, stdin parsing, redaction, queue audit append,
+connection, actual peer UID lookup, record append, reply, and process exit.
+p50 125.523125 ms; p95 161.391084 ms; 200 samples; no measurement errors.
+Persistent socket boundary: sendall on an already open socket through complete
+reply parsing. Excludes process startup, connect, and client credential lookup.
+Both peer credential checks finish before this measurement. It includes
+record append, but no fsync.
+p50 1.032625 ms; p95 1.828167 ms; 200 samples; no measurement errors.
+Cold hook completion 118.51675 ms; cold readiness 213.822 ms. One sample only.
+Load after final sampling: 30.5546875, 28.5810546875, 25.244140625.
+No performance threshold was set. The host was loaded. These Python fixture
+numbers do not establish native-hook latency. No new HTTPS benchmark ran.
+The historical 5.7 ms and 203.6 ms values are not a current comparison.
+
+Limits and known gaps
+No approved Linux host exists in this scope. Linux is blocked, not simulated.
+Different-UID negative tests need unapproved privilege or account changes.
+No reboot ran. Background Items UI changes/notices were not observable; no
+service, launch agent, login item, or vendor launch command was configured.
+No complete G6 conformance is claimed. Native compact/clear/resume/fork links,
+live feedback binding, every proposed tool, native CLI linkage, and cross-Bot
+separation remain unverified. CLI is unbound. No one-event vendor block or
+escalation delivery was tested. There is no native capture/feedback result.
+The probe redactor detects only the supplied synthetic secret pattern. It is
+not a production privacy implementation. Queues are bounded but not durable:
+there is no fsync, replay deduplication, ordering guarantee, or exactly-once
+claim. A response-loss retry can duplicate records. The startup_spooled reply
+means accepted by the disposable spool, not confirmed delivery. File locks
+serialize local starts only while their owning process holds the descriptor.
+The fixture does not prove a complete Claude Code or cooperative Grok Bot path.
+Both release evidence checks remain blocked by missing native access/approval.
+No real routine webhook delivery evidence exists. No local fake closes it.
+
+Cleanup
+The collector saves source snapshots, raw runtime observations, permissions,
+PID/start/stop records, hashes, and this procedure before removing only owned
+runtime case directories and scratch/relay. cleanup.json holds exact removed
+paths and the final process check. It does not remove this run root, pre-existing
+configs, other evidence, or any repository file. Retained files are inert
+source text and data, not executable probe/config/runtime files. Evidence is
+local and temporary. The OS may delete it. No off-machine copy was made.

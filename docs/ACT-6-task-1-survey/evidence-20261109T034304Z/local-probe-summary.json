@@ -1,0 +1,64 @@
+{
+  "cleanup": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/cleanup.json",
+  "latency": {
+    "cold_hook_ms": 118.51675,
+    "cold_ready_ms": 213.822,
+    "cold_reply": {
+      "captured": true,
+      "client_peer_uid": null,
+      "gap": "startup_spooled",
+      "progress": true,
+      "server_peer_uid": null,
+      "server_pid": 32072
+    },
+    "errors": 0,
+    "hook_boundary": "parent before Popen through child socket acknowledgment and process exit; includes Python startup, stdin parsing, redaction, queue audit append, connect, peer UID, record append, acknowledgment, exit",
+    "limit": "Python disposable fixture only, one loaded macOS host. No native hook or durable-fsync benchmark.",
+    "load_after": [
+      30.5546875,
+      28.5810546875,
+      25.244140625
+    ],
+    "method": "nearest rank pXX = sorted[ceil(XX/100*n)-1]; monotonic_ns; warmups excluded",
+    "payload_bytes": 95,
+    "payload_sha256": "7fbb13d623300d3c8b8653383c3a6d988bdb1504ae07ed00440d95789f67ac51",
+    "stdin_payload_bytes": 136,
+    "summary": {
+      "hook_process_to_socket_ack_and_exit": {
+        "maximum_ms": 217.1495,
+        "minimum_ms": 105.618583,
+        "p50_ms": 125.523125,
+        "p95_ms": 161.391084,
+        "samples": 200,
+        "warmups": 20
+      },
+      "warm_persistent_socket_ack": {
+        "maximum_ms": 2.563209,
+        "minimum_ms": 0.600042,
+        "p50_ms": 1.032625,
+        "p95_ms": 1.828167,
+        "samples": 200,
+        "warmups": 20
+      }
+    },
+    "threshold": null,
+    "warm_boundary": "existing socket sendall through full reply line parse; no process startup/connect or client credential lookup; includes record append, not fsync"
+  },
+  "limits": [
+    "Native Grok Bot approval and account setup missing; no Bot action performed.",
+    "Claude Code native probes remain blocked behind Grok Bot order and lack exact configuration approval.",
+    "Real xAI routine webhook approval, access and independent delivery evidence missing.",
+    "Linux host unavailable. Different-UID rejection not tested. Actual reboot not tested.",
+    "Background Items UI not inspected. No vendor launch or complete native coverage verified."
+  ],
+  "local_tests": {
+    "errors": 0,
+    "failures": 0,
+    "run": 12,
+    "successful": true
+  },
+  "observation_count": 12,
+  "privacy_scan": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/relay/macos/privacy-scan.json",
+  "retention": "Local temporary evidence only. OS cleanup may remove these files.",
+  "status": "BLOCKED"
+}

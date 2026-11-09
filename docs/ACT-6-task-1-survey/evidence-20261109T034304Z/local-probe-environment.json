@@ -1,0 +1,44 @@
+{
+  "os": "macOS-27.2-arm64-arm-64bit-Mach-O",
+  "python": "3.15.2 (main, Oct 25 2026, 16:57:51) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "executable": "/opt/homebrew/opt/python@3.15/bin/python3.15",
+  "uid": 501,
+  "euid": 501,
+  "cpus": 18,
+  "load": [
+    27.423828125,
+    27.1474609375,
+    23.7109375
+  ],
+  "hardware": [
+    "Mac17,8",
+    "51539607552",
+    "18"
+  ],
+  "distributions": [
+    {
+      "name": "pip",
+      "version": "26.2.2"
+    }
+  ],
+  "socket_python_getpeereid": false,
+  "credential_api": "libc getpeereid through stdlib ctypes; local SDK unistd.h declaration verified",
+  "library_decision": "Only pip is installed in selected Python. Use Python stdlib socket, fcntl, ctypes, json, pathlib, secrets, subprocess and unittest. No MCP protocol implementation is needed or attempted. Installed Go/JS application manifests do not supply this disposable socket probe. New dependency integration would exceed the small local mechanism. No packages installed.",
+  "scope": "Local simulation only. No native vendor probes, network, authentication, environment readers, services or repository writes.",
+  "limits": {
+    "spool_max_records": 8,
+    "spool_max_bytes": 8192,
+    "frame_max_bytes": 8192,
+    "socket_timeout_seconds": 0.5,
+    "normal_idle_seconds": 1.2,
+    "warmups": 20,
+    "samples": 200
+  },
+  "gaps": [
+    "Linux host unavailable in approved scope",
+    "Different-UID client needs unapproved account/privilege changes",
+    "Actual reboot not authorized",
+    "Native Grok Bot first probe blocked; Claude native probes not run",
+    "Background Items UI visibility unavailable; no OS services configured"
+  ]
+}
