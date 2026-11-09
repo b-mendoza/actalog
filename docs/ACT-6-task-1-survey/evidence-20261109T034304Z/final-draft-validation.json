@@ -1,0 +1,21 @@
+{
+  "checked_at_utc": "2026-11-09T04:04:12.365682+00:00",
+  "checks": {
+    "valid_draft": true,
+    "reject_missing_row": true,
+    "reject_duplicate_row": true,
+    "reject_wrong_order": true,
+    "reject_missing_capability": true,
+    "reject_broken_source": true,
+    "reject_false_native_observation": true,
+    "reject_missing_version_marker": true,
+    "reject_invalid_capability_status": true,
+    "34_retrieved_snapshot_hashes": true,
+    "retained_evidence_paths_exist": true,
+    "scratch_runtime_empty": true
+  },
+  "limitations": [
+    "No semantic proof for unsupported claims from schema-only checks.",
+    "No native coverage, full requirements or quality-gate verdict."
+  ]
+}
