@@ -6,15 +6,15 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 
 ## Internal package layout
 
-| Package | Responsibility |
-| --- | --- |
-| `httpx` | Provides CORS and request logging middleware. |
-| `bindings` | Validates browser analytics headers. Attaches browser IDs to each request context. |
-| `telemetry` | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits. |
-| `config` | Validates HTTP settings, PostHog settings, and the data directory with `Load()`. Local commands require the same environment as HTTP but do not create telemetry clients. |
-| `snapshot` | Runs [Git recovery](#git-recovery). |
-| `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo). |
-| `recovery` | Owns the shared [JSON result model and local result log](#json-result-contract). |
+| Package      | Responsibility                                                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `httpx`      | Provides CORS and request logging middleware.                                                                                                        |
+| `bindings`   | Validates browser analytics headers. Attaches browser IDs to each request context.                                                                   |
+| `telemetry`  | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits.                            |
+| `config`     | `Load(mode)` parses and validates only the selected mode's settings. Local mode uses the data directory. Health mode uses HTTP and PostHog settings. |
+| `snapshot`   | Runs [Git recovery](#git-recovery).                                                                                                                  |
+| `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo).                                                                                          |
+| `recovery`   | Owns the shared [JSON result model and local result log](#json-result-contract).                                                                     |
 
 ## Tooling layout
 
@@ -31,14 +31,14 @@ CORS middleware handles preflight requests. Request logging records the method, 
 ## Runtime
 
 [main.go](../main.go) starts HTTP only when the argument list is empty.
-Local commands use `config.Load()` and require the same environment as HTTP.
-They do not create telemetry clients or start HTTP.
+Recovery commands use `config.Load(config.Local)` to validate local storage settings.
+They ignore health credentials and port settings. They do not create telemetry clients or start HTTP.
 An unknown top-level command returns a usage result without loading configuration.
 See the [JSON result contract](#json-result-contract) for output and exit rules.
 
 The CLI uses the shell environment. It has no `.env` loader.
 [config.go](../internal/config/config.go) defines and validates backend settings.
-HTTP startup validates configuration before it creates telemetry clients.
+HTTP startup uses `config.Load(config.Health)` before it creates telemetry clients. Local storage settings do not affect health startup.
 Request bindings precede request logging, CORS, and routing, so error logs can use validated browser IDs.
 The service handles SIGINT and SIGTERM with a bounded graceful shutdown.
 It closes telemetry after the HTTP server stops.
@@ -80,12 +80,12 @@ It does not force an overwrite of conflicting local work.
 Native apply can update or remove a clean tracked file when the saved change requires it.
 The agent or user must resolve conflicts.
 
-| Outcome | Result |
-| --- | --- |
-| Apply succeeds | `ok: true`, `effect: completed`, if local logging also succeeds. |
-| Git reports unmerged paths | `MERGE_CONFLICTS`, `effect: partial`, and the paths in `conflicts`. |
-| Current files block apply | `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN`. Other paths may already have changed. Inspect `effect` and the work tree. |
-| Apply succeeds without restoring staging | `effect: completed`. The next message states that staged state was not restored. |
+| Outcome                                  | Result                                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Apply succeeds                           | `ok: true`, `effect: completed`, if local logging also succeeds.                                                |
+| Git reports unmerged paths               | `MERGE_CONFLICTS`, `effect: partial`, and the paths in `conflicts`.                                             |
+| Current files block apply                | `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN`. Other paths may already have changed. Inspect `effect` and the work tree. |
+| Apply succeeds without restoring staging | `effect: completed`. The next message states that staged state was not restored.                                |
 
 Other failures return `OPERATION_FAILED` unless they match a specific error code.
 Rollback keeps the snapshot for later use.
@@ -125,18 +125,18 @@ The [recovery package](../internal/recovery/recovery.go) defines the shared Git 
 Local commands return one JSON result on stdout when stdout is writable.
 The output keeps `<`, `>`, and `&` literal.
 
-| Field | Meaning |
-| --- | --- |
-| `schema_version` | `1`. |
-| `ok` | Whether the operation and required local logging succeeded. |
-| `operation` | `git.snapshot`, `git.rollback`, `pg.snapshot`, `pg.rollback`, or `usage`. |
-| `operation_id` | A new lowercase UUID v4 for this attempt. |
-| `snapshot_id` | The snapshot ID, or `null` when no ID is assigned. An assigned ID alone does not prove that capture succeeded. |
-| `effect` | `none`, `unknown`, `partial`, or `completed`. This describes the target effect, not log success. |
-| `error` | `null`, or an object with `code` and `message`. |
-| `conflicts` | An array of conflicted Git paths. Otherwise, `[]`. |
-| `log` | `not_attempted`, `written`, or `failed`. |
-| `next` | `null`, or an object with `action` and `message`. |
+| Field            | Meaning                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `schema_version` | `1`.                                                                                                           |
+| `ok`             | Whether the operation and required local logging succeeded.                                                    |
+| `operation`      | `git.snapshot`, `git.rollback`, `pg.snapshot`, `pg.rollback`, or `usage`.                                      |
+| `operation_id`   | A new lowercase UUID v4 for this attempt.                                                                      |
+| `snapshot_id`    | The snapshot ID, or `null` when no ID is assigned. An assigned ID alone does not prove that capture succeeded. |
+| `effect`         | `none`, `unknown`, `partial`, or `completed`. This describes the target effect, not log success.               |
+| `error`          | `null`, or an object with `code` and `message`.                                                                |
+| `conflicts`      | An array of conflicted Git paths. Otherwise, `[]`.                                                             |
+| `log`            | `not_attempted`, `written`, or `failed`.                                                                       |
+| `next`           | `null`, or an object with `action` and `message`.                                                              |
 
 The CLI exits 0 when `ok` is true and 1 when it is false.
 An output-write failure also exits 1.
@@ -152,16 +152,16 @@ It preserves an existing error code and adds the log failure to the message.
 If no earlier error exists, it returns `LOG_FAILED`.
 Inspect completed or partial effects before retrying.
 
-| Error code | Meaning | Usual next action |
-| --- | --- | --- |
-| `INVALID_INPUT` | Invalid arguments, snapshot ID, URL, or configuration. | `correct_input` |
-| `UNSUPPORTED_TARGET` | Unsupported repository state, Git settings, or Postgres target. | `inspect_state` |
-| `SNAPSHOT_NOT_FOUND` | The Git bundle, Postgres record, or Postgres snapshot database is absent. | `inspect_state` |
-| `LOCK_HELD` | Another Actalog Git operation holds the lock, or a stale lock remains. | `wait_for_lock` |
-| `MERGE_CONFLICTS` | Git left unmerged paths. | `resolve_conflicts` |
-| `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN` | Current or ignored files block Git apply. | `inspect_state` |
-| `OPERATION_FAILED` | Another operation, validation, or cleanup failure. | `inspect_state` |
-| `LOG_FAILED` | Local logging failed after an otherwise successful operation. | `inspect_state` |
+| Error code                           | Meaning                                                                   | Usual next action   |
+| ------------------------------------ | ------------------------------------------------------------------------- | ------------------- |
+| `INVALID_INPUT`                      | Invalid arguments, snapshot ID, URL, or configuration.                    | `correct_input`     |
+| `UNSUPPORTED_TARGET`                 | Unsupported repository state, Git settings, or Postgres target.           | `inspect_state`     |
+| `SNAPSHOT_NOT_FOUND`                 | The Git bundle, Postgres record, or Postgres snapshot database is absent. | `inspect_state`     |
+| `LOCK_HELD`                          | Another Actalog Git operation holds the lock, or a stale lock remains.    | `wait_for_lock`     |
+| `MERGE_CONFLICTS`                    | Git left unmerged paths.                                                  | `resolve_conflicts` |
+| `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN` | Current or ignored files block Git apply.                                 | `inspect_state`     |
+| `OPERATION_FAILED`                   | Another operation, validation, or cleanup failure.                        | `inspect_state`     |
+| `LOG_FAILED`                         | Local logging failed after an otherwise successful operation.             | `inspect_state`     |
 
 The next actions are `correct_input`, `inspect_state`, `wait_for_lock`, and `resolve_conflicts`.
 Successful results can also request `inspect_state`.

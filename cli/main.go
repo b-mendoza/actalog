@@ -99,7 +99,7 @@ func dispatch(ctx context.Context, args []string, output io.Writer, dependencies
 
 // runHealth constructs clients and closes telemetry after the HTTP server stops.
 func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDependencies) error {
-	cfg, err := config.Load()
+	cfg, err := config.Load(config.Health)
 	if err != nil {
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
@@ -198,7 +198,7 @@ func postgresCommand(ctx context.Context, args []string, cfg config.Config) reco
 }
 
 func runLocal(ctx context.Context, args []string) recovery.Result {
-	cfg, err := config.Load()
+	cfg, err := config.Load(config.Local)
 	if err != nil {
 		return recovery.New("usage").Fail("INVALID_INPUT", err)
 	}

@@ -11,33 +11,64 @@ import (
 	"github.com/go-playground/validator/v10/non-standard/validators"
 )
 
-// Config is the validated environment configuration. Every field is guaranteed
-// to satisfy its validation tags once Load returns without error.
+// Mode selects the settings needed by one startup path.
+type Mode string
+
+const (
+	// Local keeps recovery commands independent of health and telemetry settings.
+	Local Mode = "local"
+
+	// Health selects the deployed HTTP service, which requires telemetry credentials.
+	Health Mode = "health"
+)
+
+// Config contains validated settings for the selected mode. Other fields are unset.
 type Config struct {
-	// Port is the TCP port the HTTP server listens on.
-	Port int `env:"PORT" envDefault:"8080" validate:"gte=1,lte=65535"`
-	// PostHogProjectToken is required and has no surrounding whitespace.
-	// It authenticates PostHog events, error tracking, and logs.
-	PostHogProjectToken string `env:"POSTHOG_PROJECT_TOKEN" validate:"notblank,startswith=phc_"`
-	DataDir             string `env:"ACTALOG_DATA_DIR,expand" envDefault:"${HOME}/.local/share/actalog" validate:"required,absolute"`
+	Port                int
+	PostHogProjectToken string
+	DataDir             string
 }
 
-// Load parses and validates the environment into Config.
-func Load() (Config, error) {
-	cfg, err := env.ParseAs[Config]()
-	if err != nil {
-		return Config{}, fmt.Errorf("reading environment: %w", err)
-	}
+type localEnvironment struct {
+	DataDir string `env:"ACTALOG_DATA_DIR,expand" envDefault:"${HOME}/.local/share/actalog" validate:"required,absolute"`
+}
 
-	cfg.PostHogProjectToken = strings.TrimSpace(cfg.PostHogProjectToken)
+type healthEnvironment struct {
+	Port                int    `env:"PORT" envDefault:"8080" validate:"gte=1,lte=65535"`
+	PostHogProjectToken string `env:"POSTHOG_PROJECT_TOKEN" validate:"notblank,startswith=phc_"`
+}
 
+// Load parses and validates only the selected mode's environment settings.
+func Load(mode Mode) (Config, error) {
 	configValidator, err := newConfigValidator()
 	if err != nil {
 		return Config{}, fmt.Errorf("creating configuration validator: %w", err)
 	}
+	var cfg Config
+	var validationErr error
+	switch mode {
+	case Local:
+		local, err := env.ParseAs[localEnvironment]()
+		if err != nil {
+			return Config{}, fmt.Errorf("reading environment: %w", err)
+		}
+		validationErr = configValidator.Struct(local)
+		cfg.DataDir = local.DataDir
+	case Health:
+		health, err := env.ParseAs[healthEnvironment]()
+		if err != nil {
+			return Config{}, fmt.Errorf("reading environment: %w", err)
+		}
+		health.PostHogProjectToken = strings.TrimSpace(health.PostHogProjectToken)
+		validationErr = configValidator.Struct(health)
+		cfg.Port = health.Port
+		cfg.PostHogProjectToken = health.PostHogProjectToken
+	default:
+		return Config{}, fmt.Errorf("invalid configuration mode: %q", mode)
+	}
 
-	if err := configValidator.Struct(cfg); err != nil {
-		return Config{}, fmt.Errorf("invalid configuration: %w", err)
+	if validationErr != nil {
+		return Config{}, fmt.Errorf("invalid configuration: %w", validationErr)
 	}
 
 	return cfg, nil
