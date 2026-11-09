@@ -1,0 +1,18 @@
+{
+  "source_id": "opencode-server",
+  "row_id": "opencode",
+  "exact_url": "https://opencode.ai/docs/build/plugins/server",
+  "vendor_product": "Anomaly OpenCode",
+  "documented_version": "V2 API; V1 object form supported in 1.18.29",
+  "claim": "Current V2 hook API, permission evaluation, exact exposed fields",
+  "retrieved_at_utc": "2026-11-09T03:50:50.728992+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://opencode.ai/docs/build/plugins/server",
+  "content_type": "text/html",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/opencode/sources/opencode-server/source.html",
+  "sha256": "499e88dcedd07c8eca50ce73f16c8179852e9b298c1757d86ea4f1b161947a70",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:51.178381+00:00"
+}

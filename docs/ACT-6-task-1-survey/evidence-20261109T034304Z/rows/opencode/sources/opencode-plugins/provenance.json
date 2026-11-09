@@ -1,0 +1,18 @@
+{
+  "source_id": "opencode-plugins",
+  "row_id": "opencode",
+  "exact_url": "https://opencode.ai/docs/plugins/",
+  "vendor_product": "Anomaly OpenCode",
+  "documented_version": "not stated",
+  "claim": "Current V2 plugin installation and removal",
+  "retrieved_at_utc": "2026-11-09T03:50:50.385914+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://opencode.ai/docs/plugins/",
+  "content_type": "text/html",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/opencode/sources/opencode-plugins/source.html",
+  "sha256": "f097b12a667b73b3a3502cd0c521ed812409c9e1bca9a5a08e7ca54fc262fef1",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:50.728393+00:00"
+}

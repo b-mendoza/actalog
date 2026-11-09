@@ -1,0 +1,18 @@
+{
+  "source_id": "opencode-mcp",
+  "row_id": "opencode",
+  "exact_url": "https://opencode.ai/docs/mcp-servers",
+  "vendor_product": "Anomaly OpenCode",
+  "documented_version": "V2 config; protocol revisions through 2026-07-28; current application version not stated",
+  "claim": "Local MCP config and ai.opencode/sessionID metadata",
+  "retrieved_at_utc": "2026-11-09T03:50:51.179038+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://opencode.ai/docs/mcp-servers",
+  "content_type": "text/html",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/opencode/sources/opencode-mcp/source.html",
+  "sha256": "020d4a488a4fe4b68998ccfa64cfaebb74485c133287705fbafd88600f9ef4a4",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:51.537552+00:00"
+}
