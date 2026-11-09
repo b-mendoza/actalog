@@ -1,0 +1,305 @@
+Grok Bot | SpaceXSI Docs
+API
+Grok BuildGrok BotGrokX Subscription
+Search
+⌘K
+API Console
+Products
+Grok
+Status
+Loading...
+Resources
+llms.txtDiscordEmail supportTerms and Policies
+Get started
+Overview
+Get started
+Use cases
+How Grok Bot works
+Changelog
+Use Grok Bot
+Message and collaborate
+Files and results
+Use the computer and apps
+Create and manage Bots
+Skills and routines
+Approvals and privacy
+Vault and secure sign-in
+Shared Bots
+Grok Bot for Mobile
+Add a Bot to Slack
+Tag @bot on X
+Teams and enterprises
+Admin overview
+Deploy to your organization
+Identity and access
+Private networks
+TLS-inspecting proxies
+Manage computers
+Inference hooks
+Security
+Security FAQ
+Reference
+Settings and notifications
+Troubleshooting
+FAQ
+API
+Docs
+REST Reference
+Grok Build
+Grok Bot
+Grok
+X Subscription
+Get started
+Overview
+Get started
+Use cases
+How Grok Bot works
+Changelog
+Use Grok Bot
+Message and collaborate
+Files and results
+Use the computer and apps
+Create and manage Bots
+Skills and routines
+Approvals and privacy
+Vault and secure sign-in
+Shared Bots
+Grok Bot for Mobile
+Add a Bot to Slack
+Tag @bot on X
+Teams and enterprises
+Admin overview
+Deploy to your organization
+Identity and access
+Private networks
+TLS-inspecting proxies
+Manage computers
+Inference hooks
+Security
+Security FAQ
+Reference
+Settings and notifications
+Troubleshooting
+FAQ
+Get started
+Grok Bot
+Copy for LLMView as Markdown
+Grok Bot is your proactive AI teammate. It can help you build a deck, run a
+marketing campaign, book a dinner reservation, or keep your calendar in sync with
+all of your schedule changes.
+It's an agent with access to a real computer in the cloud, so it can do all the
+things you can.
+Get startedSee use cases
+Grok Bot for teams
+An entire team of bots
+Bots can take on big tasks that might otherwise take hours or days. They work
+across apps, websites, and tools, and with one another: multiple Bots can work
+together, like a real team.
+Chat is the main interface for Grok Bot, but you can also start a voice call or
+send a voice note. Bots work best when you connect them with the tools you use
+every day: Slack, Notion, Drive, Teams, and more. Grok Bot supports custom
+tooling, so it can interact with any MCP or API.
+Google Drive
+Draft from what’s already there. Reads the briefs and past decks in a folder, drafts the next one in your format, and leaves it in Drive for your edits.
+Google Calendar
+Start each week with a plan. Every Sunday evening, reads the week ahead, flags clashes and packed days, and sends you a short plan for Monday.
+Gmail
+Wake up to a sorted inbox. Sorts the night’s mail before you’re up, drafts replies to the threads that need you, and leaves every draft for you to send.
+Granola
+Turn notes into next steps. Each evening, reads the day’s Granola notes, pulls out every action item with its owner, and drafts a post for your team’s Slack channel that goes out once you approve.
+Slack
+Pick up requests as they come in. Watches for mentions of your name, starts on the ask, like marketing copy or a campaign brief, and sends you a draft to approve before it replies in the thread.
+Notion
+Keep project pages current. Every Friday, drafts a progress update for each project page, highlights what changed, and adds it once you approve.
+Browse all apps
+Your primary Bot
+Ask your main Bot what's new, and it answers for every Bot working for you.
+Chief of StaffNothing is blocked
+Grok BotBrief is ready for #design
+LeadsFour replies need your yes
+Chief of Staff
+Chief of Staff
+9:41 AM
+Anything I should know this morning?
+Your manager moved Thursday's review to 3 PM, and your calendar already shows it. The morning brief is ready for #design.
+Leads drafted four intro replies. They're waiting on your yes. Nothing is blocked.
+Chief of Staff
+Anything I should know this morning?
+Your manager moved Thursday's review to 3 PM. The brief is ready for #design, and Leads has four replies waiting on your yes. Nothing is blocked.
+Message Chief of Staff
+Morning briefing
+Each morning, one Bot sums up your mail, calendar, Slack, and docs in a single post.
+Chief of StaffNothing is blocked
+Grok Bot
+LeadsFour replies need your yes
+ExpensesReceipt is logged
+Grok Bot
+Grok Bot
+8:00 AM
+morning brief:
+inbox. 1 reply needs you
+crit moved to 10:30
+#launch. needs a yes
+brand doc. 2 comments
+post it in #design
+Grok Bot
+morning brief:
+inbox. 1 reply needs you
+crit moved to 10:30
+#launch. needs a yes
+brand doc. 2 comments
+post it in #design
+Message Grok Bot
+Use the computer and apps
+Your Bots share a cloud computer, so they can use apps and sites that have no connector.
+Chief of StaffNothing is blocked
+Dispatch
+Grok BotBrief is ready for #design
+LeadsFour replies need your yes
+ExpensesReceipt is logged
+Dispatch
+Dispatch
+check the north loop
+Thinking
+DispatchRoute notes
+DetailsLibraryComputer
+bot@cloud: ~FileEditViewTerminalTabsHelpbot@cloud:~$ ls routesdashboard.html  north-loop.csv  notes.mdbot@cloud:~$ head -4 routes/north-loop.csvstop,arrival,loadPier 4,06:10,12Mill Lane,06:24,9Old Quay,06:41,15bot@cloud:~$ open routes/dashboard.htmlbot@cloud:~$ North loop · Routesroutes.example.com/north-loopNorth loopWednesday · 14 stops · 3 trucksStops14Drive time2h 10mRunning late1Load by stopPier 406:1012Mill Lane06:249Old Quay06:4115
+Dispatch’s screen
+Dispatch
+check the north loop
+ComputerWorking
+Reading the route dashboard
+bot@cloud: ~FileEditViewTerminalTabsHelpbot@cloud:~$ ls routesdashboard.html  north-loop.csv  notes.mdbot@cloud:~$ head -4 routes/north-loop.csvstop,arrival,loadPier 4,06:10,12Mill Lane,06:24,9Old Quay,06:41,15bot@cloud:~$ open routes/dashboard.htmlbot@cloud:~$ North loop · Routesroutes.example.com/north-loopNorth loopWednesday · 14 stops · 3 trucksStops14Drive time2h 10mRunning late1Load by stopPier 406:1012Mill Lane06:249Old Quay06:4115
+Message Dispatch
+Give a Bot a job
+Hand a Bot one clear job, like qualifying leads, and it drafts every reply for your OK.
+Chief of StaffNothing is blocked
+Grok BotBrief is ready for #design
+Leads
+ExpensesReceipt is logged
+Leads
+Leads
+qualify this morning's inbound leads and hold time for intros with the good ones
+12 came in. ready for your OK:
+4 replies drafted
+4 intros held
+8 declines drafted
+Leads
+qualify this morning's inbound leads and hold time for intros with the good ones
+12 came in. ready for your OK:
+4 replies drafted
+4 intros held
+8 declines drafted
+Message Leads
+Connect your tools
+Connect the apps you use, and one Bot works across Gmail, Slack, and Drive.
+Chief of StaffNothing is blocked
+Inbox
+Grok BotBrief is ready for #design
+LeadsFour replies need your yes
+ExpensesReceipt is logged
+Inbox
+Inbox
+Connected
+Google Drive, connected
+Google Calendar, connected
+Gmail, connected
+Slack, connected
+Granola, not connected
+Notion, not connected
+every friday: log support emails, post a summary in #support, save it to drive
+done for this week:
+18 emails read
+tracker updated
+summary posted
+week 44 saved
+Inbox
+every friday: log support emails, post a summary in #support, save it to drive
+done for this week:
+18 emails read
+tracker updated
+summary posted
+week 44 saved
+Message Inbox
+Run it every morning
+Ask a Bot to repeat a task, and it becomes a routine that runs on the schedule you set.
+Chief of StaffNothing is blocked
+Grok Bot
+LeadsFour replies need your yes
+ExpensesReceipt is logged
+Grok Bot
+Grok Bot
+8:02 AM
+do this every weekday at 8
+done. Digest runs weekdays at 8:00 AM:
+checks inbox
+checks calendar
+posts to #design
+DetailsLibraryComputer
+Routines
+DigestWeekdays at 8:00 AM
+Inbox sweepEvery hour
+Friday wrapFridays at 4:00 PM
+Grok Bot
+post the brief in #design every weekday at 8
+Created routineDigest
+done. Digest runs weekdays at 8:00 AM:
+checks inbox
+checks calendar
+posts to #design
+Message Grok Bot
+A team runs the campaign
+Several Bots split a campaign, pass the work along, and bring it to you for review.
+Chief of StaffThe campaign is ready for you
+Campaign
+Sign-upsNumbers are in the sheet
+Launch draftsDraft is in Drive
+Fact checkCampaign ready for your review.
+Inbox
+Grok BotBrief is ready for #design
+LeadsLead replies sent
+Chief of Staff
+Chief of Staff
+9:41 AM
+How's the campaign coming?
+Sign-ups pulled the week's numbers, and Launch drafts wrote the campaign from them. Fact check compared it with the sheet and the brand doc, and it's ready for your review.
+SRGrok Bot
+Chief of Staff
+The campaign is ready for you
+Sign-ups
+Numbers are in the sheet
+Launch drafts
+Draft is in Drive
+Fact check
+Campaign ready for your review.
+Grok Bot
+Brief is ready for #design
+What makes Grok Bot different
+Bots hand off workBots share a computerTalk to it like a teammateBots learn quicklyBots remember youWorks where you are
+Bots work together, then bring you in. One Bot's routine pulls the week's numbers, another Bot drafts a campaign from them, and a third reviews it. Then they hand it to you to approve, edit, or send back.
+Bots hand off work
+A Bot can do real work, the way a person would. Under the hood, your Bots share a persistent cloud computer with a browser, filesystem, and terminal, just like yours.
+Bots share a computer
+Hand off work as easily as telling a coworker. Call your Bot or send a voice note from wherever you are, and it gets to work just as it would on a typed message.
+Talk to it like a teammate
+Show it once, and it can take it from there. Walk a Bot through a task once, and it can save the steps as a skill and rerun them on a schedule.
+Bots learn quickly
+You never have to start over or repeat yourself. Your Bot picks up where it left off, with your preferences, files, and logins already in place.
+Bots remember you
+Your Bot meets you where you already work. Work with Bots on desktop, mobile, in Slack, or on X.
+Works where you are
+Prebuilt bots to get started
+Bots that are already set up for a job. Open one in the marketplace to see what it does.
+OverheardWatches Reddit, Hacker News, news sites, and X for third-party mentions of your name, brand, and URLs, then sends a short weekday digest when something clears the bar. Stays quiet on dead days and never posts on your behalf.
+TradbotWatches your personal email and calendar so school forms, bills, and RSVPs don't slip. Drafts the reply, catches the pickup clash, and never sends without you.
+Meeting Recap DeckTurns your meeting notes into a recap deck in your slide template. Works from notes you paste or upload, and never invents a quote.
+Pitch Deck CoachReviews a pitch deck and reports what an investor is likely to understand, believe, question, and remember, then helps strengthen the story, evidence, and slides.
+Browse the marketplace
+Popular guides
+Create and manage Bots
+Message and collaborate
+Files and results
+Skills and routines
+Approvals, security, and privacy
+Troubleshooting
+Last updated: November 7, 2026

@@ -1,0 +1,16 @@
+{
+  "library_id": "/websites/x_ai_grok-bot",
+  "query": "What is the exact routine inbound webhook request schema, authentication security, approval procedure, response and delivery semantics for Grok Bot routines?",
+  "retrieved_on_utc": "2026-11-09",
+  "retrieved_at_utc": null,
+  "time_limit": "The Context7 result did not state its retrieval time.",
+  "observation": "not observed",
+  "result_source_urls": [
+    "https://docs.x.ai/grok-bot/skills-routines-and-automations",
+    "https://docs.x.ai/grok-bot/inference-hooks",
+    "https://docs.x.ai/grok-bot/security"
+  ],
+  "returned_routine_excerpt": "Ask the Bot to add a webhook trigger to the routine, then open the routine on desktop. The **Webhook** section shows three fields:\n\n* **POST to** is the URL.\n* **key** is the secret. Senders include it as `Authorization: Bearer <key>`.\n* **header** is that full header, ready to copy.\n\nClick a field to copy it. Send an HTTP POST to that URL with the header and, optionally, a JSON body; the Bot receives the body with the routine instruction. A `200` response means Grok Bot accepted the call and started a run, not that the Bot has finished; check the Bot's chat for the result. Any other response means a run didn't start, so confirm that the routine isn't paused and that the request uses the current key.",
+  "secondary_result_limit": "The returned generated inference APIDOC marked several frame fields required and did not reflect all nullability. The directly retrieved official field table says actor.id can be null and config-test has no member/session/model. Direct snapshots control. The additional security URL was not directly fetched and is not a primary source record.",
+  "primary_sources": ["grok-routines", "grok-inference"]
+}

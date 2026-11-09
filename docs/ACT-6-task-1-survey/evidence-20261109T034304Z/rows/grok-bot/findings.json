@@ -1,0 +1,178 @@
+{
+  "row_id": "grok-bot",
+  "order": 1,
+  "vendor_product_edition": "Grok Bot; docs.x.ai publishes these documents. The documents say Cursor runs the cloud computers, app connections, authentication and team controls. Individual, Teams and Enterprise controls are distinct.",
+  "identity_status": "supported by current official documentation",
+  "OS_runtime_product_version": "Actual cloud guest OS, kernel version, command runtime and installed product version not stated in the six seed pages. Firecracker microVM is documented, but this survey does not infer a guest OS from the hypervisor. A /workspace path is not OS/version proof. Page update dates are in source records. No cloud-computer inspection occurred.",
+  "source_ids": [
+    "grok-overview",
+    "grok-computer",
+    "grok-routines",
+    "grok-inference",
+    "grok-enterprise",
+    "grok-security"
+  ],
+  "observation": "not observed",
+  "documented_events": [
+    "Cooperative custom MCP tool invocation, not automatic action hooks",
+    "Inbound routine webhook",
+    "Enterprise prompt inference frame before each governed model request",
+    "Enterprise Action Recording, off by default"
+  ],
+  "exact_fields": {
+    "routine_webhook": {
+      "method": "POST",
+      "url": "Routine UI field POST to; concrete URL not disclosed or accessed",
+      "headers": {
+        "Authorization": "Bearer <key>; key and full header are UI copy fields"
+      },
+      "body": "Optional JSON body. No fixed envelope, required JSON fields, content-type requirement, task-ID field, signature scheme, idempotency key or response JSON schema is documented in the retrieved page.",
+      "response": "HTTP 200 means accepted and a run started, not completed. Any other HTTP response means no run started. Actual Bot delivery and action result are not observed.",
+      "native_ids": "No routine/run/chat/Bot identifier in request/response documented here. A synthetic task ID may be put in JSON as proposed application data, not a native vendor field.",
+      "source_id": "grok-routines"
+    },
+    "local_mcp": {
+      "configuration": "Bot can add server by URL or a command that runs on its cloud computer. Command server is available to other Bots on the account. Tools become ready from the next message.",
+      "transport": "Command-launch path documented. Stdio framing, command/args/env JSON schema, process lifecycle, concurrency semantics, callback metadata, clientInfo and native Bot/chat/run IDs are not stated by these seed pages. Do not claim a verified stdio implementation.",
+      "source_id": "grok-computer"
+    },
+    "inference_request": {
+      "availability": "Beta, Enterprise only. Team admin setup. Remote HTTPS 443 public endpoint required; not the local first-release path.",
+      "fields": {
+        "type": "prompt",
+        "request_id": "unique request ID; matches webhook-id and audit request_id",
+        "tenant_id": "opaque team ID",
+        "actor.type": "user",
+        "actor.id": "opaque member/service-account ID; null for Slack sender without linked Cursor account",
+        "actor.email_address": "always null",
+        "source.application": "grok-bot or config-test; documented open set, advisory only",
+        "session_id": "opaque Bot ID shared across chats and members, NOT a conversation ID",
+        "model": "Cursor model identifier; not an allowlist key",
+        "messages": "whole conversation, not deltas; roles user/assistant; blocks text/tool_use/tool_result/attachment; tools name/input and matching output. Reply to member is a tool_use input. Older content may become a summary.",
+        "metadata": "always empty"
+      },
+      "schema_limit": "Documentation provides field table and examples, not a complete machine JSON Schema or exhaustive nested block fields. Config-test has no member/session/model, so fields cannot be assumed always non-null.",
+      "headers": [
+        "content-type: application/json",
+        "user-agent: cursor-inference-hooks/1",
+        "accept-encoding: identity",
+        "webhook-id",
+        "webhook-timestamp",
+        "webhook-signature",
+        "configured custom headers"
+      ],
+      "signing": "Standard Webhooks: webhook-timestamp is Unix seconds; webhook-signature is v1, plus base64 HMAC-SHA256 over {webhook-id}.{webhook-timestamp}.{raw body}, using base64-decoded secret suffix after whsec_. One signature. Rotation starts within about one minute.",
+      "source_id": "grok-inference"
+    },
+    "inference_response": {
+      "status": "HTTP 200; JSON object",
+      "fields": {
+        "action": "allow or deny; other action means failed check",
+        "deny_reason": "optional member block notice; truncated to 500 characters",
+        "reference_id": "optional audit identifier, at most 50 characters from A-Z a-z 0-9 . _ : / -; malformed value is dropped without cancelling deny"
+      },
+      "unknown_fields": "ignored",
+      "limits": "Uncompressed response <=64 KiB; frame <=64 MiB. Cookies ignored.",
+      "source_id": "grok-inference"
+    }
+  },
+  "capabilities": {
+    "tool": [
+      "supported",
+      "Custom MCP can report actions cooperatively; automatic individual action interception unverified. Enterprise recording separately documents all tool-call outcomes, not observed."
+    ],
+    "shell": [
+      "supported",
+      "Cloud terminal and command-launched MCP documented. Cooperative reports can describe shell actions but coverage and OS-specific relay behavior are not observed."
+    ],
+    "file": [
+      "supported",
+      "Persistent shared filesystem and /workspace documented. No individual automatic file-event hook found in retrieved pages."
+    ],
+    "MCP": [
+      "supported",
+      "Custom server by cloud-computer command or URL documented; exact native client transport/metadata is not specified."
+    ],
+    "prompt_reply": [
+      "supported",
+      "Chat interface documented. Enterprise inference frames include conversation, but member reply is visible only after it is sent as a tool call. Individual prompt/reply capture remains unverified."
+    ],
+    "multi_step_session": [
+      "supported",
+      "Persistent Bots, routines, subagents and whole-conversation Enterprise frames documented. No private hidden reasoning is exported in inference frames."
+    ],
+    "next_hook_feedback": [
+      "unverified",
+      "No individual automatic next-turn/context hook documented in retrieved pages. Enterprise allow/deny response is not an additionalContext facility."
+    ],
+    "synchronous_feedback": [
+      "unverified",
+      "Enterprise inference allow/deny is synchronous for model requests in Allow/Block mode; no individual before/after-action callback demonstrated. Cooperative MCP messages may deliver feedback, but runtime behavior is not observed."
+    ],
+    "MCP_feedback": [
+      "supported",
+      "Custom MCP/API access and tool-result conversation blocks support a proposed same-turn result path. A before/after cooperative skill is feasible on paper; actual returned feedback and skipped-call test remain not observed."
+    ],
+    "one_event_block": [
+      "unverified",
+      "Individual Actalog one-action interception not documented. Cooperative result can ask Bot to stop but cannot enforce it. Enterprise deny stops a pending model request and ends turn, not a completed tool action; repeated context can trigger repeated blocks."
+    ],
+    "escalation": [
+      "supported",
+      "Built-in Auto Review cards and Enterprise deny_reason provide vendor guidance. Actalog can propose escalation as cooperative MCP result data only. No Actalog approval UI is built or proved."
+    ],
+    "setup_removal": [
+      "supported",
+      "Bot can add/remove apps and add a custom command server. Exact custom-server process cleanup is not documented here. Skills are shared, with per-Bot enablement. App removal logs user out; reinstall needs authentication. Delete routine confirmation; shared files and browser sessions survive Bot deletion. Actual temporary setup/restore not observed."
+    ],
+    "unchanged_launch": [
+      "supported",
+      "Persistent app/skill configuration suggests no wrapper needed. No launch command or restart behavior was tested."
+    ],
+    "correlation_attribution": [
+      "unverified",
+      "Enterprise session_id identifies Bot across chats/members. No native Bot/chat/run ID visibility to individual MCP tools proved. Proposed per-Bot bootstrap claim by name is not authenticated or independently proved; account/computer are not session IDs. CLI remains unbound."
+    ],
+    "privacy": [
+      "supported",
+      "Per-user hardware isolation, account-wide files/cookies/CLI credentials, backend OAuth, secure forms and data storage documented. Shared Bot behavior has exceptions. Actalog minimization/redaction and local-only compliance not exercised."
+    ],
+    "complete_coverage": [
+      "unverified",
+      "Approved cooperative path is not complete interception. A skipped before/after call is invisible by design; no native skip test ran. Enterprise recording claims broader metadata coverage but remains unavailable and outside first release. Inference excludes hidden reasoning/system prompts/tool definitions and ancillary calls."
+    ],
+    "ACT-61_need": [
+      "unverified",
+      "No proxy needed to describe the approved cooperative path. No evidence that a later proxy can recover skipped reports, prove Bot identity or intercept all actions. Record as later investigation, not a first-release requirement."
+    ]
+  },
+  "limits": {
+    "shared_computer": "Every Bot on one account shares browser cookies, sign-ins, files and CLI credentials. Screens are not security boundaries. Different users have dedicated hardware-isolated microVMs. Shared Bots in member DMs usually use member computer/accounts; in group contexts use a dedicated shared Bot computer. This exception prevents universal per-user assumptions.",
+    "skill": "Reusable instructions, not a mandatory hook. Private library shared across Bots; per-Bot private-skill enablement exists. A command server does not imply a Bot-specific security boundary.",
+    "routine": "At most 50 routines per Bot; last 20 run records retained. Schedule interval >=5 minutes. Account aggregate <=300 runs/hour and one routine <=200/hour. A known shared-system limit can also fail runs. Rate-limit failure is not automatically retried. Test performs real work and spends usage.",
+    "inference_failure": "Shadow default allows denies and failures; sends in background and may skip without an audit row under load. Allow the Request enforces deny but fails open. Block the Request enforces deny and fails closed. Config-unavailable fails open even in Block mode. Cursor emergency pause fails open. Circuit breaker stops sends; mode still controls progress. No per-request audit while tripped. Timeout 1..10000 ms, default 5000, whole exchange; connection failure retries once with same ID/signature within timeout, never after server response. Endpoint settings update within about one minute.",
+    "inference_not_local": "Public HTTPS 443 required, no private/loopback/carrier NAT, reverse tunnels or redirects. This remote endpoint would violate current local Actalog traffic limits and is Enterprise-only. Do not adopt it as the first-release path.",
+    "recording": "Enterprise Action Recording off by default, OpenTelemetry Export required for customer collector. Metadata sanitized before storage/export. Shell commands secret-scrubbed; browser scheme/host/path/title with query/credentials removed; computer session counts/duration not screenshots/clicks/typed text; other events IDs/outcomes/durations without arguments/file paths/messages. No wire schema fetched; event names/attributes beyond cursor.surface=grok_bot unverified."
+  },
+  "approval_procedure": {
+    "vendor": "Ask Bot to create exact routine and webhook trigger; inspect owning Bot, instruction, schedule/trigger and approval boundary. Open desktop routine for POST to/key/header. Add exact optional JSON and bearer header. Inspect Bot chat and run history after response. Test is a real run, not safe validation. Pause/Resume available; Delete routine requires confirmation and is irreversible.",
+    "actalog_execution_gate": "Before any live work: separate exact-scope approval for target Bot/shared computer, temporary MCP command and skill, harmless actions and cleanup. Separately approve exact routine, synthetic task ID/body, xAI URL destination, fixed call count and cleanup. Issue task ID before send. Do not record bearer secret. Do not follow redirects or exceed count. Retain independent vendor run and local start evidence, then restore only approved setup. None of these approvals or actions occurred in this task.",
+    "security": "Routine bearer token is not inference-hook signing secret. Do not conflate the two. Routine docs specify no signature, replay protection, rotation endpoint or idempotency protocol; these are unknown, not absent."
+  },
+  "proposed_contract_inputs": {
+    "not_native": "actalog_session_start, actalog_task_start, session_key and task_id are proposed Actalog fields, not vendor API fields.",
+    "binding": "Explicit stable per-Bot bootstrap binding; native identifier if actually present in MCP call. Name is a self-asserted claim until independently bound. Never infer from computer, account, cwd or most recent session.",
+    "task": "Actalog-issued random task ID before vendor webhook, opaque synthetic payload field; pass same ID to cooperative task start. Native run/chat ID unknown.",
+    "failure": "Actalog record/relay/feedback faults must fail open and report gaps. Cooperative denial is guidance, not native one-action enforcement."
+  },
+  "gaps": [
+    "Cloud OS/kernel/runtime/app version not stated.",
+    "No real Bot call, auth, MCP client initialization, native input or output, live feedback, skipped-call, two-Bot, lifecycle or CLI evidence.",
+    "No native Bot/chat/run IDs to an individual tool demonstrated. Enterprise Bot ID cannot be substituted.",
+    "Independent routine delivery and cleanup remain blocked by absent execution approval/access.",
+    "Per-OS socket/peer UID/install persistence cannot be inferred from docs.",
+    "No full native MCP configuration or tool request/response schema in seeds."
+  ],
+  "case_ids": [],
+  "release_conclusion": "Approved cooperative Grok Bot path is documentarily plausible, not runtime verified. Required native cooperative, key-binding and independent webhook-delivery checks remain open. This is a Task 1/release evidence blocker, not a reason to reopen PF2."
+}
