@@ -1,0 +1,18 @@
+{
+  "source_id": "desktop-3p",
+  "row_id": "claude-desktop",
+  "exact_url": "https://claude.com/docs/third-party/claude-desktop/extensions",
+  "vendor_product": "Anthropic Claude Desktop on third-party deployments",
+  "documented_version": "Code hooks 1.32352.0; Chat hooks 1.52386.0; not standard first-party scope",
+  "claim": "Third-party deployment-specific hooks, local commands and prompt title bypass",
+  "retrieved_at_utc": "2026-11-09T03:51:00.971623+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://claude.com/docs/third-party/claude-desktop/extensions",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/claude-desktop/sources/desktop-3p/source.html",
+  "sha256": "3402df0fa3d2f3bdd899d82d91fe3f29063bbd30536ec52d7c0b17fa1c9893fd",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:51:01.559241+00:00"
+}

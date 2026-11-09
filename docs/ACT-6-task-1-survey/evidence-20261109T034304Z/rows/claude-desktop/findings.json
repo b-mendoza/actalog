@@ -1,0 +1,208 @@
+{
+  "row_id": "claude-desktop",
+  "order": 11,
+  "vendor_product_edition": "Anthropic Claude Desktop Chat app. Distinguish standard first-party extension support, Cowork, Code and managed third-party deployments.",
+  "identity_status": "supported by official sources",
+  "OS_runtime_product_version": "Local MCP help lists macOS/Windows/Linux, no exact build. Third-party Code hooks require1.32352.0; third-party Chat hooks require1.52386.0. Those are not standard first-party guarantees.",
+  "source_ids": [
+    "desktop-local",
+    "desktop-3p",
+    "cowork-plugins"
+  ],
+  "documented_events": [
+    "No first-party Chat lifecycle hook schema established",
+    "First-party plugin docs explicitly say hooks/subagents not in Chat",
+    "Third-party Desktop documents plugin hooks including UserPromptSubmit, with deployment restrictions"
+  ],
+  "exact_fields": {
+    "local_extension": ".mcpb bundle,manifest.json,sensitive:true; full manifest schema not inspected. Node.js/Python/binary servers supported; Node bundled.",
+    "managed_3p": "managedMcpServers array, transport local stdio or HTTP/SSE, toolPolicy allow|ask|blocked; not standard consumer config schema.",
+    "hook": "Third-party UserPromptSubmit and Claude Code hook reference mentioned; exact per-event schema not re-read because parent owns Claude Code docs.",
+    "native_ids": "First-party Chat session/agent/tool IDs delivered to extension not documented in inspected sources."
+  },
+  "capabilities": {
+    "tool": {
+      "status": "unverified",
+      "reason": "Local MCP sees its own selected calls, not other Chat tools",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "shell": {
+      "status": "unverified",
+      "reason": "An extension can run code but no native shell observation hook established for first-party Chat",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "file": {
+      "status": "unverified",
+      "reason": "MCP file tools do not observe all desktop/file actions",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "MCP": {
+      "status": "supported",
+      "reason": "Local MCPB extensions documented; account-synced plugin local servers separately limited to Cowork/Code, not Chat",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "prompt_reply": {
+      "status": "unverified",
+      "reason": "No first-party Chat prompt/reply capture hook established",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "multi_step_session": {
+      "status": "unverified",
+      "reason": "No first-party native IDs/ancestry contract",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "next_hook_feedback": {
+      "status": "unverified",
+      "reason": "No first-party Chat hook injection API established",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "synchronous_feedback": {
+      "status": "unverified",
+      "reason": "Local MCP response can return cooperative feedback; generic native-action feedback not established",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "MCP_feedback": {
+      "status": "supported",
+      "reason": "Cooperative local extension tool-result path; no automatic coverage",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "one_event_block": {
+      "status": "unverified",
+      "reason": "Can refuse own MCP action, not arbitrary native action. Third-party hooks are a different deployment.",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "escalation": {
+      "status": "unverified",
+      "reason": "Tool text can signal but native application escalation callback absent in inspected docs",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "setup_removal": {
+      "status": "supported",
+      "reason": "Desktop app Extensions Manage/Browse or Install Extension .mcpb; automatic updates for directory extensions. Exact user uninstall steps not printed; removal/restoration unobserved.",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "unchanged_launch": {
+      "status": "supported",
+      "reason": "Persistent extension install requires no launch wrapper",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "correlation_attribution": {
+      "status": "unverified",
+      "reason": "No native session ID fields documented for local MCP extension; explicit bootstrap needed, native attribution remains gap",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "privacy": {
+      "status": "supported",
+      "reason": "MCPB sensitive values stored in OS secure storage; extensions execute on machine. Managed third-party first-message title request bypasses hooks even when UserPromptSubmit denies. Do not read credentials or claim this title limit is proved for first-party deployment.",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "complete_coverage": {
+      "status": "unverified",
+      "reason": "First-party Chat hook restriction and MCP-only path do not provide full native capture; third-party title generation explicitly bypasses hooks",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    },
+    "ACT-61_need": {
+      "status": "unverified",
+      "reason": "May need additional supported integration for first-party Chat; do not proxy proprietary service traffic or assume Code hooks apply",
+      "observation": "not observed",
+      "source_ids": [
+        "desktop-local",
+        "desktop-3p",
+        "cowork-plugins"
+      ]
+    }
+  },
+  "gaps": [
+    "First-party vs third-party scope must be explicit",
+    "Legacy MCPB path and account-plugin path differ",
+    "No native session ID/prompt/reply schema",
+    "No native tests"
+  ],
+  "observation": "not observed",
+  "field_schema_limit": "Exact identifiers and enum values come from inspected docs. Types/optionality not explicitly printed remain unknown; examples are not inferred as full schemas.",
+  "source_evidence_paths": [
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/claude-cowork/sources/cowork-plugins/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/claude-desktop/sources/desktop-local/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/claude-desktop/sources/desktop-3p/record.json"
+  ]
+}
