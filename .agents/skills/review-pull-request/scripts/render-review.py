@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 from unittest.mock import patch
+from urllib.parse import quote
 
 USAGE = ("Usage: python3 -I render-review.py RUN_DIR OUTPUT_FILE [--replace <sha256>] | --self-test | -h\n"
          "Paths: workspace-relative, from the workspace root; no .. or symlinks.\nEnvironment: none.")
@@ -88,12 +89,15 @@ def render(run):
         if dimension["name"] != chunk["dimension"]:
             raise ValueError(f"chunk-{dimension['name']}.txt: dimension mismatch")
     threads = {t["root_comment_id"]: t for t in context["threads"]}
+    unresolved = {root for root, thread in threads.items() if not thread["is_resolved"]}
+    if {a["root_comment_id"] for a in author["thread_assessments"]} != unresolved:
+        raise ValueError("thread_assessments must cover exactly the collected unresolved roots")
     state = context["state"] + (" (historical assessment)" if context["state"] != "open" else "")
     parts = [f"# PR review: {context['title']}", f"PR: {context['pr']}", f"PR state: {state}",
              "Dimensions reviewed: " + ", ".join(d["name"] for d in context["dimensions"]),
              f"Reviewed base: {context['base_sha']}", f"Reviewed head: {context['head_sha']}", "## Findings"]
     for finding in author["findings"]:
-        parts += [f"### [{finding['severity']}] {finding['title']}",
+        parts += [f"### {finding['title']}",
                   f"ID: {finding['id']}\nConfidence: {finding['confidence']}\n"
                   f"Placement: {finding['placement']}"]
         anchor = finding["anchor"]
@@ -101,6 +105,13 @@ def render(run):
             lines = (f"{anchor['start_line']}-{anchor['line']}" if "start_line" in anchor
                      else str(anchor["line"]))
             parts.append(f"Anchor: {anchor['path']}:{lines} {anchor['side']}")
+            sha = context["head_sha" if anchor["side"] == "RIGHT" else "base_sha"]
+            fragment = f"L{anchor.get('start_line', anchor['line'])}"
+            if "start_line" in anchor:
+                fragment += f"-L{anchor['line']}"
+            repository = context["pr"].split("/pull/", 1)[0]
+            parts.append(f"Code: [{anchor['path']}:{lines}]({repository}/blob/{sha}/"
+                         f"{quote(anchor['path'], safe='/')}#{fragment})")
         for key, label in [("evidence", "Evidence"), ("failure_scenario", "Failure scenario"),
                            ("minimal_fix", "Fix")]:
             parts += [label + ":", finding[key]]
@@ -116,13 +127,18 @@ def render(run):
     parts += ["## Dropped candidates"] + [f"{d['candidate']}: {d['reason']}" for d in author["dropped"]]
     if not author["dropped"]:
         parts.append("None.")
+    parts += ["## Unresolved thread assessment"]
+    parts += [f"{threads[a['root_comment_id']]['root_url']}: {a['status']} — {a['evidence']}"
+              for a in author["thread_assessments"]]
+    if not author["thread_assessments"]:
+        parts.append("No unresolved threads in collected history.")
     parts += ["## Review decision", author["decision"], "## Review summary", author["summary"], "## Coverage"]
     for chunk in chunks:
         parts.append("### " + chunk["dimension"])
         parts += [f"Inspected: {s['path']} {s['ranges']}" for s in chunk["inspected"]]
         parts += [f"Gap: {g['path']} ({g['kind']}): {g['detail']}" for g in chunk["gaps"]]
     parts += ["History: " + context["history"]] + context["limitations"] + ["## Residual risks"]
-    risks = [risk for chunk in chunks for risk in chunk["residual_risks"]] + author["residual_risks"]
+    risks = author["residual_risks"]
     parts += risks or ["None."]
     parts += (["## Verification notes"] + verify["observed_checks"] +
               ["CI as observed at collection:", context["ci"], "## Posting"])
@@ -150,12 +166,15 @@ def fixture(run):
                    dimensions=[dict(name="correctness", files=["file.py"], rationale="Changed logic")],
                    history="complete", threads=[dict(thread_id="thread", is_resolved=False, path="file.py",
                    line=1, root_comment_id=7, root_url="https://github.com/cli/cli/pull/1#discussion_r7",
-                   summary="Existing")], feedback=[], references=[], limitations=[])
+                   summary="Existing")], feedback=[], references=[], limitations=[],
+                   posting_basis=dict(viewer="reviewer", approval_urls=[],
+                       history_sha256=digest(b'[[],[],[]]')))
     finding = dict(id="F1", severity="important", title="Fix this", confidence="high",
                    anchor=dict(path="file.py", line=2, side="RIGHT", start_line=1), evidence="Evidence  \n",
                    failure_scenario="Failure", minimal_fix="Fix", sources=[], placement="inline", body=body)
     author = dict(decision="REQUEST_CHANGES", summary=body, findings=[finding], dropped=[],
-                  residual_risks=[], references=[])
+                  residual_risks=[], references=[], thread_assessments=[
+                      dict(root_comment_id=7, status="still-valid", evidence="file.py:1-2 at pinned head")])
     chunk = dict(dimension="correctness", inspected=[dict(path="file.py", ranges="1-2")], gaps=[],
                  findings=[], residual_risks=[], references=[])
     for mode, name, value in [("context", "context.txt", context), ("chunk", "chunk-correctness.txt", chunk),

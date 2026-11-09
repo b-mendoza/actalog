@@ -26,6 +26,30 @@ def text(value):
 def positive(value):
     return type(value) is int and value >= 1
 
+
+def repo_path(value):
+    # Git paths use / separators; a backslash within a POSIX filename is legitimate.
+    return (isinstance(value, str) and bool(value) and not value.startswith(("/", "\\\\"))
+            and not re.match(r"^[A-Za-z]:[/\\\\]", value) and "\x00" not in value
+            and all(part not in ("", ".", "..") for part in value.split("/")))
+
+
+def prose_errors(value):
+    if not text(value):
+        return []  # The required-string check owns this diagnostic.
+    prose = re.sub(r"(?ms)^\s*(`{3,}|~{3,})[^\n]*\n.*?^\s*\1\s*$", "", value)
+    prose = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", prose)
+    errors = []
+    if len(prose.split()) >= 130:
+        errors.append("expected fewer than 130 prose words (fenced code excluded)")
+    if re.search(r"(?im)^\s*(?:#{1,6}\s*)?(?:\[(?:P[0-3]|blocking|important|nit|suggestion)\]|(?:blocking|important|nit|suggestion|severity)\s*:)", prose):
+        errors.append("public severity labels are not allowed")
+    if re.search(r"(?i)\b(?:footgun|under the hood|at the end of the day|nice catch|great job)\b", prose):
+        errors.append("replace idiom or praise filler with literal language")
+    if re.search(r"(?ms)^\s*```suggestion\s*\n\s*none\s*\n\s*```", value):
+        errors.append("unsafe placeholder suggestion")
+    return errors
+
 def url(value):
     try:
         parsed = urlsplit(value) if text(value) else None
@@ -96,7 +120,8 @@ def validate(mode, raw):
             array(value, "sources", path, url, "expected HTTPS URL with host")
             if value.get("anchor") is not None:
                 target = path + ".anchor"
-                anchor = record(value["anchor"], target, "path", "line side", "start_line")
+                anchor = record(value["anchor"], target, "", "path line side", "start_line")
+                fields(anchor, "path", target, repo_path, "expected repository-relative path")
                 fields(anchor, "line start_line", target, positive, "expected integer >= 1")
                 enum(anchor, "side", ("RIGHT", "LEFT"), target)
                 if positive(anchor.get("start_line")) and positive(anchor.get("line")):
@@ -146,7 +171,7 @@ def validate(mode, raw):
     if mode == "context":
         record(data, "", "title author base head ci behavior_summary",
                "pr state base_sha head_sha shortstat changed_files linked_context test_signals risk_areas "
-               "dimensions history threads feedback references limitations")
+               "dimensions history threads feedback references limitations posting_basis")
         fields(data, "shortstat linked_context test_signals", predicate=lambda v: isinstance(v, str),
                message="expected string")
         fields(data, "base_sha head_sha", predicate=lambda v: isinstance(v, str)
@@ -156,7 +181,13 @@ def validate(mode, raw):
             message="expected canonical GitHub PR URL")
         enum(data, "state", ("open", "closed", "merged"))
         enum(data, "history", ("complete", "partial", "unknown"))
-        changed = array(data, "changed_files", predicate=text)
+        if data.get("posting_basis") is not None:
+            basis = record(data["posting_basis"], "posting_basis", "viewer history_sha256", "approval_urls")
+            fields(basis, "history_sha256", "posting_basis", lambda v: isinstance(v, str)
+                   and re.fullmatch(r"[0-9a-f]{64}", v), "expected SHA-256 (64 hex)")
+            array(basis, "approval_urls", "posting_basis", url, "expected HTTPS URL with host")
+        changed = array(data, "changed_files", predicate=repo_path,
+                        message="expected repository-relative path")
         unique(changed, "changed_files")
         dimensions = array(data, "dimensions")
         if isinstance(data.get("dimensions"), list):
@@ -165,15 +196,16 @@ def validate(mode, raw):
         for value, path in records(dimensions, "dimensions", "rationale", "name files"):
             fields(value, "name", path, lambda v: isinstance(v, str) and re.fullmatch(r"[a-z][a-z0-9-]*", v),
                    "expected dimension name matching ^[a-z][a-z0-9-]*$")
-            files = array(value, "files", path, text)
+            files = array(value, "files", path, repo_path, "expected repository-relative path")
             if isinstance(value.get("files"), list):
                 check(bool(files), path + ".files", "expected non-empty array")
             for index, name in enumerate(files):
                 check(name in changed, f"{path}.files[{index}]", "not in changed_files")
         threads = array(data, "threads")
         unique(threads, "threads", "root_comment_id")
-        for value, path in records(threads, "threads", "thread_id path summary",
-                                   "is_resolved line root_comment_id root_url"):
+        for value, path in records(threads, "threads", "thread_id summary",
+                                   "path is_resolved line root_comment_id root_url"):
+            fields(value, "path", path, repo_path, "expected repository-relative path")
             fields(value, "is_resolved", path, lambda v: type(v) is bool, "expected boolean")
             fields(value, "line", path, lambda v: v is None or positive(v), "expected integer >= 1 or null")
             fields(value, "root_comment_id", path, positive, "expected integer >= 1")
@@ -186,14 +218,28 @@ def validate(mode, raw):
         inspected, gaps = array(data, "inspected"), array(data, "gaps")
         if all(isinstance(data.get(key), list) for key in ("inspected", "gaps")):
             check(bool(inspected or gaps), "inspected/gaps", "must not both be empty")
-        records(inspected, "inspected", "path ranges")
-        for value, path in records(gaps, "gaps", "path detail", "kind"):
+        for value, path in records(inspected, "inspected", "ranges", "path"):
+            fields(value, "path", path, repo_path, "expected repository-relative path")
+        for value, path in records(gaps, "gaps", "detail", "path kind"):
+            fields(value, "path", path, repo_path, "expected repository-relative path")
             enum(value, "kind", ("unavailable", "truncated", "binary", "omitted"), path)
         findings(data)
     elif mode == "author":
-        record(data, "", "summary", "decision findings dropped residual_risks references")
+        record(data, "", "summary", "decision findings dropped residual_risks references thread_assessments")
+        assessments = array(data, "thread_assessments")
+        unique(assessments, "thread_assessments", "root_comment_id")
+        for value, path in records(assessments, "thread_assessments", "evidence", "root_comment_id status"):
+            fields(value, "root_comment_id", path, positive, "expected integer >= 1")
+            enum(value, "status", ("still-valid", "fixed", "out-of-scope", "unverifiable"), path)
         enum(data, "decision", ("COMMENT", "REQUEST_CHANGES", "APPROVE"))
         findings(data, authored=True)
+        texts = [("summary", data.get("summary"))]
+        finding_values = data.get("findings") if isinstance(data.get("findings"), list) else []
+        texts += [(f"findings[{i}].{key}", f.get(key)) for i, f in enumerate(finding_values)
+                  if isinstance(f, dict) for key in ("title", "body") if key in f]
+        for path, value in texts:
+            for error in prose_errors(value):
+                check(False, path, error)
         if isinstance(data.get("findings"), list):
             check(data.get("decision") != "REQUEST_CHANGES" or bool(data["findings"]), "findings",
                   "REQUEST_CHANGES requires at least one finding")
@@ -218,12 +264,12 @@ def self_test():
             base_sha="a" * 40, head_sha="b" * 40, shortstat="", ci="Seen: pass", changed_files=["a"],
             linked_context="", test_signals="", behavior_summary="Guard", risk_areas=[], limitations=[],
             history="complete", dimensions=[dict(name="a", files=["a"], rationale="G")], base="M", head="H",
-            threads=[dict(thread_id="T1", is_resolved=False, path="a.py", line=None, root_comment_id=123,
+            posting_basis=None, threads=[dict(thread_id="T1", is_resolved=False, path="a.py", line=None, root_comment_id=123,
             root_url="https://a.co/r123", summary="Gap")], feedback=[], references=[]),
         "chunk": dict(dimension="tests", inspected=[dict(path="test.py", ranges="1-9")], gaps=[], findings=[],
                       residual_risks=[], references=[]),
         "author": dict(decision="REQUEST_CHANGES", summary="Fix guard.\n\nTests pass.", dropped=[],
-                       residual_risks=[], references=[], findings=[
+                       residual_risks=[], references=[], thread_assessments=[], findings=[
             dict(finding, id="a1", placement="inline", body="Fix:\n\n```suggestion\npass\n```\n",
             anchor=dict(path="app.py", line=4, start_line=2, side="RIGHT")),
             dict(finding, id="a2", placement="reply", root_comment_id=123, body="Still applies"),
