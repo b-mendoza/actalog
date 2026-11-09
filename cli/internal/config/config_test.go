@@ -29,7 +29,7 @@ func TestLoadDefaultsPortWhenUnset(t *testing.T) {
 	t.Setenv(portEnvKey, "")
 	require.NoError(t, os.Unsetenv(portEnvKey))
 
-	cfg, err := config.Load()
+	cfg, err := config.Load(config.Health)
 
 	require.NoError(t, err)
 	require.Equal(t, 8080, cfg.Port)
@@ -50,7 +50,7 @@ func TestLoadValidatesPortBounds(t *testing.T) {
 			setValidEnvironment(t)
 			t.Setenv(portEnvKey, testCase.port)
 
-			cfg, err := config.Load()
+			cfg, err := config.Load(config.Health)
 
 			if testCase.want == 0 {
 				require.Equal(t, config.Config{}, cfg)
@@ -65,14 +65,19 @@ func TestLoadValidatesPortBounds(t *testing.T) {
 }
 
 func TestLoadRejectsAbsentOrBlankRequiredValues(t *testing.T) {
-	setValidEnvironment(t)
-	t.Setenv(postHogProjectTokenEnvKey, " \t\n")
-
-	cfg, err := config.Load()
-
-	require.Equal(t, config.Config{}, cfg)
-	require.ErrorContains(t, err, "invalid configuration")
-	require.ErrorContains(t, err, "PostHogProjectToken")
+	for _, token := range []string{"absent", "", " \t\n"} {
+		t.Run(token, func(t *testing.T) {
+			setValidEnvironment(t)
+			t.Setenv(postHogProjectTokenEnvKey, token)
+			if token == "absent" {
+				require.NoError(t, os.Unsetenv(postHogProjectTokenEnvKey))
+			}
+			cfg, err := config.Load(config.Health)
+			require.Equal(t, config.Config{}, cfg)
+			require.ErrorContains(t, err, "invalid configuration")
+			require.ErrorContains(t, err, "PostHogProjectToken")
+		})
+	}
 }
 
 func TestLoadDoesNotDiscloseConfigurationValuesInErrors(t *testing.T) {
@@ -81,8 +86,9 @@ func TestLoadDoesNotDiscloseConfigurationValuesInErrors(t *testing.T) {
 		port          string
 		projectKey    string
 		errorCategory string
+		errorField    string
 	}{
-		{name: "validation failure", port: "8080", projectKey: "phx_project_sentinel_6023", errorCategory: "invalid configuration"},
+		{name: "validation failure", port: "8080", projectKey: "phx_project_sentinel_6023", errorCategory: "invalid configuration", errorField: "PostHogProjectToken"},
 		{name: "parse failure", port: "not-a-port", projectKey: "phc_project_sentinel_6023", errorCategory: "reading environment"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -90,29 +96,60 @@ func TestLoadDoesNotDiscloseConfigurationValuesInErrors(t *testing.T) {
 			t.Setenv(postHogProjectTokenEnvKey, testCase.projectKey)
 			t.Setenv(portEnvKey, testCase.port)
 
-			_, err := config.Load()
+			_, err := config.Load(config.Health)
 
 			require.ErrorContains(t, err, testCase.errorCategory)
+			if testCase.errorField != "" {
+				require.ErrorContains(t, err, testCase.errorField)
+			}
 			require.NotContains(t, err.Error(), testCase.projectKey)
 		})
 	}
+}
+
+func TestLoadLocalIgnoresHealthSettings(t *testing.T) {
+	for _, testCase := range []struct {
+		name  string
+		token string
+		port  string
+	}{
+		{name: "absent token", port: "8080"},
+		{name: "malformed token", token: "invalid", port: "8080"},
+		{name: "malformed port", token: validPostHogProjectToken, port: "invalid"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			setValidEnvironment(t)
+			dataDir := t.TempDir()
+			t.Setenv("ACTALOG_DATA_DIR", dataDir)
+			t.Setenv(portEnvKey, testCase.port)
+			t.Setenv(postHogProjectTokenEnvKey, testCase.token)
+			if testCase.name == "absent token" {
+				require.NoError(t, os.Unsetenv(postHogProjectTokenEnvKey))
+			}
+			cfg, err := config.Load(config.Local)
+			require.NoError(t, err)
+			require.Equal(t, dataDir, cfg.DataDir)
+		})
+	}
+}
+
+func TestLoadHealthIgnoresLocalStorage(t *testing.T) {
+	setValidEnvironment(t)
+	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	cfg, err := config.Load(config.Health)
+	require.NoError(t, err)
+	require.Equal(t, 8080, cfg.Port)
 }
 
 func TestLoadMapsEnvironmentAndTrimsPostHogToken(t *testing.T) {
 	setValidEnvironment(t)
 	t.Setenv(postHogProjectTokenEnvKey, " \t"+validPostHogProjectToken+" \r\n")
 	t.Setenv(portEnvKey, "3000")
-	dataDir := t.TempDir()
-	t.Setenv("ACTALOG_DATA_DIR", dataDir)
-
-	cfg, err := config.Load()
+	cfg, err := config.Load(config.Health)
 
 	require.NoError(t, err)
-	require.Equal(t, config.Config{
-		Port:                3000,
-		PostHogProjectToken: validPostHogProjectToken,
-		DataDir:             dataDir,
-	}, cfg)
+	require.Equal(t, 3000, cfg.Port)
+	require.Equal(t, validPostHogProjectToken, cfg.PostHogProjectToken)
 }
 
 func TestLoadDefaultsToHomeDataDirectory(t *testing.T) {
@@ -121,7 +158,7 @@ func TestLoadDefaultsToHomeDataDirectory(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("ACTALOG_DATA_DIR", "")
 	require.NoError(t, os.Unsetenv("ACTALOG_DATA_DIR"))
-	cfg, err := config.Load()
+	cfg, err := config.Load(config.Local)
 	require.NoError(t, err)
 	require.Equal(t, home+"/.local/share/actalog", cfg.DataDir)
 }
@@ -131,10 +168,17 @@ func TestLoadRejectsRelativeDataDirectory(t *testing.T) {
 		t.Run(path, func(t *testing.T) {
 			setValidEnvironment(t)
 			t.Setenv("ACTALOG_DATA_DIR", path)
-			cfg, err := config.Load()
+			cfg, err := config.Load(config.Local)
 			require.Equal(t, config.Config{}, cfg)
 			require.ErrorContains(t, err, "invalid configuration")
 			require.ErrorContains(t, err, "DataDir")
 		})
 	}
+}
+
+func TestLoadRejectsUnsupportedMode(t *testing.T) {
+	setValidEnvironment(t)
+	cfg, err := config.Load(config.Mode("unsupported"))
+	require.Error(t, err)
+	require.Equal(t, config.Config{}, cfg)
 }

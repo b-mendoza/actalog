@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -250,38 +252,49 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 			require.False(t, result.OK)
 			require.NotNil(t, result.Error)
 			require.Equal(t, "INVALID_INPUT", result.Error.Code)
-			require.Contains(t, result.Error.Message, "configuration")
 			require.Contains(t, result.Error.Message, "DataDir")
+			require.NotContains(t, output.String(), "phc_synthetic_project_token")
 			require.Equal(t, "none", result.Effect)
 			guard.assertIdle(t)
 		})
 	}
 }
 
-func TestDispatchLocalCommandRequiresPostHogToken(t *testing.T) {
+func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
 	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
-	for _, args := range [][]string{{"snapshot", "--repo", t.TempDir()}, {"rollback", "--repo", t.TempDir(), "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}} {
-		t.Run(fmt.Sprint(args), func(t *testing.T) {
+	for _, testCase := range []struct {
+		args       []string
+		operation  string
+		code       string
+		message    string
+		log        string
+		snapshotID *string
+	}{
+		{args: []string{"snapshot", "--repo", t.TempDir()}, operation: "git.snapshot", code: "UNSUPPORTED_TARGET", log: "not_attempted"},
+		{args: []string{"rollback", "--repo", t.TempDir(), "id"}, operation: "git.rollback", code: "INVALID_INPUT", log: "written"},
+		{args: []string{"pg", "snapshot"}, operation: "pg.snapshot", code: "INVALID_INPUT", message: "use a Postgres URL with a host, user, and database", log: "written"},
+		{args: []string{"pg", "rollback", "12345678-1234-4234-8234-123456789abc"}, operation: "pg.rollback", code: "INVALID_INPUT", message: "use a Postgres URL with a host, user, and database", log: "written", snapshotID: new("12345678-1234-4234-8234-123456789abc")},
+	} {
+		t.Run(testCase.operation, func(t *testing.T) {
 			guard := &localStartupGuard{}
 			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), args, &output, guard.dependencies()))
+			require.Equal(t, 1, dispatch(t.Context(), testCase.args, &output, guard.dependencies()))
 			var result recovery.Result
 			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
-			require.Equal(t, "usage", result.Operation)
+			require.Equal(t, testCase.operation, result.Operation)
 			require.False(t, result.OK)
 			require.NotNil(t, result.Error)
-			require.Equal(t, "INVALID_INPUT", result.Error.Code)
-			require.Contains(t, result.Error.Message, "invalid configuration")
-			require.Contains(t, result.Error.Message, "PostHogProjectToken")
+			require.Equal(t, testCase.code, result.Error.Code)
+			if testCase.message != "" {
+				require.Equal(t, testCase.message, result.Error.Message)
+			}
+			require.NotContains(t, result.Error.Message, "PostHogProjectToken")
 			require.Equal(t, "none", result.Effect)
-			require.Equal(t, "not_attempted", result.Log)
-			require.Nil(t, result.SnapshotID)
-			require.Empty(t, result.Conflicts)
-			require.NotNil(t, result.Next)
-			require.Equal(t, "correct_input", result.Next.Action)
+			require.Equal(t, testCase.log, result.Log)
+			require.Equal(t, testCase.snapshotID, result.SnapshotID)
 			guard.assertIdle(t)
 		})
 	}
@@ -346,6 +359,164 @@ func readStartupLogs(t *testing.T, output []byte) []startupLogRecord {
 		records = append(records, record)
 	}
 	return records
+}
+
+// These callers supply process inputs only. They do not implement adapter protocols.
+type localInvocation struct {
+	ctx    context.Context
+	args   []string
+	output bytes.Buffer
+}
+
+func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
+	for _, token := range []string{"", "phc_synthetic_project_token"} {
+		t.Run(token, func(t *testing.T) {
+			repo := newDispatchRepository(t)
+			dataDir := t.TempDir()
+			t.Setenv("ACTALOG_DATA_DIR", dataDir)
+			t.Setenv("POSTHOG_PROJECT_TOKEN", token)
+			if token == "" {
+				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+			}
+			t.Setenv("PORT", "invalid")
+			file := filepath.Join(repo, "file.txt")
+			require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
+			guard := &localStartupGuard{}
+			hookCall := localInvocation{ctx: t.Context(), args: []string{"snapshot", "--repo", repo}}
+			require.Equal(t, 0, dispatch(hookCall.ctx, hookCall.args, &hookCall.output, guard.dependencies()))
+			var captured recovery.Result
+			require.NoError(t, json.Unmarshal(hookCall.output.Bytes(), &captured))
+			require.True(t, captured.OK)
+			require.Equal(t, "git.snapshot", captured.Operation)
+			require.Equal(t, "completed", captured.Effect)
+			require.Equal(t, "written", captured.Log)
+			require.NotNil(t, captured.SnapshotID)
+			require.Equal(t, captured.OperationID, *captured.SnapshotID)
+			require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, *captured.SnapshotID)
+			require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
+			//nolint:gosec // Read only the file in the temporary test repository.
+			content, err := os.ReadFile(file)
+			require.NoError(t, err)
+			require.Equal(t, "saved\n", string(content))
+			require.NotContains(t, hookCall.output.String(), "phc_synthetic_project_token")
+			guard.assertIdle(t)
+
+			t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+			require.NoError(t, os.WriteFile(file, []byte("base\n"), 0o600))
+			mcpCall := localInvocation{ctx: t.Context(), args: []string{"rollback", "--repo", repo, *captured.SnapshotID}}
+			require.Equal(t, 0, dispatch(mcpCall.ctx, mcpCall.args, &mcpCall.output, guard.dependencies()))
+			var restored recovery.Result
+			require.NoError(t, json.Unmarshal(mcpCall.output.Bytes(), &restored))
+			require.True(t, restored.OK)
+			require.Equal(t, "git.rollback", restored.Operation)
+			require.Equal(t, "completed", restored.Effect)
+			require.Equal(t, "written", restored.Log)
+			require.Equal(t, captured.SnapshotID, restored.SnapshotID)
+			//nolint:gosec // Read only the file in the temporary test repository.
+			content, err = os.ReadFile(file)
+			require.NoError(t, err)
+			require.Equal(t, "saved\n", string(content))
+			//nolint:gosec // Read only the result log in the temporary test store.
+			log, err := os.ReadFile(filepath.Join(dataDir, "git", "log.jsonl"))
+			require.NoError(t, err)
+			require.NotContains(t, string(log), "phc_synthetic_project_token")
+			var results []recovery.Result
+			for line := range bytes.Lines(log) {
+				var result recovery.Result
+				require.NoError(t, json.Unmarshal(line, &result))
+				results = append(results, result)
+			}
+			require.Equal(t, []recovery.Result{captured, restored}, results)
+			require.NotContains(t, mcpCall.output.String(), "phc_synthetic_project_token")
+			guard.assertIdle(t)
+		})
+	}
+}
+
+func TestDispatchRecoveryFailureIgnoresMalformedHealthToken(t *testing.T) {
+	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
+	t.Setenv("PORT", "8080")
+	guard := &localStartupGuard{}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", t.TempDir()}, &output, guard.dependencies()))
+	var result recovery.Result
+	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+	require.Equal(t, "git.snapshot", result.Operation)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.NotContains(t, output.String(), "invalid_synthetic_credential")
+	guard.assertIdle(t)
+}
+
+func TestDispatchOutputFailureKeepsCompletedSnapshotLocal(t *testing.T) {
+	repo := newDispatchRepository(t)
+	dataDir := t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", dataDir)
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("saved\n"), 0o600))
+	writer := &failingResponseWriter{err: errors.New("output write sentinel")}
+	guard := &localStartupGuard{}
+	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, writer, guard.dependencies()))
+	//nolint:gosec // Read only the result log in the temporary test store.
+	log, err := os.ReadFile(filepath.Join(dataDir, "git", "log.jsonl"))
+	require.NoError(t, err)
+	var result recovery.Result
+	require.NoError(t, json.Unmarshal(log, &result))
+	require.True(t, result.OK)
+	require.Equal(t, "completed", result.Effect)
+	require.Equal(t, "written", result.Log)
+	require.NotNil(t, result.SnapshotID)
+	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID+".bundle"))
+	require.NotContains(t, string(log), "phc_synthetic_project_token")
+	guard.assertIdle(t)
+}
+
+func TestDispatchCanceledRecoveryStaysLocal(t *testing.T) {
+	repo := newDispatchRepository(t)
+	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	guard := &localStartupGuard{}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(ctx, []string{"snapshot", "--repo", repo}, &output, guard.dependencies()))
+	var result recovery.Result
+	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+	require.Equal(t, "git.snapshot", result.Operation)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NotContains(t, output.String(), "phc_synthetic_project_token")
+	guard.assertIdle(t)
+}
+
+func newDispatchRepository(t *testing.T) string {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	path := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-b", "main"},
+		{"config", "user.name", "Test"},
+		{"config", "user.email", "test@example.invalid"},
+	} {
+		//nolint:gosec // Arguments address only the temporary test repository.
+		output, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", path}, args...)...).CombinedOutput()
+		require.NoError(t, err, "%s", output)
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("base\n"), 0o600))
+	for _, args := range [][]string{{"add", "file.txt"}, {"commit", "-m", "base"}} {
+		//nolint:gosec // Arguments address only the temporary test repository.
+		output, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", path}, args...)...).CombinedOutput()
+		require.NoError(t, err, "%s", output)
+	}
+	return path
 }
 
 func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
