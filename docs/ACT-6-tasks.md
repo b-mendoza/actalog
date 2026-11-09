@@ -16,7 +16,7 @@ ACT-6 builds event capture, correlated local records, and feedback delivery thro
 | ---- | ----------- | ----------------------------------------------------------- | --------------------------------------------------- | ------------ | -------------------------------------------------------------- |
 | 1    | ACT-62      | Survey all integration surfaces, starting with Grok Bot     | Done (ACT-62 closed 2026-11-09 under T1-GAPS scope) | None         | Risk=5 Complexity=4 Value-unlock=5 Dependency=5 \| Total=19/20 |
 | 2    | ACT-63      | Correct ACT-6 conflicts in product decisions                | Done                                                | 1            | Risk=3 Complexity=2 Value-unlock=5 Dependency=5 \| Total=15/20 |
-| 3    | ACT-64      | Separate local startup from telemetry                       | Backlog                                             | 2            | Risk=5 Complexity=4 Value-unlock=5 Dependency=5 \| Total=19/20 |
+| 3    | ACT-64      | Separate local startup from telemetry                       | Done                                                | 2            | Risk=5 Complexity=4 Value-unlock=5 Dependency=5 \| Total=19/20 |
 | 4    | ACT-53      | Build the local capture relay and conformance contract      | Backlog                                             | 3            | Risk=5 Complexity=5 Value-unlock=5 Dependency=5 \| Total=20/20 |
 | 5    | ACT-65      | Add release signing and install integrity checks            | Backlog                                             | 2            | Risk=5 Complexity=4 Value-unlock=4 Dependency=4 \| Total=17/20 |
 | 6    | ACT-66      | Add CLI audit and capture lifecycle commands                | Backlog                                             | 4            | Risk=4 Complexity=4 Value-unlock=5 Dependency=4 \| Total=17/20 |
@@ -234,11 +234,17 @@ Jira Subtask: ACT-64
 
 **Definition of done:**
 
-- [ ] Local-mode dispatch works with `POSTHOG_PROJECT_TOKEN` absent and when set. Neither case constructs or invokes an outbound exporter.
-- [ ] No-argument and legacy dispatch paths have an explicit mode boundary. Local callers cannot accidentally enter the network health mode.
-- [ ] Configuration tests cover missing/invalid mode-specific values at `config.Load()`. Callers use validated values, not raw environment reads or later defaults.
-- [ ] Fake hook/MCP client, startup, error, and shutdown tests prove no off-machine call in this task's paths. No real harness is required to finish Task 3.
-- [ ] Backend lint/tests pass, including existing command results and scoped deployed-health regressions. Task 11 retains the full first-release runtime audit.
+- [x] Local-mode dispatch works with `POSTHOG_PROJECT_TOKEN` absent and when set. Neither case constructs or invokes an outbound exporter.
+- [x] No-argument and legacy dispatch paths have an explicit mode boundary. Local callers cannot accidentally enter the network health mode.
+- [x] Configuration tests cover missing/invalid mode-specific values at `config.Load()`. Callers use validated values, not raw environment reads or later defaults.
+- [x] Fake hook/MCP client, startup, error, and shutdown tests prove no off-machine call in this task's paths. No real harness is required to finish Task 3.
+- [x] Backend lint/tests pass, including existing command results and scoped deployed-health regressions. Task 11 retains the full first-release runtime audit.
+
+**Status:** Complete. Requirements verification PASS for all five completion items and G1-G6; clean code PASS; architecture PASS; security PASS. No gate has a blocking finding or advisory. Fix counters: requirements 1, clean code 0, architecture 0, security 0. Linear ACT-64 is Done. Completion comment: `d52e14c0-d50e-4992-ab8f-2ddac7d89eff`. The code remains uncommitted on the task branch.
+
+**Implementation summary:** Separated local and health configuration at `config.Load(mode)`. Local recovery ignores health settings. Health startup ignores local storage settings and requires a valid PostHog token. Only `serve` with no extra arguments selects health startup. Empty arguments, unknown commands, and extra `serve` arguments return local usage results before configuration loads. Startup dependencies keep telemetry construction and HTTP startup in health mode. The global slog logger stays local. The container entrypoint and development run task select `serve` explicitly. Tests cover configuration isolation, recovery results, usage errors, cancellation, output failure, and health cleanup. Fake hook/MCP callers supply process inputs only; they do not implement adapter protocols. The telemetry guard checks construction, HTTP startup, exported logs, and shutdown. The execution report records passing lint and an uncached full race test suite. It also records a successful Docker build and the expected missing-token error from the default entrypoint without network access. Requirements verification and all three quality gates passed. No deploy was run. Task 11 retains the full shipped-entry-point audit.
+
+**Files changed:** `cli/main.go`, `cli/main_test.go`, `cli/internal/config/config.go`, `cli/internal/config/config_test.go`, `cli/Dockerfile`, `cli/Taskfile.yml`, and `cli/docs/architecture.md`. The documentation update added comments for `config.Local` and `config.Health`. Finalization changes only Task 3 tracking in `docs/ACT-6-tasks.md`.
 
 **Likely files / artifacts affected:** Existing `cli/main.go`, `cli/main_test.go`, `cli/internal/config/config.go`, config tests, and telemetry wiring/tests where needed. No frontend or deployed infrastructure rewrite.
 
