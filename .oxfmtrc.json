@@ -1,5 +1,5 @@
 {
   "$schema": "./frontend/node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": [".agents/", ".claude/"],
+  "ignorePatterns": [".agents/", ".claude/", "docs/**/evidence-*/"],
   "printWidth": 80
 }
