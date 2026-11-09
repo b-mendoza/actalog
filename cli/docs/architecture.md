@@ -6,15 +6,15 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 
 ## Internal package layout
 
-| Package      | Responsibility                                                                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `httpx`      | Provides CORS and request logging middleware.                                                                                                        |
-| `bindings`   | Validates browser analytics headers. Attaches browser IDs to each request context.                                                                   |
-| `telemetry`  | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits.                            |
-| `config`     | `Load(mode)` parses and validates only the selected mode's settings. Local mode uses the data directory. Health mode uses HTTP and PostHog settings. |
-| `snapshot`   | Runs [Git recovery](#git-recovery).                                                                                                                  |
-| `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo).                                                                                          |
-| `recovery`   | Owns the shared [JSON result model and local result log](#json-result-contract).                                                                     |
+| Package      | Responsibility                                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `httpx`      | Provides CORS and request logging middleware.                                                                               |
+| `bindings`   | Validates browser analytics headers. Attaches browser IDs to each request context.                                          |
+| `telemetry`  | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits.   |
+| `config`     | `LoadHealth()` loads and validates HTTP and PostHog settings. `LoadDataDir()` loads and validates the local data directory. |
+| `snapshot`   | Runs [Git recovery](#git-recovery).                                                                                         |
+| `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo).                                                                 |
+| `recovery`   | Owns the shared [JSON result model and local result log](#json-result-contract).                                            |
 
 ## Tooling layout
 
@@ -31,18 +31,20 @@ CORS middleware handles preflight requests. Request logging records the method, 
 ## Runtime
 
 [main.go](../main.go) starts HTTP and creates telemetry only for `serve` with no extra arguments.
-Recovery commands use `config.Load(config.Local)` to validate local storage settings.
-They ignore health credentials and port settings. They do not create telemetry clients or start HTTP.
-An empty argument list, an unknown top-level command, or extra `serve` arguments return a usage result without loading configuration.
-See the [JSON result contract](#json-result-contract) for output and exit rules.
+`runLocal` returns a usage result before it loads configuration for an empty argument list, unknown top-level commands, or extra `serve` arguments.
+For `snapshot`, `rollback`, and `pg`, it loads the local data directory with `config.LoadDataDir()`.
+`runCommand` then parses flags and runs the command.
+Invalid command names, flags, or argument counts use one usage message.
+Recovery commands ignore health credentials and port settings. They do not create telemetry clients or start HTTP.
 
 The CLI uses the shell environment. It has no `.env` loader.
-[config.go](../internal/config/config.go) defines and validates backend settings.
-HTTP startup uses `config.Load(config.Health)` before it creates telemetry clients. Local storage settings do not affect health startup.
+`runHealth` calls `config.LoadHealth()` before it creates telemetry clients.
+It passes the validated port to `newServer`.
+Local storage settings do not affect health startup.
 Request bindings precede request logging, CORS, and routing, so error logs can use validated browser IDs.
 The service handles SIGINT and SIGTERM with a bounded graceful shutdown.
 It closes telemetry after the HTTP server stops.
-[Dockerfile](../Dockerfile) builds the service and fixes its entrypoint to health mode. Other container commands require an entrypoint override.
+[Dockerfile](../Dockerfile) builds the service and fixes its entrypoint to `serve`. Other container commands require an entrypoint override.
 
 ## Git recovery
 

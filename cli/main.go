@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"syscall"
 	"time"
 
@@ -82,15 +83,7 @@ func dispatch(ctx context.Context, args []string, output io.Writer, dependencies
 		}
 		return 0
 	}
-	result := recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"))
-	var command string
-	if len(args) > 0 {
-		command = args[0]
-	}
-	switch command {
-	case "snapshot", "rollback", "pg":
-		result = runLocal(ctx, args)
-	}
+	result := runLocal(ctx, args)
 	encoder := json.NewEncoder(output)
 	// Keep <, >, and & literal so agents read messages as written.
 	encoder.SetEscapeHTML(false)
@@ -105,7 +98,7 @@ func dispatch(ctx context.Context, args []string, output io.Writer, dependencies
 
 // runHealth constructs clients and closes telemetry after the HTTP server stops.
 func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDependencies) error {
-	cfg, err := config.Load(config.Health)
+	cfg, err := config.LoadHealth()
 	var runtime healthRuntime
 	if err == nil {
 		runtime, err = dependencies.newTelemetry(ctx, cfg.PostHogProjectToken, logger)
@@ -176,47 +169,49 @@ func newServer(port int, logger *slog.Logger) *http.Server {
 	}
 }
 
-func postgresCommand(ctx context.Context, args []string, cfg config.Config) recovery.Result {
-	result := recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog pg snapshot --url URL or actalog pg rollback --url URL <id>"))
-	if len(args) == 0 {
-		return result
-	}
-	flags := flag.NewFlagSet("pg", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	url := flags.String("url", "", "target database URL")
-	if err := flags.Parse(args[1:]); err != nil {
-		return result
-	}
-	switch {
-	case args[0] == "snapshot" && flags.NArg() == 0:
-		return pgsnapshot.Snapshot(ctx, *url, filepath.Join(cfg.DataDir, "postgres"))
-	case args[0] == "rollback" && flags.NArg() == 1:
-		return pgsnapshot.Rollback(ctx, *url, filepath.Join(cfg.DataDir, "postgres"), flags.Arg(0))
-	default:
-		return result
-	}
+func usageResult() recovery.Result {
+	return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL [<id>]"))
 }
 
 func runLocal(ctx context.Context, args []string) recovery.Result {
-	cfg, err := config.Load(config.Local)
+	if len(args) == 0 || !slices.Contains([]string{"snapshot", "rollback", "pg"}, args[0]) {
+		return usageResult()
+	}
+	dataDir, err := config.LoadDataDir()
 	if err != nil {
 		return recovery.New("usage").Fail("INVALID_INPUT", err)
 	}
-	if args[0] == "pg" {
-		return postgresCommand(ctx, args[1:], cfg)
-	}
-	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
-	path := flags.String("repo", ".", "repository path")
-	parseErr := flags.Parse(args[1:])
-	if args[0] == "snapshot" {
-		if parseErr != nil || flags.NArg() != 0 {
-			return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH]"))
+	return runCommand(ctx, dataDir, args)
+}
+
+func runCommand(ctx context.Context, dataDir string, args []string) recovery.Result {
+	command := args[0]
+	args = args[1:]
+	flagName, target := "repo", "."
+	if command == "pg" {
+		if len(args) == 0 {
+			return usageResult()
 		}
-		return snapshot.Snapshot(ctx, *path, cfg.DataDir)
+		command += " " + args[0]
+		args = args[1:]
+		flagName, target = "url", ""
 	}
-	if parseErr != nil || flags.NArg() != 1 {
-		return recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog rollback [--repo PATH] <id>"))
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flags.StringVar(&target, flagName, target, "target repository or database")
+	if err := flags.Parse(args); err != nil {
+		return usageResult()
 	}
-	return snapshot.Rollback(ctx, *path, cfg.DataDir, flags.Arg(0))
+	// Case labels are <command>/<id count> signatures.
+	switch fmt.Sprintf("%s/%d", command, flags.NArg()) {
+	case "snapshot/0":
+		return snapshot.Snapshot(ctx, target, dataDir)
+	case "rollback/1":
+		return snapshot.Rollback(ctx, target, dataDir, flags.Arg(0))
+	case "pg snapshot/0":
+		return pgsnapshot.Snapshot(ctx, target, filepath.Join(dataDir, "postgres"))
+	case "pg rollback/1":
+		return pgsnapshot.Rollback(ctx, target, filepath.Join(dataDir, "postgres"), flags.Arg(0))
+	}
+	return usageResult()
 }
