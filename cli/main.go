@@ -42,18 +42,38 @@ const (
 	logKeyAddr  = "addr"
 )
 
+type healthRuntime struct {
+	logger   *slog.Logger
+	shutdown func() error
+}
+
+type startupDependencies struct {
+	newTelemetry func(context.Context, string, *slog.Logger) (healthRuntime, error)
+	runHTTP      func(context.Context, *http.Server, *slog.Logger) error
+}
+
+func newHealthTelemetry(ctx context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
+	runtime, err := telemetry.New(ctx, token, logger)
+	if err != nil {
+		return healthRuntime{}, err
+	}
+	return healthRuntime{logger: runtime.Logger, shutdown: runtime.Shutdown}, nil
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := dispatch(ctx, os.Args[1:], os.Stdout)
+	code := dispatch(ctx, os.Args[1:], os.Stdout, startupDependencies{
+		newTelemetry: newHealthTelemetry,
+		runHTTP:      runHTTPServer,
+	})
 	stop()
 	os.Exit(code)
 }
 
-func dispatch(ctx context.Context, args []string, output io.Writer) int {
+func dispatch(ctx context.Context, args []string, output io.Writer, dependencies startupDependencies) int {
 	if len(args) == 0 {
 		logger := slog.New(slog.NewJSONHandler(output, nil))
-		slog.SetDefault(logger)
-		if err := run(ctx, logger); err != nil {
+		if err := runHealth(ctx, logger, dependencies); err != nil {
 			return 1
 		}
 		return 0
@@ -77,8 +97,8 @@ func dispatch(ctx context.Context, args []string, output io.Writer) int {
 	return 0
 }
 
-// run constructs clients and closes telemetry after the HTTP server stops.
-func run(ctx context.Context, logger *slog.Logger) error {
+// runHealth constructs clients and closes telemetry after the HTTP server stops.
+func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDependencies) error {
 	cfg, err := config.Load()
 	if err != nil {
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
@@ -89,20 +109,20 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
 		logger.WarnContext(ctx, "could not export PostHog logs", slog.Any(logKeyError, err))
 	}))
-	runtime, err := telemetry.New(ctx, cfg.PostHogProjectToken, logger)
+	runtime, err := dependencies.newTelemetry(ctx, cfg.PostHogProjectToken, logger)
 	if err != nil {
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
 	}
-	server := newServer(cfg, runtime.Logger)
-	err = runHTTPServer(ctx, server, runtime.Logger)
+	server := newServer(cfg, runtime.logger)
+	err = dependencies.runHTTP(ctx, server, runtime.logger)
 	// A shutdown signal cancels ctx. Keep its values but not its cancellation,
 	// so the exported log handlers still record the final records.
 	stoppedCtx := context.WithoutCancel(ctx)
 	if err != nil {
-		runtime.Logger.ErrorContext(stoppedCtx, "actalog stopped", slog.Any(logKeyError, err))
+		runtime.logger.ErrorContext(stoppedCtx, "actalog stopped", slog.Any(logKeyError, err))
 	}
-	shutdownErr := runtime.Shutdown()
+	shutdownErr := runtime.shutdown()
 	if shutdownErr != nil {
 		logger.ErrorContext(stoppedCtx, "could not close PostHog telemetry", slog.Any(logKeyError, shutdownErr))
 	}
