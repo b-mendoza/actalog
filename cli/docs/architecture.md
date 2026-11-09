@@ -30,10 +30,10 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-[main.go](../main.go) starts HTTP only when the argument list is empty.
+[main.go](../main.go) starts HTTP and creates telemetry only for `serve` with no extra arguments.
 Recovery commands use `config.Load(config.Local)` to validate local storage settings.
 They ignore health credentials and port settings. They do not create telemetry clients or start HTTP.
-An unknown top-level command returns a usage result without loading configuration.
+An empty argument list, an unknown top-level command, or extra `serve` arguments return a usage result without loading configuration.
 See the [JSON result contract](#json-result-contract) for output and exit rules.
 
 The CLI uses the shell environment. It has no `.env` loader.
@@ -42,7 +42,7 @@ HTTP startup uses `config.Load(config.Health)` before it creates telemetry clien
 Request bindings precede request logging, CORS, and routing, so error logs can use validated browser IDs.
 The service handles SIGINT and SIGTERM with a bounded graceful shutdown.
 It closes telemetry after the HTTP server stops.
-[Dockerfile](../Dockerfile) builds and runs the service.
+[Dockerfile](../Dockerfile) builds the service and fixes its entrypoint to health mode. Other container commands require an entrypoint override.
 
 ## Git recovery
 
@@ -205,7 +205,7 @@ Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo
 
 ## PostHog telemetry
 
-[telemetry.go](../internal/telemetry/telemetry.go) creates both telemetry clients at HTTP startup. Telemetry is on by default and requires a valid project token.
+[telemetry.go](../internal/telemetry/telemetry.go) creates both telemetry clients only during explicit health startup. The lazy factory in `main.go` owns construction. Health telemetry requires a valid project token.
 
 The runtime keeps stdout JSON logging at Info level and higher. Only records sent through `runtime.Logger` enter the remote log handlers. Those handlers send all log levels to PostHog Logs. They also send Error-level records and higher as exceptions. The global slog logger stays local. Export and event queue errors stay local to prevent an export loop.
 

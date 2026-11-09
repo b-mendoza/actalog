@@ -71,19 +71,21 @@ func main() {
 }
 
 func dispatch(ctx context.Context, args []string, output io.Writer, dependencies startupDependencies) int {
-	if len(args) == 0 {
+	if len(args) == 1 && args[0] == "serve" {
 		logger := slog.New(slog.NewJSONHandler(output, nil))
 		if err := runHealth(ctx, logger, dependencies); err != nil {
 			return 1
 		}
 		return 0
 	}
-	var result recovery.Result
-	switch args[0] {
+	result := recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"))
+	var command string
+	if len(args) > 0 {
+		command = args[0]
+	}
+	switch command {
 	case "snapshot", "rollback", "pg":
 		result = runLocal(ctx, args)
-	default:
-		result = recovery.New("usage").Fail("INVALID_INPUT", errors.New("usage: actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"))
 	}
 	encoder := json.NewEncoder(output)
 	// Keep <, >, and & literal so agents read messages as written.

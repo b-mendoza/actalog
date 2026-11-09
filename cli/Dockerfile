@@ -21,4 +21,4 @@ WORKDIR /app
 COPY --from=build /actalog ./actalog
 
 EXPOSE 8080
-ENTRYPOINT ["./actalog"]
+ENTRYPOINT ["./actalog", "serve"]
