@@ -1,0 +1,187 @@
+{
+  "row_id": "warp",
+  "order": 8,
+  "vendor_product_edition": "Warp by warpdotdev, desktop Agent and terminal. Cloud/Oz are different runtime scopes.",
+  "identity_status": "supported by official docs",
+  "OS_runtime_product_version": "Desktop macOS/Linux/Windows. App version not stated. MCP page says updated November 4 2026.",
+  "source_ids": [
+    "warp-mcp",
+    "warp-notify"
+  ],
+  "documented_events": [
+    "Terminal command-completion and password-prompt notifications",
+    "No native agent tool pre/post hook contract retrieved"
+  ],
+  "exact_fields": {
+    "MCP": "mcpServers.<name> local command:string,args:string[],env?:object,working_directory?:string. Remote url:string,headers?:object.",
+    "notification": "OSC9: ESC ]9;<body>BEL; OSC777: ESC ]777;notify;<title>;<body>BEL. These are display signals, not capture callbacks.",
+    "session_agent_ids": "unknown in inspected docs"
+  },
+  "capabilities": {
+    "tool": {
+      "status": "unverified",
+      "reason": "No native tool-capture event schema found",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "shell": {
+      "status": "unverified",
+      "reason": "Completion notification does not expose full command lifecycle payload",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "file": {
+      "status": "unverified",
+      "reason": "No native file event contract retrieved",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "MCP": {
+      "status": "supported",
+      "reason": "Local stdio settings and .warp/.mcp.json or ~/.warp/.mcp.json; can also import/discover provider configs",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "prompt_reply": {
+      "status": "unverified",
+      "reason": "No prompt/reply external callback schema found",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "multi_step_session": {
+      "status": "unverified",
+      "reason": "No external lifecycle/session ID contract established",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "next_hook_feedback": {
+      "status": "unverified",
+      "reason": "No native response injection hook established",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "synchronous_feedback": {
+      "status": "unverified",
+      "reason": "No documented pending-action callback in inspected pages",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "MCP_feedback": {
+      "status": "supported",
+      "reason": "Selected MCP tools available to agent; cooperative result path only. No automatic capture of non-MCP actions.",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "one_event_block": {
+      "status": "unverified",
+      "reason": "MCP approvals and global agent permissions are not a native interception contract",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "escalation": {
+      "status": "supported",
+      "reason": "Local terminal OSC notification can show a signal subject to OS permissions; no native Actalog approval or hold flow",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "setup_removal": {
+      "status": "supported",
+      "reason": "Settings Agents MCP lets user start/stop/edit/delete; project servers require session enable, global servers can auto-spawn. Remove owned config/server entry; do not delete shared OAuth cache.",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "unchanged_launch": {
+      "status": "supported",
+      "reason": "Persistent desktop MCP configuration requires no replacement launcher. Project activation repeats by session.",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "correlation_attribution": {
+      "status": "unverified",
+      "reason": "No native session/tool IDs in these docs. MCP transport connection cannot substitute for session identity.",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "privacy": {
+      "status": "supported",
+      "reason": "OAuth stored locally; shared env scrubbed, but logs may contain API keys. Server configs can execute local commands/send external traffic. Redact before local Actalog storage.",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "complete_coverage": {
+      "status": "unverified",
+      "reason": "MCP covers only calls the agent selects. Internal HTTP logging and terminal shell integration are not documented user preToolUse hooks.",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    },
+    "ACT-61_need": {
+      "status": "unverified",
+      "reason": "May require later proxy/native integration for non-MCP events; do not equate model traffic with complete tool coverage",
+      "observation": "not observed",
+      "source_ids": [
+        "warp-mcp",
+        "warp-notify"
+      ]
+    }
+  },
+  "gaps": [
+    "No native probe",
+    "No current version",
+    "No native action/session hook schema",
+    "Cloud/Oz capability must not be substituted for desktop"
+  ],
+  "observation": "not observed",
+  "field_schema_limit": "Exact identifiers and enum values come from inspected docs. Types/optionality not explicitly printed remain unknown; examples are not inferred as full schemas.",
+  "source_evidence_paths": [
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/warp/sources/warp-mcp/record.json",
+    "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/warp/sources/warp-notify/record.json"
+  ]
+}

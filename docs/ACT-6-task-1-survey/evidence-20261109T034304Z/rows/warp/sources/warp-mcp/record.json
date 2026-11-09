@@ -1,0 +1,23 @@
+{
+  "source_id": "warp-mcp",
+  "row_id": "warp",
+  "exact_url": "https://docs.warp.dev/agents/capabilities/mcp/",
+  "vendor_product": "Warp, warpdotdev",
+  "documented_version": "not stated; page says updated November 4 2026",
+  "claim": "Local MCP config, state, installation, privacy",
+  "retrieved_at_utc": "2026-11-09T03:50:56.510209+00:00",
+  "evidence_kind": "official-documentation",
+  "observation": "not observed",
+  "http_status": 200,
+  "final_url": "https://docs.warp.dev/agents/capabilities/mcp/",
+  "content_type": "text/html; charset=utf-8",
+  "local_snapshot_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/warp/sources/warp-mcp/source.html",
+  "sha256": "4460abac60cec9e7381158637056109fde4cca69afc870031bef9709d7347a0b",
+  "status": "retrieved",
+  "finished_at_utc": "2026-11-09T03:50:56.941096+00:00",
+  "edition": "See row findings; not inferred from installed software",
+  "seed_reverified": false,
+  "evidence_limit": "Official documentation only. Runtime behavior not observed. Mutable unversioned page; hashes preserve this retrieval. No native probes.",
+  "quoted_excerpt_or_null": "dding a CLI MCP Server (Command). Note Always set working_directory explicitly when your MCP server command or args include relative paths. This ensures consistent and predictable behavio",
+  "local_text_path": "/tmp/actalog-ACT-6-task-1/20261109T034304Z/evidence/rows/warp/sources/warp-mcp/source-text.txt"
+}
