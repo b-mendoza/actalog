@@ -114,7 +114,7 @@ func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDep
 		logger.ErrorContext(ctx, "actalog stopped", slog.Any(logKeyError, err))
 		return err
 	}
-	server := newServer(cfg, runtime.logger)
+	server := newServer(cfg.Port, runtime.logger)
 	err = dependencies.runHTTP(ctx, server, runtime.logger)
 	// A shutdown signal cancels ctx. Keep its values but not its cancellation,
 	// so the exported log handlers still record the final records.
@@ -153,7 +153,7 @@ func runHTTPServer(ctx context.Context, server *http.Server, logger *slog.Logger
 	}
 }
 
-func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
+func newServer(port int, logger *slog.Logger) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, request *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -167,7 +167,7 @@ func newServer(cfg config.Config, logger *slog.Logger) *http.Server {
 	})
 
 	return &http.Server{
-		Addr:              fmt.Sprintf(":%d", cfg.Port),
+		Addr:              fmt.Sprintf(":%d", port),
 		Handler:           bindings.Inject(httpx.RequestLogger(logger)(httpx.CORS(mux))),
 		ReadHeaderTimeout: readHeaderTimeout,
 		ReadTimeout:       readTimeout,

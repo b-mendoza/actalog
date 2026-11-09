@@ -20,7 +20,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"actalog/internal/bindings"
-	"actalog/internal/config"
 	"actalog/internal/recovery"
 )
 
@@ -48,7 +47,7 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 	t.Parallel()
 
 	var logs bytes.Buffer
-	server := newServer(config.Config{Port: 0}, slog.New(slog.NewJSONHandler(&logs, nil)))
+	server := newServer(0, slog.New(slog.NewJSONHandler(&logs, nil)))
 
 	require.Equal(t, ":0", server.Addr)
 	require.Equal(t, readHeaderTimeout, server.ReadHeaderTimeout)
@@ -86,7 +85,7 @@ func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 func TestNewServerHandlesCORSPreflight(t *testing.T) {
 	t.Parallel()
 
-	server := newServer(config.Config{Port: 0}, slog.New(slog.DiscardHandler))
+	server := newServer(0, slog.New(slog.DiscardHandler))
 	request := httptest.NewRequest(http.MethodOptions, "/api/health", http.NoBody)
 	recorder := httptest.NewRecorder()
 	server.Handler.ServeHTTP(recorder, request)
@@ -99,7 +98,7 @@ func TestNewServerHandlesCORSPreflight(t *testing.T) {
 func TestRequestErrorLogsReceiveValidatedAnalyticsBindings(t *testing.T) {
 	t.Parallel()
 	logs := &contextLogHandler{Handler: slog.DiscardHandler}
-	server := newServer(config.Config{}, slog.New(logs))
+	server := newServer(0, slog.New(logs))
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
 	request.Header.Set("X-POSTHOG-SESSION-ID", "browser-session")
@@ -148,7 +147,7 @@ func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 	responseWriteErr := errors.New("response write failure sentinel")
 	writer := &failingResponseWriter{ResponseRecorder: httptest.NewRecorder(), err: responseWriteErr}
 	var logs bytes.Buffer
-	server := newServer(config.Config{}, slog.New(slog.NewJSONHandler(&logs, nil)))
+	server := newServer(0, slog.New(slog.NewJSONHandler(&logs, nil)))
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 
 	server.Handler.ServeHTTP(writer, request)
