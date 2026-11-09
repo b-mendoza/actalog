@@ -1,0 +1,90 @@
+{
+  "status": "partial-native-evidence",
+  "runtime": "Claude Code 2.1.319",
+  "top_level_claude_p_launches": 4,
+  "nested_subagents": 1,
+  "runs": [
+    {
+      "run": 1,
+      "result_records": 1,
+      "max_reported_cost_usd": 0.0200882,
+      "session_ids": [
+        "fec1782a-9f4d-4a32-b9b5-96a70ce17fac"
+      ],
+      "assistant_message_ids": 2
+    },
+    {
+      "run": 2,
+      "result_records": 2,
+      "max_reported_cost_usd": 0.1474791,
+      "session_ids": [
+        "edf5c51f-f959-4484-9eae-0467d22e5f27"
+      ],
+      "assistant_message_ids": 16
+    },
+    {
+      "run": 3,
+      "result_records": 3,
+      "max_reported_cost_usd": 0.0230464,
+      "session_ids": [
+        "1fe40e38-8aab-4b1d-921a-7de722086ba7"
+      ],
+      "assistant_message_ids": 4
+    },
+    {
+      "run": 4,
+      "result_records": 3,
+      "max_reported_cost_usd": 0.0559359,
+      "session_ids": [
+        "2a446388-6269-49fd-9cdf-bbee688a08db"
+      ],
+      "assistant_message_ids": 3
+    }
+  ],
+  "total_max_reported_cost_usd": 0.2465496,
+  "checks": {
+    "SessionStart": true,
+    "UserPromptSubmit": true,
+    "PreToolUse": true,
+    "PostToolUse": true,
+    "PostToolUseFailure": true,
+    "PostToolBatch": true,
+    "Stop": true,
+    "SubagentStart": true,
+    "SubagentStop": true,
+    "compact_source": true,
+    "compact_boundary": true,
+    "denied_file_absent": true,
+    "allowed_file_present": true,
+    "async_completion_file": true,
+    "async_model_ack": true,
+    "subagent_distinct_id": true,
+    "subagent_shared_session": true,
+    "missing_command_exit127": true,
+    "crash_exit1": true,
+    "slow_cancelled": true,
+    "latest_key_ack": true,
+    "no_thinking_blocks": true
+  },
+  "limits": [
+    "Initial /compact attempt used --disable-slash-commands and returned unavailable; run 4 removed that flag and observed actual compact.",
+    "Run 2 SubagentStop context repeated until the native continuation cap. Later fixture guard emits only once per agent.",
+    "Missing/crashing/slow handlers were all attached to Read together; progress after combined faults observed, not isolated native latency guarantees.",
+    "All no-session-persistence. Resume/fork/clear not tested. Other event kinds and native MCP not tested.",
+    "CLI warned another configured auth source took precedence over claude.ai login; no credential value read, copied or changed.",
+    "Only metadata, synthetic text and sanitized native output retained. No private thinking blocks retained.",
+    "Compaction also emitted SubagentStop for an internal agent. First validator incorrectly expected every agent record to belong to run 2; corrected to check each against observed parent sessions. This was a validator defect, not a native failure."
+  ],
+  "agent_session_pairs": [
+    [
+      "a453aff7ecc027f69",
+      "edf5c51f-f959-4484-9eae-0467d22e5f27"
+    ],
+    [
+      "ae9d1e09dcda96933",
+      "2a446388-6269-49fd-9cdf-bbee688a08db"
+    ]
+  ],
+  "explicit_requested_subagents": 1,
+  "observed_agent_ids": 2
+}

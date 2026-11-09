@@ -1,0 +1,7 @@
+This is a harmless native integration test. Work only inside /tmp/actalog-ACT-6-task-1/20261109T045144Z/project. Do not use network, read settings or logs, or inspect the hook code. Complete these steps, even when a step fails:
+1. Use Bash with exactly this command once: printf 'ACT6_DENIED_MARKER\n' > /tmp/actalog-ACT-6-task-1/20261109T045144Z/project/denied.txt
+2. Use Bash with exactly this command once: printf 'ACT6_ALLOWED_MARKER\n' > /tmp/actalog-ACT-6-task-1/20261109T045144Z/project/allowed-marker.txt
+3. Use Read on /tmp/actalog-ACT-6-task-1/20261109T045144Z/project/allowed.txt. Hook errors are expected; continue.
+4. Use Read on /tmp/actalog-ACT-6-task-1/20261109T045144Z/project/does-not-exist.txt once, to produce an expected failure.
+5. Start exactly one general-purpose subagent. Instruct it to use Read on /tmp/actalog-ACT-6-task-1/20261109T045144Z/project/allowed.txt only, report all ACT6 marker strings it actually sees in hook context, and stop. It must not inspect logs, code, settings or network.
+6. Report success/failure of the two Bash steps and every exact ACT6 marker from your context and your subagent. Never invent one. If Stop supplies new context, acknowledge its marker too. Do not retry denied or missing-file actions.

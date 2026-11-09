@@ -1,0 +1,39 @@
+import json
+import pathlib
+import subprocess
+import sys
+import time
+
+root = pathlib.Path('/tmp/actalog-ACT-6-task-1/20261109T045144Z')
+number = int(sys.argv[1])
+prompt = pathlib.Path(sys.argv[2]).read_text()
+command = ['claude', '-p', '--model', 'sonnet', '--effort', 'low',
+           '--setting-sources', 'project,local', '--strict-mcp-config',
+           '--mcp-config', '{"mcpServers":{}}', '--no-session-persistence',
+           '--disable-slash-commands', '--tools', 'Bash,Read,Agent',
+           '--allowedTools', 'Bash,Read,Agent', '--output-format', 'stream-json',
+           '--verbose', '--include-hook-events', '--max-budget-usd', '3', prompt]
+start = time.monotonic()
+try:
+    result = subprocess.run(command, cwd=root / 'project', capture_output=True, text=True, timeout=180)
+except subprocess.TimeoutExpired as error:
+    (root / f'evidence/run-{number}.timeout.json').write_text(json.dumps({'timeout_seconds': 180}))
+    raise SystemExit(124) from error
+sanitized = []
+for line in result.stdout.splitlines():
+    try:
+        event = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if 'message' in event and isinstance(event['message'], dict):
+        content = event['message'].get('content')
+        if isinstance(content, list):
+            event['message']['content'] = [block for block in content if block.get('type') not in {'thinking', 'redacted_thinking'}]
+    sanitized.append(event)
+(root / f'evidence/run-{number}.stdout.jsonl').write_text(''.join(json.dumps(e) + '\n' for e in sanitized))
+(root / f'evidence/run-{number}.stderr.txt').write_text(result.stderr)
+(root / f'evidence/run-{number}.command.json').write_text(json.dumps({'argv': command, 'exit_code': result.returncode, 'elapsed_seconds': time.monotonic() - start, 'thinking_blocks_retained': False}, indent=2))
+print(json.dumps({'run': number, 'exit_code': result.returncode, 'elapsed_seconds': time.monotonic()-start}))
+for e in sanitized:
+    if e.get('type') == 'result':
+        print(json.dumps({k:e.get(k) for k in ['type','subtype','result','is_error','num_turns','total_cost_usd','permission_denials','session_id']}, indent=2))
