@@ -205,7 +205,9 @@ Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo
 
 ## PostHog telemetry
 
-[telemetry.go](../internal/telemetry/telemetry.go) creates both telemetry clients only during explicit health startup. The lazy factory in `main.go` owns construction. Health telemetry requires a valid project token.
+The production factory `newHealthTelemetry` in [main.go](../main.go) installs the OpenTelemetry error handler.
+It calls `telemetry.New` in [telemetry.go](../internal/telemetry/telemetry.go) to create both telemetry clients.
+Health telemetry requires a valid project token.
 
 The runtime keeps stdout JSON logging at Info level and higher. Only records sent through `runtime.Logger` enter the remote log handlers. Those handlers send all log levels to PostHog Logs. They also send Error-level records and higher as exceptions. The global slog logger stays local. Export and event queue errors stay local to prevent an export loop.
 
