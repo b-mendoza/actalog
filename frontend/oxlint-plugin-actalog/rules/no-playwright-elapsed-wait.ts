@@ -72,7 +72,7 @@ export default defineRule({
     docs: { description: "Reject elapsed-time waits in Playwright tests." },
     messages: {
       elapsed:
-        'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it: `await page.clock.install(); await page.goto("/"); await page.clock.runFor(2500);`. Or wait for an observable app signal.',
+        'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it: `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
     },
   },
   create(context) {
