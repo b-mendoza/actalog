@@ -1,3 +1,0 @@
-{"event_id":"private","kind":"tool","prompt":"PROMPT_PRIVATE [REDACTED]","session":"s","task":"t"}
-{"command":"COMMAND_PRIVATE [REDACTED]","event_id":"private","kind":"tool","session":"s","task":"t"}
-{"event_id":"private","file":"FILE_PRIVATE [REDACTED]","kind":"tool","session":"s","task":"t"}

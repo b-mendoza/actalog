@@ -1,1 +1,0 @@
-{"command":null,"event_id":"peer-1","file":null,"kind":"tool","prompt":null,"session":"synthetic-session","task":"synthetic-task"}

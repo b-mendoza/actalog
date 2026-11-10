@@ -1,5 +1,0 @@
-{
-  "run_1": "Initial 12/12 passing. Synthetic toggle had only state-file checks. Superseded.",
-  "run_2": "12/12 passing with actual fixture capture gate and progress trace. Metadata review found payload_bytes described stdin size 136 rather than hook wire size 95; warm socket sent 136 bytes. Preserve but do not use for final latency comparison.",
-  "run_3": "Repeat complete suite after separating stdin payload bytes and asserting both measured socket paths use the exact same sanitized wire payload."
-}

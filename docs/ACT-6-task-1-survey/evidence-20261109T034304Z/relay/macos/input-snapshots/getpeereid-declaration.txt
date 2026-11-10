@@ -1,1 +1,0 @@
-673: int	 getpeereid(int, uid_t *, gid_t *);

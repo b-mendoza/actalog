@@ -1,2 +1,0 @@
-{"monotonic_ns":21748777812500,"pid":22708,"reason":"idle"}
-{"monotonic_ns":21749313072333,"pid":24436,"reason":"idle"}

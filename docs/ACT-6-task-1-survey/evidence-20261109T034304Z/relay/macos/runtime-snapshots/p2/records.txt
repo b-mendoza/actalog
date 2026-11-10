@@ -1,8 +1,0 @@
-{"event_id":"c0","kind":"tool","session":"s","task":"t"}
-{"event_id":"c1","kind":"tool","session":"s","task":"t"}
-{"event_id":"c2","kind":"tool","session":"s","task":"t"}
-{"event_id":"c4","kind":"tool","session":"s","task":"t"}
-{"event_id":"c5","kind":"tool","session":"s","task":"t"}
-{"event_id":"c3","kind":"tool","session":"s","task":"t"}
-{"event_id":"c6","kind":"tool","session":"s","task":"t"}
-{"event_id":"c7","kind":"tool","session":"s","task":"t"}

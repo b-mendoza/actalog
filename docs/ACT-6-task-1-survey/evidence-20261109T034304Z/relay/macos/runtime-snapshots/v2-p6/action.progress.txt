@@ -1,1 +1,0 @@
-{"action":"synthetic-noop","completed":true,"event_id":"write-fail","gap":"record_write_failed"}

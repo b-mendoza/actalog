@@ -1,2 +1,0 @@
-{"action":"synthetic-noop","completed":true,"event_id":"off-action","gap":"capture_off"}
-{"action":"synthetic-noop","completed":true,"event_id":"on-action","gap":"startup_spooled"}
