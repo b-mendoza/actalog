@@ -40,6 +40,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # Secrets Checks skips changes that touch only frontend/.
       # Run first so --no-gitignore cannot read generated files.
       # Run without a passed-run condition because the scan reads the full
       # repository, not just the inputs in the passed-run key.
