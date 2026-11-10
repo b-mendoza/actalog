@@ -66,3 +66,7 @@
 2026-11-09 10:05 UTC — Task 3 Phase 5: complete — Planned mode-specific config.Load, explicit serve health command with Dockerfile/Taskfile launcher update, injected telemetry factory sentinels; refactor during (rename run, pass deps, drop slog.SetDefault)
 2026-11-09 10:11 UTC — Task 3 Phase 6: complete — Critique iteration 1 passed: HIGH=0, one MEDIUM (TC1: Dockerfile ENTRYPOINT vs CMD serve) kept in critique file; 0 questions, 0 decisions; no re-plan, no blockers
 2026-11-09 10:45 UTC — Task 3 Phase 7: complete — Mode-specific config.Load; only `serve` starts health telemetry; Dockerfile/Taskfile use serve (uncommitted on feature branch); requirements PASS after 1 test-only fix cycle; clean code, architecture, security PASS; fix counters 1/0/0/0; ACT-64 Done with completion comment
+2026-11-09 11:21 UTC — Task 4 started: Build the local capture relay and conformance contract
+2026-11-09 11:31 UTC — Task 4 Phase 5: complete — Completed and validated the four Task 4 planning artifacts; recorded ordered execution steps and Phase 6 decisions without choosing unapproved limits.
+2026-11-09 17:39 UTC — Task 4 Phase 5: complete — Re-planned with critique iteration 1 decisions and amended UI1
+2026-11-09 18:04 UTC — Task 4 Phase 5: complete — Re-planned with critique iteration 2 decisions (pre-launch control reads, file-lock launch claim)
