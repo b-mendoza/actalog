@@ -10,7 +10,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticMessage = "compare the complete slice with require.Equal, or with require.ElementsMatch when its order is not deterministic; " +
+const diagnosticMessage = "compare the complete slice with Equal, or with ElementsMatch when its order is not deterministic; " +
 	"a membership check on a slice of records misses an extra record, such as a false success log"
 
 var checkedPackages = map[string]bool{
