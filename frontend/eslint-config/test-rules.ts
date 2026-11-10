@@ -13,6 +13,9 @@ export const testRules = defineConfig(
     files: testFiles,
     rules: {
       [`${PLUGIN_NAMES.Actalog}/no-test-object-type`]: SEVERITY_LEVELS.Error,
+      // The object-type ban rejects both aliases and interfaces in tests.
+      [`${PLUGIN_NAMES.TypescriptESLint}/consistent-type-definitions`]:
+        SEVERITY_LEVELS.Off,
     },
   },
   {
