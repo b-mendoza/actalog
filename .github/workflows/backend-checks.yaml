@@ -26,7 +26,7 @@ defaults:
 
 jobs:
   quality-checks:
-    name: Lint, vet and test the backend
+    name: Lint, vet, test and scan the backend
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -37,10 +37,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # An earlier run that passed on the same input files gives the same
-      # result, so the job skips the checks. The key hashes the Git object IDs
-      # of every path that can change the result. A pull_request run hashes the
-      # merge commit, so the record also matches the push to main after a merge.
+      # Deterministic checks give the same result on the same input files, so
+      # the job skips them when an earlier run passed on those files.
+      # The key hashes the Git object IDs for all inputs to those checks.
+      # A pull_request run hashes the merge commit, so the record also matches
+      # the push to main after a merge.
       # Artifacts record the passes because a PR cache is not visible on main.
       # A rerun always runs the checks.
       - name: Look for a passed run on the same files
@@ -71,15 +72,16 @@ jobs:
 
           if [ "$passed" -gt 0 ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::A run passed these checks on the same files. The checks are skipped."
+            echo "::notice::A run passed the deterministic checks on the same files. Only the vulnerability scan runs."
           fi
 
       - name: "Setup Go"
-        if: steps.passed-run.outputs.found != 'true'
         uses: $/.github/actions/backend/setup-env
+        with:
+          cache-key-suffix: ${{ steps.passed-run.outputs.found == 'true' && 'scan-only' || 'full-checks' }}
 
-      # One job uses one Go setup and cache save instead of two. Parallel steps
-      # keep every check and remove the billed minute for a separate gate job.
+      # GitHub rounds each job up to a whole minute for billing.
+      # Parallel checks share one setup without adding another billed job.
       - name: Run golangci-lint
         if: steps.passed-run.outputs.found != 'true'
         run: go tool task lint:golangci
@@ -105,6 +107,12 @@ jobs:
         run: go mod tidy -diff
         background: true
 
+      # govulncheck reads a database that changes over time.
+      # The same files can fail a later scan.
+      - name: Run vulnerability scan
+        run: go tool task security
+        background: true
+
       - wait-all:
 
       - name: Record the passed run
@@ -114,20 +122,3 @@ jobs:
           name: ${{ steps.passed-run.outputs.artifact-name }}
           path: ${{ runner.temp }}/passed-run.txt
           overwrite: true
-
-  # This job never skips. govulncheck reads a vulnerability database that
-  # changes over time, so the same files can fail later.
-  security:
-    name: Run backend security scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: "Setup Go"
-        uses: $/.github/actions/backend/setup-env
-
-      - name: Run vulnerability scan
-        run: go tool task security
