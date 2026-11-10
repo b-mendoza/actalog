@@ -1401,7 +1401,7 @@
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
     {
-      "files": ["playwright.config.ts"],
+      "files": ["**/playwright.config.ts"],
       "rules": {
         "actalog/no-playwright-web-server": "error"
       },
