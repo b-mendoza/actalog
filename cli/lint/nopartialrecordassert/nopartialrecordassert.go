@@ -10,7 +10,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticMessage = "compare the complete slice with Equal, or with ElementsMatch when its order is not deterministic; " +
+const diagnosticFormat = "compare the complete slice with %s, or with %s when its order is not deterministic; " +
 	"a membership check on a slice of records misses an extra record, such as a false success log"
 
 var checkedPackages = map[string]bool{
@@ -58,8 +58,22 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 		containerIndex = 0
 	}
 	if containerIndex < len(call.Args) && holdsRecords(pass.TypesInfo.TypeOf(call.Args[containerIndex])) {
-		pass.Reportf(call.Pos(), diagnosticMessage)
+		reportPartialCheck(pass, call, function.Name())
 	}
+}
+
+func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName string) {
+	// The repair keeps the reported call's package or receiver because
+	// testifylint go-require rejects require outside the test goroutine.
+	qualifier := ""
+	if selector, isSelector := call.Fun.(*ast.SelectorExpr); isSelector {
+		qualifier = types.ExprString(selector.X) + "."
+	}
+	formatSuffix := ""
+	if strings.HasSuffix(functionName, "f") {
+		formatSuffix = "f"
+	}
+	pass.Reportf(call.Pos(), diagnosticFormat, qualifier+"Equal"+formatSuffix, qualifier+"ElementsMatch"+formatSuffix)
 }
 
 func holdsRecords(containerType types.Type) bool {
