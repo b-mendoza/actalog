@@ -1,8 +1,0 @@
-{
-  "platform": "macOS-27.2-arm64-arm-64bit-Mach-O",
-  "cpu_count": 18,
-  "hardware": "Apple M5 Pro\n51539607552\n",
-  "go": "go version go1.27.3 darwin/arm64\n",
-  "load": "18 bounded SHA256 processes plus 2 bounded 8MiB overwrite/fsync/read loops. 180s safety limit; all terminated/waited.",
-  "metric_method": "20MiB of touched queue-copy stress retained until exit; fresh compiled Go child; explicit non-hook setup each sample; inherited owner and transition; authenticated trusted inode; bbolt open/full scan; relative UDS bind and successful feedback; 64KiB framed request plus durable four-bucket transaction; OS-cached storage; nearest-rank distributions. Darwin ru_maxrss bytes is process lifetime high-water RSS. FDs sampled at ready and each completed request, not continuous kernel tracing."
-}

@@ -1,4 +1,0 @@
-{
-  "finding": "The reused history seed was rewritten by bbolt under loaded condition. File grew from 100892672 to 151568384 bytes at the same 8192-record payload. All 100 loaded history samples correctly refused the explicit 128MiB experimental file bound. No data deletion. Preserve as out-of-profile evidence. Next run uses distinct per-load seed files.",
-  "cleanup": "Measurement finally blocks reaped all workers; TemporaryDirectory removed fixtures before summary KeyError. Only summary generation failed."
-}
