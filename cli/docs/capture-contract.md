@@ -207,6 +207,47 @@ The implementer owns these reversible choices.
 - **Strict variants.** Each event type has one shape, so a client cannot send an event that two relay versions read differently.
 - **UTC times and lowercase UUIDs.** One text form per value removes equal-value ambiguity.
 
+## OpenTelemetry GenAI mapping
+
+This mapping is documentation only. The package has no OpenTelemetry export, exporter, or dependency for it.
+
+### Sources and verification
+
+Retrieved on 2026-11-09.
+
+| Source                                                                            | What it showed                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `https://opentelemetry.io/docs/specs/semconv/gen-ai/gen-ai-spans/`                | Retrieved with a web fetch tool. The page defines no attributes. It shows a notice that the GenAI conventions moved to the repository below.                                                                                    |
+| `https://github.com/open-telemetry/semantic-conventions-genai`                    | Retrieved with a web fetch tool. The README says the repository covers spans, metrics, and events for GenAI clients, and MCP and provider conventions. It has no status statement. The GitHub API listed no release and no tag. |
+| Commit `e6658f14c9d9ea0760825f029cb82e7673f48fab`, committed 2026-11-06T03:31:30Z | The commit that served as the reading point. The GitHub contents API returned the exact file text for `docs/gen-ai/README.md`, `docs/gen-ai/execute-tool.md`, and `docs/registry/attributes/gen-ai.md` at this commit.          |
+| `https://github.com/open-telemetry/semantic-conventions/releases/tag/v1.45.0`     | The files above link to core semantic conventions v1.45.0. The GitHub API lists tag `v1.45.0`, published 2026-11-02T16:11:42Z.                                                                                                  |
+
+The repository has no version of its own, so the commit is the version for this mapping. The web fetch tool summarizes pages, so it supplied no quotes. The file text came from the GitHub contents API.
+
+### Mapping
+
+| Capture field          | OpenTelemetry name                                                            | Fit                                                                                                                     |
+| ---------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `type` is `action`     | Span `gen_ai.execute_tool`, with `gen_ai.operation.name` value `execute_tool` | Exact name for the operation. Capture `begin` and `complete` are two events. The span has one start and one end time.   |
+| `tool`                 | `gen_ai.tool.name`                                                            | Exact meaning. Required on the span.                                                                                    |
+| `call_id`              | `gen_ai.tool.call.id`                                                         | Maps only when the model or provider supplied the ID. The convention says to set it if and only if one was supplied.    |
+| `session.native_id`    | `gen_ai.conversation.id`                                                      | Maps only when a native ID exists. The convention says not to invent a fallback value. A relay-issued key does not map. |
+| `data.content.command` | `gen_ai.tool.call.arguments`                                                  | Nearest name only. It is Opt-In and holds tool arguments, not a command line.                                           |
+
+### Fields without a match
+
+These capture fields have no OpenTelemetry name in the files read: `id`, `type` other than `action`, `parent_event_id`, `parent_call_id`, `surface`, `timestamp`, `task_id`, `binding_id`, `feedback_id`, `session.key` from bootstrap, `session.record_id`, `session.native_run_id`, `session.native_chat_id`, `data.class`, `data.consents`, `data.redactions`, `task.trigger`, `task.instructions`, `link`, `late`, the outcomes, and the gaps.
+
+- `session.agent_id` has no exact name. `gen_ai.agent.id` names a provider-assigned hosted agent resource. The registry says it is not recommended for transient in-memory instance IDs. `gen_ai.agent.name` must have low cardinality.
+- `content.prompt` has no exact name. `gen_ai.input.messages` and `gen_ai.system_instructions` exist in the registry, but capture holds one text value, not structured messages. This step did not read their definitions.
+- `surface` has no name. `gen_ai.provider.name` names a model provider, not the agent harness. This step did not read its definition.
+- OpenTelemetry uses trace and span parents. Capture parent links are explicit IDs.
+- Capture has no error class field, so `error.type` has no source.
+
+### Stability limits
+
+The GenAI conventions have status Development. Every GenAI attribute used above has the Development marker in the registry file. Names can change. The conventions page at `opentelemetry.io` now points to a different repository. This mapping gives no promise of a stable external schema. `error.type`, which this contract does not map, is marked Stable in the core conventions.
+
 ## Known limits
 
 - The contract is provisional. It is not v1.
