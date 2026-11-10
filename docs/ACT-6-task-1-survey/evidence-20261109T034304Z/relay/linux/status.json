@@ -1,6 +1,0 @@
-{
-  "evidence_kind": "local-simulation",
-  "observation": null,
-  "reason": "No existing approved Linux host is available in this bounded assignment. No substitute host, container, VM, OS service, or network connection was started.",
-  "status": "blocked"
-}
