@@ -40,10 +40,21 @@ jobs:
         with:
           persist-credentials: false
 
-      # An earlier run that passed on the same input files gives the same
-      # result, so the job skips the checks. The key hashes the Git object IDs
-      # of every path that can change the result. A pull_request run hashes the
-      # merge commit, so the record also matches the push to main after a merge.
+      # Run first so --no-gitignore cannot read generated files.
+      # Run without a passed-run condition because the scan reads the full
+      # repository, not just the inputs in the passed-run key.
+      # Defer scan failure so directory checks can finish.
+      # Keep their passed-run record independent of the scan result.
+      - name: Check secrets
+        id: secret-scan
+        continue-on-error: true
+        uses: $/.github/actions/secrets/scan
+
+      # Deterministic checks give the same result on the same input files, so
+      # the job skips them when an earlier run passed on those files.
+      # The key hashes the Git object IDs for all inputs to those checks.
+      # A pull_request run hashes the merge commit, so the record also matches
+      # the push to main after a merge.
       # Artifacts record the passes because a PR cache is not visible on main.
       # A rerun always runs the checks.
       - name: Look for a passed run on the same files
@@ -76,7 +87,7 @@ jobs:
 
           if [ "$passed" -gt 0 ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::A run passed these checks on the same files. The checks are skipped."
+            echo "::notice::A run passed the deterministic checks on the same files. Secret scanning still runs."
           fi
 
       - name: "Setup Node.js, pnpm and dependencies"
@@ -130,3 +141,9 @@ jobs:
           name: ${{ steps.passed-run.outputs.artifact-name }}
           path: ${{ runner.temp }}/passed-run.txt
           overwrite: true
+
+      - name: Fail if the secret scan failed
+        if: ${{ !cancelled() && steps.secret-scan.outcome == 'failure' }}
+        run: |
+          echo "::error::The secret scan failed. See the Check secrets step."
+          exit 1
