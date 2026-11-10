@@ -129,7 +129,7 @@ linters:
         - ptrToRefParam
         # A pointer range observes array mutations that a value range does not.
         - rangeExprCopy
-        # fmt.Formatter can differ from String; staticcheck S1025 owns safe cases.
+        # fmt.Formatter can differ from String; perfsprint owns string-argument cases.
         - redundantSprint
         - regexpMust
         - sloppyTypeAssert
@@ -193,9 +193,10 @@ linters:
       require-explanation: true
       require-specific: true
     perfsprint:
-      # staticcheck S1025/S1028 own the sprintf1 and strconcat rewrites.
-      # perfsprint also reports fmt.Sprintf("%s", v), so keep sprintf1 disabled here.
+      # staticcheck S1039 owns one-argument fmt.Sprintf calls.
+      # string-format still overlaps S1025 on fmt.Sprintf("%s", stringValue).
       sprintf1: false
+      # String concatenation rewrites are optional; staticcheck does not cover them.
       strconcat: false
     predeclared:
       qualified-name: true
