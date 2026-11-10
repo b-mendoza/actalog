@@ -1,5 +1,0 @@
-[
- {"source_id":"chatgpt-quickstart","row_id":"chatgpt-desktop","exact_url":"https://learn.chatgpt.com/docs/quickstart","vendor_product":"OpenAI ChatGPT desktop app, Chat/Work/Codex","documented_version":"not stated","claim":"Current product identity and supported OS"},
- {"source_id":"chatgpt-local-env","row_id":"chatgpt-desktop","exact_url":"https://learn.chatgpt.com/docs/environments/local-environment","vendor_product":"OpenAI ChatGPT desktop app, Codex mode","documented_version":"not stated","claim":"Codex-only local environment configuration and worktree setup scripts"},
- {"source_id":"chatgpt-config","row_id":"chatgpt-desktop","exact_url":"https://learn.chatgpt.com/docs/config-file/config-reference","vendor_product":"OpenAI ChatGPT desktop app / Codex configuration","documented_version":"not stated","claim":"Local MCP and hooks config; local vs cloud restrictions; partial WebFetch extraction supplemented by full HTML snapshot"}
-]
