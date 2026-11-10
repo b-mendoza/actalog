@@ -9,7 +9,7 @@ export default defineRule({
     },
     messages: {
       policy:
-        "expect(value instanceof Type) checks a boolean and does not narrow value for later assertions. Use expect.assert(value instanceof Type) before assertions that need the narrowed value. For a built-in type with its own guard, use that guard, such as expect.assert(Array.isArray(value)). For a negative check, use expect(value).not.toBeInstanceOf(Type).",
+        'expect(value instanceof Type) checks a boolean and does not narrow value for later assertions. Use expect.assert(value instanceof Type) before assertions that need the narrowed value. unicorn/no-instanceof-builtins rejects instanceof with Array, Function, String, Number, Boolean, BigInt, and Symbol. For Array, use expect.assert(Array.isArray(value)). For the other six types, use a typeof check, such as expect.assert(typeof value === "string"). For a negative check, use expect(value).not.toBeInstanceOf(Type).',
     },
   },
   create(context) {
