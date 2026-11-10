@@ -75,6 +75,20 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
     ],
     ["src/routes/index.tsx", 'import * as z from "zod/v4";'],
+    ["src/routes/index.tsx", 'import { ResultAsync } from "neverthrow";'],
+    [
+      "src/routes/policy.server.ts",
+      'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
+    ],
+    [
+      "src/routes/policy.server.ts",
+      'import { useQueryClient } from "@tanstack/react-query";',
+    ],
+    [
+      "src/routes/policy.server.ts",
+      'import { useQuery } from "@tanstack/react-query";',
+    ],
+    ["src/routes/policy.server.ts", 'import "./other.mod";'],
     ["src/routes/-root.test.tsx", 'import { ResultAsync } from "neverthrow";'],
     [
       "scripts/check.ts",
@@ -100,6 +114,10 @@ describe("effective import restrictions after the Oxlint bridge", () => {
   it.each([
     [
       "src/shared/libs/ky/http-client.mod.server.ts",
+      'import { ResultAsync } from "neverthrow";',
+    ],
+    [
+      "src/routes/policy.server.ts",
       'import { ResultAsync } from "neverthrow";',
     ],
     ["scripts/check.ts", 'import { ResultAsync } from "neverthrow";'],

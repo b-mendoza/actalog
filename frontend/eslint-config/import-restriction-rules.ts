@@ -28,6 +28,24 @@ const restrictedQueryImports = [
   },
 ];
 
+// Route data must use the route context rather than separate client contexts.
+const restrictedRouteContextImports = [
+  {
+    name: "#/shared/libs/trpc/client/client-runtime.mod",
+    importNames: ["trpcContext"],
+    allowTypeImports: true,
+    message:
+      "trpcContext bypasses route context in a route file. Read trpc from loader context in a loader, or from Route.useRouteContext() in a component. Keep TRPCProvider setup outside route files.",
+  },
+  {
+    name: "@tanstack/react-query",
+    importNames: ["useQueryClient"],
+    allowTypeImports: true,
+    message:
+      "useQueryClient bypasses route context in a route file. Read queryClient from loader context in a loader, or from Route.useRouteContext() in a component.",
+  },
+];
+
 // Result wrappers belong only at server dependency boundaries and in scripts.
 const restrictedImports = [
   ...restrictedQueryImports,
@@ -103,23 +121,20 @@ export const importRestrictionRules = defineConfig(
       "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
         {
-          paths: [
-            ...restrictedImports,
-            {
-              name: "#/shared/libs/trpc/client/client-runtime.mod",
-              importNames: ["trpcContext"],
-              allowTypeImports: true,
-              message:
-                "trpcContext bypasses route context in a route file. Read trpc from loader context in a loader, or from Route.useRouteContext() in a component. Keep TRPCProvider setup outside route files.",
-            },
-            {
-              name: "@tanstack/react-query",
-              importNames: ["useQueryClient"],
-              allowTypeImports: true,
-              message:
-                "useQueryClient bypasses route context in a route file. Read queryClient from loader context in a loader, or from Route.useRouteContext() in a component.",
-            },
-          ],
+          paths: [...restrictedImports, ...restrictedRouteContextImports],
+          patterns: sourceRestrictedImportPatterns,
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/routes/**/*.server.ts"],
+    rules: {
+      // Route server boundaries use ResultAsync and keep route context bans.
+      "no-restricted-imports": [
+        SEVERITY_LEVELS.Error,
+        {
+          paths: [...restrictedQueryImports, ...restrictedRouteContextImports],
           patterns: sourceRestrictedImportPatterns,
         },
       ],
