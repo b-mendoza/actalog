@@ -2,6 +2,11 @@ name: "Setup Go"
 
 description: "Sets up the Go toolchain, restores the Go build/module cache, and downloads dependencies"
 
+inputs:
+  cache-key-suffix:
+    description: "Separates full-check caches from scan-only caches"
+    required: true
+
 runs:
   using: composite
   steps:
@@ -9,10 +14,7 @@ runs:
       uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
       with:
         go-version-file: ./cli/go.mod
-        # setup-go's built-in cache uses one key per go.sum. quality-checks and
-        # security would race to save that key. The faster security job could
-        # store a cache without the golangci-lint compile. Later quality-checks
-        # jobs would restore that incomplete cache and could not replace it.
+        # The built-in key cannot separate full-check and scan-only caches.
         cache: false
 
     - name: Resolve Go cache paths
@@ -29,10 +31,9 @@ runs:
           ${{ steps.go-cache-paths.outputs.modcache }}
           ${{ steps.go-cache-paths.outputs.buildcache }}
           ~/.cache/golangci-lint
-        # github.job keeps quality-checks and security from writing the same key.
-        # restore-keys let a cold job reuse another job's modules for the same
-        # go.mod and go.sum. The post step saves this job's compile output.
-        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ github.job }}
+        # Scan-only runs must not fill the immutable full-check key.
+        # Prefix restores reuse dependencies without preventing a full-check save.
+        key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ inputs.cache-key-suffix }}
         restore-keys: |
           go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
           go-${{ runner.os }}-${{ runner.arch }}-
