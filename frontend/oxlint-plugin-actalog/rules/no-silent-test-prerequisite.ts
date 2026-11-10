@@ -70,15 +70,31 @@ const getEnclosingTestApi = (
   return null;
 };
 
+const isInstanceof = (
+  node: ESTree.Expression,
+): node is ESTree.BinaryExpression =>
+  node.type === "BinaryExpression" && node.operator === "instanceof";
+
 const getGuardAssertion = (
   test: ESTree.Expression,
   sourceCode: SourceCode,
-): string =>
-  test.type === "UnaryExpression" &&
-  test.operator === "!" &&
-  test.argument.type === "Identifier"
+): string => {
+  if (isInstanceof(test)) {
+    return `expect.assert(!(${sourceCode.getText(test)}))`;
+  }
+  if (
+    test.type === "UnaryExpression" &&
+    test.operator === "!" &&
+    isInstanceof(test.argument)
+  ) {
+    return `expect.assert(${sourceCode.getText(test.argument)})`;
+  }
+  return test.type === "UnaryExpression" &&
+    test.operator === "!" &&
+    test.argument.type === "Identifier"
     ? `expect(${test.argument.name}).toBeTruthy()`
     : `expect((${sourceCode.getText(test)})).toBeFalsy()`;
+};
 
 export default defineRule({
   meta: {
@@ -88,7 +104,7 @@ export default defineRule({
     },
     messages: {
       silentPrerequisiteGuard:
-        "The `{{ guard }}` test prerequisite guard uses a bare `return` in `{{ testApi }}`. This return makes the test pass without its behavior assertions. Replace the guard exit with `{{ assertion }}`. Then continue the test. Import `expect` from `vitest` when the test file does not import it.",
+        "The `{{ guard }}` test prerequisite guard uses a bare `return` in `{{ testApi }}`. This return makes the test pass without its behavior assertions. Replace the whole `if` statement with `{{ assertion }}`. Then continue the test. Import `expect` from `vitest` when the test file does not import it.",
     },
   },
   create(context) {

@@ -227,8 +227,10 @@ export const fixtureCases: readonly FixtureCase[] = [
     "no-silent-test-prerequisite",
     "no-silent-test-prerequisite.test.ts",
     [
-      `The \`!ready\` test prerequisite guard uses a bare \`return\` in \`test.each([false])\`. This return makes the test pass without its behavior assertions. Replace the guard exit with \`expect(ready).toBeTruthy()\`. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
-      `The \`value === undefined\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the guard exit with \`expect((value === undefined)).toBeFalsy()\`. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
+      `The \`!ready\` test prerequisite guard uses a bare \`return\` in \`test.each([false])\`. This return makes the test pass without its behavior assertions. Replace the whole \`if\` statement with \`expect(ready).toBeTruthy()\`. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
+      `The \`value === undefined\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the whole \`if\` statement with \`expect((value === undefined)).toBeFalsy()\`. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
+      `The \`value instanceof Error\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the whole \`if\` statement with \`expect.assert(!(value instanceof Error))\`. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
+      `The \`!(value instanceof Error)\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the whole \`if\` statement with \`expect.assert(value instanceof Error)\`. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
     ],
   ],
   [

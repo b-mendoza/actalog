@@ -19,3 +19,19 @@ test("keeps nested helper returns local", () => {
   functionDeclaration();
   expect(prerequisite).toBe(false);
 });
+
+test.each(["value", new Error("failure")])(
+  "narrows past an error: %s",
+  (value) => {
+    expect.assert(!(value instanceof Error));
+    expect(value.toUpperCase()).toBe("VALUE");
+  },
+);
+
+test.each(["value", new Error("failure")])(
+  "narrows to an error: %s",
+  (value) => {
+    expect.assert(value instanceof Error);
+    expect(value.message).toBe("failure");
+  },
+);

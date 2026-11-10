@@ -11,3 +11,13 @@ test("returns for a missing value", () => {
     return;
   }
 });
+
+test("returns for an error", () => {
+  const value: unknown = new Error("failure");
+  if (value instanceof Error) return;
+});
+
+test("returns for a non-error", () => {
+  const value: unknown = "value";
+  if (!(value instanceof Error)) return;
+});
