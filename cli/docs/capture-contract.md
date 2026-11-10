@@ -6,13 +6,19 @@ This file defines the provisional wire and record contract of the local capture 
 
 The user approved this profile on 2026-11-09. All waits of one call share one absolute deadline. A normal action never waits for relay readiness.
 
-| #   | Limit                              | Approved value               | Enforced in this step                                  |
-| --- | ---------------------------------- | ---------------------------- | ------------------------------------------------------ |
-| 1   | Caller wait                        | 500 ms                       | `CallerWait`, `NewCallBudget`                          |
-| 2   | Control readiness and startup wait | 350 ms, one shared allowance | `ControlReadinessWait`, `CallBudget.ReadinessDeadline` |
-| 3   | Feedback read wait                 | 50 ms                        | `FeedbackWait`, `CallBudget.FeedbackDeadline`          |
-| 7   | Frame body                         | 64 KiB (65536 bytes)         | `MaxBodyBytes`                                         |
-| 8   | Frame prefix                       | 4 bytes                      | `FramePrefixBytes`                                     |
+| #   | Limit                              | Approved value               | Enforced in this step                                                |
+| --- | ---------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| 1   | Caller wait                        | 500 ms                       | `CallerWait`, `NewCallBudget`                                        |
+| 2   | Control readiness and startup wait | 350 ms, one shared allowance | `ControlReadinessWait`, `CallBudget.ReadinessDeadline`               |
+| 3   | Feedback read wait                 | 50 ms                        | `FeedbackWait`, `CallBudget.FeedbackDeadline`                        |
+| 7   | Frame body                         | 64 KiB (65536 bytes)         | `MaxBodyBytes`                                                       |
+| 8   | Frame prefix                       | 4 bytes                      | `FramePrefixBytes`                                                   |
+| 10  | Spool encoded payload              | 16 MiB                       | `MaxPendingBytes`; owner-only pending records, not startup lifecycle |
+| 11  | Spool disk                         | 80 MiB                       | `MaxStoreDiskBytes`; includes the record DB and one rewrite file     |
+| 12  | Spool item count                   | 4096                         | `MaxPendingItems`                                                    |
+| 13  | Spool item size                    | 64 KiB, the value of row 7   | Request-body limit on each pending item                              |
+| 14  | Recovery database                  | 128 MiB                      | `MaxRecoveryBytes`; checked before bbolt maps the file               |
+| 15  | Recovery history                   | 8192 records                 | `MaxStoreRecords`; includes retained retry records                   |
 
 `CallBudget` turns rows 1 to 3 into absolute deadlines. A readiness wait ends at the earlier of 350 ms after it starts and the call deadline. A feedback read ends at the earlier of 50 ms after it starts and the call deadline. Only `task-start` and `session-bootstrap` without a native session ID may wait for readiness. `ReadinessDeadline` takes the event, not just its type. Even an invalid bootstrap with a native ID gets no wait. For every other event, the method returns the time it received. This means no wait. `task-issue` has no readiness wait.
 
@@ -184,6 +190,8 @@ An item has `id`, a complete `binding`, and non-empty `text`.
 
 ## Errors
 
+Wire errors use fixed `WireError` values. Storage errors use fixed `StoreError` values. Their text never includes rejected input, a path, or a library error. The storage API reports capacity, binding, identity conflict, or unavailable lifecycle operations as typed gaps. An uncertain persistence outcome has no durable result.
+
 | Text                           | Error          | Cause                                                                                                                              |
 | ------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `capture: invalid frame`       | `ErrFrame`     | Wrong length, empty or truncated frame, or a body over the limit.                                                                  |
@@ -206,6 +214,77 @@ The implementer owns these reversible choices.
 - **Relay-issued identifiers.** Only the relay issues task IDs, binding IDs, bootstrap keys, and session-record IDs. This keeps one authority.
 - **Strict variants.** Each event type has one shape, so a client cannot send an event that two relay versions read differently.
 - **UTC times and lowercase UUIDs.** One text form per value removes equal-value ambiguity.
+
+## Durable records and correlation
+
+### Owner-only storage
+
+`OpenStore` opens a separate capture database in an existing private directory. The directory needs mode `0700`. The database needs mode `0600`, the current UID, and one hard link. The final database component cannot be a symlink or a special file. The D/E owner checks ancestor paths and inherited ownership before this call. It retains ownership through open, recovery, all operations, and close. Hooks must not call this storage API.
+
+The store uses bbolt v1.5.0 with synchronous commits. This version supplies the native `MaxSize` file limit that v1.4.3 lacked. The step A prototype and its recorded measurements used v1.4.3. Its source and evidence are unchanged. `Submit` changes the record, immutable retry identity, issued identifiers, binding, accepted-call index, and lifecycle state in one transaction. A failed transaction publishes none of those changes. A successful response follows the bbolt commit and any required privacy rewrite. A persistence failure returns `unknown`, without usable issued IDs. The instance refuses further access until reopen. Errors contain no payload or storage path.
+
+All store methods are synchronous. One mutex serializes readers, writers, and privacy replacement. No store method creates a goroutine. The relay bounds admission outside this API. A client deadline closes its socket but does not release the queued or active persistence reservation. The store does not claim that cancellation stops file I/O or that a mutex bounds waiting callers.
+
+Separate buckets hold records, immutable retry identities, pending requests, sessions, cooperative names, tasks, bindings, active-binding links, accepted calls, and session-record ownership. The metadata bucket holds consent, the privacy-rewrite marker, the internal schema, and exact counters. A normal `Submit` reads only its two metadata keys and the entities needed by that event. It writes only changed keys in one bbolt transaction. It does not decode or rewrite unrelated history. Active-binding and session-record indexes replace history scans for rebinding and linked lifecycle events. Pending count and byte limits use transaction counters, not a full pending scan.
+
+The internal storage schema is `capture-store-2`; the B wire schema remains `capture-draft-1`. An unknown existing storage layout is preserved and rejected, not initialized over existing data. This unreleased change does not add an automatic importer for the rejected single-image layout.
+
+### Retry identity
+
+The immutable identity is the event with `data` replaced by empty metadata and `task.instructions` removed. It includes the original type, session/native IDs, agent, task and binding targets, call and parent IDs, surface, tool, timestamp, feedback link, trigger, cooperative name, and session link. An issuance identity cannot include an identifier that the store has not issued yet.
+
+The store saves this non-content tuple, not a content hash. The same event ID and tuple return `existing-result` with the original issued IDs. Changed immutable facts return `identity-conflict`. Changed content cannot add a record or replace the first content. A retry can remove content through narrower consent or explicit redaction. A new masking instruction removes the retained field instead of comparing or replacing its bytes. A broader later policy cannot restore removed content. A correction needs a new event ID.
+
+Cooperative-name uniqueness is separate from event retry identity. The pair of surface and cooperative name maps to one permanent key. Different event IDs for that pair do not issue another key. Different names get distinct keys. A cooperative claim remains unproved. The key is correlation, not authentication. A retired mapping stays retired after deletion and restart.
+
+### Privacy and disk pages
+
+`Sanitize` applies the intersection of event consent and current consent before the store retains a request. Prompt, command, and file consent are independent. Task instructions use prompt consent. `SetConsents` stores current policy and restricts records and pending copies together. `DeleteContent` removes payloads for an explicit event ID. Neither operation deletes its non-content retry, issuance, call, or revocation state.
+
+Logical deletion alone leaves old payloads in bbolt free pages. The privacy operation therefore has two durable stages:
+
+1. Commit the restricted live state with `needs_rewrite` set.
+2. Use `bbolt.Compact` to copy live keys into a new private file without old free pages. Clear the marker in that copy. Close both files, replace the active path, sync the directory, and reopen the active database. Only explicit privacy changes perform this full copy.
+
+The store holds its mutex throughout both stages. The external owner must retain continuous ownership while the database inode changes. A crash before replacement leaves the marker in the original database. `OpenStore` completes the rewrite before it returns. One reserved `.rewrite` path bounds partial copies. Recovery removes a safe partial copy and builds it again. It refuses an unsafe object at that path. A rewrite failure is not successful privacy completion; access stays blocked until recovery.
+
+A successful rewrite removes the prohibited bytes from the active database file. It is not secure physical erasure. The filesystem can retain unlinked blocks, snapshots, backups, and copies opened by other processes. The code does not overwrite those copies or claim that a logical update erased them. Complete erasure also conflicts with the required retained retry and revocation state. It needs a separate explicit policy decision.
+
+This implementation removes content by consent and recorded redaction. It does not recognize every secret inside permitted content or an identifier. Adapters must classify free text as content, not metadata. The store has no diagnostic logger. The runtime sanitizes before queue and socket boundaries. No event body enters the launch handoff. Fake feedback contains fixed synthetic text.
+
+### Deterministic lifecycle
+
+Native session IDs remain session keys. Main agents and subagents can share a native session and use distinct agent IDs. Grok-style Bot clients can use their permanent Bot ID for both. An unknown non-native key cannot authorize work. Native task start, task issue, metadata, or failure can register a native session without a cooperative bootstrap.
+
+`task-issue` creates an open, not-yet-started task. A later `task-start` must carry that task ID, session record, and trigger. It starts once and issues a binding. A new `task-start` without a task ID creates and starts a task atomically. Multiple open tasks are permitted. IDs use UUID v4 from `crypto/rand`; a randomness failure issues no usable result.
+
+Every action begin needs an open started task and a matching explicit binding. A bind event can bind another agent to that task. Rebinding the same agent invalidates its old binding for new actions. Parent call and event links must match the original attribution. The store never chooses a latest task or infers a semantic assignment.
+
+Clear, resume, and fork create distinct session records linked to a supplied record from that session. They do not transfer old calls. New actions cannot use a prior session record's binding. A task close rejects new actions. A completion after close must match an accepted begin on its original session, agent, task, binding, native run/chat IDs, and tool. It is marked late and never reopens the task. The same completion event can be retried. A second completion event for that call is a conflict.
+
+Retirement rejects every new event through that key, including a late completion. Existing-result retries remain reads of accepted history. Retirement is not deletion. Session end changes liveness; a valid explicit resume can make a non-retired session live again. Time, relay inactivity, and store reopen do not expire a session. `LiveBinding` supplies the same current-state check used by runtime feedback delivery. It is not a feedback generator.
+
+CLI activity without binding evidence uses unbound `metadata` or `failure`. It does not become a correlated action. Direct `Store.Submit` rejects `capture-on` and `capture-off`. The runtime handles `capture-off` through its exclusive transition owner. `Enable` is an explicit non-hook operation. The wire schema still contains both variants; no public lifecycle command is added.
+
+### Pending records and capacity
+
+`SavePending` persists eligible sanitized non-action events without issuing a task or binding. `durably-spooled` confirms that copy only. `Pending` returns detached current-policy views in stable event-ID order. The runtime defers an item while its parent is also pending. It retains failed items and continues with unrelated items. The runtime spools only `metadata` and `failure`, after direct recording reports full capacity. It does not spool actions or manufacture control results.
+
+`Replay` uses the same identity, policy, binding, and transaction rules as `Submit`. It removes an item only in the transaction that records it or finds its durable existing result. If direct submission committed before cleanup, replay returns the original result and finishes cleanup. A rejected or failed replay keeps its item. Pending data has no age expiry or silent eviction. Publication is a bbolt transaction, not a second set of spool files. It uses the same single owner and disk limit as direct records.
+
+Both request and response bodies must fit 64 KiB before a new record can commit. A valid request that would produce an oversized issued response gets a capacity gap, not an unusable durable receipt.
+
+Pending request bodies have separate 16 MiB, 4096-item, and 64 KiB per-item limits. History has an 8192-record limit, including retained retry records. There is no combined 16 MiB state-image cap. The store rejects new work with a capacity gap when an approved limit is full. It never evicts accepted work. Actual disk capacity can still fill before the record count does.
+
+The database uses bbolt's hard 80 MiB file limit. There is no 44 MiB active-file cap or speculative full-image reservation. A privacy-copy file receives only the remaining part of that 80 MiB total allowance after the source file. If the copy cannot fit, privacy completion fails honestly and access stays blocked for recovery. It never returns prohibited old content to make space. This may require the owning user operation to free storage before retry. Recovery rejects files larger than 128 MiB before mapping them. Existing files are never truncated to make room.
+
+Recovery checks required buckets, metadata, counts, pending encoded-byte totals, and key structure. It does not decode every historical payload. A loaded record is validated before it can be returned or retried. The 250 ms recovery check covers these structural checks. An exceeded check refuses readiness. It is not a deadline around ordinary open, sync, rewrite, or close calls. D/E must use the approved absolute caller deadline while the single owner keeps unfinished persistence charged. The D/E runtime adds the process memory target, admission queue, connection cap, single worker, launch ownership, idle timer, and bounded final reply wait. These limits do not make ordinary file I/O cancellable. No measured sample establishes a worst-case OS memory bound.
+
+### C verification boundary
+
+The C tests use real bbolt files, interrupted transactions, process death before commit and after commit, privacy-rewrite recovery, and separate Bot processes. They check duplicate issuance, concurrent submissions, lost replies, current consent, pending replay, invalid and stale binding, original-call late completion, retirement, and retained history. A closed real file descriptor also exercises a kernel write failure.
+
+Process-crash tests are not power-loss tests. A held pre-commit callback is not an actual hung-filesystem measurement. C alone does not establish transport or process ownership. The runtime tests below exercise those separate requirements.
 
 ## OpenTelemetry GenAI mapping
 
