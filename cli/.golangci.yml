@@ -205,6 +205,8 @@ linters:
       patterns:
         - ".*"
     revive:
+      # revive drops failures below its default confidence of 0.8.
+      # modifies-parameter reports at 0.5, so the rule is not listed.
       rules:
         - name: argument-limit
           arguments:
@@ -229,7 +231,6 @@ linters:
         - name: max-control-nesting
           arguments:
             - 3
-        - name: modifies-parameter
         - name: range
         - name: receiver-naming
         - name: string-of-int
