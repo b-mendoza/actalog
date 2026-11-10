@@ -284,9 +284,8 @@ formatters:
     - gci # deterministic, opinionated import sorting (regroups from scratch)
   settings:
     gofumpt:
-      # Tell gofumpt this module's path so it groups our own packages in a
-      # separate import block, matching gci's localmodule section below.
-      # Without this, gofumpt and gci disagree on local-import grouping.
+      # Treat actalog imports as non-standard-library imports.
+      # gci's localmodule section creates the separate local-module group.
       module-path: actalog
     gci:
       sections:
