@@ -134,7 +134,6 @@ linters:
         - regexpMust
         - sloppyTypeAssert
         # revive confusing-results checks adjacent results of the same type.
-        # Other unnamed results are permitted.
         - unnamedResult
         # nolintlint owns suppression explanations.
         - whyNoLint
