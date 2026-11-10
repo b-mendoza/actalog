@@ -56,7 +56,9 @@
     ".vercel/",
     "coverage/",
     "oxlint-plugin-actalog/fixtures/",
-    "src/routeTree.gen.ts"
+    "playwright-report/",
+    "src/routeTree.gen.ts",
+    "test-results/"
   ],
   "rules": {
     "constructor-super": ["error"],
