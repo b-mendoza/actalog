@@ -4,4 +4,5 @@ declare const expect: {
 };
 declare const input: unknown;
 expect.assert(input instanceof Error);
+expect.assert(Array.isArray(input));
 expect(input).not.toBeInstanceOf(Error);
