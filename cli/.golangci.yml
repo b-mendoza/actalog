@@ -231,7 +231,6 @@ linters:
           arguments:
             - 3
         - name: receiver-naming
-        - name: string-of-int
         - name: superfluous-else
         - name: time-equal
         - name: time-naming
