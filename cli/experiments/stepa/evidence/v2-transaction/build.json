@@ -1,0 +1,36 @@
+{
+  "module": "go.etcd.io/bbolt v1.4.3",
+  "commands": [
+    [
+      "go",
+      "-C",
+      "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli",
+      "build",
+      "-modfile=/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/fault-build-vokhw3v6/fault.mod",
+      "-tags=stepafault",
+      "-o",
+      "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-transaction/fault-relay",
+      "./experiments/stepa"
+    ],
+    [
+      "go",
+      "-C",
+      "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli",
+      "build",
+      "-o",
+      "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-transaction/inspect",
+      "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/fault-build-vokhw3v6/inspect.go"
+    ]
+  ],
+  "original_tx_sha256": "3131c77e8883f1feeddf4a7ee6dfc81682d0cab4a32b72b8ca0a5bf893dac96b",
+  "patched_tx_sha256": "6b3788bb56d0e5a8e44024a2f061f22b0b4d85078a3ec129af849545cd7a1164",
+  "anchors": {
+    "// gofail: var beforeSyncDataPages struct{}": "sync-data",
+    "// gofail: var beforeSyncMetaPage struct{}": "sync-meta",
+    "// gofail: var beforeWriteMetaError string": "before-write-meta"
+  },
+  "additional_stage": "after-page-write",
+  "normal_sync_semantics": "NoSync remains false. Callbacks only block at real commit boundaries.",
+  "fault_binary_sha256": "9babe6d636fafe11e3927aeef3b813eeafbbfe9a1beed0f5f7f915487c345098",
+  "temporary_module_removed_on_return": true
+}

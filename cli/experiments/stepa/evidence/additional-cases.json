@@ -1,0 +1,10 @@
+[
+  "missing_fail_closed",
+  "symlink_fail_closed",
+  "fifo_fail_closed",
+  "mode_fail_closed",
+  "corrupt_fail_closed",
+  "oversized_fail_closed",
+  "child_death_releases_final_reference",
+  "spawn_failure_close_only_releases"
+]

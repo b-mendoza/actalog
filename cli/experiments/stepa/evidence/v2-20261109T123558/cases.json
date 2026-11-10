@@ -1,0 +1,96 @@
+[
+  {
+    "case": "parent_death_before_spawn",
+    "pass": true
+  },
+  {
+    "case": "during",
+    "pass": true,
+    "peak_launch_workers": 1,
+    "relay_children": 1
+  },
+  {
+    "case": "lost",
+    "pass": true,
+    "peak_launch_workers": 1,
+    "relay_children": 1
+  },
+  {
+    "case": "delay",
+    "pass": true,
+    "peak_launch_workers": 1,
+    "relay_children": 1
+  },
+  {
+    "case": "open",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 27.307625001412816,
+    "outcome": "readiness timeout; no usable issuance",
+    "basis": "one shared readiness deadline while storage owner stays held"
+  },
+  {
+    "case": "recovery",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 27.207082996028475,
+    "outcome": "readiness timeout; no usable issuance",
+    "basis": "one shared readiness deadline while storage owner stays held"
+  },
+  {
+    "case": "write",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 25.74058299069293,
+    "outcome": "unknown"
+  },
+  {
+    "case": "shutdown",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 25.89454100234434,
+    "outcome": "pending shutdown; owner retained"
+  },
+  {
+    "case": "close",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 26.069625004311092,
+    "outcome": "pending shutdown; owner retained"
+  },
+  {
+    "case": "injected_control_read",
+    "pass": true,
+    "accepted_budget_exception": true,
+    "child_launches": 0
+  },
+  {
+    "case": "injected_control_open",
+    "pass": true,
+    "accepted_budget_exception": true,
+    "child_launches": 0
+  },
+  {
+    "case": "on_off_fence_order",
+    "pass": true,
+    "off_rejections": 32
+  },
+  {
+    "case": "repeated_crash",
+    "pass": true,
+    "runs": 32,
+    "pids": [
+      35978, 35979, 35980, 35981, 35982, 35983, 35984, 35985, 35986, 35987,
+      35988, 35989, 35990, 35991, 35992, 35993, 35994, 35995, 35996, 35997,
+      35998, 35999, 36000, 36001, 36002, 36003, 36004, 36005, 36006, 36007,
+      36008, 36009
+    ],
+    "peak_relay_children": 1,
+    "unreaped": 0
+  }
+]

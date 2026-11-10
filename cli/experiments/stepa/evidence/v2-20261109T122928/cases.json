@@ -1,0 +1,94 @@
+[
+  {
+    "case": "parent_death_before_spawn",
+    "pass": true
+  },
+  {
+    "case": "during",
+    "pass": true,
+    "peak_launch_workers": 1,
+    "relay_children": 1
+  },
+  {
+    "case": "lost",
+    "pass": true,
+    "peak_launch_workers": 1,
+    "relay_children": 1
+  },
+  {
+    "case": "delay",
+    "pass": true,
+    "peak_launch_workers": 1,
+    "relay_children": 1
+  },
+  {
+    "case": "open",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 0.07729099888820201,
+    "basis": "no ready transport before storage completion"
+  },
+  {
+    "case": "recovery",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 0.0788750039646402,
+    "basis": "no ready transport before storage completion"
+  },
+  {
+    "case": "write",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 26.128666999284178,
+    "outcome": "unknown"
+  },
+  {
+    "case": "shutdown",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 0,
+    "basis": "stop reply precedes injected shutdown/close hold"
+  },
+  {
+    "case": "close",
+    "pass": true,
+    "contenders": 32,
+    "active_storage_workers": 1,
+    "caller_wait_ms": 0,
+    "basis": "stop reply precedes injected shutdown/close hold"
+  },
+  {
+    "case": "injected_control_read",
+    "pass": true,
+    "accepted_budget_exception": true,
+    "child_launches": 0
+  },
+  {
+    "case": "injected_control_open",
+    "pass": true,
+    "accepted_budget_exception": true,
+    "child_launches": 0
+  },
+  {
+    "case": "on_off_fence_order",
+    "pass": true,
+    "off_rejections": 32
+  },
+  {
+    "case": "repeated_crash",
+    "pass": true,
+    "runs": 32,
+    "pids": [
+      46904, 46905, 46906, 46908, 46909, 46910, 46911, 46912, 46914, 46916,
+      46917, 46918, 46921, 46922, 46924, 46925, 46926, 46927, 46928, 46930,
+      46931, 46932, 46933, 46934, 46935, 46938, 46939, 46940, 46943, 46944,
+      46946, 46947
+    ],
+    "peak_relay_children": 1,
+    "unreaped": 0
+  }
+]

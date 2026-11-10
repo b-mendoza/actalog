@@ -1,0 +1,10 @@
+[
+  "pre_spawn_contention",
+  "inherited_close_only_handoff",
+  "storage_open_barrier_32_contenders",
+  "final_child_exit_release",
+  "off_no_launch",
+  "repair_preserves_off_and_inode",
+  "parent_death_after_handoff_storage_stall",
+  "orphan_exit_confirmed_reaped_by_os"
+]

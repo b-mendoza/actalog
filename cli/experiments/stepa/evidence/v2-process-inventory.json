@@ -1,0 +1,7 @@
+{
+  "outstanding_experiment_processes": [],
+  "direct_children_waited": true,
+  "orphan_reaping_observed": true,
+  "native_helper": "transaction_faults completed",
+  "inventory_method": "ps after all experiment completions; exact Python script or relay executable matching"
+}

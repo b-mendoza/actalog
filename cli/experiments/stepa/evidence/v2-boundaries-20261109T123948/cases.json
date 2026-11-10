@@ -1,0 +1,40 @@
+[
+  {
+    "case": "unrelated",
+    "pass": true,
+    "storage_opens": 0
+  },
+  {
+    "case": "unclaimed",
+    "pass": true,
+    "storage_opens": 0
+  },
+  {
+    "case": "other-description",
+    "pass": true,
+    "storage_opens": 0
+  },
+  {
+    "case": "history_exceeds_records",
+    "pass": true,
+    "bytes": 84213760,
+    "sha256_before": "d5e84f1434bc8d0b4c4aac0151d602156333317baa76a8b255226c2fe4c891dd",
+    "sha256_after": "d5e84f1434bc8d0b4c4aac0151d602156333317baa76a8b255226c2fe4c891dd",
+    "retained": true
+  },
+  {
+    "case": "history_exceeds_bytes",
+    "pass": true,
+    "bytes": 134217729,
+    "sha256_before": "06a61fe947350757442125f1d6d0ee339243ecacd9fcdd8c6fb1a150be9844b8",
+    "sha256_after": "06a61fe947350757442125f1d6d0ee339243ecacd9fcdd8c6fb1a150be9844b8",
+    "retained": true
+  },
+  {
+    "case": "durable_reply_lost_deadline",
+    "pass": true,
+    "result": "unknown, not durable success",
+    "caller_wait_ms": 26.857167002162896,
+    "outcome": "unknown"
+  }
+]

@@ -1,0 +1,8 @@
+--- FAIL: TestExtraFilesContinuousOwnership (1.02s)
+    main_test.go:63: 
+        	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/mutation-3n_n7_lq/main_test.go:63
+        	Error:      	Expected error with "resource temporarily unavailable" in chain but got nil.
+        	Test:       	TestExtraFilesContinuousOwnership
+FAIL
+FAIL	actalog/experiments/stepa/mutation-3n_n7_lq	1.159s
+FAIL

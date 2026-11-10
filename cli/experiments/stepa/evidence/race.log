@@ -1,0 +1,105 @@
+ok  	actalog	4.911s
+ok  	actalog/experiments/stepa	2.241s
+ok  	actalog/internal/bindings	1.194s
+ok  	actalog/internal/config	1.271s
+--- FAIL: TestRequestLoggerRecordsStatusCommittedByFlush (0.00s)
+panic: httptest: failed to listen on a port: listen tcp6 [::1]:0: bind: operation not permitted [recovered, repanicked]
+
+goroutine 25 [running]:
+testing.tRunner.func1.2({0x1013c5b10, 0xc000290060})
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/testing/testing.go:2125 +0x2b8
+testing.tRunner.func1()
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/testing/testing.go:2128 +0x438
+panic({0x1013c5b10?, 0xc000290060?})
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/runtime/panic.go:859 +0x120
+net/http/httptest.newLocalListener()
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/net/http/httptest/server.go:226 +0x13c
+net/http/httptest.NewUnstartedServer(...)
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/net/http/httptest/server.go:284
+net/http/httptest.NewServer({0x101456b88, 0xc00029e020})
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/net/http/httptest/server.go:267 +0x30
+actalog/internal/httpx_test.TestRequestLoggerRecordsStatusCommittedByFlush(0xc000165448)
+	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/httpx/logging_test.go:134 +0x4e8
+testing.tRunner(0xc000165448, 0x1014612a0)
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/testing/testing.go:2195 +0x168
+created by testing.(*T).Run in goroutine 1
+	/opt/homebrew/Cellar/go/1.27.3/libexec/src/testing/testing.go:2260 +0x7c0
+FAIL	actalog/internal/httpx	0.227s
+--- FAIL: TestSnapshotRejectsNamesOutsideDemoBoundary (0.00s)
+    --- FAIL: TestSnapshotRejectsNamesOutsideDemoBoundary/demo (0.00s)
+        pgsnapshot_test.go:40: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:40
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestSnapshotRejectsNamesOutsideDemoBoundary/demo
+    --- FAIL: TestSnapshotRejectsNamesOutsideDemoBoundary/actalog_demo (0.00s)
+        pgsnapshot_test.go:40: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:40
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestSnapshotRejectsNamesOutsideDemoBoundary/actalog_demo
+    --- FAIL: TestSnapshotRejectsNamesOutsideDemoBoundary/other_actalog_demo_fixture (0.00s)
+        pgsnapshot_test.go:40: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:40
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestSnapshotRejectsNamesOutsideDemoBoundary/other_actalog_demo_fixture
+    --- FAIL: TestSnapshotRejectsNamesOutsideDemoBoundary/Actalog_demo_fixture (0.00s)
+        pgsnapshot_test.go:40: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:40
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestSnapshotRejectsNamesOutsideDemoBoundary/Actalog_demo_fixture
+--- FAIL: TestRollbackRejectsNamesOutsideDemoBoundary (0.00s)
+    --- FAIL: TestRollbackRejectsNamesOutsideDemoBoundary/demo (0.00s)
+        pgsnapshot_test.go:68: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:68
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestRollbackRejectsNamesOutsideDemoBoundary/demo
+    --- FAIL: TestRollbackRejectsNamesOutsideDemoBoundary/actalog_demo (0.00s)
+        pgsnapshot_test.go:68: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:68
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestRollbackRejectsNamesOutsideDemoBoundary/actalog_demo
+    --- FAIL: TestRollbackRejectsNamesOutsideDemoBoundary/other_actalog_demo_fixture (0.00s)
+        pgsnapshot_test.go:68: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:68
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestRollbackRejectsNamesOutsideDemoBoundary/other_actalog_demo_fixture
+    --- FAIL: TestRollbackRejectsNamesOutsideDemoBoundary/Actalog_demo_fixture (0.00s)
+        pgsnapshot_test.go:68: 
+            	Error Trace:	/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:108
+            	            				/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/internal/pgsnapshot/pgsnapshot_test.go:68
+            	Error:      	Received unexpected error:
+            	            	listen tcp 127.0.0.1:0: bind: operation not permitted
+            	Test:       	TestRollbackRejectsNamesOutsideDemoBoundary/Actalog_demo_fixture
+FAIL
+FAIL	actalog/internal/pgsnapshot	0.498s
+ok  	actalog/internal/recovery	1.291s
+ok  	actalog/internal/snapshot	18.101s
+ok  	actalog/internal/telemetry	1.351s
+ok  	actalog/lint/cmd/analyzers	5.584s
+?   	actalog/lint/httpclienttimeout	[no test files]
+?   	actalog/lint/httpservertimeout	[no test files]
+?   	actalog/lint/nodeferfunclit	[no test files]
+?   	actalog/lint/noemptyinterface	[no test files]
+?   	actalog/lint/noerrortextresponse	[no test files]
+?   	actalog/lint/nohiddentestsignal	[no test files]
+?   	actalog/lint/nolocalfunclit	[no test files]
+?   	actalog/lint/nonillogger	[no test files]
+?   	actalog/lint/nopanicvalue	[no test files]
+?   	actalog/lint/nopartialrecordassert	[no test files]
+?   	actalog/lint/noresponsewriterwrapper	[no test files]
+?   	actalog/lint/notestpackagevar	[no test files]
+?   	actalog/lint/nourltext	[no test files]
+FAIL

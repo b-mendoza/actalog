@@ -1,0 +1,37 @@
+{
+  "after-page-write": {
+    "n": 10,
+    "pass": 10,
+    "old_complete": 10,
+    "new_complete": 0
+  },
+  "sync-data": {
+    "n": 10,
+    "pass": 10,
+    "old_complete": 10,
+    "new_complete": 0
+  },
+  "before-write-meta": {
+    "n": 10,
+    "pass": 10,
+    "old_complete": 10,
+    "new_complete": 0
+  },
+  "sync-meta": {
+    "n": 10,
+    "pass": 10,
+    "old_complete": 0,
+    "new_complete": 10
+  },
+  "reply": {
+    "n": 10,
+    "pass": 10,
+    "old_complete": 0,
+    "new_complete": 10
+  },
+  "cleanup": {
+    "direct_children_waited": true,
+    "outstanding_helpers": 0,
+    "fixture_directories_removed": true
+  }
+}

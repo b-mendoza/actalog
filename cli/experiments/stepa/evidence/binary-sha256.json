@@ -1,0 +1,4 @@
+{
+  "sha256": "70d5628cfdd5a730d0b6ad5f2a5cf163390cd1758ac4df22f5ea411e4482eb90",
+  "build": "GOCACHE=/tmp/act6-stepa-go-cache go -C cli build -o experiments/stepa/evidence/relay ./experiments/stepa"
+}

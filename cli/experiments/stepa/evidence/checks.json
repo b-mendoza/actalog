@@ -1,0 +1,28 @@
+{
+  "cwd": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201",
+  "commands": [
+    {
+      "command": "GOCACHE=/tmp/act6-stepa-go-cache GOLANGCI_LINT_CACHE=/tmp/act6-stepa-lint-cache go -C cli tool golangci-lint run",
+      "exit": 0,
+      "tail": ["0 issues."]
+    },
+    {
+      "command": "GOCACHE=/tmp/act6-stepa-go-cache go -C cli run ./lint/cmd/analyzers . ./internal/...",
+      "exit": 0,
+      "tail": []
+    },
+    {
+      "command": "GOCACHE=/tmp/act6-stepa-go-cache go -C cli test -race ./...",
+      "exit": 0,
+      "tail": [
+        "?   \tactalog/lint/nopanicvalue\t[no test files]",
+        "?   \tactalog/lint/nopartialrecordassert\t[no test files]",
+        "?   \tactalog/lint/noresponsewriterwrapper\t[no test files]",
+        "?   \tactalog/lint/notestpackagevar\t[no test files]",
+        "?   \tactalog/lint/nourltext\t[no test files]"
+      ]
+    }
+  ],
+  "negative_control": "Mutation expected failure only, not a failure of the selected handoff. See mutation.log.",
+  "pending_commits": "None created. All task paths unstaged."
+}

@@ -1,0 +1,135 @@
+{
+  "root": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201",
+  "tracked_stat": " cli/go.mod | 1 +\n cli/go.sum | 2 ++\n 2 files changed, 3 insertions(+)\n",
+  "status": " M cli/go.mod\n M cli/go.sum\n M docs/ACT-6-progress.md\n M docs/ACT-6-tasks.md\n?? cli/experiments/\n?? docs/ACT-6-task-4-brief.md\n?? docs/ACT-6-task-4-critique.md\n?? docs/ACT-6-task-4-decisions.md\n?? docs/ACT-6-task-4-execution-plan.md\n?? docs/ACT-6-task-4-progress.md\n?? docs/ACT-6-task-4-refactoring-plan.md\n?? docs/ACT-6-task-4-test-spec.md\n",
+  "new_files": [
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/go.mod",
+      "bytes": 18733,
+      "lines": 363
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/go.sum",
+      "bytes": 123604,
+      "lines": 1293
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/additional_cases.py",
+      "bytes": 2342,
+      "lines": 68
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/additional-cases.json",
+      "bytes": 229,
+      "lines": 10
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/analyzers.log",
+      "bytes": 0,
+      "lines": 0
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/assessment.json",
+      "bytes": 5929,
+      "lines": 53
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/binary-sha256.json",
+      "bytes": 201,
+      "lines": 4
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/checks.json",
+      "bytes": 1092,
+      "lines": 30
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/cleanup.json",
+      "bytes": 87,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/lint-final.log",
+      "bytes": 10,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/lint.log",
+      "bytes": 1985435,
+      "lines": 6396
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/lock-cases.json",
+      "bytes": 273,
+      "lines": 10
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/machine.json",
+      "bytes": 637,
+      "lines": 14
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/metrics.json",
+      "bytes": 5863,
+      "lines": 287
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/mutation.log",
+      "bytes": 441,
+      "lines": 8
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/parent-death.json",
+      "bytes": 88,
+      "lines": 4
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/proposed-profile.json",
+      "bytes": 2834,
+      "lines": 106
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/race-final.log",
+      "bytes": 1041,
+      "lines": 23
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/race.log",
+      "bytes": 7465,
+      "lines": 105
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/runs.jsonl",
+      "bytes": 377824,
+      "lines": 800
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/summary.json",
+      "bytes": 3723,
+      "lines": 200
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/main.go",
+      "bytes": 4557,
+      "lines": 175
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/main_test.go",
+      "bytes": 2969,
+      "lines": 87
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/probe.py",
+      "bytes": 13828,
+      "lines": 354
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/summarize.py",
+      "bytes": 4634,
+      "lines": 60
+    }
+  ],
+  "preserved_docs": "Nine dirty docs preserved. No Category A writes by this executor.",
+  "pending_commits": "No stage, commit, push, PR, rebase, stash, or branch change.",
+  "cleanup": "All direct spawned processes waited; parent-death relay disappearance verified after OS reaping. Binary, Python cache and scratch mutation directory removed."
+}

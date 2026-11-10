@@ -1,0 +1,511 @@
+{
+  "status": " M cli/go.mod\n M cli/go.sum\n M docs/ACT-6-progress.md\n M docs/ACT-6-tasks.md\n?? cli/experiments/\n?? docs/ACT-6-task-4-brief.md\n?? docs/ACT-6-task-4-critique.md\n?? docs/ACT-6-task-4-decisions.md\n?? docs/ACT-6-task-4-execution-plan.md\n?? docs/ACT-6-task-4-progress.md\n?? docs/ACT-6-task-4-refactoring-plan.md\n?? docs/ACT-6-task-4-test-spec.md\n",
+  "tracked_cli_stat": " cli/go.mod | 1 +\n cli/go.sum | 2 ++\n 2 files changed, 3 insertions(+)\n",
+  "task_files": [
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_boundaries.py",
+      "bytes": 4932,
+      "lines": 106
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_auth.go",
+      "bytes": 2588,
+      "lines": 94
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/additional_cases.py",
+      "bytes": 2342,
+      "lines": 68
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_driver.py",
+      "bytes": 20338,
+      "lines": 443
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_auth_test.go",
+      "bytes": 1318,
+      "lines": 34
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/summarize.py",
+      "bytes": 4634,
+      "lines": 60
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_socket.go",
+      "bytes": 839,
+      "lines": 39
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_spool.go",
+      "bytes": 1697,
+      "lines": 67
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_report.py",
+      "bytes": 8059,
+      "lines": 85
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/fault_build.py",
+      "bytes": 4454,
+      "lines": 102
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_fault_injected.go",
+      "bytes": 241,
+      "lines": 13
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_relay.go",
+      "bytes": 11649,
+      "lines": 440
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/probe.py",
+      "bytes": 13828,
+      "lines": 354
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_fault.go",
+      "bytes": 81,
+      "lines": 5
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/proof_resources.py",
+      "bytes": 5690,
+      "lines": 95
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/transaction_cases.py",
+      "bytes": 5651,
+      "lines": 141
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/main.go",
+      "bytes": 4621,
+      "lines": 178
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/main_test.go",
+      "bytes": 3206,
+      "lines": 91
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-analyzers-final.log",
+      "bytes": 0,
+      "lines": 0
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-source-sha256.json",
+      "bytes": 1604,
+      "lines": 20
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/metrics.json",
+      "bytes": 5863,
+      "lines": 287
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-assessment.json",
+      "bytes": 7585,
+      "lines": 160
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/summary.json",
+      "bytes": 3723,
+      "lines": 200
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-all-metrics.json",
+      "bytes": 85775,
+      "lines": 4005
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/analyzers.log",
+      "bytes": 0,
+      "lines": 0
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/assessment.json",
+      "bytes": 5929,
+      "lines": 53
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/runs.jsonl",
+      "bytes": 377824,
+      "lines": 800
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/changed-paths.json",
+      "bytes": 5359,
+      "lines": 135
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/lint.log",
+      "bytes": 1985435,
+      "lines": 6396
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-analyzers.log",
+      "bytes": 0,
+      "lines": 0
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-lint.log",
+      "bytes": 10,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-race-final.log",
+      "bytes": 1041,
+      "lines": 23
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/lock-cases.json",
+      "bytes": 273,
+      "lines": 10
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-metric-tail.json",
+      "bytes": 10755,
+      "lines": 551
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-lint-final.log",
+      "bytes": 10,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/proposed-profile.json",
+      "bytes": 2834,
+      "lines": 106
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/checks.json",
+      "bytes": 1092,
+      "lines": 30
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/cleanup.json",
+      "bytes": 87,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/parent-death.json",
+      "bytes": 88,
+      "lines": 4
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/race-final.log",
+      "bytes": 1041,
+      "lines": 23
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-process-inventory.json",
+      "bytes": 275,
+      "lines": 7
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/race.log",
+      "bytes": 7465,
+      "lines": 105
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/binary-sha256.json",
+      "bytes": 201,
+      "lines": 4
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/lint-final.log",
+      "bytes": 10,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-race.log",
+      "bytes": 1041,
+      "lines": 23
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-lint-raced.log",
+      "bytes": 166,
+      "lines": 2
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/machine.json",
+      "bytes": 637,
+      "lines": 14
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/additional-cases.json",
+      "bytes": 229,
+      "lines": 10
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/mutation.log",
+      "bytes": 441,
+      "lines": 8
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T122928/summary.json",
+      "bytes": 6469,
+      "lines": 330
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T122928/runs.jsonl",
+      "bytes": 350474,
+      "lines": 400
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T122928/cleanup.json",
+      "bytes": 88,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T122928/cases.json",
+      "bytes": 2242,
+      "lines": 122
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T122928/machine.json",
+      "bytes": 749,
+      "lines": 8
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T124107/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T124107/cases.json",
+      "bytes": 1565,
+      "lines": 82
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-transaction/summary.json",
+      "bytes": 624,
+      "lines": 37
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-transaction/runs.jsonl",
+      "bytes": 59690,
+      "lines": 50
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-transaction/inspector-source.txt",
+      "bytes": 865,
+      "lines": 28
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-transaction/build.json",
+      "bytes": 1621,
+      "lines": 36
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T123948/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T123948/cases.json",
+      "bytes": 991,
+      "lines": 40
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123623/summary.json",
+      "bytes": 6408,
+      "lines": 330
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123623/sync-cases.json",
+      "bytes": 470,
+      "lines": 20
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123623/runs.jsonl",
+      "bytes": 63118,
+      "lines": 80
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123623/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T124120/summary.json",
+      "bytes": 13525,
+      "lines": 690
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T124120/runs.jsonl",
+      "bytes": 843932,
+      "lines": 800
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T124120/cleanup.json",
+      "bytes": 88,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T124120/cases.json",
+      "bytes": 2390,
+      "lines": 124
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T124120/machine.json",
+      "bytes": 805,
+      "lines": 8
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123942/summary.json",
+      "bytes": 6382,
+      "lines": 330
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123942/sync-cases.json",
+      "bytes": 469,
+      "lines": 20
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123942/runs.jsonl",
+      "bytes": 75670,
+      "lines": 80
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123942/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123814/summary.json",
+      "bytes": 13538,
+      "lines": 690
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123814/runs.jsonl",
+      "bytes": 843586,
+      "lines": 800
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123814/cleanup.json",
+      "bytes": 88,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123814/cases.json",
+      "bytes": 2390,
+      "lines": 124
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123814/machine.json",
+      "bytes": 805,
+      "lines": 8
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T123422/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T123422/cases.json",
+      "bytes": 991,
+      "lines": 40
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T123628/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-boundaries-20261109T123628/cases.json",
+      "bytes": 991,
+      "lines": 40
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123228/summary.json",
+      "bytes": 3182,
+      "lines": 166
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123228/sync-cases.json",
+      "bytes": 468,
+      "lines": 20
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123228/runs.jsonl",
+      "bytes": 30655,
+      "lines": 40
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-resources-20261109T123228/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123558/summary.json",
+      "bytes": 10150,
+      "lines": 518
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123558/runs.jsonl",
+      "bytes": 534778,
+      "lines": 600
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123558/cleanup.json",
+      "bytes": 88,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123558/cases.json",
+      "bytes": 2389,
+      "lines": 124
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123558/machine.json",
+      "bytes": 749,
+      "lines": 8
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123353/summary.json",
+      "bytes": 8982,
+      "lines": 462
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123353/runs.jsonl",
+      "bytes": 469086,
+      "lines": 600
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123353/cleanup.json",
+      "bytes": 43,
+      "lines": 1
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123353/method-note.json",
+      "bytes": 515,
+      "lines": 4
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123353/cases.json",
+      "bytes": 2358,
+      "lines": 124
+    },
+    {
+      "path": "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/experiments/stepa/evidence/v2-20261109T123353/machine.json",
+      "bytes": 749,
+      "lines": 8
+    }
+  ],
+  "manifest_paths": [
+    "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/go.mod",
+    "/Users/b-mendoza/.t3/worktrees/bedrock/t3-827433c0-3c034ab667aa6201/cli/go.sum"
+  ],
+  "source_count": 18,
+  "source_lines": 2415,
+  "evidence_count": 94,
+  "pending_commits": "None made; no paths staged.",
+  "docs": "No writes by executor. Existing nine dirty docs preserved.",
+  "cleanup": "Compiled binaries, Python bytecode and temporary fixture/module copies removed. See v2-process-inventory.json."
+}
