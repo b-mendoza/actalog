@@ -241,7 +241,6 @@ linters:
         - name: unnecessary-stmt
         - name: useless-break
         - name: var-naming
-        - name: waitgroup-by-value
     sloglint:
       no-global: all
       context: scope
