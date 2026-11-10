@@ -68,6 +68,18 @@ func OpenStore(path string) (*Store, error) {
 	return store, nil
 }
 
+func (s *Store) currentConsents() (Consents, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var policy Consents
+	err := s.db.View(func(tx *bolt.Tx) error {
+		state, readErr := readState(tx)
+		policy = state.Consents
+		return readErr
+	})
+	return policy, err
+}
+
 func (s *Store) Close() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

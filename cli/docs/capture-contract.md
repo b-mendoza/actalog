@@ -2,23 +2,33 @@
 
 This file defines the provisional wire and record contract of the local capture relay. The version is `capture-draft-1`. It is not a released v1. The package `internal/capture` implements the contract. The code is the source of truth. Change this file, the `Version` constant, and the files in `internal/capture/testdata` in the same change.
 
+Steps B and C define the contract and the owner-only bbolt record store. The D/E runtime adds private Unix transport, lazy launch, bounded admission, pending replay, and internal lifecycle operations. It sends nothing off the machine. It constructs no health service or telemetry exporter. Public lifecycle commands remain out of scope.
+
 ## Approved resource profile
 
 The user approved this profile on 2026-11-09. All waits of one call share one absolute deadline. A normal action never waits for relay readiness.
 
-| #   | Limit                              | Approved value               | Enforced in this step                                                |
-| --- | ---------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| 1   | Caller wait                        | 500 ms                       | `CallerWait`, `NewCallBudget`                                        |
-| 2   | Control readiness and startup wait | 350 ms, one shared allowance | `ControlReadinessWait`, `CallBudget.ReadinessDeadline`               |
-| 3   | Feedback read wait                 | 50 ms                        | `FeedbackWait`, `CallBudget.FeedbackDeadline`                        |
-| 7   | Frame body                         | 64 KiB (65536 bytes)         | `MaxBodyBytes`                                                       |
-| 8   | Frame prefix                       | 4 bytes                      | `FramePrefixBytes`                                                   |
-| 10  | Spool encoded payload              | 16 MiB                       | `MaxPendingBytes`; owner-only pending records, not startup lifecycle |
-| 11  | Spool disk                         | 80 MiB                       | `MaxStoreDiskBytes`; includes the record DB and one rewrite file     |
-| 12  | Spool item count                   | 4096                         | `MaxPendingItems`                                                    |
-| 13  | Spool item size                    | 64 KiB, the value of row 7   | Request-body limit on each pending item                              |
-| 14  | Recovery database                  | 128 MiB                      | `MaxRecoveryBytes`; checked before bbolt maps the file               |
-| 15  | Recovery history                   | 8192 records                 | `MaxStoreRecords`; includes retained retry records                   |
+| #   | Limit                              | Approved value               | Enforced in this step                                                                                                                           |
+| --- | ---------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Caller wait                        | 500 ms                       | `CallerWait`, `NewCallBudget`                                                                                                                   |
+| 2   | Control readiness and startup wait | 350 ms, one shared allowance | `ControlReadinessWait`, `CallBudget.ReadinessDeadline`                                                                                          |
+| 3   | Feedback read wait                 | 50 ms                        | `FeedbackWait`, `CallBudget.FeedbackDeadline`                                                                                                   |
+| 4   | Recovery                           | 250 ms                       | `recoverOwnedStore` refuses readiness after a late open or recovery. Unfinished I/O retains the owner.                                          |
+| 5   | Shutdown                           | 100 ms                       | `ShutdownWait` bounds the final reply wait. Unfinished persistence and cleanup retain the owner.                                                |
+| 6   | Idle stop                          | 60 s                         | `IdleWait`; stop requires no admitted work or live connection.                                                                                  |
+| 7   | Frame body                         | 64 KiB (65536 bytes)         | `MaxBodyBytes`                                                                                                                                  |
+| 8   | Frame prefix                       | 4 bytes                      | `FramePrefixBytes`                                                                                                                              |
+| 10  | Spool encoded payload              | 16 MiB                       | `MaxPendingBytes`; owner-only pending records, not startup lifecycle                                                                            |
+| 11  | Spool disk                         | 80 MiB                       | `MaxStoreDiskBytes`; includes the record DB and one rewrite file                                                                                |
+| 12  | Spool item count                   | 4096                         | `MaxPendingItems`                                                                                                                               |
+| 13  | Spool item size                    | 64 KiB, the value of row 7   | Request-body limit on each pending item                                                                                                         |
+| 14  | Recovery database                  | 128 MiB                      | `MaxRecoveryBytes`; checked before bbolt maps the file                                                                                          |
+| 15  | Recovery history                   | 8192 records                 | `MaxStoreRecords`; includes retained retry records                                                                                              |
+| 16  | Connections                        | 16                           | `MaxConnections`; a further accepted connection is closed without a handler.                                                                    |
+| 17  | Queue                              | 64 items and 4 MiB           | `MaxQueuedWork` and `MaxQueuedBytes`; reservations include active work.                                                                         |
+| 18  | Persistence workers                | 1                            | The owner loop alone performs record, pending, replay, and off persistence.                                                                     |
+| 19  | Launch slots                       | 1                            | The existing-file owner lock covers spawn, storage, shutdown, and reap.                                                                         |
+| 20  | File descriptors                   | 32                           | Structural budget: bounded connections, one control-read reservation, bounded rewrite files, and close-only cleanup. No `RLIMIT_NOFILE` change. |
 
 `CallBudget` turns rows 1 to 3 into absolute deadlines. A readiness wait ends at the earlier of 350 ms after it starts and the call deadline. A feedback read ends at the earlier of 50 ms after it starts and the call deadline. Only `task-start` and `session-bootstrap` without a native session ID may wait for readiness. `ReadinessDeadline` takes the event, not just its type. Even an invalid bootstrap with a native ID gets no wait. For every other event, the method returns the time it received. This means no wait. `task-issue` has no readiness wait.
 
@@ -285,6 +295,34 @@ Recovery checks required buckets, metadata, counts, pending encoded-byte totals,
 The C tests use real bbolt files, interrupted transactions, process death before commit and after commit, privacy-rewrite recovery, and separate Bot processes. They check duplicate issuance, concurrent submissions, lost replies, current consent, pending replay, invalid and stale binding, original-call late completion, retirement, and retained history. A closed real file descriptor also exercises a kernel write failure.
 
 Process-crash tests are not power-loss tests. A held pre-commit callback is not an actual hung-filesystem measurement. C alone does not establish transport or process ownership. The runtime tests below exercise those separate requirements.
+
+## Private runtime and ownership
+
+`Setup` is an explicit non-hook operation. It creates one private directory under an existing private parent. It provisions stable `transition.lock` and `owner.lock` files and publishes `control` last. Existing valid on/off state is unchanged. `Repair` can recover incomplete control publication under the same locks. Missing or corrupt state becomes off, never on. `Enable` clears a valid off state only under exclusive transition and owner claims. These functions add no public command.
+
+A hook validates each ancestor without following symlinks. The final directory has mode `0700` and the caller's UID. Existing control and coordination files must be regular, owned, mode `0600`, and singly linked. A hook opens no record or pending store. It uses no create, write, truncate, append, sync, chmod, or unlink operation. It makes only non-blocking lock attempts. Failed, unsafe, missing, malformed, or oversized control state returns a gap. Off returns `disabled` before launch or send. A stalled control read or lock-file open is the accepted caller-budget exception. It does not grant permission to capture or reset the deadline.
+
+The transition file provides shared hook checks and exclusive setup/on/off transitions. The separate owner file provides lifetime singleton ownership. This uses `x/sys/unix.Flock`, not a semaphore fallback. The installed flock wrapper cannot safely adopt an existing descriptor or transfer it with close-only cleanup. The descriptor adapter therefore keeps the original open file description from the pre-spawn claim through `exec.Cmd.ExtraFiles`. The child verifies the inherited objects and checks exclusion with an independent open before storage access. It never replaces a held lock inode. Parent cleanup uses close, not `LOCK_UN`. The launch worker keeps an owner reference until the child is reaped. Parent death leaves the child's inherited reference intact.
+
+Only task start and bootstrap without a native ID poll for readiness. The 350 ms readiness allowance starts at the original call, not after launch. The whole call still has one 500 ms deadline. The child opens and recovers storage before listening. An over-budget recovery or canceled startup cannot advertise readiness. Normal actions make one connection attempt and never enter the readiness wait. No initial event payload crosses the spawn handoff.
+
+## Admission, feedback, and shutdown
+
+The owner accepts at most 16 connection handlers. It reserves count and encoded bytes before queue publication. The 64-item and 4 MiB limits include active work and work whose caller already returned. One worker performs all persistence. A full reservation returns a capacity gap. A socket timeout reports unknown, not failed persistence. Only the worker releases a persistence reservation when the actual operation finishes. Feedback and event admission share one control-read reservation. This prevents concurrent control descriptors from growing with the connection count.
+
+`Client.Consents` defaults to metadata only. The client intersects this policy with the event policy before send. The owner loads its durable policy before readiness and applies it again before queue publication. Pending replay uses the current durable store policy and the same identity and binding checks. A live policy change needs an owner operation; hooks cannot edit consent files or storage. The present runtime has no consent-change RPC.
+
+Fake feedback is optional, deterministic, and non-consuming. Its ID comes from the binding and its text is fixed synthetic text. After any injected producer wait, the owner checks current control state and the live binding immediately before the bounded send. It uses a non-blocking store mutex attempt rather than waiting behind persistence. Closure, retirement, session end, or a replacement binding cannot receive stale feedback. There is no feedback queue or production feedback generator.
+
+Off holds the exclusive transition fence and freezes replay and publication. It first commits the audit, then closes the listener and all other client sockets, then publishes and syncs off. Only the off response connection can remain for the final result. A failure aborts the remaining steps. The local `Lifecycle` notification names `audit`, `stop`, or `persistence`; a successful notification has no failed step. The unchanged wire contract returns a persistence gap or an uncertain result on failure, not the audit as completed off. The same non-serving owner retains its locks through final persistence, handler completion, storage close, and process reaping.
+
+Idle shutdown requires no queued/active work and no connection. The timer is 60 seconds. It does not end a session or retire a key. Pending data has no time expiry. The shutdown reply allowance is 100 ms. An operation that is still in ordinary disk I/O keeps the owner charged beyond that allowance; the code does not claim an OS real-time completion bound.
+
+## Runtime verification limits
+
+The D/E tests use real Unix sockets, real bbolt storage, exec children, actual parent death, and both native and cooperative cold-start sequences. They cover held record work, expired callers, counted reservations, failed off stages, frozen replay items, replay privacy, idle restart, malformed peers, and injected UID mismatch at each endpoint. Linux tests run as UID 65532 in a network-disabled container with an init process that reaps orphan children. A separate isolated-root Linux test switches to UID 65532 and observes denial at the private directory. This is live cross-UID path denial, not proof that a different UID reached the peer-credential check.
+
+macOS live different-UID execution, actual reboot, physical power loss, Background Items observation, and an actual hung filesystem were not exercised. Controlled boundary holds are not substitutes for those results. The memory target is a Go soft limit plus bounded application data, not a hard RSS limit. File-descriptor accounting is structural; no process-wide OS descriptor limit is installed. These limits need continued measurement as new runtime features are added.
 
 ## OpenTelemetry GenAI mapping
 

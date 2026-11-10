@@ -1,0 +1,39 @@
+package capture
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"syscall"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestDifferentUIDProcess(t *testing.T) {
+	if len(os.Args) < 3 || os.Args[len(os.Args)-2] != "--different-uid" {
+		return
+	}
+	require.Equal(t, 65532, os.Getuid())
+	result := (Client{Directory: os.Args[len(os.Args)-1]}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
+	require.Equal(t, OutcomeRejected, result.Outcome)
+	require.Equal(t, GapUnavailable, result.Gap.Reason)
+	require.Equal(t, RemedySetup, result.Gap.Remedy)
+}
+
+// Root is used only inside an isolated Linux test container to create a real
+// second UID. The observed denial is private-path access, not a peer-UID claim.
+func TestLiveDifferentUIDPrivatePathDenial(t *testing.T) {
+	if os.Getuid() != 0 {
+		t.Skip("requires an isolated container with credential-switch authority")
+	}
+	dir := runtimeDirectory(t)
+	require.NoError(t, Setup(dir, true))
+	owner := startInProcessOwner(t, dir, RuntimeOptions{})
+	//nolint:gosec // Only the test binary executes; credentials switch to the explicit test UID.
+	command := exec.Command(os.Args[0], "-test.run=^TestDifferentUIDProcess$", "--", "--different-uid", dir)
+	command.SysProcAttr = &syscall.SysProcAttr{Credential: &syscall.Credential{Uid: 65532, Gid: 65532}}
+	output, err := command.CombinedOutput()
+	require.NoError(t, err, "%s", output)
+	owner.stop(t)
+}
