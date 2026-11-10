@@ -209,6 +209,8 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     ".output/server/index.mjs",
     ".vercel/output/index.mjs",
     "coverage/index.ts",
+    "playwright-report/index.js",
+    "test-results/result.js",
     "oxlint-plugin-actalog/fixtures/negative/no-server-try-catch.ts",
     "src/routeTree.gen.ts",
   ])("ignores %s through ESLint global ignores", async (filePath) => {
