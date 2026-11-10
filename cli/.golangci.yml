@@ -193,7 +193,10 @@ linters:
       require-explanation: true
       require-specific: true
     perfsprint:
-      # staticcheck S1039 owns one-argument fmt.Sprintf calls.
+      # sprintf1 is off. Other linters report each one-argument fmt.Sprintf call
+      # that has a safe fix: staticcheck S1039 reports a string literal, and govet
+      # printf and staticcheck SA1006 report a non-constant format.
+      # sprintf1 alone reports a literal that contains %%. Its fix changes the output.
       # string-format still overlaps S1025 on fmt.Sprintf("%s", stringValue).
       sprintf1: false
       # String concatenation rewrites are optional; staticcheck does not cover them.
