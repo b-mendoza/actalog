@@ -235,7 +235,6 @@ linters:
         - name: time-equal
         - name: time-naming
         - name: unconditional-recursion
-        - name: unnecessary-stmt
         - name: useless-break
         - name: var-naming
     sloglint:
