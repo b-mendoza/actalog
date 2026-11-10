@@ -93,7 +93,7 @@ const getGuardAssertion = (
     test.operator === "!" &&
     test.argument.type === "Identifier"
     ? `expect(${test.argument.name}).toBeTruthy()`
-    : `expect((${sourceCode.getText(test)})).toBeFalsy()`;
+    : `expect(${sourceCode.getText(test)}).toBeFalsy()`;
 };
 
 export default defineRule({
@@ -104,7 +104,7 @@ export default defineRule({
     },
     messages: {
       silentPrerequisiteGuard:
-        "The `{{ guard }}` test prerequisite guard uses a bare `return` in `{{ testApi }}`. This return makes the test pass without its behavior assertions. Replace the whole `if` statement with `{{ assertion }}`. Then continue the test. Import `expect` from `vitest` when the test file does not import it.",
+        "The `{{ guard }}` test prerequisite guard uses a bare `return` in `{{ testApi }}`. This return makes the test pass without its behavior assertions. Replace the `if` statement with `{{ assertion }}`. When the `if` statement has an `else` branch, keep the statements of that branch after the assertion. Then continue the test. Import `expect` from `vitest` when the test file does not import it.",
     },
   },
   create(context) {
