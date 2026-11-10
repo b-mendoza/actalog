@@ -118,6 +118,7 @@ linters:
       disabled-checks:
         # predeclared owns built-in name shadowing.
         - builtinShadow
+        - builtinShadowDecl
         - deprecatedComment
         # reassign owns assignments to imported error variables.
         - externalErrorReassign
