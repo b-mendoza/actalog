@@ -249,6 +249,7 @@ linters:
       msg-style: lowercased
       attr-only: true
       no-raw-keys: true
+      # The fix writes a raw key; change the constant's value instead.
       key-naming-case: snake
     staticcheck:
       checks:
