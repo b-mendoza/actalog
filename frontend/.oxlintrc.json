@@ -1414,7 +1414,8 @@
         "**/*.test.{ts,tsx,mts,mtsx,cts,ctsx,js,jsx,mjs,mjsx,cjs,cjsx}"
       ],
       "rules": {
-        "actalog/no-test-object-type": "error"
+        "actalog/no-test-object-type": "error",
+        "typescript/consistent-type-definitions": "off"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
