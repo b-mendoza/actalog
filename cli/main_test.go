@@ -23,6 +23,14 @@ import (
 	"actalog/internal/recovery"
 )
 
+func TestInternalCaptureDoesNotConstructHealth(t *testing.T) {
+	t.Setenv("PORT", "0")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"--capture-owner"}, &output, forbidStartup(t)))
+	require.Empty(t, output.String())
+}
+
 func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
 	t.Parallel()
 

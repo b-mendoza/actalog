@@ -76,6 +76,9 @@ func main() {
 }
 
 func dispatch(ctx context.Context, args []string, output io.Writer, dependencies startupDependencies) int {
+	if len(args) > 0 && args[0] == "--capture-owner" {
+		return runCaptureOwner(ctx, args)
+	}
 	if len(args) == 1 && args[0] == "serve" {
 		logger := slog.New(slog.NewJSONHandler(output, nil))
 		if err := runHealth(ctx, logger, dependencies); err != nil {
