@@ -325,6 +325,17 @@ Idle shutdown requires no queued/active work and no connection. The timer is 60 
 
 The D/E tests use real Unix sockets, real bbolt storage, exec children, actual parent death, and both native and cooperative cold-start sequences. They cover held record work, expired callers, counted reservations, failed off stages, frozen replay items, replay privacy, idle restart, malformed peers, and injected UID mismatch at each endpoint. Linux tests run as UID 65532 in a network-disabled container with an init process that reaps orphan children. A separate isolated-root Linux test switches to UID 65532 and observes denial at the private directory. This is live cross-UID path denial, not proof that a different UID reached the peer-credential check.
 
+The 2026-11-09 timing run used 100 real child starts on each OS. Each run included recovered storage, durable task issuance, and the first accepted action. 48 used cooperative bootstrap and 52 used native session IDs. Four groups had 25 samples each: empty and 8188-record stores, with and without a four-worker CPU load. The macOS host was an arm64 Mac17,8 with 48 GiB RAM. Linux used a four-CPU, 512 MiB Docker allocation on arm64 LinuxKit. The populated databases occupied 22777856 bytes on macOS and 28700672 bytes on Linux.
+
+| OS, all 100 samples          | p50       | p95       | p99       | Maximum   |
+| ---------------------------- | --------- | --------- | --------- | --------- |
+| macOS, control sequence      | 32.118 ms | 43.399 ms | 46.151 ms | 48.881 ms |
+| macOS, first accepted action | 43.502 ms | 52.120 ms | 55.180 ms | 56.878 ms |
+| Linux, control sequence      | 16.073 ms | 46.997 ms | 60.447 ms | 84.737 ms |
+| Linux, first accepted action | 20.215 ms | 68.001 ms | 73.616 ms | 98.724 ms |
+
+Every measured sequence succeeded within the approved 350/500 ms allowances. Peak child RSS from OS process accounting was 41222144 bytes on macOS and 123436 KiB on Linux. These are measured peaks, not worst-case proofs. Test source is `internal/capture/runtime_timing_test.go`. Raw JSONL and logs are under `/tmp/act6-de-evidence/`, including `macos-cold-starts.jsonl` and `linux-cold-starts.jsonl`. The test wrapper invokes the production `RunOwner`; it does not replace transport or storage. The Linux binary is a native arm64 test executable, not a cross-compile-only result.
+
 macOS live different-UID execution, actual reboot, physical power loss, Background Items observation, and an actual hung filesystem were not exercised. Controlled boundary holds are not substitutes for those results. The memory target is a Go soft limit plus bounded application data, not a hard RSS limit. File-descriptor accounting is structural; no process-wide OS descriptor limit is installed. These limits need continued measurement as new runtime features are added.
 
 ## OpenTelemetry GenAI mapping
