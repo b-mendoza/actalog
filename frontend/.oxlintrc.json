@@ -1317,7 +1317,9 @@
     {
       "files": ["src/**/*.server.ts"],
       "rules": {
-        "actalog/no-server-try-catch": "error"
+        "actalog/no-server-try-catch": "error",
+        "preserve-caught-error": "off",
+        "unicorn/prefer-optional-catch-binding": "off"
       },
       "jsPlugins": ["./oxlint-plugin-actalog/index.ts"]
     },
