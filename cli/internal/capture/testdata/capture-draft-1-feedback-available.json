@@ -1,0 +1,19 @@
+{
+  "version": "capture-draft-1",
+  "method": "get-feedback",
+  "submit": null,
+  "feedback": {
+    "status": "available",
+    "item": {
+      "id": "feedback-1",
+      "binding": {
+        "session_key": "native-session",
+        "agent_id": "agent-1",
+        "task_id": "task-1",
+        "binding_id": "binding-1"
+      },
+      "text": "Synthetic feedback"
+    },
+    "gap": null
+  }
+}

@@ -1,0 +1,217 @@
+# Capture contract
+
+This file defines the provisional wire and record contract of the local capture relay. The version is `capture-draft-1`. It is not a released v1. The package `internal/capture` implements the contract. The code is the source of truth. Change this file, the `Version` constant, and the files in `internal/capture/testdata` in the same change.
+
+## Approved resource profile
+
+The user approved this profile on 2026-11-09. All waits of one call share one absolute deadline. A normal action never waits for relay readiness.
+
+| #   | Limit                              | Approved value               | Enforced in this step                                  |
+| --- | ---------------------------------- | ---------------------------- | ------------------------------------------------------ |
+| 1   | Caller wait                        | 500 ms                       | `CallerWait`, `NewCallBudget`                          |
+| 2   | Control readiness and startup wait | 350 ms, one shared allowance | `ControlReadinessWait`, `CallBudget.ReadinessDeadline` |
+| 3   | Feedback read wait                 | 50 ms                        | `FeedbackWait`, `CallBudget.FeedbackDeadline`          |
+| 7   | Frame body                         | 64 KiB (65536 bytes)         | `MaxBodyBytes`                                         |
+| 8   | Frame prefix                       | 4 bytes                      | `FramePrefixBytes`                                     |
+
+`CallBudget` turns rows 1 to 3 into absolute deadlines. A readiness wait ends at the earlier of 350 ms after it starts and the call deadline. A feedback read ends at the earlier of 50 ms after it starts and the call deadline. Only `task-start` and `session-bootstrap` without a native session ID may wait for readiness. `ReadinessDeadline` takes the event, not just its type. Even an invalid bootstrap with a native ID gets no wait. For every other event, the method returns the time it received. This means no wait. `task-issue` has no readiness wait.
+
+A stalled control-file read or lock-file open in a hook can exceed the budget. The user accepted this limit. `CallBudget` does not bound those two operations.
+
+## Frame
+
+Each message is one frame: a 4-byte big-endian body length, then the JSON body.
+
+- The body is not empty and has at most 65536 bytes. The codec checks the declared length before it allocates the body.
+- `DecodeRequest` and `DecodeResponse` need exactly one complete frame. `ReadRequest` and `ReadResponse` read one frame and leave later bytes in the reader.
+- The body is one JSON object. Any byte after that object is an error.
+- Encoding uses `encoding/json`. Encoding fails with `ErrFrame` when the body exceeds the limit.
+
+## Methods
+
+The relay has two methods.
+
+| Method         | Request member | Response member |
+| -------------- | -------------- | --------------- |
+| `submit-event` | `event`        | `submit`        |
+| `get-feedback` | `feedback`     | `feedback`      |
+
+Session bootstrap, task issue and start, binding, task close, key retire, capture on and off, and all other control are event variants of `submit-event`. The contract has no third method. The matching member is non-null. The other member is `null`.
+
+## Absence and strictness
+
+Every field is mandatory. A missing field is an error. `null` states an explicit absence, and only a pointer field can be `null`. The decoder rejects:
+
+- a repeated key, an unknown key, a key with different letter case, and a missing key;
+- `null` in a field that is not nullable, including `redactions`;
+- a wrong JSON type and an invalid time;
+- a second JSON value or any other byte after the object.
+
+The decoder reports an unsupported `version` or `method` before it reports any schema error. The encoder applies the same rules as the decoder. A value that the encoder rejects cannot reach the wire.
+
+## Request
+
+`version` is `capture-draft-1`. `event` is an event. `feedback` is a feedback query.
+
+### Event
+
+| Field                                 | Type                        | Absence                                                                                   |
+| ------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
+| `id`                                  | UUID text, lowercase        | Never. The client picks a random ID before the first attempt and keeps it on every retry. |
+| `type`                                | event type                  | Never.                                                                                    |
+| `call_id`                             | identifier                  | `null` for a control event.                                                               |
+| `parent_event_id`                     | UUID text                   | `null` when no parent event exists.                                                       |
+| `parent_call_id`                      | identifier                  | `null` when no parent call exists. A parent call needs `call_id`.                         |
+| `surface`                             | identifier                  | Never.                                                                                    |
+| `tool`                                | identifier                  | `null` when no tool applies.                                                              |
+| `timestamp`                           | UTC time, RFC 3339 with `Z` | Never.                                                                                    |
+| `session`                             | session reference           | Never.                                                                                    |
+| `task_id`                             | identifier                  | `null` before the relay issues a task.                                                    |
+| `binding_id`                          | identifier                  | `null` before the relay issues a binding.                                                 |
+| `data`                                | data                        | Never.                                                                                    |
+| `feedback_id`                         | identifier                  | `null` when no feedback item applies.                                                     |
+| `bootstrap`, `task`, `link`, `action` | variant payload             | Exactly the payload of the event type is non-null.                                        |
+
+The session reference has `key`, `native_id`, `agent_id`, `native_run_id`, `native_chat_id`, and `record_id`. Only `agent_id` is never `null`. `key` is the correlation key. It is not authentication. When `native_id` is set, `key` equals it. Native run and chat IDs stay separate from the Actalog task ID.
+
+The relay issues task IDs, binding IDs, bootstrap keys, and session-record IDs. A request cannot propose them for the event that creates them.
+
+### Event types
+
+Each event type is one fixed variant. "Required" means non-null. "Absent" means `null`. "Optional" means either.
+
+| `type`              | `session.key` | `task_id`                 | `binding_id` | `call_id` | Payload     |
+| ------------------- | ------------- | ------------------------- | ------------ | --------- | ----------- |
+| `session-bootstrap` | absent        | absent                    | absent       | absent    | `bootstrap` |
+| `task-issue`        | required      | absent                    | absent       | absent    | `task`      |
+| `task-start`        | required      | optional (issued earlier) | absent       | absent    | `task`      |
+| `bind`              | required      | required                  | absent       | absent    | none        |
+| `task-close`        | required      | required                  | required     | absent    | none        |
+| `session-clear`     | required      | absent                    | absent       | absent    | `link`      |
+| `session-resume`    | required      | absent                    | absent       | absent    | `link`      |
+| `session-fork`      | required      | absent                    | absent       | absent    | `link`      |
+| `session-end`       | required      | absent                    | absent       | absent    | none        |
+| `key-retire`        | required      | absent                    | absent       | absent    | none        |
+| `capture-on`        | optional      | absent                    | absent       | absent    | none        |
+| `capture-off`       | optional      | absent                    | absent       | absent    | none        |
+| `action`            | required      | required                  | required     | required  | `action`    |
+| `metadata`          | required      | optional                  | optional     | optional  | none        |
+| `failure`           | required      | optional                  | optional     | optional  | none        |
+
+- `session-bootstrap` runs only when no native session ID exists. `bootstrap.cooperative_name` is identity metadata. The relay cannot prove that the caller owns the name.
+- `task-start` with `task_id` carries a task that `task-issue` issued earlier. `task-start` without it asks the relay to create the task.
+- `metadata` and `failure` carry `task_id` and `binding_id` together or not at all. A CLI action without binding evidence uses `metadata` with both `null`. It is not a correlated action.
+- `session-clear`, `session-resume`, and `session-fork` carry `link.parent_record_id`. They never carry a task.
+- Parent links need `call_id`, so only `action`, `metadata`, and `failure` can carry them.
+- `task.trigger` is `chat`, `routine`, `webhook`, `x-tag`, or `email`. `task.instructions` is prompt content.
+- `action.phase` is `begin` or `complete`.
+
+The codec checks the shape of each event. It does not check state. The relay checks later whether a task is open, whether a binding is live, whether a key is retired, and whether a completion matches an accepted call.
+
+### Data
+
+`data` has `class`, `consents`, `content`, and `redactions`.
+
+- `class` is `metadata` or `content`. It is `content` exactly when the event carries at least one content value. Content values are `content.prompt`, `content.command`, `content.file`, and `task.instructions`.
+- `consents` has the independent flags `prompt`, `command`, and `file`. A content value needs its own consent. A consent never enables another field. `task.instructions` needs the `prompt` consent.
+- A redaction names a `field` (`prompt`, `command`, or `file`) and an `action` (`removed` or `masked`). Each field appears at most once. A `removed` field has no content in the event.
+- `redactions` is an array, never `null`.
+
+### Feedback query
+
+`feedback` has `session_key`, `agent_id`, `task_id`, and `binding_id`. All four are required. The query names a complete binding. It is not a latest-task lookup.
+
+### Identifier syntax
+
+An identifier has 1 to 128 ASCII characters. The first character is a letter or digit. Later characters are letters, digits, `.`, `_`, `:`, or `-`. This rule keeps free text out of metadata fields. It does not prove that an identifier holds no secret.
+
+## Response
+
+`version` and `method` repeat the request. `submit` and `feedback` follow the same member rule as the request.
+
+### Submit result
+
+`submit` has `event_id`, `outcome`, `durable`, and `gap`.
+
+| `outcome`          | `durable` | `gap`    | Meaning and next step                                                                                                                                   |
+| ------------------ | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pending`          | `null`    | `null`   | The relay admitted the event. It has not confirmed durability. No usable control result exists.                                                         |
+| `unknown`          | `null`    | `null`   | The reply was lost or the caller deadline passed after possible admission. Retry the same event ID. This does not prove that storage stopped or failed. |
+| `durably-spooled`  | `null`    | `null`   | The owner finished its spool boundary. Record ingest is still pending. A spooled control event is not a completed control result.                       |
+| `durably-recorded` | required  | `null`   | The record and all retry, binding, and issuance effects completed their durable boundary.                                                               |
+| `existing-result`  | required  | `null`   | The same immutable identity already has a durable result. The relay returns its original issued IDs and the currently permitted record view.            |
+| `rejected-gap`     | `null`    | required | The relay rejected the event. The gap gives a stable reason and a remedy. The underlying action continues.                                              |
+
+A rejection that the relay verified before admission means that no work was accepted. A timeout after possible admission does not. The result `durable` holds a claim by the relay owner after its durable boundary. The codec does not produce a receipt.
+
+`durable.record.event.id` equals `event_id`. `durable.record` has `event`, `recorded_at` (UTC), and `late`. `late` is true only for an `action` with phase `complete`.
+
+`durable.issued` is non-null exactly for the event types that issue identifiers.
+
+| `type`                                            | `session_key` | `task_id` | `binding_id` | `session_record_id` |
+| ------------------------------------------------- | ------------- | --------- | ------------ | ------------------- |
+| `session-bootstrap`                               | required      | absent    | absent       | required            |
+| `task-issue`                                      | absent        | required  | absent       | optional            |
+| `task-start`                                      | absent        | required  | required     | optional            |
+| `bind`                                            | absent        | absent    | required     | optional            |
+| `session-clear`, `session-resume`, `session-fork` | absent        | absent    | absent       | required            |
+
+### Gap
+
+A gap has a `reason` and a `remedy`. Only these pairs are valid.
+
+| `reason`             | `remedy`                                    |
+| -------------------- | ------------------------------------------- |
+| `invalid-input`      | `correct-input`                             |
+| `unavailable`        | `run-setup-or-repair`, `retry-same-event`   |
+| `capacity`           | `retry-same-event`                          |
+| `identity-conflict`  | `correct-input`                             |
+| `invalid-binding`    | `obtain-live-binding`                       |
+| `disabled`           | `explicitly-enable-capture`                 |
+| `persistence-failed` | `inspect-local-storage`, `retry-same-event` |
+
+### Feedback result
+
+`feedback` has `status`, `item`, and `gap`.
+
+| `status`    | `item`   | `gap`    |
+| ----------- | -------- | -------- |
+| `absent`    | `null`   | `null`   |
+| `available` | required | `null`   |
+| `gap`       | `null`   | required |
+
+An item has `id`, a complete `binding`, and non-empty `text`.
+
+## Errors
+
+| Text                           | Error          | Cause                                                                                                                              |
+| ------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `capture: invalid frame`       | `ErrFrame`     | Wrong length, empty or truncated frame, or a body over the limit.                                                                  |
+| `capture: invalid schema`      | `ErrSchema`    | Invalid JSON, a schema or variant rule violation, or data after the object.                                                        |
+| `capture: unsupported version` | `ErrVersion`   | `version` is not `capture-draft-1`.                                                                                                |
+| `capture: unsupported method`  | `ErrMethod`    | `method` is not one of the two methods.                                                                                            |
+| `capture: transport failed`    | `ErrTransport` | A read from the connection failed for a reason other than a short read. `errors.Is` still finds the cause, for example a deadline. |
+
+## Version and conformance
+
+`Version` is `capture-draft-1`. The files in `internal/capture/testdata` have names that start with the version, and each holds the version in its `version` member. A test fails when `Version` changes without the files. A contract change updates `Version`, the fixtures, and this file together. A released v1 needs an explicit decision.
+
+## Design choices
+
+The implementer owns these reversible choices.
+
+- **Length-prefixed JSON.** The prefix gives a bounded read before allocation. JSON keeps the wire readable and uses the Go standard library.
+- **Pre-checks before `encoding/json`.** The standard decoder keeps the last repeated key, matches keys without case, and accepts `null` for a plain field. Pre-checks reject these cases. The `encoding/json/v2` package in the installed Go 1.27.3 source needs the `goexperiment.jsonv2` build tag, so the contract does not use it.
+- **One package, files by responsibility.** `contract.go` holds the types. `codec.go` holds framing and decoding. `validate.go` holds the variant rules. `profile.go` holds the approved limits and `CallBudget`.
+- **Relay-issued identifiers.** Only the relay issues task IDs, binding IDs, bootstrap keys, and session-record IDs. This keeps one authority.
+- **Strict variants.** Each event type has one shape, so a client cannot send an event that two relay versions read differently.
+- **UTC times and lowercase UUIDs.** One text form per value removes equal-value ambiguity.
+
+## Known limits
+
+- The contract is provisional. It is not v1.
+- A session key gives correlation. It is not authentication. A cooperative name cannot be proved.
+- The identifier syntax limits free text. It does not detect secrets.
+- The codec does not check state: open tasks, live bindings, retired keys, matched late completions, and identity conflicts belong to the relay.
+- The codec does not check that content was redacted. The relay applies and revalidates privacy at each boundary.
+- Peer checks, socket permissions, and bounds on connections and queues belong to the transport.

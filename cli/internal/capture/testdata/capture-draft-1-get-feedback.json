@@ -1,0 +1,11 @@
+{
+  "version": "capture-draft-1",
+  "method": "get-feedback",
+  "event": null,
+  "feedback": {
+    "session_key": "native-session",
+    "agent_id": "agent-1",
+    "task_id": "task-1",
+    "binding_id": "binding-1"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "version": "capture-draft-1",
+  "method": "submit-event",
+  "event": {
+    "id": "c7e8413b-4b3b-4de5-8183-9c72a124992f",
+    "type": "action",
+    "call_id": "call-1",
+    "parent_event_id": "e4385625-73ae-4db9-b5ac-b8193d61bc02",
+    "parent_call_id": "call-parent",
+    "surface": "claude-code",
+    "tool": "shell",
+    "timestamp": "2026-11-09T12:00:00.5Z",
+    "session": {
+      "key": "native-session",
+      "native_id": "native-session",
+      "agent_id": "agent-1",
+      "native_run_id": "run-1",
+      "native_chat_id": "chat-1",
+      "record_id": "session-record-1"
+    },
+    "task_id": "task-1",
+    "binding_id": "binding-1",
+    "data": {
+      "class": "content",
+      "consents": {
+        "prompt": false,
+        "command": true,
+        "file": false
+      },
+      "content": {
+        "prompt": null,
+        "command": "rm -rf ./scratch",
+        "file": null
+      },
+      "redactions": [
+        {
+          "field": "file",
+          "action": "removed"
+        }
+      ]
+    },
+    "feedback_id": "feedback-1",
+    "bootstrap": null,
+    "task": null,
+    "link": null,
+    "action": {
+      "phase": "begin"
+    }
+  },
+  "feedback": null
+}

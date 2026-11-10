@@ -1,0 +1,46 @@
+{
+  "version": "capture-draft-1",
+  "method": "submit-event",
+  "event": {
+    "id": "c7e8413b-4b3b-4de5-8183-9c72a124992f",
+    "type": "session-bootstrap",
+    "call_id": null,
+    "parent_event_id": null,
+    "parent_call_id": null,
+    "surface": "grok",
+    "tool": null,
+    "timestamp": "2026-11-09T12:00:00Z",
+    "session": {
+      "key": null,
+      "native_id": null,
+      "agent_id": "bot-one",
+      "native_run_id": null,
+      "native_chat_id": null,
+      "record_id": null
+    },
+    "task_id": null,
+    "binding_id": null,
+    "data": {
+      "class": "metadata",
+      "consents": {
+        "prompt": false,
+        "command": false,
+        "file": false
+      },
+      "content": {
+        "prompt": null,
+        "command": null,
+        "file": null
+      },
+      "redactions": []
+    },
+    "feedback_id": null,
+    "bootstrap": {
+      "cooperative_name": "bot-one"
+    },
+    "task": null,
+    "link": null,
+    "action": null
+  },
+  "feedback": null
+}
