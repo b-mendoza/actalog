@@ -1650,6 +1650,58 @@
       }
     },
     {
+      "files": ["src/routes/**/*.server.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tanstack/react-query",
+                "importNames": ["useQuery"],
+                "allowTypeImports": true,
+                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "importNames": ["useQueries"],
+                "allowTypeImports": true,
+                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "importNames": ["useInfiniteQuery"],
+                "allowTypeImports": true,
+                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
+              },
+              {
+                "name": "#/shared/libs/trpc/client/client-runtime.mod",
+                "importNames": ["trpcContext"],
+                "allowTypeImports": true,
+                "message": "trpcContext bypasses route context in a route file. Read trpc from loader context in a loader, or from Route.useRouteContext() in a component. Keep TRPCProvider setup outside route files."
+              },
+              {
+                "name": "@tanstack/react-query",
+                "importNames": ["useQueryClient"],
+                "allowTypeImports": true,
+                "message": "useQueryClient bypasses route context in a route file. Read queryClient from loader context in a loader, or from Route.useRouteContext() in a component."
+              }
+            ],
+            "patterns": [
+              {
+                "regex": "^zod/.+$",
+                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
+              },
+              {
+                "regex": "^\\.{1,2}/",
+                "message": "Relative source imports depend on the caller's directory. Replace ./ or ../ with the #/ alias and the path from src/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["scripts/**"],
       "rules": {
         "no-restricted-imports": [
