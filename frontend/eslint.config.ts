@@ -7,7 +7,8 @@
  * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
  * classes, lifecycle hook names, dynamic Query imports, and IIFEs.
  * Each scoped syntax or import policy uses its own actalog rule id.
- * ESLint replaces a rule's whole array when a later block matches.
+ * Later rule options replace the whole options array.
+ * A later severity-only setting keeps earlier options.
  * Separate ids keep each scoped policy independent.
  * eslint-plugin-oxlint turns off only native Oxlint rules.
  * actalog/* stays enabled in ESLint.
