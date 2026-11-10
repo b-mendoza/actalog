@@ -84,6 +84,12 @@ const cases: readonly SyntaxCase[] = [
     "export default { webServer: {} };",
   ],
   [
+    "rejects webServer in a nested Playwright config",
+    "e2e/playwright.config.ts",
+    [RULE_IDS.PlaywrightWebServer],
+    "export default { webServer: {} };",
+  ],
+  [
     "rejects mutable state and missing mod in database server modules",
     "src/shared/database/store.server.ts",
     [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
