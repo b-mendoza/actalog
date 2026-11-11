@@ -2,11 +2,7 @@ import vitest from "@vitest/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import testingLibrary from "eslint-plugin-testing-library";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
-
-export const testFiles = [
-  "**/*.test.{ts,tsx,mts,mtsx,cts,ctsx,js,jsx,mjs,mjsx,cjs,cjsx}",
-];
+import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
 export const testRules = defineConfig(
   {

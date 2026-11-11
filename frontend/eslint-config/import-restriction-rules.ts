@@ -1,7 +1,6 @@
 import { defineConfig } from "eslint/config";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
-import { testFiles } from "./test-rules.ts";
+import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
 // Each query API needs its own repair message, including source re-exports.
 const restrictedQueryImports = [
