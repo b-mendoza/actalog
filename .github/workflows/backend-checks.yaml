@@ -4,7 +4,6 @@ name: Backend Quality Checks
 on:
   pull_request:
     paths: &paths
-      - .github/actions/backend/**
       - .github/workflows/backend-checks.yaml
       - cli/**
 
@@ -61,7 +60,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           object_ids=$(git rev-parse \
-            HEAD:.github/actions/backend \
             HEAD:.github/workflows/backend-checks.yaml \
             HEAD:cli)
           key=$(sha256sum <<< "$object_ids" | cut -d ' ' -f 1)
@@ -86,10 +84,35 @@ jobs:
             echo "::notice::A run passed the deterministic checks on the same files. Secret and vulnerability scans still run."
           fi
 
-      - name: "Setup Go"
-        uses: $/.github/actions/backend/setup-env
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          cache-key-suffix: ${{ steps.passed-run.outputs.found == 'true' && 'scan-only' || 'full-checks' }}
+          go-version-file: ./cli/go.mod
+          # The built-in key cannot separate full-check and scan-only caches.
+          cache: false
+
+      - name: Resolve Go cache paths
+        id: go-cache-paths
+        run: |
+          echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+          echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Go modules, build output, and golangci-lint
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go-cache-paths.outputs.modcache }}
+            ${{ steps.go-cache-paths.outputs.buildcache }}
+            ~/.cache/golangci-lint
+          # Scan-only runs must not fill the immutable full-check key.
+          # Prefix restores reuse dependencies without preventing a full-check save.
+          key: go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ steps.passed-run.outputs.found == 'true' && 'scan-only' || 'full-checks' }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
+            go-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Download dependencies
+        run: go mod download
 
       # GitHub rounds each job up to a whole minute for billing.
       # Parallel checks share one setup without adding another billed job.
