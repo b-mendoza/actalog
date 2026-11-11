@@ -1,73 +1,52 @@
-import type { ESTree, SourceCode, Variable } from "@oxlint/plugins";
+import type { ESTree, SourceCode } from "@oxlint/plugins";
 import { defineRule } from "@oxlint/plugins";
 
 import {
+  functionOwner,
   getImportName,
   getReferencedVariable,
   isFunction,
   isTestFile,
 } from "../utilities.ts";
 
-type TestApi = "it" | "test";
-type TestCallback = ESTree.ArrowFunctionExpression | ESTree.Function;
-
-const NO_DEFINITIONS = 0;
-
-const isTestApiName = (name: string): name is TestApi =>
+const isTestApiName = (name: string | null): boolean =>
   name === "it" || name === "test";
 
-const getVitestTestApiImport = (variable: Variable): TestApi | null => {
-  for (const definition of variable.defs) {
-    const importedName = getImportName(definition, "vitest");
-    if (importedName != null && isTestApiName(importedName)) {
-      return importedName;
-    }
-  }
-  return null;
-};
-
-const getVitestTestApiReference = (
-  node: ESTree.IdentifierReference,
-  sourceCode: SourceCode,
-): TestApi | null => {
-  const variable = getReferencedVariable(node, sourceCode);
-  if (variable != null && variable.defs.length !== NO_DEFINITIONS) {
-    return getVitestTestApiImport(variable);
-  }
-  return isTestApiName(node.name) ? node.name : null;
-};
-
-const getTestApiCallChain = (
+const isTestApiCallChain = (
   node: ESTree.Expression | ESTree.Super,
   sourceCode: SourceCode,
-): TestApi | null => {
-  if (node.type === "Identifier") {
-    return getVitestTestApiReference(node, sourceCode);
-  }
+): boolean => {
   if (node.type === "CallExpression") {
-    return getTestApiCallChain(node.callee, sourceCode);
+    return isTestApiCallChain(node.callee, sourceCode);
   }
-  if (node.type !== "MemberExpression") return null;
-  return getTestApiCallChain(node.object, sourceCode);
+  if (node.type === "MemberExpression") {
+    return isTestApiCallChain(node.object, sourceCode);
+  }
+  if (node.type !== "Identifier") return false;
+  const definitions = getReferencedVariable(node, sourceCode)?.defs ?? [];
+  return definitions.length === 0
+    ? isTestApiName(node.name)
+    : definitions.some((definition) =>
+        isTestApiName(getImportName(definition, "vitest")),
+      );
 };
-
-const getTestCallback = (node: ESTree.CallExpression): TestCallback | null =>
-  node.arguments.find(
-    (argument): argument is TestCallback =>
-      argument.type === "ArrowFunctionExpression" ||
-      argument.type === "FunctionExpression",
-  ) ?? null;
 
 const getEnclosingTestApi = (
   node: ESTree.ReturnStatement,
-  callbacks: WeakMap<TestCallback, string>,
+  sourceCode: SourceCode,
 ): string | null => {
-  let current: ESTree.Node | null = node.parent;
-  while (current != null) {
-    if (isFunction(current)) return callbacks.get(current) ?? null;
-    current = current.parent;
+  const owner = functionOwner(node);
+  if (!isFunction(owner)) return null;
+  const call = owner.parent;
+  if (
+    call.type !== "CallExpression" ||
+    call.arguments.find((argument) => isFunction(argument)) !== owner ||
+    (call.parent.type === "CallExpression" && call.parent.callee === call) ||
+    !isTestApiCallChain(call.callee, sourceCode)
+  ) {
+    return null;
   }
-  return null;
+  return sourceCode.getText(call.callee);
 };
 
 const getCallArgument = (
@@ -150,22 +129,7 @@ export default defineRule({
   },
   create(context) {
     if (!isTestFile(context.filename)) return {};
-    const testCallbacks = new WeakMap<TestCallback, string>();
-
     return {
-      CallExpression(node) {
-        const chain = getTestApiCallChain(node.callee, context.sourceCode);
-        if (chain == null) return;
-        if (
-          node.parent.type === "CallExpression" &&
-          node.parent.callee === node
-        ) {
-          return;
-        }
-        const callback = getTestCallback(node);
-        if (callback == null) return;
-        testCallbacks.set(callback, context.sourceCode.getText(node.callee));
-      },
       ReturnStatement(node) {
         if (node.argument != null) return;
         const consequent =
@@ -177,7 +141,7 @@ export default defineRule({
         ) {
           return;
         }
-        const testApi = getEnclosingTestApi(node, testCallbacks);
+        const testApi = getEnclosingTestApi(node, context.sourceCode);
         if (testApi == null) return;
         context.report({
           node,
