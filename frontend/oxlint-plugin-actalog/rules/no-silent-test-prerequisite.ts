@@ -83,19 +83,70 @@ const getCallArgument = (
   return node.type === "SequenceExpression" ? `(${expression})` : expression;
 };
 
+const getBuiltinInstanceofAssertion = (
+  test: ESTree.BinaryExpression,
+  sourceCode: SourceCode,
+  isNegated: boolean,
+): string | null => {
+  if (test.right.type !== "Identifier") return null;
+  if (test.right.name === "Array") {
+    const operand = getCallArgument(test.left, sourceCode);
+    return `expect.assert(${isNegated ? "" : "!"}Array.isArray(${operand}))`;
+  }
+  if (
+    !["Function", "String", "Number", "Boolean", "BigInt", "Symbol"].includes(
+      test.right.name,
+    )
+  ) {
+    return null;
+  }
+  const requiresGrouping = [
+    "ArrowFunctionExpression",
+    "AssignmentExpression",
+    "BinaryExpression",
+    "ConditionalExpression",
+    "LogicalExpression",
+    "PrivateInExpression",
+    "SequenceExpression",
+    "TSAsExpression",
+    "TSSatisfiesExpression",
+    "YieldExpression",
+  ].includes(test.left.type);
+  const left = sourceCode.getText(test.left);
+  const operand = requiresGrouping ? `(${left})` : left;
+  return `expect.assert(typeof ${operand} ${isNegated ? "===" : "!=="} "${test.right.name.toLowerCase()}")`;
+};
+
+const getInstanceofAssertion = (
+  test: ESTree.BinaryExpression,
+  sourceCode: SourceCode,
+  isNegated: boolean,
+): string => {
+  const builtinAssertion = getBuiltinInstanceofAssertion(
+    test,
+    sourceCode,
+    isNegated,
+  );
+  if (builtinAssertion != null) return builtinAssertion;
+  const expression = sourceCode.getText(test);
+  return isNegated
+    ? `expect.assert(${expression})`
+    : `expect.assert(!(${expression}))`;
+};
+
 const getGuardAssertion = (
   test: ESTree.Expression,
   sourceCode: SourceCode,
 ): string => {
   if (isInstanceof(test)) {
-    return `expect.assert(!(${sourceCode.getText(test)}))`;
+    return getInstanceofAssertion(test, sourceCode, false);
   }
   if (
     test.type === "UnaryExpression" &&
     test.operator === "!" &&
     isInstanceof(test.argument)
   ) {
-    return `expect.assert(${sourceCode.getText(test.argument)})`;
+    return getInstanceofAssertion(test.argument, sourceCode, true);
   }
   if (
     test.type === "UnaryExpression" &&

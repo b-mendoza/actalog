@@ -22,9 +22,61 @@ test("returns for a non-error", () => {
   if (!(value instanceof Error)) return;
 });
 
+declare const value: unknown;
+declare const first: unknown;
+declare const second: unknown;
 declare const missing: boolean;
 declare const prepare: () => void;
+declare const record: { value: unknown };
 
 test("returns for a sequence guard", () => {
   if ((prepare(), missing)) return;
+});
+
+test("returns for an array", () => {
+  if (value instanceof Array) return;
+});
+
+test("returns for a non-array", () => {
+  if (!(value instanceof Array)) return;
+});
+
+test("returns for a string", () => {
+  if (value instanceof String) return;
+});
+
+test("returns for a non-string", () => {
+  if (!(value instanceof String)) return;
+});
+
+test("returns for a function", () => {
+  if (value instanceof Function) return;
+});
+
+test("returns for a number", () => {
+  if (value instanceof Number) return;
+});
+
+test("returns for a boolean", () => {
+  if (value instanceof Boolean) return;
+});
+
+test("returns for a bigint", () => {
+  if (value instanceof BigInt) return;
+});
+
+test("returns for a symbol", () => {
+  if (value instanceof Symbol) return;
+});
+
+test("returns for a grouped typeof operand", () => {
+  if ((first ?? second) instanceof String) return;
+});
+
+test("returns for a grouped array operand", () => {
+  if ((prepare(), value) instanceof Array) return;
+});
+
+test("returns for a member operand", () => {
+  if (record.value instanceof String) return;
 });

@@ -41,7 +41,7 @@ These restrictions do not check parent `Suspense` or error boundaries. They do n
 - The Effect rule checks the nearest function owner. Nested callbacks need their own valid owner. It cannot prove that external synchronization is necessary or that the hook name describes its purpose.
 - The HTTP client rule checks `ky.create`, `ky.extend`, and imported factories from `#/shared/libs/ky/` at module scope, including `const` initializers. It follows import aliases and local `const` aliases. It skips test files and does not follow local factory wrappers.
 
-- The test-prerequisite rule resolves Vitest imports. It treats unresolved or definition-free `it` and `test` references as global test APIs.
+- The test-prerequisite rule resolves Vitest imports. It treats unresolved or definition-free `it` and `test` references as global test APIs. Its built-in `instanceof` repairs match constructor identifier names without scope analysis. These repairs use `Array.isArray` or `typeof`. They do not preserve boxed-primitive or shadowed-constructor behavior.
 - The type-assertion import rule rejects runtime namespace imports and wildcard exports from `vitest`. It allows type-only imports and exports.
 - The render-helper rule checks named runtime `render` imports and direct namespace `render` calls from `@testing-library/react` and `@testing-library/react/pure`. It resolves namespace import references.
 

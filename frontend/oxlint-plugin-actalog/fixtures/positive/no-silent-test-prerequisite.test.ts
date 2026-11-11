@@ -36,9 +36,36 @@ test.each(["value", new Error("failure")])(
   },
 );
 
+declare const value: unknown;
+declare const first: unknown;
+declare const second: unknown;
 declare const missing: boolean;
 declare const prepare: () => void;
 
 test("asserts a sequence guard", () => {
   expect((prepare(), missing)).toBeFalsy();
+});
+
+test("excludes an array", () => {
+  expect.assert(!Array.isArray(value));
+});
+
+test("narrows to an array", () => {
+  expect.assert(Array.isArray(value));
+});
+
+test("excludes a string", () => {
+  expect.assert(typeof value !== "string");
+});
+
+test("narrows to a string", () => {
+  expect.assert(typeof value === "string");
+});
+
+test("groups a typeof operand", () => {
+  expect.assert(typeof (first ?? second) !== "string");
+});
+
+test("groups an array operand", () => {
+  expect.assert(!Array.isArray((prepare(), value)));
 });
