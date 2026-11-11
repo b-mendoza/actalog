@@ -25,7 +25,7 @@ type RuntimeOptions struct {
 	observe          func(string, Event)
 	FakeFeedback     bool
 	before           boundaryHook
-	ready            func()
+	ready            func()        // Runs after startup replay.
 	waits            time.Duration // Test-only override; zero keeps the approved profile.
 	peer             func(*net.UnixConn) (uint32, error)
 	idle             <-chan time.Time
@@ -142,9 +142,6 @@ func serveStore(ctx context.Context, dir *os.File, store *Store, options Runtime
 		r.options.peer = peerUID
 	}
 	r.handlers.Go(r.accept)
-	if options.ready != nil {
-		options.ready()
-	}
 	runErr := r.run(ctx)
 	stopErr := r.stopService()
 	r.rejectQueued()
@@ -164,6 +161,9 @@ func (r *relay) run(ctx context.Context) error {
 	// runs only in this worker and never expires accepted data.
 	if err := r.replayPending(); err != nil {
 		return err
+	}
+	if r.options.ready != nil {
+		r.options.ready()
 	}
 	for {
 		stop, err := r.next(ctx, idle)
