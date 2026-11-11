@@ -93,6 +93,18 @@ func waitForSignal(t *testing.T, signal <-chan struct{}) {
 	require.NoError(t, receiveSignal(signal))
 }
 
+func waitForValue[T EventID | SubmitResult | FeedbackResult](t *testing.T, values <-chan T) T {
+	t.Helper()
+	select {
+	case value := <-values:
+		return value
+	case <-time.After(patientWait):
+		t.Fatal("test value did not arrive")
+		var zero T
+		return zero
+	}
+}
+
 // Hooks run outside the test goroutine and must return a timeout, not call FailNow.
 func receiveSignal(signal <-chan struct{}) error {
 	select {
