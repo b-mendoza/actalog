@@ -70,11 +70,6 @@ const getEnclosingTestApi = (
   return null;
 };
 
-const isInstanceof = (
-  node: ESTree.Expression,
-): node is ESTree.BinaryExpression =>
-  node.type === "BinaryExpression" && node.operator === "instanceof";
-
 const getCallArgument = (
   node: ESTree.Expression,
   sourceCode: SourceCode,
@@ -83,22 +78,29 @@ const getCallArgument = (
   return node.type === "SequenceExpression" ? `(${expression})` : expression;
 };
 
-const getBuiltinInstanceofAssertion = (
+const getInstanceofCondition = (
   test: ESTree.BinaryExpression,
   sourceCode: SourceCode,
   isNegated: boolean,
-): string | null => {
-  if (test.right.type !== "Identifier") return null;
+): string => {
+  if (
+    test.right.type !== "Identifier" ||
+    ![
+      "Array",
+      "Function",
+      "String",
+      "Number",
+      "Boolean",
+      "BigInt",
+      "Symbol",
+    ].includes(test.right.name)
+  ) {
+    const expression = sourceCode.getText(test);
+    return isNegated ? expression : `!(${expression})`;
+  }
   if (test.right.name === "Array") {
     const operand = getCallArgument(test.left, sourceCode);
-    return `expect.assert(${isNegated ? "" : "!"}Array.isArray(${operand}))`;
-  }
-  if (
-    !["Function", "String", "Number", "Boolean", "BigInt", "Symbol"].includes(
-      test.right.name,
-    )
-  ) {
-    return null;
+    return `${isNegated ? "" : "!"}Array.isArray(${operand})`;
   }
   const requiresGrouping = [
     "ArrowFunctionExpression",
@@ -114,46 +116,23 @@ const getBuiltinInstanceofAssertion = (
   ].includes(test.left.type);
   const left = sourceCode.getText(test.left);
   const operand = requiresGrouping ? `(${left})` : left;
-  return `expect.assert(typeof ${operand} ${isNegated ? "===" : "!=="} "${test.right.name.toLowerCase()}")`;
-};
-
-const getInstanceofAssertion = (
-  test: ESTree.BinaryExpression,
-  sourceCode: SourceCode,
-  isNegated: boolean,
-): string => {
-  const builtinAssertion = getBuiltinInstanceofAssertion(
-    test,
-    sourceCode,
-    isNegated,
-  );
-  if (builtinAssertion != null) return builtinAssertion;
-  const expression = sourceCode.getText(test);
-  return isNegated
-    ? `expect.assert(${expression})`
-    : `expect.assert(!(${expression}))`;
+  return `typeof ${operand} ${isNegated ? "===" : "!=="} "${test.right.name.toLowerCase()}"`;
 };
 
 const getGuardAssertion = (
   test: ESTree.Expression,
   sourceCode: SourceCode,
 ): string => {
-  if (isInstanceof(test)) {
-    return getInstanceofAssertion(test, sourceCode, false);
-  }
+  const isNegated = test.type === "UnaryExpression" && test.operator === "!";
+  const condition = isNegated ? test.argument : test;
   if (
-    test.type === "UnaryExpression" &&
-    test.operator === "!" &&
-    isInstanceof(test.argument)
+    condition.type === "BinaryExpression" &&
+    condition.operator === "instanceof"
   ) {
-    return getInstanceofAssertion(test.argument, sourceCode, true);
+    return `expect.assert(${getInstanceofCondition(condition, sourceCode, isNegated)})`;
   }
-  if (
-    test.type === "UnaryExpression" &&
-    test.operator === "!" &&
-    test.argument.type === "Identifier"
-  ) {
-    return `expect(${test.argument.name}).toBeTruthy()`;
+  if (isNegated && condition.type === "Identifier") {
+    return `expect(${condition.name}).toBeTruthy()`;
   }
   return `expect(${getCallArgument(test, sourceCode)}).toBeFalsy()`;
 };
