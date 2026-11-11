@@ -16,66 +16,53 @@ import (
 
 // G5.1/G5.5: timed-out requests remain charged until the real writer resumes.
 func TestPersistenceReservationSurvivesCallerTimeout(t *testing.T) {
-	dir := runtimeDirectory(t)
-	require.NoError(t, Setup(dir, true))
-	entered, release := make(chan struct{}), make(chan struct{})
-	var once sync.Once
-	owner := startInProcessOwner(t, dir, RuntimeOptions{before: func(stage string) error {
-		if stage == "record" {
-			once.Do(func() { close(entered); <-release })
-		}
-		return nil
-	}})
-	released := false
-	t.Cleanup(func() {
-		if !released {
-			close(release)
-		}
-	})
-	client := Client{Directory: dir}
+	fixture := startAdmissionFixture(t, Consents{}, nil)
+	var accepted []EventID
 	for index := range MaxQueuedWork {
-		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-		result := client.Submit(ctx, storeEvent(EventTaskStart, "native", "main"))
+		event := storeEvent(EventTaskStart, "native", "main")
+		ctx, cancel := context.WithCancel(t.Context())
+		t.Cleanup(cancel)
+		done := make(chan SubmitResult, 1)
+		go func() { done <- fixture.client.Submit(ctx, event) }()
+		require.Equal(t, event.ID, waitForValue(t, fixture.queued))
+		waitForSignal(t, fixture.entered)
 		cancel()
+		result := waitForValue(t, done)
+		require.Equal(t, event.ID, result.EventID)
 		require.Contains(t, []Outcome{OutcomeUnknown, OutcomePending}, result.Outcome, "reservation %d", index)
+		fixture.expired <- struct{}{}
+		waitForSignal(t, fixture.finished)
+		accepted = append(accepted, event.ID)
 	}
-	<-entered
-	result := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
+	result := fixture.client.Submit(t.Context(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRejected, result.Outcome)
+	require.NotNil(t, result.Gap)
 	require.Equal(t, GapCapacity, result.Gap.Reason)
-	close(release)
-	released = true
-	owner.stop(t)
-	store, err := OpenStore(filepath.Join(dir, databaseName))
+	waitForSignal(t, fixture.finished)
+	fixture.release <- struct{}{}
+	// Bound each record step, not the time to drain the entire queue.
+	for range accepted {
+		waitForSignal(t, fixture.recording)
+	}
+	fixture.owner.stop(t)
+	store, err := openStore(filepath.Join(fixture.client.Directory, databaseName), patientWait)
 	require.NoError(t, err)
 	// These were uncertain outcomes, not cancellation of accepted work.
+	for _, id := range accepted {
+		result, found, lookupErr := store.Lookup(id)
+		require.NoError(t, lookupErr)
+		require.True(t, found)
+		require.Equal(t, id, result.Record.Event.ID)
+	}
 	require.NoError(t, store.Close())
 }
 
 // G5.5: encoded bytes can fill admission before its item-count limit.
 func TestAdmissionEncodedByteLimit(t *testing.T) {
-	dir := runtimeDirectory(t)
-	require.NoError(t, Setup(dir, true))
-	store, err := OpenStore(filepath.Join(dir, databaseName))
-	require.NoError(t, err)
 	consents := Consents{Prompt: true, Command: true, File: true}
-	require.NoError(t, store.SetConsents(consents))
-	require.NoError(t, store.Close())
-	release := make(chan struct{})
-	var once sync.Once
-	owner := startInProcessOwner(t, dir, RuntimeOptions{before: func(stage string) error {
-		if stage == "record" {
-			once.Do(func() { <-release })
-		}
-		return nil
-	}})
-	released := false
-	t.Cleanup(func() {
-		if !released {
-			close(release)
-		}
-	})
-	client := Client{Directory: dir, Consents: consents}
+	// Admission is already checked when the worker resumes. Fail the record
+	// boundary then, so cleanup does not need dozens of large disk writes.
+	fixture := startAdmissionFixture(t, consents, errors.New("record disabled after admission assertions"))
 	event := storeEvent(EventTaskStart, "native", "main")
 	event.Data.Class = ClassContent
 	event.Data.Consents = consents
@@ -83,19 +70,98 @@ func TestAdmissionEncodedByteLimit(t *testing.T) {
 	frame, err := EncodeRequest(Request{Version: Version, Method: MethodSubmitEvent, Event: &event})
 	require.NoError(t, err)
 	event.Data.Content.Prompt = new(strings.Repeat("x", MaxBodyBytes-len(frame)+FramePrefixBytes+1))
-	for range MaxQueuedWork - 1 {
+	frame, err = EncodeRequest(Request{Version: Version, Method: MethodSubmitEvent, Event: &event})
+	require.NoError(t, err)
+	require.Len(t, frame, MaxBodyBytes+FramePrefixBytes)
+	reservations := MaxQueuedBytes / len(frame)
+	require.Less(t, reservations, MaxQueuedWork)
+	require.LessOrEqual(t, reservations*len(frame), MaxQueuedBytes)
+	require.Greater(t, (reservations+1)*len(frame), MaxQueuedBytes)
+	for range reservations {
 		event.ID = storeEvent(EventTaskStart, "native", "main").ID
-		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
-		result := client.Submit(ctx, event)
+		ctx, cancel := context.WithCancel(t.Context())
+		t.Cleanup(cancel)
+		done := make(chan SubmitResult, 1)
+		go func(event Event) { done <- fixture.client.Submit(ctx, event) }(event)
+		require.Equal(t, event.ID, waitForValue(t, fixture.queued))
+		waitForSignal(t, fixture.entered)
+		// Cancellation closes the caller socket only after reservation.
 		cancel()
+		result := waitForValue(t, done)
+		require.Equal(t, event.ID, result.EventID)
 		require.Equal(t, OutcomeUnknown, result.Outcome)
+		fixture.expired <- struct{}{}
+		waitForSignal(t, fixture.finished)
 	}
 	event.ID = storeEvent(EventTaskStart, "native", "main").ID
-	result := client.Submit(context.Background(), event)
-	close(release)
-	released = true
-	owner.stop(t)
+	result := fixture.client.Submit(t.Context(), event)
+	require.Equal(t, OutcomeRejected, result.Outcome)
+	require.NotNil(t, result.Gap)
 	require.Equal(t, GapCapacity, result.Gap.Reason)
+	waitForSignal(t, fixture.finished)
+	fixture.release <- struct{}{}
+	fixture.owner.stop(t)
+}
+
+type admissionFixture struct {
+	owner     runningOwner
+	client    Client
+	entered   chan struct{}
+	release   chan struct{}
+	expired   chan struct{}
+	queued    chan EventID
+	finished  chan struct{}
+	recording chan struct{}
+}
+
+func startAdmissionFixture(t *testing.T, consents Consents, recordErr error) admissionFixture {
+	t.Helper()
+	dir := runtimeDirectory(t)
+	require.NoError(t, Setup(dir, true))
+	store, err := openStore(filepath.Join(dir, databaseName), patientWait)
+	require.NoError(t, err)
+	require.NoError(t, store.SetConsents(consents))
+	require.NoError(t, store.Close())
+	fixture := admissionFixture{
+		entered: make(chan struct{}), release: make(chan struct{}, 1), expired: make(chan struct{}, 1),
+		queued: make(chan EventID, MaxQueuedWork), finished: make(chan struct{}, MaxQueuedWork),
+		recording: make(chan struct{}, MaxQueuedWork),
+	}
+	var once sync.Once
+	fixture.owner = startInProcessOwner(t, dir, RuntimeOptions{
+		waits: patientWait,
+		observe: func(stage string, event Event) {
+			if stage == "queue" {
+				fixture.queued <- event.ID
+			}
+		},
+		handled: func() { fixture.finished <- struct{}{} },
+		before: func(stage string) error {
+			switch stage {
+			case "record":
+				// The test or its cleanup releases the worker. A timer here would
+				// limit the time for the whole fill loop.
+				once.Do(func() {
+					close(fixture.entered)
+					<-fixture.release
+				})
+				fixture.recording <- struct{}{}
+				return recordErr
+			case "await-result":
+				// Finish the handler only after its caller expires. The worker
+				// keeps the reservation until the record boundary is released.
+				return errors.Join(errors.New("caller expired before reply"), receiveSignal(fixture.expired))
+			default:
+				return nil
+			}
+		},
+	})
+	t.Cleanup(func() {
+		close(fixture.expired)
+		close(fixture.release)
+	})
+	fixture.client = Client{Directory: dir, Consents: consents, waits: patientWait}
+	return fixture
 }
 
 // G5.11/G15.5: one held spawn has one claim, even after all callers return.
