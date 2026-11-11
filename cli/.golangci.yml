@@ -1,9 +1,11 @@
 version: "2"
 
 run:
-  # internal/capture/peer_linux_test.go needs this tag. Lint must read that file.
+  # internal/capture/peer_linux_test.go and internal/capture/runtime_timing_test.go
+  # need these tags. Lint must read both files.
   build-tags:
     - isolatedroot
+    - measurement
 
 linters:
   default: none
