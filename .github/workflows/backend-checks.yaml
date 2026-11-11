@@ -139,9 +139,8 @@ jobs:
         run: go mod tidy -diff
         background: true
 
-      # govulncheck reads a database that changes over time.
-      # The same files can fail a later scan.
-      # Defer scan failure to keep the passed-run record independent.
+      # govulncheck reads a database that changes, so unchanged files can fail later.
+      # Defer its failure too, so it cannot block the passed-run record.
       - name: Run vulnerability scan
         id: vulnerability-scan
         continue-on-error: true
