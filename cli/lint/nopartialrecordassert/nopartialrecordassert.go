@@ -66,7 +66,7 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName st
 	// The repair keeps the reported call's package or receiver because
 	// testifylint go-require rejects require outside the test goroutine.
 	qualifier := ""
-	if selector, isSelector := call.Fun.(*ast.SelectorExpr); isSelector {
+	if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
 		qualifier = types.ExprString(selector.X) + "."
 	}
 	formatSuffix := ""
