@@ -27,9 +27,7 @@ func TestDifferentUIDProcess(t *testing.T) {
 // isolated Linux container, where root creates a real second UID. The observed
 // denial is private-path access, not a peer-UID claim.
 func TestLiveDifferentUIDPrivatePathDenial(t *testing.T) {
-	if os.Getuid() != 0 {
-		t.Skip("requires an isolated container with credential-switch authority")
-	}
+	require.Equal(t, 0, os.Getuid(), "run this test as root in an isolated Linux container; it switches credentials to UID 65532")
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	owner := startInProcessOwner(t, dir, RuntimeOptions{})
