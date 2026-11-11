@@ -3,6 +3,7 @@ package nopartialrecordassert
 
 import (
 	"go/ast"
+	"go/printer"
 	"go/types"
 	"strings"
 
@@ -67,7 +68,12 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName st
 	// testifylint go-require rejects require outside the test goroutine.
 	qualifier := ""
 	if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
-		qualifier = types.ExprString(selector.X) + "."
+		var receiver strings.Builder
+		if err := printer.Fprint(&receiver, pass.Fset, selector.X); err != nil {
+			pass.Reportf(call.Pos(), "cannot render assertion receiver: %v", err)
+			return
+		}
+		qualifier = receiver.String() + "."
 	}
 	formatSuffix := ""
 	if strings.HasSuffix(functionName, "f") {
