@@ -2,6 +2,7 @@ package capture
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -86,6 +87,21 @@ func TestRelayColdTaskAndImmediateAction(t *testing.T) {
 
 // Patient waits only bound stuck behavior tests. Deadline tests keep zero options.
 const patientWait = 30 * time.Second
+
+func waitForSignal(t *testing.T, signal <-chan struct{}) {
+	t.Helper()
+	require.NoError(t, receiveSignal(signal))
+}
+
+// Hooks run outside the test goroutine and must return a timeout, not call FailNow.
+func receiveSignal(signal <-chan struct{}) error {
+	select {
+	case <-signal:
+		return nil
+	case <-time.After(patientWait):
+		return errors.New("test signal did not arrive")
+	}
+}
 
 func TestZeroWaitOverrideUsesProfile(t *testing.T) {
 	for _, profile := range []time.Duration{CallerWait, ControlReadinessWait, FeedbackWait, RecoveryWait, ShutdownWait} {

@@ -20,6 +20,9 @@ func (r *relay) accept() {
 			serveErr := r.serve(connection)
 			r.transportError(serveErr)
 			r.removeConnection(connection)
+			if r.options.handled != nil {
+				r.options.handled()
+			}
 		})
 	}
 }

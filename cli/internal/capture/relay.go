@@ -26,6 +26,7 @@ type RuntimeOptions struct {
 	FakeFeedback     bool
 	before           boundaryHook
 	ready            func()        // Runs after startup replay.
+	handled          func()        // Runs after admission release and connection removal.
 	waits            time.Duration // Test-only override; zero keeps the approved profile.
 	peer             func(*net.UnixConn) (uint32, error)
 	idle             <-chan time.Time
