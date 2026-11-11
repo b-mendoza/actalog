@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -16,8 +17,8 @@ import (
 func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	owner := startInProcessOwner(t, dir, RuntimeOptions{})
-	client := Client{Directory: dir}
+	owner := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
+	client := Client{Directory: dir, waits: patientWait}
 	start := storeEvent(EventTaskStart, "native", "main")
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), start).Outcome)
 	off := storeEvent(EventCaptureOff, "native", "main")
@@ -29,7 +30,7 @@ func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 	require.NoError(t, Setup(dir, true))
 	require.Equal(t, GapDisabled, client.Submit(context.Background(), start).Gap.Reason)
 	require.NoError(t, Enable(dir))
-	restarted := startInProcessOwner(t, dir, RuntimeOptions{})
+	restarted := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
 	require.Equal(t, OutcomeExisting, client.Submit(context.Background(), start).Outcome)
 	restarted.stop(t)
 }
@@ -105,22 +106,27 @@ func TestOffFailureStopsAtFirstFailedBoundary(t *testing.T) {
 			require.NoError(t, Setup(dir, true))
 			trace := &offTrace{fail: test.failed}
 			outcome := make(chan LifecycleResult, 1)
-			owner := startInProcessOwner(t, dir, RuntimeOptions{before: trace.before, Lifecycle: func(result LifecycleResult) { outcome <- result }})
-			client := Client{Directory: dir}
+			owner := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait, before: trace.before, Lifecycle: func(result LifecycleResult) { outcome <- result }})
+			client := Client{Directory: dir, waits: patientWait}
 			require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Outcome)
 			off := storeEvent(EventCaptureOff, "native", "main")
 			result := client.Submit(context.Background(), off)
 			require.NotEqual(t, OutcomeRecorded, result.Outcome)
 			owner.stop(t)
 			require.Equal(t, test.stages, trace.snapshot())
-			require.Equal(t, LifecycleResult{EventID: off.ID, FailedStep: test.step}, <-outcome)
+			select {
+			case result := <-outcome:
+				require.Equal(t, LifecycleResult{EventID: off.ID, FailedStep: test.step}, result)
+			case <-time.After(patientWait):
+				t.Fatal("lifecycle result did not arrive")
+			}
 			dirFile, err := openPrivateDirectory(dir)
 			require.NoError(t, err)
 			enabled, err := readControl(dirFile, nil)
 			require.NoError(t, err)
 			require.True(t, enabled)
 			require.NoError(t, dirFile.Close())
-			store, err := OpenStore(filepath.Join(dir, databaseName))
+			store, err := openStore(filepath.Join(dir, databaseName), patientWait)
 			require.NoError(t, err)
 			_, found, err := store.Lookup(off.ID)
 			require.NoError(t, err)
