@@ -36,12 +36,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # Secrets Checks skips changes that touch only cli/.
-      # Run first so --no-gitignore cannot read generated files.
-      # Run without a passed-run condition because the scan reads the full
-      # repository, not just the inputs in the passed-run key.
-      # Defer scan failure so directory checks can finish.
-      # Keep their passed-run record independent of the scan result.
+      # Secrets Checks skips cli-only changes, so this job must scan them.
+      # Run before generated files exist because --no-gitignore includes them.
+      # Do not gate on passed-run. The scan reads files outside that key.
+      # Defer scan failures so deterministic checks finish and record their pass.
       - name: Check secrets
         id: secret-scan
         continue-on-error: true
