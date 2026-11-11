@@ -51,7 +51,6 @@ jobs:
       # A pull_request run hashes the merge commit, so the record also matches
       # the push to main after a merge.
       # Artifacts record the passes because a PR cache is not visible on main.
-      # A rerun always runs the checks.
       - name: Look for a passed run on the same files
         id: passed-run
         env:
