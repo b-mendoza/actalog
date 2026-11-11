@@ -1,6 +1,7 @@
 version: "2"
 
 run:
+  # internal/capture/peer_linux_test.go needs this tag. Lint must read that file.
   build-tags:
     - isolatedroot
 

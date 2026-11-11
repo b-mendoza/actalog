@@ -1,3 +1,5 @@
+//go:build isolatedroot
+
 package capture
 
 import (
@@ -21,8 +23,9 @@ func TestDifferentUIDProcess(t *testing.T) {
 	require.Equal(t, RemedySetup, result.Gap.Remedy)
 }
 
-// Root is used only inside an isolated Linux test container to create a real
-// second UID. The observed denial is private-path access, not a peer-UID claim.
+// The isolatedroot build tag selects this file. The test must run as root in an
+// isolated Linux container, where root creates a real second UID. The observed
+// denial is private-path access, not a peer-UID claim.
 func TestLiveDifferentUIDPrivatePathDenial(t *testing.T) {
 	if os.Getuid() != 0 {
 		t.Skip("requires an isolated container with credential-switch authority")
