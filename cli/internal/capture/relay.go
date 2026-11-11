@@ -26,6 +26,7 @@ type RuntimeOptions struct {
 	FakeFeedback     bool
 	before           boundaryHook
 	ready            func()
+	waits            time.Duration // Test-only override; zero keeps the approved profile.
 	peer             func(*net.UnixConn) (uint32, error)
 	idle             <-chan time.Time
 	onTransportError func(error)
@@ -79,7 +80,7 @@ func RunOwner(ctx context.Context, inherited InheritedOwner, options RuntimeOpti
 }
 
 func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) error {
-	options.startupDeadline = time.Now().Add(ControlReadinessWait)
+	options.startupDeadline = time.Now().Add(profileWait(options.waits, ControlReadinessWait))
 	if err := validateInheritance(claim.directory, claim.owner, claim.fence); err != nil {
 		return err
 	}
@@ -95,7 +96,7 @@ func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) e
 	if closeErr != nil {
 		return closeErr
 	}
-	store, err := recoverOwnedStore(ctx, claim.directory, options.before)
+	store, err := recoverOwnedStore(ctx, claim.directory, options)
 	if err != nil {
 		return err
 	}
@@ -103,12 +104,12 @@ func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) e
 	return errors.Join(serveErr, store.Close())
 }
 
-func recoverOwnedStore(ctx context.Context, dir *os.File, hook boundaryHook) (*Store, error) {
-	recoveryDeadline := time.Now().Add(RecoveryWait)
-	if err := atBoundary(hook, "store-open"); err != nil {
+func recoverOwnedStore(ctx context.Context, dir *os.File, options RuntimeOptions) (*Store, error) {
+	recoveryDeadline := time.Now().Add(profileWait(options.waits, RecoveryWait))
+	if err := atBoundary(options.before, "store-open"); err != nil {
 		return nil, err
 	}
-	store, err := OpenStore(storePath(dir))
+	store, err := openStore(storePath(dir), options.waits)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +197,7 @@ func (r *relay) complete(work relayWork) bool {
 	if !stop {
 		return false
 	}
-	timer := time.NewTimer(ShutdownWait)
+	timer := time.NewTimer(profileWait(r.options.waits, ShutdownWait))
 	select {
 	case <-work.sent:
 	case <-timer.C:

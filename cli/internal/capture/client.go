@@ -24,12 +24,13 @@ type Client struct {
 	peer       func(*net.UnixConn) (uint32, error)
 	command    func() *exec.Cmd
 	launchExit func(error)
+	waits      time.Duration // Test-only override; zero keeps the approved profile.
 }
 
 func (c Client) Submit(ctx context.Context, event Event) SubmitResult {
 	start := time.Now()
 	deadline, _ := ctx.Deadline()
-	budget := NewCallBudget(start, deadline)
+	budget := newCallBudget(start, deadline, c.waits)
 	callCtx, cancel := context.WithDeadline(ctx, budget.Deadline())
 	defer cancel()
 	if !event.valid() {
@@ -227,7 +228,7 @@ func (c Client) GetFeedback(ctx context.Context, query FeedbackQuery) FeedbackRe
 		return FeedbackResult{Status: FeedbackGap, Gap: &Gap{Reason: GapInvalid, Remedy: RemedyCorrect}}
 	}
 	parentDeadline, _ := ctx.Deadline()
-	deadline := NewCallBudget(time.Now(), parentDeadline).FeedbackDeadline(time.Now())
+	deadline := newCallBudget(time.Now(), parentDeadline, c.waits).FeedbackDeadline(time.Now())
 	readCtx, cancel := context.WithDeadline(ctx, deadline)
 	defer cancel()
 	connection, err := c.feedbackConnection(readCtx)

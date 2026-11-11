@@ -48,7 +48,7 @@ func (r *relay) removeConnection(connection *net.UnixConn) {
 }
 
 func (r *relay) serve(connection *net.UnixConn) error {
-	deadline := time.Now().Add(CallerWait)
+	deadline := time.Now().Add(profileWait(r.options.waits, CallerWait))
 	if err := setConnectionDeadline(connection, deadline); err != nil {
 		return err
 	}
@@ -136,7 +136,7 @@ func controlFailure(id EventID, err error) SubmitResult {
 }
 
 func (r *relay) feedback(connection *net.UnixConn, query FeedbackQuery) error {
-	if err := setConnectionDeadline(connection, time.Now().Add(FeedbackWait)); err != nil {
+	if err := setConnectionDeadline(connection, time.Now().Add(profileWait(r.options.waits, FeedbackWait))); err != nil {
 		return err
 	}
 	if err := atBoundary(r.options.before, "feedback"); err != nil {

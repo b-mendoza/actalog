@@ -23,17 +23,30 @@ const (
 // of one call ends at or before Deadline, so waits never add up to more than one budget.
 type CallBudget struct {
 	deadline time.Time
+	waits    time.Duration
+}
+
+// A nonzero override lets behavior tests use deadlines only as stuck-test bounds.
+func profileWait(override time.Duration, profile time.Duration) time.Duration {
+	if override != 0 {
+		return override
+	}
+	return profile
 }
 
 // NewCallBudget starts a budget at start. A non-zero callerDeadline, such as a hook
 // timeout, can shorten the budget. It cannot extend it.
 func NewCallBudget(start time.Time, callerDeadline time.Time) CallBudget {
-	deadline := start.Add(CallerWait)
+	return newCallBudget(start, callerDeadline, 0)
+}
+
+func newCallBudget(start time.Time, callerDeadline time.Time, waits time.Duration) CallBudget {
+	deadline := start.Add(profileWait(waits, CallerWait))
 	if !callerDeadline.IsZero() && callerDeadline.Before(deadline) {
 		deadline = callerDeadline
 	}
 
-	return CallBudget{deadline: deadline}
+	return CallBudget{deadline: deadline, waits: waits}
 }
 
 // Deadline is the absolute end of every wait in this call.
@@ -48,12 +61,12 @@ func (b CallBudget) ReadinessDeadline(now time.Time, event Event) time.Time {
 		return now
 	}
 
-	return b.within(now.Add(ControlReadinessWait))
+	return b.within(now.Add(profileWait(b.waits, ControlReadinessWait)))
 }
 
 // FeedbackDeadline returns the end of a feedback read that starts at now.
 func (b CallBudget) FeedbackDeadline(now time.Time) time.Time {
-	return b.within(now.Add(FeedbackWait))
+	return b.within(now.Add(profileWait(b.waits, FeedbackWait)))
 }
 
 func (b CallBudget) within(limit time.Time) time.Time {
