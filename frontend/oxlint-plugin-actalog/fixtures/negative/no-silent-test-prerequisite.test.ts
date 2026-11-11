@@ -21,3 +21,10 @@ test("returns for a non-error", () => {
   const value: unknown = "value";
   if (!(value instanceof Error)) return;
 });
+
+declare const missing: boolean;
+declare const prepare: () => void;
+
+test("returns for a sequence guard", () => {
+  if ((prepare(), missing)) return;
+});
