@@ -46,36 +46,43 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 	t.Helper()
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	entered, release := make(chan struct{}, 1), make(chan struct{})
-	var hold sync.Mutex
-	blocking := false
-	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, before: func(stage string) error {
-		hold.Lock()
-		block := blocking
-		hold.Unlock()
-		if stage == "feedback" && block {
+	entered, release := make(chan struct{}, 1), make(chan struct{}, 1)
+	finished := make(chan struct{}, MaxConnections)
+	var blocking atomic.Bool
+	var transportErrors atomic.Int64
+	owner := startInProcessOwner(t, dir, RuntimeOptions{
+		FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} },
+		onTransportError: func(error) { transportErrors.Add(1) },
+		before: func(stage string) error {
+			if stage != "feedback" || !blocking.Load() {
+				return nil
+			}
 			entered <- struct{}{}
+			// Only the test or cleanup releases feedback, so finished cannot
+			// signal this handler before the lifecycle submission finishes.
 			<-release
-		}
-		return nil
-	}})
-	client := Client{Directory: dir}
-	start := storeEvent(EventTaskStart, "native", "main")
-	task := client.Submit(context.Background(), start)
+			return nil
+		},
+	})
+	t.Cleanup(func() { close(release) })
+	client := Client{Directory: dir, waits: patientWait}
+	task := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, task.Outcome)
+	waitForSignal(t, finished)
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	first := client.GetFeedback(context.Background(), query)
 	require.Equal(t, FeedbackAvailable, first.Status)
+	waitForSignal(t, finished)
 	require.Equal(t, first, client.GetFeedback(context.Background(), query))
+	waitForSignal(t, finished)
 	wrong := query
 	wrong.AgentID = "other"
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), wrong).Status)
-	hold.Lock()
-	blocking = true
-	hold.Unlock()
+	waitForSignal(t, finished)
+	blocking.Store(true)
 	done := make(chan FeedbackResult, 1)
 	go func() { done <- client.GetFeedback(context.Background(), query) }()
-	<-entered
+	waitForSignal(t, entered)
 	change := storeEvent(kind, "native", "main")
 	if kind == EventTaskClose {
 		change.TaskID, change.BindingID = task.Durable.Issued.TaskID, task.Durable.Issued.BindingID
@@ -84,9 +91,13 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 		change.TaskID = task.Durable.Issued.TaskID
 	}
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), change).Outcome)
-	close(release)
-	require.NotEqual(t, FeedbackAvailable, (<-done).Status)
+	waitForSignal(t, finished)
+	release <- struct{}{}
+	require.NotEqual(t, FeedbackAvailable, waitForValue(t, done).Status)
+	waitForSignal(t, finished)
 	owner.stop(t)
+	// An absent result from a timed-out or failed exchange is not revocation.
+	require.Zero(t, transportErrors.Load())
 }
 
 // G11.3-G11.5: real audit/stop/control boundaries abort without later effects.
