@@ -54,34 +54,27 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	idle := make(chan time.Time, 1)
-	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, idle: idle})
-	client := Client{Directory: dir}
+	finished := make(chan struct{}, MaxConnections)
+	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, idle: idle, handled: func() { finished <- struct{}{} }})
+	client := Client{Directory: dir, waits: patientWait}
 	task := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, task.Outcome)
-	ticker := time.NewTicker(time.Millisecond)
-	defer ticker.Stop()
-	deadline := time.NewTimer(5 * time.Second)
-	defer deadline.Stop()
-	waiting := true
-	for waiting {
-		select {
-		case now := <-ticker.C:
-			select {
-			case idle <- now:
-			default:
-			}
-		case err := <-owner.done:
-			require.NoError(t, err)
-			waiting = false
-		case <-deadline.C:
-			t.Fatal("idle owner did not stop")
-		}
+	waitForSignal(t, finished)
+	idle <- time.Now()
+	select {
+	case err := <-owner.done:
+		require.NoError(t, err)
+	case <-time.After(patientWait):
+		t.Fatal("idle owner did not stop")
 	}
-	restarted := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true})
+	restarted := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} }})
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	require.Equal(t, FeedbackAvailable, client.GetFeedback(context.Background(), query).Status)
+	waitForSignal(t, finished)
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventSessionEnd, "native", "main")).Outcome)
+	waitForSignal(t, finished)
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
+	waitForSignal(t, finished)
 	restarted.stop(t)
 }
 
