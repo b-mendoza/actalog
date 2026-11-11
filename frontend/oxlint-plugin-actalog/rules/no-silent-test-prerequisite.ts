@@ -75,6 +75,14 @@ const isInstanceof = (
 ): node is ESTree.BinaryExpression =>
   node.type === "BinaryExpression" && node.operator === "instanceof";
 
+const getCallArgument = (
+  node: ESTree.Expression,
+  sourceCode: SourceCode,
+): string => {
+  const expression = sourceCode.getText(node);
+  return node.type === "SequenceExpression" ? `(${expression})` : expression;
+};
+
 const getGuardAssertion = (
   test: ESTree.Expression,
   sourceCode: SourceCode,
@@ -89,11 +97,14 @@ const getGuardAssertion = (
   ) {
     return `expect.assert(${sourceCode.getText(test.argument)})`;
   }
-  return test.type === "UnaryExpression" &&
+  if (
+    test.type === "UnaryExpression" &&
     test.operator === "!" &&
     test.argument.type === "Identifier"
-    ? `expect(${test.argument.name}).toBeTruthy()`
-    : `expect(${sourceCode.getText(test)}).toBeFalsy()`;
+  ) {
+    return `expect(${test.argument.name}).toBeTruthy()`;
+  }
+  return `expect(${getCallArgument(test, sourceCode)}).toBeFalsy()`;
 };
 
 export default defineRule({

@@ -35,3 +35,10 @@ test.each(["value", new Error("failure")])(
     expect(value.message).toBe("failure");
   },
 );
+
+declare const missing: boolean;
+declare const prepare: () => void;
+
+test("asserts a sequence guard", () => {
+  expect((prepare(), missing)).toBeFalsy();
+});
