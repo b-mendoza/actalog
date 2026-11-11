@@ -53,10 +53,12 @@ tasks:
       - go tool golangci-lint run
 
   # Custom analyzers check application packages only. Add new application directories here.
+  # The analyzers load packages through GOFLAGS. Add the isolatedroot tag there, after
+  # the developer's flags, so that the analyzers read the files that need the tag.
   lint:analyzers:
     desc: Run custom analyzers on application packages (read-only)
     cmds:
-      - go run ./lint/cmd/analyzers . ./internal/...
+      - GOFLAGS="$(go env GOFLAGS) -tags=isolatedroot" go run ./lint/cmd/analyzers . ./internal/...
 
   lint:
     desc: Lint and verify formatting (read-only)
