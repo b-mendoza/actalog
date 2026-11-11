@@ -92,12 +92,16 @@ func storeBuckets() []string {
 }
 
 func initializeStore(db *bolt.DB) error {
+	return initializeStoreWithWait(db, 0)
+}
+
+func initializeStoreWithWait(db *bolt.DB, waits time.Duration) error {
 	exists := false
 	err := db.View(func(tx *bolt.Tx) error {
 		// A nonempty unknown format is never treated as a new empty store.
 		if key, _ := tx.Cursor().First(); key != nil {
 			exists = true
-			return recoverStoreState(tx)
+			return recoverStoreState(tx, waits)
 		}
 		return nil
 	})
@@ -116,10 +120,10 @@ func createStoreBuckets(tx *bolt.Tx) error {
 	return writeState(tx, storeState{tx: tx})
 }
 
-func recoverStoreState(tx *bolt.Tx) error {
+func recoverStoreState(tx *bolt.Tx, waits time.Duration) error {
 	start := time.Now()
 	err := verifyStore(tx)
-	if err == nil && time.Since(start) > RecoveryWait {
+	if err == nil && time.Since(start) > profileWait(waits, RecoveryWait) {
 		return ErrStore
 	}
 	return err

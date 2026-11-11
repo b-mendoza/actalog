@@ -84,6 +84,24 @@ func TestRelayColdTaskAndImmediateAction(t *testing.T) {
 	runtime.stop(t)
 }
 
+// Patient waits only bound stuck behavior tests. Deadline tests keep zero options.
+const patientWait = 30 * time.Second
+
+func TestZeroWaitOverrideUsesProfile(t *testing.T) {
+	for _, profile := range []time.Duration{CallerWait, ControlReadinessWait, FeedbackWait, RecoveryWait, ShutdownWait} {
+		require.Equal(t, profile, profileWait((RuntimeOptions{}).waits, profile))
+		require.Equal(t, profile, profileWait((Client{}).waits, profile))
+	}
+	start := testTime()
+	budget := newCallBudget(start, time.Time{}, (Client{}).waits)
+	require.Equal(t, start.Add(CallerWait), budget.Deadline())
+	require.Equal(t, start.Add(ControlReadinessWait), budget.ReadinessDeadline(start, storeEvent(EventTaskStart, "native", "main")))
+	require.Equal(t, start.Add(FeedbackWait), budget.FeedbackDeadline(start))
+	short := newCallBudget(start, start.Add(time.Millisecond), 0)
+	require.Equal(t, start.Add(time.Millisecond), short.Deadline())
+	require.Equal(t, short.Deadline(), short.FeedbackDeadline(start))
+}
+
 type runningOwner struct {
 	cancel context.CancelFunc
 	done   <-chan error
@@ -94,6 +112,7 @@ func startInProcessOwner(t *testing.T, dir string, options RuntimeOptions) runni
 	claim, err := claimLaunch(dir)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 	done := make(chan error, 1)
 	ready := make(chan struct{})
 	options.ready = func() { close(ready) }
@@ -106,7 +125,7 @@ func startInProcessOwner(t *testing.T, dir string, options RuntimeOptions) runni
 	case <-ready:
 	case err := <-done:
 		t.Fatalf("owner exited: %v", err)
-	case <-time.After(5 * time.Second):
+	case <-time.After(patientWait):
 		t.Fatal("owner did not become ready")
 	}
 	result := runningOwner{cancel: cancel, done: done}
@@ -120,7 +139,7 @@ func (r runningOwner) stop(t *testing.T) {
 	select {
 	case err := <-r.done:
 		require.NoError(t, err)
-	case <-time.After(5 * time.Second):
+	case <-time.After(patientWait):
 		t.Fatal("owner did not stop")
 	}
 }
