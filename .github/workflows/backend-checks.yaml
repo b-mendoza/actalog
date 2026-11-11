@@ -160,14 +160,8 @@ jobs:
           path: ${{ runner.temp }}/passed-run.txt
           overwrite: true
 
-      - name: Fail if the secret scan failed
-        if: ${{ !cancelled() && steps.secret-scan.outcome == 'failure' }}
+      - name: Fail if a security scan failed
+        if: ${{ !cancelled() && (steps.secret-scan.outcome == 'failure' || steps.vulnerability-scan.outcome == 'failure') }}
         run: |
-          echo "::error::The secret scan failed. See the Check secrets step."
-          exit 1
-
-      - name: Fail if the vulnerability scan failed
-        if: ${{ !cancelled() && steps.vulnerability-scan.outcome == 'failure' }}
-        run: |
-          echo "::error::The vulnerability scan failed. See the Run vulnerability scan step."
+          echo "::error::A security scan failed. See the Check secrets and Run vulnerability scan steps."
           exit 1
