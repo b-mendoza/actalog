@@ -1,3 +1,5 @@
+//go:build measurement
+
 package capture
 
 import (
@@ -37,6 +39,11 @@ type coldMeasurement struct {
 }
 
 // G4/G5: these are measurements, not timing-dependent correctness assertions.
+// The measurement build tag selects this file.
+// Run this test on a quiet machine because it measures real cold starts
+// against the production deadlines.
+// Run from the repository root:
+// go -C cli test -count=1 -tags measurement -run '^TestColdStartMeasurements$' ./internal/capture/
 // Every sample still requires the real cold control and first action to succeed.
 func TestColdStartMeasurements(t *testing.T) {
 	template := newTestStore(t)
