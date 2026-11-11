@@ -74,6 +74,9 @@ func (r *relay) serve(connection *net.UnixConn) error {
 
 func (r *relay) awaitResult(connection *net.UnixConn, work relayWork, deadline time.Time) error {
 	defer close(work.sent)
+	if err := atBoundary(r.options.before, "await-result"); err != nil {
+		return err
+	}
 	timer := time.NewTimer(time.Until(deadline))
 	defer timer.Stop()
 	result := SubmitResult{EventID: work.event.ID, Outcome: OutcomePending}
