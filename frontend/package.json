@@ -112,7 +112,7 @@
     "react-doctor": "0.9.22",
     "tsrs": "0.23.0-ts7.1.0-beta",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1",
+    "typescript-eslint": "8.72.2",
     "vite": "8.3.6",
     "vitest": "5.1.0",
     "zod-compiler": "2.0.8"
