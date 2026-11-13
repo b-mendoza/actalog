@@ -29,3 +29,15 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 - After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
 - Use `codex` for blocked web pages. Use `grok` with `grok-4.6` for X posts, not `grok-4.7`.
 - Set `reasoningEffort` in `target.options` for these child tasks. Choose `low`, `medium`, or `high` to fit the task. Never exceed `high`.
+
+## Model topology
+
+The orchestrator selects a model and an effort level for each child task. Match the model to the task difficulty. When the difficulty is not clear, start with `gpt-6.1-sol`.
+
+|                   | `claude-haiku-5-5`                                       | `gpt-6.1-sol`                                                        | `claude-opus-5-5`                                                            | `claude-fable-5-2`                                                                          |
+| ----------------- | -------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Use for**       | High-volume work with results that are easy to check     | Everyday work                                                        | Higher-difficulty work                                                       | Very complex work                                                                           |
+| **Typical tasks** | File searches, log reads, summaries, and data extraction | Well-scoped bug fixes, features built to a spec, and routine reviews | Hard debugging, features across many files, performance work, and migrations | Major refactors and migrations, architecture plans, deep research, and long unattended runs |
+| **Move up when**  | The task needs a code edit or a judgment call            | `high` effort does not solve the task                                | `high` effort does not solve the task                                        | No model is higher. Report the block to the user.                                           |
+
+When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` effort.
