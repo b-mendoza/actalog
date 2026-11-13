@@ -40,7 +40,7 @@ tasks:
       - go test -race -run '{{.EXPENSIVE_TESTS}}' ./...
 
   test:coverage:
-    desc: Run the suite writing a coverage profile, then print the per-function summary
+    desc: Run the full suite writing a coverage profile, then print the per-function summary
     cmds:
       - go test -race -covermode=atomic -coverprofile=coverage.out ./...
       - go tool cover -func=coverage.out
