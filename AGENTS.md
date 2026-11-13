@@ -30,11 +30,11 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 
 The orchestrator selects a model and an effort level for each child task. Match the model to the task difficulty. When the difficulty is not clear, start with `gpt-6.1-sol`.
 
-|                   | `claude-haiku-5-5`                                       | `gpt-6.1-sol`                                                        | `claude-opus-5-5`                                                            | `claude-fable-5-2`                                                                          |
-| ----------------- | -------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Use for**       | High-volume work with results that are easy to check     | Everyday work                                                        | Higher-difficulty work                                                       | Very complex work                                                                           |
-| **Typical tasks** | File searches, log reads, summaries, and data extraction | Well-scoped bug fixes, features built to a spec, and routine reviews | Hard debugging, features across many files, performance work, and migrations | Major refactors and migrations, architecture plans, deep research, and long unattended runs |
-| **Move up when**  | The task needs a code edit or a judgment call            | `high` effort does not solve the task                                | `high` effort does not solve the task                                        | No model is higher. Report the block to the user.                                           |
+|                   | `claude-haiku-5-5`                                       | `gpt-6.1-sol`                                                        | `claude-opus-5-5`                                                                                            | `claude-fable-5-2`                                                                                                              |
+| ----------------- | -------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Use for**       | High-volume work with results that are easy to check     | Everyday work                                                        | Higher-difficulty work                                                                                       | Very complex work                                                                                                               |
+| **Typical tasks** | File searches, log reads, summaries, and data extraction | Well-scoped bug fixes, features built to a spec, and routine reviews | Hard debugging, features across many files, performance work, and refactors or migrations that follow a plan | Architecture plans, refactor and migration plans, design reviews, deep research, and tasks that `claude-opus-5-5` did not solve |
+| **Move up when**  | The task needs a code edit or a judgment call            | `high` effort does not solve the task                                | A `claude-fable-5-2` condition is true                                                                       | No model is higher. Report the block to the user.                                                                               |
 
 When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` effort.
 
@@ -53,6 +53,20 @@ When a model does not solve a task, do these steps in order.
 1. Give the model a way to verify its work, such as a test, a build, or a script.
 2. Raise the effort level one step. Stop at `high`.
 3. Move to the next model in the table. Start that model at `medium`.
+
+### `claude-fable-5-2` conditions
+
+For code work, use `claude-fable-5-2` only when one of these conditions is true.
+
+- **Design decision:** The brief must ask the model to make or review a design decision, and no spec, plan, or convention makes that decision. A design decision selects an architecture, a service or module boundary, a data model, or a migration strategy.
+- **Failed check:** `claude-opus-5-5` fails the same verification check two times, and the last attempt used `high` effort.
+
+The size of a task is not a condition. Send a large task that has a settled design to `claude-opus-5-5`.
+
+For a design decision, do these steps in order.
+
+1. Ask `claude-fable-5-2` for a written plan. State the scope in the brief, and ask for the simplest design that satisfies the requirements.
+2. Delegate the implementation of the plan to `claude-opus-5-5` or `gpt-6.1-sol`.
 
 ### Web reads
 
