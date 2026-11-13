@@ -57,7 +57,7 @@ When a model does not solve a task, do these steps in order.
 ### Web reads
 
 - After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
-- Use `codex` for blocked web pages. Use `grok` with `grok-4.6` for X posts, not `grok-4.7`.
+- Use `gpt-6.1-sol` on `codex` for blocked web pages. Use `grok-4.6` on `grok` for X posts, not `grok-4.7`.
 
 ### T3 Code
 
