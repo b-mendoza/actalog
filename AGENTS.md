@@ -79,7 +79,7 @@ For a design decision, do these steps in order.
 ### Web reads
 
 - After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
-- Use `gpt-6.1-sol` on `codex` for blocked web pages. Use `grok-4.6` on `grok` for X posts, not `grok-4.7`.
+- For a blocked web page, use `gpt-6.1-sol` in the Codex harness. For X posts, use `grok-4.6` in the Grok harness, not `grok-4.7`.
 
 ### T3 Code
 
