@@ -25,10 +25,6 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 ## Subagents
 
 - Delegate broad searches, multi-file audits, self-contained investigations, parallel subtasks, and tasks that require delegation. Keep intermediate file dumps out of the main thread and conclusions in it. Give each agent a bounded goal, definition of done, scope, and result format. Ask before dispatch when unsure.
-- In T3 Code, use `orchestrator_capabilities` to select available providers and models for `delegate_task`.
-- After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
-- Use `codex` for blocked web pages. Use `grok` with `grok-4.6` for X posts, not `grok-4.7`.
-- Set `reasoningEffort` in `target.options` for these child tasks. Choose `low`, `medium`, or `high` to fit the task. Never exceed `high`.
 
 ## Model topology
 
@@ -41,3 +37,13 @@ The orchestrator selects a model and an effort level for each child task. Match 
 | **Move up when**  | The task needs a code edit or a judgment call            | `high` effort does not solve the task                                | `high` effort does not solve the task                                        | No model is higher. Report the block to the user.                                           |
 
 When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` effort.
+
+### Web reads
+
+- After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
+- Use `codex` for blocked web pages. Use `grok` with `grok-4.6` for X posts, not `grok-4.7`.
+- Set `reasoningEffort` in `target.options` for these child tasks. Choose `low`, `medium`, or `high` to fit the task. Never exceed `high`.
+
+### T3 Code
+
+- Use `orchestrator_capabilities` to select available providers and models for `delegate_task`.
