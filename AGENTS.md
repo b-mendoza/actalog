@@ -38,12 +38,20 @@ The orchestrator selects a model and an effort level for each child task. Match 
 
 When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` effort.
 
+### Effort
+
+- Set the effort level on each child task to fit the task. Do not rely on an inherited or default level.
+- Use only `low`, `medium`, and `high`. Never use a higher level.
+- Use `low` for mechanical work that has one correct result, such as a search, a read, or a rename.
+- Use `medium` for work that needs judgment. Start here when you are not sure.
+- Use `high` for work that needs long reasoning, many tool calls, or many self-checks.
+
 ### Web reads
 
 - After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
 - Use `codex` for blocked web pages. Use `grok` with `grok-4.6` for X posts, not `grok-4.7`.
-- Set `reasoningEffort` in `target.options` for these child tasks. Choose `low`, `medium`, or `high` to fit the task. Never exceed `high`.
 
 ### T3 Code
 
 - Use `orchestrator_capabilities` to select available providers and models for `delegate_task`.
+- Set the effort level in `target.options`. The option is `reasoningEffort` for `gpt-6.1-sol` and `grok-4.6`. The option is `effort` for `claude-opus-5-5` and `claude-fable-5-2`.
