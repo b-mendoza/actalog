@@ -2,6 +2,12 @@
 
 version: "3.51.1"
 
+vars:
+  # These tests use the most CI time. `test` leaves them out, and `test:expensive` runs only them.
+  # CI runs `test` only. Do not add `test:expensive` to CI, because CI minutes are limited.
+  # A test that this list does not name runs in `test`.
+  EXPENSIVE_TESTS: "^(TestAnalyzers|TestStoreCapacity|TestStorePendingCountLimit|TestStoreSeparateBotProcesses|TestStoreSubmitLatencyDoesNotScanHistory)$"
+
 tasks:
   demo:
     desc: Show local Git snapshot and rollback in a temporary repository
@@ -24,9 +30,14 @@ tasks:
       - go run . serve
 
   test:
-    desc: Run the test suite with the race detector and coverage
+    desc: Run the test suite with the race detector and coverage, without the expensive tests
     cmds:
-      - go test -race -cover ./...
+      - go test -race -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
+
+  test:expensive:
+    desc: Run only the expensive tests with the race detector (CI does not run them)
+    cmds:
+      - go test -race -run '{{.EXPENSIVE_TESTS}}' ./...
 
   test:coverage:
     desc: Run the suite writing a coverage profile, then print the per-function summary
