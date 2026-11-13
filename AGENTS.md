@@ -46,6 +46,14 @@ When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` e
 - Use `medium` for work that needs judgment. Start here when you are not sure.
 - Use `high` for work that needs long reasoning, many tool calls, or many self-checks.
 
+### Escalation
+
+When a model does not solve a task, do these steps in order.
+
+1. Give the model a way to verify its work, such as a test, a build, or a script.
+2. Raise the effort level one step. Stop at `high`.
+3. Move to the next model in the table. Start that model at `medium`.
+
 ### Web reads
 
 - After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
