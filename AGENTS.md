@@ -38,9 +38,17 @@ The orchestrator selects a model and an effort level for each child task. Match 
 
 When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` effort.
 
+### Dispatch
+
+- Run each model in the table in the Claude Code harness. Use the native `Agent` tool for these models, not `delegate_task`.
+- Name the model in each `Agent` call. A call that names no model runs on the model of the orchestrator's thread.
+- For `claude-haiku-5-5`, `claude-opus-5-5`, and `claude-fable-5-2`, set the `model` parameter to `haiku`, `opus`, or `fable`.
+- For `gpt-6.1-sol`, set `subagent_type` to `gpt-6.1-sol` and do not set the `model` parameter. The `model` parameter does not accept this model.
+- Use the Codex and Grok harnesses only for web reads.
+
 ### Effort
 
-- Set the effort level on each child task to fit the task. Do not rely on an inherited or default level.
+- Set the effort level on each child task to fit the task. Use the `effort` parameter of the `Agent` tool. Do not rely on an inherited or default level.
 - Use only `low`, `medium`, and `high`. Never use a higher level.
 - Use `low` for mechanical work that has one correct result, such as a search, a read, or a rename.
 - Use `medium` for work that needs judgment. Start here when you are not sure.
@@ -75,5 +83,6 @@ For a design decision, do these steps in order.
 
 ### T3 Code
 
-- Use `orchestrator_capabilities` to select available providers and models for `delegate_task`.
-- Set the effort level in `target.options`. The option is `reasoningEffort` for `gpt-6.1-sol` and `grok-4.6`. The option is `effort` for `claude-opus-5-5` and `claude-fable-5-2`.
+- Use `delegate_task` only for web reads. The provider is `codex` for the Codex harness and `grok` for the Grok harness.
+- Use `orchestrator_capabilities` to make sure that the provider offers the model.
+- Set the effort level in `target.options`. The option is `reasoningEffort`.
