@@ -113,7 +113,7 @@
     "tsrs": "0.23.0-ts7.1.0-beta",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
-    "vite": "8.3.7",
+    "vite": "8.3.8",
     "vitest": "5.1.0",
     "zod-compiler": "2.0.8"
   },
