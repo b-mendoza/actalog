@@ -84,9 +84,6 @@ func (r *relay) awaitResult(connection *net.UnixConn, work relayWork, deadline t
 	case result = <-work.done:
 	case <-timer.C:
 	}
-	if err := atBoundary(r.options.before, "response"); err != nil {
-		return err
-	}
 	return writeResponse(connection, Response{Version: Version, Method: MethodSubmitEvent, Submit: &result})
 }
 

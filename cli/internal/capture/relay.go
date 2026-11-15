@@ -122,9 +122,6 @@ func recoverOwnedStore(ctx context.Context, dir *os.File, options RuntimeOptions
 }
 
 func serveStore(ctx context.Context, dir *os.File, store *Store, options RuntimeOptions) error {
-	if err := atBoundary(options.before, "recovered"); err != nil {
-		return err
-	}
 	if ctx.Err() != nil || time.Now().After(options.startupDeadline) {
 		return ErrStore
 	}
@@ -217,9 +214,6 @@ func (r *relay) process(event Event, connection *net.UnixConn) (SubmitResult, bo
 	}
 	result := r.store.Submit(event)
 	if eligibleSpool(event) && result.Gap != nil && result.Gap.Reason == GapCapacity {
-		if err := atBoundary(r.options.before, "spool"); err != nil {
-			return storeFailure(event.ID, ErrStore), false
-		}
 		result = r.store.SavePending(event)
 	}
 	return result, false
