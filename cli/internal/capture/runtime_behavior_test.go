@@ -124,7 +124,7 @@ func TestOffFailureStopsAtFirstFailedBoundary(t *testing.T) {
 			result := client.Submit(context.Background(), off)
 			require.NotEqual(t, OutcomeRecorded, result.Outcome)
 			owner.stop(t)
-			require.Equal(t, test.stages, trace.snapshot())
+			require.Equal(t, test.stages, trace.stages)
 			select {
 			case result := <-outcome:
 				require.Equal(t, LifecycleResult{EventID: off.ID, FailedStep: test.step}, result)
@@ -170,27 +170,18 @@ func TestPeerMismatchAtBothEnds(t *testing.T) {
 }
 
 type offTrace struct {
-	mu     sync.Mutex
 	fail   string
 	stages []string
 }
 
 func (o *offTrace) before(stage string) error {
 	if stage == "off-audit" || stage == "off-stop" || stage == "control-write" {
-		o.mu.Lock()
 		o.stages = append(o.stages, stage)
-		o.mu.Unlock()
 	}
 	if stage == o.fail {
 		return errors.New("injected boundary failure")
 	}
 	return nil
-}
-
-func (o *offTrace) snapshot() []string {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	return append([]string(nil), o.stages...)
 }
 
 func mismatchedPeer(connection *net.UnixConn) (uint32, error) {
