@@ -41,10 +41,9 @@ pre-commit:
       root: cli/
       run: go tool golangci-lint run --config .golangci.yml
 
-    # Keep this command equal to the lint:analyzers command in cli/Taskfile.yml.
     - name: backend-analyzers
       root: cli/
-      run: GOFLAGS="$(go env GOFLAGS) -tags=isolatedroot,measurement" go run ./lint/cmd/analyzers . ./internal/...
+      run: go tool task lint:analyzers
 
 # script: always runs. A run: job skips when the push has no file changes.
 # use_stdin passes the Git ref list. Without it lefthook keeps stdin open.
