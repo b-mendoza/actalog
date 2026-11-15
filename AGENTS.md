@@ -41,9 +41,9 @@ When the harness does not offer `claude-haiku-5-5`, use `gpt-6.1-sol` at `low` e
 ### Dispatch
 
 - Run each model in the table in the Claude Code harness. Use the native `Agent` tool for these models, not `delegate_task`.
-- Name the model in each `Agent` call. A call that names no model runs on the model of the orchestrator's thread.
 - For `claude-haiku-5-5`, `claude-opus-5-5`, and `claude-fable-5-2`, set the `model` parameter to `haiku`, `opus`, or `fable`.
-- For `gpt-6.1-sol`, set `subagent_type` to `gpt-6.1-sol` and do not set the `model` parameter. The `model` parameter does not accept this model.
+- For `gpt-6.1-sol`, do not set the `model` parameter. The `CLAUDE_CODE_SUBAGENT_MODEL` environment variable makes `gpt-6.1-sol` the default subagent model. The `model` parameter does not accept this model.
+- For `gpt-6.1-sol`, use a `subagent_type` whose definition sets no `model`, such as `general-purpose`. A `model` in the agent definition replaces the default. Do not use `fork`, because a fork always runs on the model of the orchestrator's thread.
 - Use the Codex and Grok harnesses only for web reads.
 
 ### Effort
