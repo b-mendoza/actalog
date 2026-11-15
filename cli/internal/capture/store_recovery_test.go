@@ -28,7 +28,7 @@ func TestStoreKernelWriteFailure(t *testing.T) {
 		return opened, openErr
 	}})
 	require.NoError(t, err)
-	require.NoError(t, initializeStore(db))
+	require.NoError(t, initializeStore(db, RecoveryWait))
 	store := &Store{db: db, path: path, random: rand.Reader, now: time.Now}
 	require.NoError(t, descriptor.Close())
 	event := storeEvent(EventTaskStart, "native", "main")

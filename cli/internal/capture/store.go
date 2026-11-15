@@ -54,15 +54,15 @@ type Store struct {
 // OpenStore opens capture storage in an existing private directory. It does not
 // provision control files, launch a relay, or read recovery-result files.
 func OpenStore(path string) (*Store, error) {
-	return openStore(path, 0)
+	return openStore(path, RecoveryWait)
 }
 
-func openStore(path string, waits time.Duration) (*Store, error) {
+func openStore(path string, recoveryLimit time.Duration) (*Store, error) {
 	db, err := openCaptureDB(path)
 	if err != nil {
 		return nil, ErrStore
 	}
-	if err = initializeStoreWithWait(db, waits); err != nil {
+	if err = initializeStore(db, recoveryLimit); err != nil {
 		return nil, errors.Join(ErrStore, safeCloseDB(db))
 	}
 	store := &Store{db: db, path: path, random: rand.Reader, now: time.Now}

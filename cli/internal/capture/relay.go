@@ -106,11 +106,12 @@ func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) e
 }
 
 func recoverOwnedStore(ctx context.Context, dir *os.File, options RuntimeOptions) (*Store, error) {
-	recoveryDeadline := time.Now().Add(profileWait(options.waits, RecoveryWait))
+	recoveryLimit := profileWait(options.waits, RecoveryWait)
+	recoveryDeadline := time.Now().Add(recoveryLimit)
 	if err := atBoundary(options.before, "store-open"); err != nil {
 		return nil, err
 	}
-	store, err := openStore(storePath(dir), options.waits)
+	store, err := openStore(storePath(dir), recoveryLimit)
 	if err != nil {
 		return nil, err
 	}

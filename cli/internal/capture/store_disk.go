@@ -91,17 +91,13 @@ func storeBuckets() []string {
 	return []string{"metadata", "records", "retry", "pending", "sessions", "session-records", "names", "tasks", "bindings", "active-bindings", "calls"}
 }
 
-func initializeStore(db *bolt.DB) error {
-	return initializeStoreWithWait(db, 0)
-}
-
-func initializeStoreWithWait(db *bolt.DB, waits time.Duration) error {
+func initializeStore(db *bolt.DB, recoveryLimit time.Duration) error {
 	exists := false
 	err := db.View(func(tx *bolt.Tx) error {
 		// A nonempty unknown format is never treated as a new empty store.
 		if key, _ := tx.Cursor().First(); key != nil {
 			exists = true
-			return recoverStoreState(tx, waits)
+			return recoverStoreState(tx, recoveryLimit)
 		}
 		return nil
 	})
@@ -120,10 +116,10 @@ func createStoreBuckets(tx *bolt.Tx) error {
 	return writeState(tx, storeState{tx: tx})
 }
 
-func recoverStoreState(tx *bolt.Tx, waits time.Duration) error {
+func recoverStoreState(tx *bolt.Tx, recoveryLimit time.Duration) error {
 	start := time.Now()
 	err := verifyStore(tx)
-	if err == nil && time.Since(start) > profileWait(waits, RecoveryWait) {
+	if err == nil && time.Since(start) > recoveryLimit {
 		return ErrStore
 	}
 	return err
