@@ -93,7 +93,7 @@ func waitForSignal(t *testing.T, signal <-chan struct{}) {
 	require.NoError(t, receiveSignal(signal))
 }
 
-func waitForValue[T EventID | SubmitResult | FeedbackResult](t *testing.T, values <-chan T) T {
+func waitForValue[T EventID | SubmitResult | FeedbackResult | LifecycleResult](t *testing.T, values <-chan T) T {
 	t.Helper()
 	select {
 	case value := <-values:
