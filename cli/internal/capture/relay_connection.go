@@ -29,7 +29,7 @@ func (r *relay) accept() {
 
 func (r *relay) transportError(err error) {
 	if err != nil && r.options.onTransportError != nil {
-		r.options.onTransportError(ErrTransport)
+		r.options.onTransportError()
 	}
 }
 
