@@ -8,7 +8,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -125,12 +124,7 @@ func TestOffFailureStopsAtFirstFailedBoundary(t *testing.T) {
 			require.NotEqual(t, OutcomeRecorded, result.Outcome)
 			owner.stop(t)
 			require.Equal(t, test.stages, trace.stages)
-			select {
-			case result := <-outcome:
-				require.Equal(t, LifecycleResult{EventID: off.ID, FailedStep: test.step}, result)
-			case <-time.After(patientWait):
-				t.Fatal("lifecycle result did not arrive")
-			}
+			require.Equal(t, LifecycleResult{EventID: off.ID, FailedStep: test.step}, waitForValue(t, outcome))
 			dirFile, err := openPrivateDirectory(dir)
 			require.NoError(t, err)
 			enabled, err := readControl(dirFile, nil)
