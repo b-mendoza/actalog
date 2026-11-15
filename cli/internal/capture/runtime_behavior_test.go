@@ -52,7 +52,7 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 	var transportErrors atomic.Int64
 	owner := startInProcessOwner(t, dir, RuntimeOptions{
 		FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} },
-		onTransportError: func(error) { transportErrors.Add(1) },
+		onTransportError: func() { transportErrors.Add(1) },
 		before: func(stage string) error {
 			if stage != "feedback" || !blocking.Load() {
 				return nil

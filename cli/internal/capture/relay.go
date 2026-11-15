@@ -30,7 +30,7 @@ type RuntimeOptions struct {
 	waits            time.Duration // Test-only override; zero keeps the approved profile.
 	peer             func(*net.UnixConn) (uint32, error)
 	idle             <-chan time.Time
-	onTransportError func(error)
+	onTransportError func()
 	startupDeadline  time.Time
 }
 
