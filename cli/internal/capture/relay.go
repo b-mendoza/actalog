@@ -142,7 +142,7 @@ func serveStore(ctx context.Context, dir *os.File, store *Store, options Runtime
 	}
 	r.handlers.Go(r.accept)
 	runErr := r.run(ctx)
-	stopErr := r.stopService()
+	stopErr := r.stopServiceExcept(nil)
 	r.rejectQueued()
 	r.handlers.Wait()
 	return errors.Join(runErr, stopErr, removeSocket(dir, socket))
@@ -177,7 +177,7 @@ func (r *relay) next(ctx context.Context, idle <-chan time.Time) (bool, error) {
 	case work := <-r.queue:
 		return r.complete(work), nil
 	case <-ctx.Done():
-		if err := r.stopService(); err != nil {
+		if err := r.stopServiceExcept(nil); err != nil {
 			return true, err
 		}
 		r.drain()
@@ -279,8 +279,6 @@ func (r *relay) release(size int) {
 	r.bytes -= size
 }
 
-func (r *relay) stopService() error { return r.stopServiceExcept(nil) }
-
 func (r *relay) stopServiceExcept(except *net.UnixConn) error {
 	r.mu.Lock()
 	r.stopping = true
@@ -289,13 +287,8 @@ func (r *relay) stopServiceExcept(except *net.UnixConn) error {
 	if errors.Is(err, net.ErrClosed) {
 		err = nil
 	}
-	return errors.Join(err, r.closeConnectionsExcept(except))
-}
-
-func (r *relay) closeConnectionsExcept(except *net.UnixConn) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	var err error
 	for conn := range r.connections {
 		if conn != except {
 			err = errors.Join(err, closeSocket(conn))
