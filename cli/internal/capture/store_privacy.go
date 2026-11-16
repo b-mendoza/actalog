@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"time"
 
 	bolt "go.etcd.io/bbolt"
 )
@@ -81,7 +80,7 @@ func (s *Store) prepareRewrite(root *os.Root, name string) error {
 		return ErrCapacity
 	}
 	remaining := MaxStoreDiskBytes - int(info.Size())
-	db, err := createRewriteDB(root, name, remaining)
+	db, err := openStoreDB(root, name, remaining, os.O_EXCL)
 	if err != nil {
 		return err
 	}
@@ -105,21 +104,6 @@ func clearRewriteMarker(db *bolt.DB) error {
 		state.NeedsRewrite = false
 		return writeState(tx, state)
 	})
-}
-
-func createRewriteDB(root *os.Root, name string, remaining int) (*bolt.DB, error) {
-	db, err := bolt.Open(name, storeFileMode, &bolt.Options{
-		Timeout: time.Millisecond,
-		MaxSize: remaining,
-		OpenFile: func(_ string, flags int, mode os.FileMode) (*os.File, error) {
-			return openStoreFile(root, name, flags|os.O_EXCL, mode)
-		},
-	})
-	if err != nil {
-		return nil, ErrStore
-	}
-	db.AllocSize = storePageBytes
-	return db, nil
 }
 
 func removeRewrite(root *os.Root, name string) error {

@@ -31,20 +31,28 @@ func openRootDB(root *os.Root, name string) (*bolt.DB, error) {
 	if err != nil || !info.IsDir() || info.Mode().Perm() != 0o700 {
 		return nil, ErrStore
 	}
+	db, err := openStoreDB(root, name, MaxStoreDiskBytes, 0)
+	if err != nil {
+		return nil, err
+	}
+	if err = syncStoreDirectory(root); err != nil {
+		return nil, errors.Join(err, safeCloseDB(db))
+	}
+	return db, nil
+}
+
+func openStoreDB(root *os.Root, name string, maxSize int, flags int) (*bolt.DB, error) {
 	db, err := bolt.Open(name, storeFileMode, &bolt.Options{
 		Timeout: time.Millisecond,
-		MaxSize: MaxStoreDiskBytes,
-		OpenFile: func(_ string, flags int, mode os.FileMode) (*os.File, error) {
-			return openStoreFile(root, name, flags, mode)
+		MaxSize: maxSize,
+		OpenFile: func(_ string, openFlags int, mode os.FileMode) (*os.File, error) {
+			return openStoreFile(root, name, openFlags|flags, mode)
 		},
 	})
 	if err != nil {
 		return nil, ErrStore
 	}
 	db.AllocSize = storePageBytes
-	if err = syncStoreDirectory(root); err != nil {
-		return nil, errors.Join(err, safeCloseDB(db))
-	}
 	return db, nil
 }
 
