@@ -56,13 +56,7 @@ func openStoreFile(root *os.Root, name string, flags int, mode os.FileMode) (*os
 		return nil, ErrStore
 	}
 	stat, err := file.Stat()
-	if err != nil {
-		return nil, errors.Join(ErrStore, file.Close())
-	}
-	if !stat.Mode().IsRegular() || stat.Mode().Perm() != 0o600 || stat.Size() > MaxRecoveryBytes {
-		return nil, errors.Join(ErrStore, file.Close())
-	}
-	if validateRegular(file) != nil {
+	if err != nil || stat.Size() > MaxRecoveryBytes || validateRegular(file) != nil {
 		return nil, errors.Join(ErrStore, file.Close())
 	}
 	return file, nil
