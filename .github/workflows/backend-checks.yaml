@@ -134,6 +134,13 @@ jobs:
             go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
             go-main-${{ runner.os }}-${{ runner.arch }}-
 
+      # The module cache keeps each module version that a run downloaded. On
+      # main, start from an empty module cache when the restored cache is not
+      # for the current module files, so the saved cache does not keep the old versions.
+      - name: Empty the module cache
+        if: ${{ github.ref == 'refs/heads/main' && steps.passed-run.outputs.found != 'true' && !startsWith(steps.go-cache.outputs.cache-matched-key, format('go-main-{0}-{1}-{2}-', runner.os, runner.arch, hashFiles('cli/go.mod', 'cli/go.sum'))) }}
+        run: go clean -modcache
+
       # GitHub rounds each job up to a whole minute for billing.
       # Parallel checks share one setup without adding another billed job.
       - name: Run golangci-lint
