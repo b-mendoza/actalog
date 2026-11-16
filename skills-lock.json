@@ -41,7 +41,7 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github",
       "skillPath": "skills/creating-work-item-children/SKILL.md",
-      "computedHash": "28ba8b82eaf5a7d5a4accba1a2a8991639a7ff1a001bc5c737026d25742b2a3b"
+      "computedHash": "fa3597897160bbcbaea49fd3c1294c298076b929c2b3a533471693dd5334de6d"
     },
     "diagnosing-root-causes": {
       "source": "b-mendoza/agent-skills",
