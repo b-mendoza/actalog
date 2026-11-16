@@ -66,7 +66,7 @@ jobs:
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed-run.txt"
 
           if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
-            echo "A rerun runs all checks."
+            echo "A rerun does not use the passed-run record."
             exit 0
           fi
 
@@ -80,6 +80,28 @@ jobs:
           if [ "$passed" -gt 0 ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
             echo "::notice::A run on this ref passed the deterministic checks on the same files. Secret and vulnerability scans still run."
+          fi
+
+      # go mod verify reads each file in the module cache, and go mod tidy
+      # downloads modules that no build needs. Run them only when the module
+      # files differ from the base commit.
+      # The API gives the base object IDs without a deeper fetch.
+      # When the comparison is not possible, the checks run.
+      - name: Look for a dependency change
+        id: dependencies
+        if: steps.passed-run.outputs.found != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          head_ids=$(git rev-parse HEAD:cli/go.mod HEAD:cli/go.sum)
+          base_ids=$(gh api "repos/$GITHUB_REPOSITORY/contents/cli?ref=$BASE_SHA" \
+            --jq '[.[] | select(.name == "go.mod" or .name == "go.sum")] | sort_by(.name) | .[].sha') || base_ids=""
+
+          if [ "$base_ids" = "$head_ids" ]; then
+            echo "The module files equal the base commit. The dependency checks do not run."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Setup Go
@@ -130,12 +152,12 @@ jobs:
         background: true
 
       - name: Verify modules
-        if: steps.passed-run.outputs.found != 'true'
+        if: steps.passed-run.outputs.found != 'true' && steps.dependencies.outputs.changed == 'true'
         run: go mod verify
         background: true
 
       - name: Check module files are tidy
-        if: steps.passed-run.outputs.found != 'true'
+        if: steps.passed-run.outputs.found != 'true' && steps.dependencies.outputs.changed == 'true'
         run: go mod tidy -diff
         background: true
 
