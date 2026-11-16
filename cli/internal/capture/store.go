@@ -310,9 +310,6 @@ func (s *Store) Lookup(id EventID) (DurableResult, bool, error) {
 func (s *Store) LiveBinding(query FeedbackQuery) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.db == nil || s.failed {
-		return false, ErrStore
-	}
 	return s.liveBindingUnlocked(query)
 }
 
