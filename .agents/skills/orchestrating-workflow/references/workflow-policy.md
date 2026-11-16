@@ -107,7 +107,7 @@ After dispatching `progress-tracker` with the workflow key and `ACTION=read`, ch
 
 Exclude skipped tasks from the resume candidates. If every task is complete or skipped, go to Summary with separate counts.
 
-Confirm with the user before resuming past Phase 1, then load the matching playbook (`./phases-1-4.md` for Phases 1-4, `./task-loop.md` for Phases 5-7).
+Confirm with the user before resuming past Phase 1, then load the matching playbook (`./phases-1-4.md` for Phases 1-4, `./task-loop.md` for Phases 5-7). Human-only sentinels remain blockers regardless of bold or backticks in summary Task cells or their `->` / `→` mappings.
 
 ## Clarification Flags
 
