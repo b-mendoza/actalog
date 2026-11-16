@@ -11,12 +11,17 @@ runs:
         working-directory: frontend
         install: false
 
-    - name: Set pnpm store path
+    - name: Set pnpm store path and UTC week
       id: pnpm-store-path
       shell: bash
-      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
 
     # Only main saves because other refs cannot read pull request caches.
+    # A weekly key avoids a new store for each lockfile change.
+    # Install downloads packages newer than the saved store.
+    # Main has no fallback so each week starts without old packages.
     # Separate restore and save steps save the store right after install.
     # The combined cache action saves only when the whole job succeeds.
     - name: Restore pnpm store cache
@@ -24,9 +29,8 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.pnpm-store-path.outputs.path }}
-        key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
-        restore-keys: |
-          pnpm-store-${{ runner.os }}-${{ runner.arch }}-
+        key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ steps.pnpm-store-path.outputs.week }}
+        restore-keys: ${{ github.ref != 'refs/heads/main' && format('pnpm-store-{0}-{1}-', runner.os, runner.arch) || '' }}
 
     - name: Install dependencies
       shell: bash
