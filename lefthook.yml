@@ -39,11 +39,7 @@ pre-commit:
 
     - name: backend-lint
       root: cli/
-      run: go tool golangci-lint run --config .golangci.yml
-
-    - name: backend-analyzers
-      root: cli/
-      run: go tool task lint:analyzers
+      run: go tool task lint
 
 # script: always runs. A run: job skips when the push has no file changes.
 # use_stdin passes the Git ref list. Without it lefthook keeps stdin open.
