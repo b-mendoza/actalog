@@ -473,6 +473,6 @@ if __name__ == "__main__":
         sys.exit(0 if sys.argv[1:] == ["--help"] else 2)
     try:
         run(json.load(sys.stdin))
-    except (ValueError, TypeError, KeyError, OSError) as error:
+    except (ValueError, TypeError, KeyError, AttributeError, OSError) as error:
         print(f"PROGRESS: ERROR\nReason: {error}")
         sys.exit(1)
