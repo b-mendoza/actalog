@@ -3,9 +3,6 @@
 FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
 WORKDIR /app
 
-COPY go.mod go.sum ./
-RUN --mount=type=cache,id=go-mod,target=/go/pkg/mod go mod download
-
 COPY . ./
 # CGO is disabled so the binary is fully static and can run on distroless static.
 # -ldflags "-s -w" strips the symbol table and debug info to shrink the binary.
