@@ -88,12 +88,7 @@ func TestRelayColdTaskAndImmediateAction(t *testing.T) {
 // Patient waits only bound stuck behavior tests. Deadline tests keep zero options.
 const patientWait = 30 * time.Second
 
-func waitForSignal(t *testing.T, signal <-chan struct{}) {
-	t.Helper()
-	require.NoError(t, receiveSignal(signal))
-}
-
-func waitForValue[T EventID | SubmitResult | FeedbackResult | LifecycleResult](t *testing.T, values <-chan T) T {
+func waitForValue[T EventID | SubmitResult | FeedbackResult | LifecycleResult | struct{}](t *testing.T, values <-chan T) T {
 	t.Helper()
 	select {
 	case value := <-values:

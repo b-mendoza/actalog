@@ -67,21 +67,21 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 	client := Client{Directory: dir, waits: patientWait}
 	task := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, task.Outcome)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	first := client.GetFeedback(context.Background(), query)
 	require.Equal(t, FeedbackAvailable, first.Status)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	require.Equal(t, first, client.GetFeedback(context.Background(), query))
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	wrong := query
 	wrong.AgentID = "other"
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), wrong).Status)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	blocking.Store(true)
 	done := make(chan FeedbackResult, 1)
 	go func() { done <- client.GetFeedback(context.Background(), query) }()
-	waitForSignal(t, entered)
+	waitForValue(t, entered)
 	change := storeEvent(kind, "native", "main")
 	if kind == EventTaskClose {
 		change.TaskID, change.BindingID = task.Durable.Issued.TaskID, task.Durable.Issued.BindingID
@@ -90,10 +90,10 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 		change.TaskID = task.Durable.Issued.TaskID
 	}
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), change).Outcome)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	release <- struct{}{}
 	require.NotEqual(t, FeedbackAvailable, waitForValue(t, done).Status)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	owner.stop(t)
 	// An absent result from a timed-out or failed exchange is not revocation.
 	require.Zero(t, transportErrors.Load())

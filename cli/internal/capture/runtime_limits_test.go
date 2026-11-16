@@ -25,24 +25,24 @@ func TestPersistenceReservationSurvivesCallerTimeout(t *testing.T) {
 		done := make(chan SubmitResult, 1)
 		go func() { done <- fixture.client.Submit(ctx, event) }()
 		require.Equal(t, event.ID, waitForValue(t, fixture.queued))
-		waitForSignal(t, fixture.entered)
+		waitForValue(t, fixture.entered)
 		cancel()
 		result := waitForValue(t, done)
 		require.Equal(t, event.ID, result.EventID)
 		require.Contains(t, []Outcome{OutcomeUnknown, OutcomePending}, result.Outcome, "reservation %d", index)
 		fixture.expired <- struct{}{}
-		waitForSignal(t, fixture.finished)
+		waitForValue(t, fixture.finished)
 		accepted = append(accepted, event.ID)
 	}
 	result := fixture.client.Submit(t.Context(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRejected, result.Outcome)
 	require.NotNil(t, result.Gap)
 	require.Equal(t, GapCapacity, result.Gap.Reason)
-	waitForSignal(t, fixture.finished)
+	waitForValue(t, fixture.finished)
 	fixture.release <- struct{}{}
 	// Bound each record step, not the time to drain the entire queue.
 	for range accepted {
-		waitForSignal(t, fixture.recording)
+		waitForValue(t, fixture.recording)
 	}
 	fixture.owner.stop(t)
 	store, err := openStore(filepath.Join(fixture.client.Directory, databaseName), patientWait)
@@ -84,21 +84,21 @@ func TestAdmissionEncodedByteLimit(t *testing.T) {
 		done := make(chan SubmitResult, 1)
 		go func(event Event) { done <- fixture.client.Submit(ctx, event) }(event)
 		require.Equal(t, event.ID, waitForValue(t, fixture.queued))
-		waitForSignal(t, fixture.entered)
+		waitForValue(t, fixture.entered)
 		// Cancellation closes the caller socket only after reservation.
 		cancel()
 		result := waitForValue(t, done)
 		require.Equal(t, event.ID, result.EventID)
 		require.Equal(t, OutcomeUnknown, result.Outcome)
 		fixture.expired <- struct{}{}
-		waitForSignal(t, fixture.finished)
+		waitForValue(t, fixture.finished)
 	}
 	event.ID = storeEvent(EventTaskStart, "native", "main").ID
 	result := fixture.client.Submit(t.Context(), event)
 	require.Equal(t, OutcomeRejected, result.Outcome)
 	require.NotNil(t, result.Gap)
 	require.Equal(t, GapCapacity, result.Gap.Reason)
-	waitForSignal(t, fixture.finished)
+	waitForValue(t, fixture.finished)
 	fixture.release <- struct{}{}
 	fixture.owner.stop(t)
 }
