@@ -263,3 +263,38 @@ func logStarted(ctx context.Context, logger *slog.Logger) {
 	logger.InfoContext(ctx, "started")
 }
 ```
+
+## Issue titles
+
+Start the title of each environment gap issue and each lint rule defect issue with the kind of issue and its effect in parentheses. Follow that with a colon, then the item and the problem. A fixed start lets a maintainer find these issues with one search and order them by effect.
+
+Use these forms:
+
+```text
+Environment gap (blocks): <item> <problem>
+Environment gap (limits): <item> <problem>
+Lint rule defect (false negative): <rule name> <problem>
+Lint rule defect (error): <rule name> <problem>
+Lint rule defect (false positive): <rule name> <problem>
+Lint rule defect (message): <rule name> <problem>
+```
+
+Use `blocks` when the verification step cannot run. Use `limits` when the step runs but checks less than it must.
+
+Use `false negative` when the rule accepts code that it must reject. Use `error` when the rule stops with an error. Use `false positive` when the rule rejects correct code. Use `message` when the message does not state the problem and the fix.
+
+When more than one value applies to an issue, use the value that comes first in the list of forms. Give the other effects in the issue.
+
+Do not use titles that hide the kind and the effect:
+
+```text
+Browser broken
+Lint check missed a problem
+```
+
+Name the kind, the effect, the item, and the problem:
+
+```text
+Environment gap (blocks): browser cannot start
+Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a module initializer
+```
