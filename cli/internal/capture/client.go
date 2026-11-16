@@ -130,10 +130,8 @@ func (c Client) waitForReadiness(ctx context.Context) error {
 	if err := atBoundary(c.before, "readiness-wait"); err != nil {
 		return err
 	}
-	timer := time.NewTimer(readinessPoll)
-	defer timer.Stop()
 	select {
-	case <-timer.C:
+	case <-time.After(readinessPoll):
 		return nil
 	case <-ctx.Done():
 		return ErrTransport
