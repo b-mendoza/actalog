@@ -156,12 +156,6 @@ func writeState(tx *bolt.Tx, state storeState) error {
 }
 
 func checkStoredEvent(event Event) error {
-	if !event.valid() {
-		return ErrSchema
-	}
-	if !event.contentFits() {
-		return ErrCapacity
-	}
 	_, err := EncodeRequest(Request{Version: Version, Method: MethodSubmitEvent, Event: &event})
 	if errors.Is(err, ErrFrame) {
 		return ErrCapacity
@@ -181,17 +175,4 @@ func checkStoredResult(result SubmitResult) error {
 		return ErrSchema
 	}
 	return nil
-}
-
-func (e Event) contentFits() bool {
-	size := 0
-	for _, value := range []*string{e.Data.Content.Prompt, e.Data.Content.Command, e.Data.Content.File} {
-		if value != nil {
-			size += len(*value)
-		}
-	}
-	if e.Task != nil && e.Task.Instructions != nil {
-		size += len(*e.Task.Instructions)
-	}
-	return size <= MaxBodyBytes
 }
