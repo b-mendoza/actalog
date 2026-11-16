@@ -34,6 +34,26 @@ tasks:
     cmds:
       - go test -race -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
 
+  verify:linux:
+    desc: Test the project on Linux, then build and run the production image
+    cmds:
+      - docker build -f Dockerfile.test -t actalog-verify-linux-test .
+      # The race detector needs CGO and a C compiler, which this image does not have.
+      # The handoff tests leave orphan processes that need an init process to reap them.
+      - docker run --rm --init --network none actalog-verify-linux-test go test -count=1 -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
+      - docker run --rm --init --network none actalog-verify-linux-test sh -c 'go test -c -tags isolatedroot -o /tmp/capture.test ./internal/capture && cd /app/internal/capture && /tmp/capture.test -test.v -test.count=1 -test.run "^TestLiveDifferentUIDPrivatePathDenial$"'
+      - docker build -f Dockerfile -t actalog-verify-linux .
+      - docker rm --force actalog-verify-linux-run
+      - defer: docker rm --force actalog-verify-linux-run
+      - docker run --detach --name actalog-verify-linux-run --network none --env POSTHOG_PROJECT_TOKEN=phc_fake_linux_check actalog-verify-linux
+      # Offline telemetry close fails, so a stop exit code does not verify startup.
+      - |
+        for attempt in $(seq 1 30); do
+          docker logs actalog-verify-linux-run 2>&1 | grep -q '"msg":"actalog listening"' && break
+          sleep 1
+        done
+        docker logs actalog-verify-linux-run 2>&1 | grep '"msg":"actalog listening"'
+
   test:expensive:
     desc: Run only the expensive tests with the race detector (CI does not run them)
     cmds:
