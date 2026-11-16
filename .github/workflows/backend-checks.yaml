@@ -131,9 +131,6 @@ jobs:
             go-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
             go-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Download dependencies
-        run: go mod download
-
       # GitHub rounds each job up to a whole minute for billing.
       # Parallel checks share one setup without adding another billed job.
       - name: Run golangci-lint
