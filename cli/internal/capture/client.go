@@ -44,9 +44,9 @@ func (c Client) Submit(ctx context.Context, event Event) SubmitResult {
 	if _, err := EncodeRequest(request); err != nil {
 		return unavailable(event.ID, GapInvalid, RemedyCorrect)
 	}
-	connection, err := c.connect(callCtx, budget.ReadinessDeadline(start, event))
-	if err != nil {
-		return clientConnectFailure(event.ID, err)
+	connection, rejected := c.connect(callCtx, event.ID, budget.ReadinessDeadline(start, event))
+	if connection == nil {
+		return rejected
 	}
 	response, err := connection.exchange(callCtx, request, budget.Deadline())
 	if err != nil || response.Method != MethodSubmitEvent || response.Submit.EventID != event.ID {
@@ -107,23 +107,20 @@ func (c *clientConnection) sendAndRead(frame []byte, request Request) (Response,
 	return ReadResponse(c.socket)
 }
 
-func (c Client) connect(ctx context.Context, readyDeadline time.Time) (*clientConnection, error) {
+func (c Client) connect(ctx context.Context, id EventID, readyDeadline time.Time) (*clientConnection, SubmitResult) {
 	for {
 		connection, err := c.attempt(ctx)
 		if err == nil {
-			return connection, nil
+			return connection, SubmitResult{}
 		}
-		if !canRetryReadiness(err, readyDeadline) {
-			return nil, err
+		rejected := clientConnectFailure(id, err)
+		if rejected.Gap.Remedy != RemedyRetry || !time.Now().Before(readyDeadline) {
+			return nil, rejected
 		}
 		if waitErr := c.waitForReadiness(ctx); waitErr != nil {
-			return nil, waitErr
+			return nil, clientConnectFailure(id, waitErr)
 		}
 	}
-}
-
-func canRetryReadiness(err error, deadline time.Time) bool {
-	return !errors.Is(err, errDisabled) && !errors.Is(err, errUnsafe) && time.Now().Before(deadline)
 }
 
 func (c Client) waitForReadiness(ctx context.Context) error {
