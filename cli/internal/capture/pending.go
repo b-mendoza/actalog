@@ -3,8 +3,6 @@ package capture
 import (
 	"cmp"
 	"slices"
-
-	bolt "go.etcd.io/bbolt"
 )
 
 // SavePending durably saves an eligible sanitized event without applying its
@@ -109,17 +107,10 @@ func (s *Store) Replay(id EventID) SubmitResult {
 func (s *Store) Pending() ([]Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.db == nil || s.failed {
-		return nil, ErrStore
-	}
 	var events []Event
-	err := s.db.View(func(tx *bolt.Tx) error {
-		state, readErr := readState(tx)
-		if readErr != nil {
-			return readErr
-		}
+	err := s.view(func(state *storeState) error {
 		events = make([]Event, 0, state.counters.Pending)
-		err := tx.Bucket([]byte("pending")).ForEach(func(key []byte, _ []byte) error {
+		return state.tx.Bucket([]byte("pending")).ForEach(func(key []byte, _ []byte) error {
 			event, found := state.findPending(EventID(key))
 			if !found {
 				return ErrStore
@@ -127,7 +118,6 @@ func (s *Store) Pending() ([]Event, error) {
 			events = append(events, Sanitize(event, state.Consents))
 			return state.err
 		})
-		return err
 	})
 	slices.SortFunc(events, func(a Event, b Event) int { return cmp.Compare(a.ID, b.ID) })
 	return events, err
