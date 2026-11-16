@@ -1,33 +1,25 @@
 #!/usr/bin/env python3
-# Usage: python3 -I post-review.py --dry-run RUN_DIR | --approved <sha256> RUN_DIR
-#        python3 -I post-review.py --snapshot OWNER/REPO NUMBER HEAD_SHA | --self-test | -h
-# Paths: workspace-relative RUN_DIR; run from the workspace root, no .. or symlinks.
-# Environment: PATH locates gh; GH_TOKEN/GITHUB_TOKEN or gh saved login (github.com).
-# Exit: 0 posted/preview/help/test; 1 possible effect (POST_ERROR, never retry);
-# 2 usage (REVIEW_ERROR); 3 refused before effects (POST_ERROR, draft kept).
-# Side effects: approved posts review/replies and saves receipts.json via run-local render.tmp.
-# Dry-run reads only. Never retry.
-import contextlib
+r"""Usage: python3 -I post-review.py --dry-run RUN_DIR | --approved <sha256> RUN_DIR
+       python3 -I post-review.py --snapshot OWNER/REPO NUMBER HEAD_SHA | -h
+Paths: workspace-relative RUN_DIR; run from the workspace root, no .. or symlinks.
+Environment: PATH locates gh; GH_TOKEN/GITHUB_TOKEN or gh saved login (github.com).
+Exit: 0 posted/preview/help; 1 possible effect (POST_ERROR, never retry);
+2 usage (REVIEW_ERROR); 3 refused before effects (POST_ERROR, draft kept).
+Side effects: approved posts review/replies and saves receipts.json via run-local render.tmp.
+Dry-run reads only. Never retry. Check: python3 -I post-review.py --dry-run RUN_DIR
+"""
 import hashlib
-import io
 import json
 from pathlib import Path
-import os
 import re
 import runpy
 import shutil
 import subprocess
 import sys
-import tempfile
-from unittest.mock import patch
 from urllib.parse import quote, urlsplit
 
 shared = runpy.run_path(str(Path(__file__).with_name("render-review.py")))
-load, fixture = shared["load"], shared["fixture"]
-USAGE = ("Usage: python3 -I post-review.py --dry-run RUN_DIR | --approved <sha256> RUN_DIR"
-         " | --snapshot OWNER/REPO NUMBER HEAD_SHA | --self-test | -h\n"
-         "Paths: workspace-relative, from the workspace root; no .. or symlinks.\n"
-         "Environment: PATH; GH_TOKEN/GITHUB_TOKEN or gh saved login (github.com).")
+load = shared["load"]
 
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"))
@@ -142,10 +134,7 @@ def save_receipts(path, receipts, create=False):
 
 def execute(args, runner=gh, available=lambda: shutil.which("gh")):
     if args == ["-h"]:
-        print(USAGE)
-        return 0
-    if args == ["--self-test"]:
-        self_test()
+        print(__doc__.strip())
         return 0
     if (len(args) == 4 and args[0] == "--snapshot"
             and re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args[1])
@@ -159,7 +148,7 @@ def execute(args, runner=gh, available=lambda: shutil.which("gh")):
     dry = len(args) == 2 and args[0] == "--dry-run"
     approved = len(args) == 3 and args[0] == "--approved" and re.fullmatch(r"[0-9a-f]{64}", args[1])
     if not (dry or approved):
-        print(USAGE, file=sys.stderr)
+        print(__doc__.strip(), file=sys.stderr)
         return 2
     attempted = False
     try:
@@ -224,157 +213,6 @@ def execute(args, runner=gh, available=lambda: shutil.which("gh")):
             print(json.dumps(receipts, ensure_ascii=False), file=sys.stderr)
         print(str(error), file=sys.stderr)
         return 1 if attempted else 3
-
-def self_test():
-    tests = 0
-    def invoke(args, runner=None, present=True):
-        with (contextlib.redirect_stdout(io.StringIO()) as output,
-              contextlib.redirect_stderr(io.StringIO()) as error,
-              patch.dict(globals(), {"collect_threads": lambda *args: []})):
-            code = execute(
-                args, runner or (lambda *a: (_ for _ in ()).throw(AssertionError("unexpected gh"))),
-                lambda: present)
-        return code, output.getvalue(), error.getvalue()
-    cwd = Path.cwd()
-    with tempfile.TemporaryDirectory() as directory:
-        try:
-            os.chdir(directory)
-            run = Path(".")
-            context, author, body = fixture(run)
-            def put(mode, value):
-                (run / (mode + ".txt")).write_text(mode.upper() + ": PASS\n" + json.dumps(value),
-                                                  encoding="utf-8")
-            assert invoke(["--dry-run", str(Path.cwd())])[0] == 3
-            tests += 1
-            dry = ["--dry-run", "."]
-            first = invoke(dry)
-            assert first[0] == 0 and first == invoke(dry) and body in first[1]
-            tests += 1
-            sha = first[1].split("approval-sha256: ")[-1].strip()
-            for key, value in [("base", "release"), ("base_sha", "c" * 40)]:
-                put("context", dict(context, **{key: value}))
-                assert plan_for(run)[3] != sha
-                tests += 1
-            put("context", context)
-            assert "base: main" in first[1] and "merge-base: " + "a" * 40 in first[1]
-            tests += 1
-            author["findings"] += [dict(author["findings"][0], id="R", placement="reply", root_comment_id=7)]
-            put("author", author)
-            for target, key in [(author, "summary"), (author["findings"][0], "body"),
-                                (author["findings"][1], "body")]:
-                before = plan_for(run)[3]
-                target[key] += "changed"
-                put("author", author)
-                assert plan_for(run)[3] != before
-                tests += 1
-            context, author, body = fixture(run)
-            approved = ["--approved", sha, "."]
-            for args, present in [(["--approved", "0" * 64, "."], True), (approved, False)]:
-                assert invoke(args, present=present)[0] == 3
-                tests += 1
-            for change in [dict(state="closed"), dict(history="partial")]:
-                put("context", dict(context, **change))
-                assert invoke(dry)[0] == 3
-                tests += 1
-            put("context", context)
-            finding = author["findings"][0]
-            unknown = {key: value for key, value in finding.items() if key != "body"}
-            for invalid in [dict(unknown, placement="unknown"),
-                            dict(finding, placement="reply", root_comment_id=99)]:
-                author["findings"] = [invalid]
-                put("author", author)
-                assert invoke(dry)[0] == 3
-                tests += 1
-            context, author, body = fixture(run)
-            for runner in [lambda *a: dict(state="open", head=dict(sha="c" * 40), base=dict(ref="main")),
-                           lambda *a: dict(state="closed", head=dict(sha=context["head_sha"]),
-                                          base=dict(ref="main")),
-                           lambda *a: (_ for _ in ()).throw(ValueError("gh exit 4: auth required"))]:
-                assert invoke(approved, runner)[0] == 3
-                tests += 1
-            for base, merge_base in [("release", "a" * 40), ("main", "c" * 40), ("main", None)]:
-                calls = []
-                def preflight(args, data=None):
-                    calls.append((args, data))
-                    if len(calls) == 1:
-                        return dict(state="open", head=dict(sha=context["head_sha"]),
-                                    base=dict(ref=base, sha="c" * 40))
-                    if "/compare/" in args[-1]:
-                        if merge_base is None:
-                            raise ValueError("simulated compare read failure")
-                        return dict(merge_base_commit=dict(sha=merge_base))
-                    return dict(id=1, html_url="https://github.com/receipt/1")
-                assert invoke(approved, preflight)[0] == 3
-                assert not (run / "receipts.json").exists()
-                assert all("--method" not in args and data is None for args, data in calls)
-                assert len(calls) == (1 if base == "release" else 2)
-                if base == "main":
-                    assert calls[1][0][-1] == "repos/cli/cli/compare/main..." + "b" * 40
-                tests += 1
-            for failure in (None, "reply", "receipt", "receipt-write"):
-                author["findings"] = [finding, dict(finding, id="R1", placement="reply", root_comment_id=7)]
-                context["threads"].append(dict(context["threads"][0], thread_id="thread2", root_comment_id=8,
-                                              root_url="https://github.com/cli/cli/pull/1#discussion_r8"))
-                author["findings"].append(dict(finding, id="R2", placement="reply", root_comment_id=8))
-                put("context", context)
-                put("author", author)
-                calls = []
-                def stub(args, data=None):
-                    if args[-1] == "user":
-                        return dict(login="reviewer")
-                    if "--slurp" in args:
-                        return [[]]
-                    calls.append((args, data))
-                    if len(calls) == 1:
-                        return dict(state="open", head=dict(sha=context["head_sha"]),
-                                    base=dict(ref=context["base"], sha="c" * 40))
-                    if len(calls) == 2:
-                        assert args[-1] == "repos/cli/cli/compare/main..." + "b" * 40
-                        assert data is None and not (run / "receipts.json").exists()
-                        return dict(merge_base_commit=dict(sha=context["base_sha"]))
-                    if len(calls) == 3:
-                        assert json.loads((run / "receipts.json").read_bytes()) == dict(
-                            review=None, replies=[], failed=[], complete=False)
-                    if failure == "reply" and len(calls) == 4:
-                        raise ValueError("simulated reply failure")
-                    return dict(id=len(calls), html_url="https://github.com/receipt/" + str(len(calls)))
-                replace, fsync = os.replace, os.fsync
-                def replace_stub(source, target):
-                    if failure == "receipt" and json.loads(Path(source).read_bytes())["complete"]:
-                        raise OSError("simulated final receipt replacement failure")
-                    return replace(source, target)
-                def fsync_stub(fd):
-                    temporary = run / "render.tmp"
-                    if (failure == "receipt-write" and temporary.is_file() and
-                            json.loads(temporary.read_bytes())["complete"]):
-                        raise OSError("simulated final receipt flush failure")
-                    return fsync(fd)
-                current_sha = invoke(dry)[1].split("approval-sha256: ")[-1].strip()
-                with patch.object(os, "replace", replace_stub), patch.object(os, "fsync", fsync_stub):
-                    result = invoke(["--approved", current_sha, "."], stub)
-                assert result[0] == (1 if failure else 0)
-                receipts = json.loads((run / "receipts.json").read_bytes())
-                assert receipts["review"]["id"] == 3 and calls[2][0][-2:] == ["--input", "-"]
-                assert json.loads(calls[2][1])["body"] == body and json.loads(calls[3][1])["body"] == body
-                assert json.loads(calls[2][1])["comments"][0] == dict(finding["anchor"], body=body,
-                                                                 start_side="RIGHT")
-                assert (len(receipts["replies"]) == (0 if failure == "reply" else 2) and
-                        bool(receipts["failed"]) == (failure == "reply"))
-                assert receipts["complete"] is (not failure)
-                assert not (run / "render.tmp").exists()
-                if failure in ("receipt", "receipt-write"):
-                    assert "All GitHub actions posted; local completion receipt write failed" in result[2]
-                    assert "never retry" in result[2]
-                assert len(calls) == (4 if failure == "reply" else 5)
-                assert calls[3][0][-3].endswith("/comments/7/replies")
-                assert failure == "reply" or calls[4][0][-3].endswith("/comments/8/replies")
-                assert invoke(["--approved", current_sha, "."])[0] == 3
-                (run / "receipts.json").unlink()
-                context, author, body = fixture(run)
-                tests += 2
-        finally:
-            os.chdir(cwd)
-    print(f"post-review: {tests}/{tests} tests passed")
 
 if __name__ == "__main__":
     sys.exit(execute(sys.argv[1:]))
