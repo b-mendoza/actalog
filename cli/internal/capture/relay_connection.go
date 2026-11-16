@@ -117,8 +117,8 @@ func (r *relay) reserveEvent(event Event, connection *net.UnixConn) (*relayWork,
 		return nil, unavailable(event.ID, GapCapacity, RemedyRetry)
 	}
 	work := relayWork{event: sanitized, connection: connection, bytes: len(frame), done: make(chan SubmitResult, 1), sent: make(chan struct{}), ready: make(chan struct{})}
-	if r.options.observe != nil {
-		r.options.observe("queue", sanitized)
+	if r.options.queued != nil {
+		r.options.queued(sanitized)
 	}
 	r.queue <- work // The reservation counts active work, so this send cannot block.
 	return &work, SubmitResult{EventID: event.ID, Outcome: OutcomePending}

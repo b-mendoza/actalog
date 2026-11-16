@@ -15,11 +15,7 @@ func TestTransportRedactsBeforeSendAndQueue(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	queued := make(chan Event, 2)
-	owner := startInProcessOwner(t, dir, RuntimeOptions{observe: func(stage string, event Event) {
-		if stage == "queue" {
-			queued <- event
-		}
-	}})
+	owner := startInProcessOwner(t, dir, RuntimeOptions{queued: func(event Event) { queued <- event }})
 	sent := make(chan Event, 1)
 	client := Client{Directory: dir, observe: func(event Event) { sent <- event }}
 	event := storeEvent(EventTaskStart, "native", "main")
