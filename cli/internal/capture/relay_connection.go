@@ -101,9 +101,7 @@ func (r *relay) admit(event Event, connection *net.UnixConn) (*relayWork, Submit
 	if work != nil {
 		close(work.ready)
 	}
-	if closeErr != nil {
-		r.transportError(closeErr)
-	}
+	r.transportError(closeErr)
 	return work, result
 }
 
