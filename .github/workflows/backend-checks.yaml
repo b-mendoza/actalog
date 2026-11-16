@@ -48,12 +48,10 @@ jobs:
         uses: $/.github/actions/secrets/scan
 
       # Deterministic checks give the same result on the same input files, so
-      # the job skips them when an earlier run passed on those files.
-      # The key hashes the Git object IDs for all inputs to those checks.
-      # A pull_request run hashes the merge commit, so the record also matches
-      # the push to main after a merge.
-      # Artifacts record the passes because a PR cache is not visible on main.
-      - name: Look for a passed run on the same files
+      # the job skips them when a run on the same ref passed on those files.
+      # The key hashes the ref and the Git object IDs for all inputs to those checks.
+      # The ref is in the key because main must run the checks after each merge.
+      - name: Look for a passed run on the same ref and files
         id: passed-run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,7 +59,8 @@ jobs:
           object_ids=$(git rev-parse \
             HEAD:.github/workflows/backend-checks.yaml \
             HEAD:cli)
-          key=$(sha256sum <<< "$object_ids" | cut -d ' ' -f 1)
+          # An artifact name cannot contain "/", so the ref goes into the hash.
+          key=$(sha256sum <<< "$GITHUB_REF $object_ids" | cut -d ' ' -f 1)
           name="backend-quality-checks-passed-$key"
           echo "artifact-name=$name" >> "$GITHUB_OUTPUT"
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed-run.txt"
@@ -80,7 +79,7 @@ jobs:
 
           if [ "$passed" -gt 0 ]; then
             echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::A run passed the deterministic checks on the same files. Secret and vulnerability scans still run."
+            echo "::notice::A run on this ref passed the deterministic checks on the same files. Secret and vulnerability scans still run."
           fi
 
       - name: Setup Go
