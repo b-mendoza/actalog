@@ -61,12 +61,7 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	require.Equal(t, OutcomeRecorded, task.Outcome)
 	waitForValue(t, finished)
 	idle <- time.Now()
-	select {
-	case err := <-owner.done:
-		require.NoError(t, err)
-	case <-time.After(patientWait):
-		t.Fatal("idle owner did not stop")
-	}
+	waitForExit(t, owner.done)
 	restarted := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} }})
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	require.Equal(t, FeedbackAvailable, client.GetFeedback(context.Background(), query).Status)
@@ -154,10 +149,5 @@ func TestConcurrentColdCallsShareOneOwner(t *testing.T) {
 		require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), action).Outcome)
 	}
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventCaptureOff, "native", "main")).Outcome)
-	select {
-	case err := <-exited:
-		require.NoError(t, err)
-	case <-time.After(5 * time.Second):
-		t.Fatal("cold owner not reaped")
-	}
+	waitForExit(t, exited)
 }

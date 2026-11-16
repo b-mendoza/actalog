@@ -118,12 +118,7 @@ func measureColdSequence(t *testing.T, index int, condition coldCondition, templ
 	off := storeEvent(EventCaptureOff, "native", "main")
 	off.Session = session
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), off).Outcome)
-	select {
-	case err := <-exited:
-		require.NoError(t, err)
-	case <-time.After(5 * time.Second):
-		t.Fatal("measurement child not reaped")
-	}
+	waitForExit(t, exited)
 	usage, ok := command.ProcessState.SysUsage().(*syscall.Rusage)
 	require.True(t, ok)
 	measurement.PeakRSS = usage.Maxrss

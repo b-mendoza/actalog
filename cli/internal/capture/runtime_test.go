@@ -100,6 +100,17 @@ func waitForValue[T EventID | SubmitResult | FeedbackResult | LifecycleResult | 
 	}
 }
 
+// Go forbids error in a union constraint, so exit results need their own wait.
+func waitForExit(t *testing.T, exited <-chan error) {
+	t.Helper()
+	select {
+	case err := <-exited:
+		require.NoError(t, err)
+	case <-time.After(patientWait):
+		t.Fatal("process did not exit")
+	}
+}
+
 // Hooks run outside the test goroutine and must return a timeout, not call FailNow.
 func receiveSignal(signal <-chan struct{}) error {
 	select {
@@ -144,10 +155,5 @@ func startInProcessOwner(t *testing.T, dir string, options RuntimeOptions) runni
 func (r runningOwner) stop(t *testing.T) {
 	t.Helper()
 	r.cancel()
-	select {
-	case err := <-r.done:
-		require.NoError(t, err)
-	case <-time.After(patientWait):
-		t.Fatal("owner did not stop")
-	}
+	waitForExit(t, r.done)
 }
