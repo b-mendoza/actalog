@@ -88,12 +88,10 @@ func (r *relay) awaitResult(connection *net.UnixConn, work relayWork, deadline t
 }
 
 func (r *relay) admit(event Event, connection *net.UnixConn) (*relayWork, SubmitResult) {
-	select {
-	case r.admission <- struct{}{}:
-	default:
+	if !r.admission.TryLock() {
 		return nil, unavailable(event.ID, GapCapacity, RemedyRetry)
 	}
-	defer r.releaseAdmission()
+	defer r.admission.Unlock()
 	claim, err := checkEnabled(r.directory.Name(), r.options.before)
 	if err != nil {
 		return nil, controlFailure(event.ID, err)
@@ -108,8 +106,6 @@ func (r *relay) admit(event Event, connection *net.UnixConn) (*relayWork, Submit
 	}
 	return work, result
 }
-
-func (r *relay) releaseAdmission() { <-r.admission }
 
 func (r *relay) reserveEvent(event Event, connection *net.UnixConn) (*relayWork, SubmitResult) {
 	sanitized := Sanitize(event, r.policy)
@@ -145,12 +141,10 @@ func (r *relay) feedback(connection *net.UnixConn, query FeedbackQuery) error {
 	if err := atBoundary(r.options.before, "feedback"); err != nil {
 		return err
 	}
-	select {
-	case r.admission <- struct{}{}:
-	default:
+	if !r.admission.TryLock() {
 		return ErrTransport
 	}
-	defer r.releaseAdmission()
+	defer r.admission.Unlock()
 	claim, err := checkEnabled(r.directory.Name(), r.options.before)
 	if err != nil {
 		return err

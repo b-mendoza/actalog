@@ -56,7 +56,7 @@ type relay struct {
 	count       int
 	bytes       int
 	stopping    bool
-	admission   chan struct{}
+	admission   sync.Mutex
 }
 
 // InheritedOwner holds the already-locked descriptions passed through exec.
@@ -135,7 +135,7 @@ func serveStore(ctx context.Context, dir *os.File, store *Store, options Runtime
 	}
 	r := &relay{
 		directory: dir, store: store, listener: listener, options: options, policy: policy,
-		queue: make(chan relayWork, MaxQueuedWork), connections: make(map[*net.UnixConn]bool), admission: make(chan struct{}, 1),
+		queue: make(chan relayWork, MaxQueuedWork), connections: make(map[*net.UnixConn]bool),
 	}
 	if r.options.peer == nil {
 		r.options.peer = peerUID
