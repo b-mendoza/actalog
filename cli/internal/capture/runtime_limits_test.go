@@ -129,12 +129,8 @@ func startAdmissionFixture(t *testing.T, consents Consents, recordErr error) adm
 	}
 	var once sync.Once
 	fixture.owner = startInProcessOwner(t, dir, RuntimeOptions{
-		waits: patientWait,
-		observe: func(stage string, event Event) {
-			if stage == "queue" {
-				fixture.queued <- event.ID
-			}
-		},
+		waits:   patientWait,
+		queued:  func(event Event) { fixture.queued <- event.ID },
 		handled: func() { fixture.finished <- struct{}{} },
 		before: func(stage string) error {
 			switch stage {

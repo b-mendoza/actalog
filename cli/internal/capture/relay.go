@@ -22,7 +22,7 @@ const (
 type RuntimeOptions struct {
 	Lifecycle        func(LifecycleResult)
 	PendingResult    func(SubmitResult)
-	observe          func(string, Event)
+	queued           func(Event)
 	FakeFeedback     bool
 	before           boundaryHook
 	ready            func()        // Runs after startup replay.
