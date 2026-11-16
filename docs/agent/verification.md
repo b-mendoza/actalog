@@ -37,6 +37,7 @@ State what the checks cannot detect. Report each part of the change that you can
 - Do not report a limit that the project records as a decision. It is not an environment gap.
 - Search the open and closed issues of this repository for the environment gap first. If an issue covers it, link that issue. Do not file a second issue.
 - If no issue covers the environment gap, file an issue in this repository. You do not need a request from the user. An environment gap issue and a lint rule defect issue are the only kinds of issue that you can file without a request.
+- Give the issue the [title form](../conventions.md#issue-titles) that the shared conventions define.
 - In the issue, state the verification step, what is missing or broken, the action that you tried and its output, the effect on the task, and a proposed fix. Remove secrets.
 - If you cannot search for or file the issue, state that in your result. Give the action that failed, its output, and the text of the issue. Do not invent a link.
 - Continue with the checks that you can run. Give the issue link in your result and under `Known gaps` in the pull request.
