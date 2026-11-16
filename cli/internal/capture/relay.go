@@ -144,9 +144,8 @@ func serveStore(ctx context.Context, dir *os.File, store *Store, options Runtime
 	runErr := r.run(ctx)
 	stopErr := r.stopService()
 	r.rejectQueued()
-	connectionErr := r.closeConnections()
 	r.handlers.Wait()
-	return errors.Join(runErr, stopErr, connectionErr, removeSocket(dir, socket))
+	return errors.Join(runErr, stopErr, removeSocket(dir, socket))
 }
 
 func (r *relay) run(ctx context.Context) error {
@@ -292,8 +291,6 @@ func (r *relay) stopServiceExcept(except *net.UnixConn) error {
 	}
 	return errors.Join(err, r.closeConnectionsExcept(except))
 }
-
-func (r *relay) closeConnections() error { return r.closeConnectionsExcept(nil) }
 
 func (r *relay) closeConnectionsExcept(except *net.UnixConn) error {
 	r.mu.Lock()
