@@ -37,8 +37,8 @@ def require(condition, message):
 
 
 def text(value, label):
-    require(isinstance(value, str) and bool(value.strip()) and "\n" not in value and "\r" not in value,
-            f"{label} must be one nonempty line")
+    require(isinstance(value, str) and bool(value.strip())
+            and "\n" not in value and "\r" not in value, f"{label} must be one nonempty line")
     return value.strip().replace("|", "&#124;")
 
 
