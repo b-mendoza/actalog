@@ -10,6 +10,18 @@ Use these general test practices in every service and language. For facts, the c
 - Add a test case only if it detects at least one plausible regression that all other cases miss.
 - Do not test a dependency's contracts or internals. The dependency's maintainers own those tests. Do not assert that code returns a value supplied by a mock when the code passes that value through without a change. That test checks a direct return instead of an application decision. Do not make test infrastructure copy a library's internal structure. Such tests break after an internal library change even when application behavior stays the same. Validate a configuration file for an external tool with that tool's validator or with the behavior that the configuration produces. The validator can be a lint, check, or dry-run command. Do not copy the configuration contents into a test.
 
+## Test layers
+
+- Select each test layer from the surface that the change affects. A test in a different layer does not replace the required layer.
+- For a browser surface, add or change an end-to-end test when a change adds or changes an interaction, a state, a conditional result, navigation, a page or a section, or layout that depends on the viewport or the theme. Make the test drive a browser. Also test the decisions inside a component with unit tests.
+- A change to text only, or to appearance with none of those effects, needs no new end-to-end case. Run the existing end-to-end suite.
+- For a command surface, test the command at its entry point when a change alters its arguments, flags, output, exit status, or effects. Assert the output, the exit status, and the effects. When the command drives an external tool, use the real tool in a temporary location. A command change needs no browser test.
+- For a server surface, test the change at its boundary, as the service conventions decide. Add an end-to-end test only when the change alters what a browser receives in a user flow.
+- When a change alters a contract that another service reads, change the tests of both services.
+- Test each changed decision of a custom lint rule with code that the rule accepts and code that the rule rejects, as the service conventions decide.
+- Keep the layer of the existing tests for the changed code. Do not replace a real process, repository, or browser with a fake.
+- A change with no runtime behavior needs no new test. Run the check that fits the change.
+
 ## Test environment
 
 - Run each test in the runtime that runs the code in production.
