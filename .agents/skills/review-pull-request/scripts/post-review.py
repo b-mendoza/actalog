@@ -55,11 +55,6 @@ def history_snapshot(repo, number, head, runner=None):
     return dict(posting_basis=basis, evidence=dict(threads=threads, reviews=histories[0],
                                                  discussion=histories[1]))
 
-
-def history_basis(repo, number, head, runner=None):
-    return history_snapshot(repo, number, head, runner)["posting_basis"]
-
-
 def plan_for(run):
     context, author = load(run, "context.txt", "context"), load(run, "author.txt", "author")
     if (context["state"] != "open" or context["history"] != "complete"
@@ -171,7 +166,8 @@ def execute(args, runner=gh):
                              f"{quote(context['base'], safe='')}...{context['head_sha']}"])
         if comparison.get("merge_base_commit", {}).get("sha") != context["base_sha"]:
             raise ValueError("live merge-base changed; approval invalid")
-        if history_basis(plan["repo"], plan["number"], context["head_sha"], runner) != plan["posting_basis"]:
+        if (history_snapshot(plan["repo"], plan["number"], context["head_sha"], runner)["posting_basis"]
+                != plan["posting_basis"]):
             raise ValueError("live account/history changed; approval invalid; re-assess and preview anew")
         receipts = dict(review=None, replies=[], failed=[], complete=False)
         save_receipts(path, receipts, create=True)
