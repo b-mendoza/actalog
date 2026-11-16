@@ -59,7 +59,7 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	client := Client{Directory: dir, waits: patientWait}
 	task := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, task.Outcome)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	idle <- time.Now()
 	select {
 	case err := <-owner.done:
@@ -70,11 +70,11 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	restarted := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} }})
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	require.Equal(t, FeedbackAvailable, client.GetFeedback(context.Background(), query).Status)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventSessionEnd, "native", "main")).Outcome)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
-	waitForSignal(t, finished)
+	waitForValue(t, finished)
 	restarted.stop(t)
 }
 
