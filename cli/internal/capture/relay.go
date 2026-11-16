@@ -31,7 +31,6 @@ type RuntimeOptions struct {
 	peer             func(*net.UnixConn) (uint32, error)
 	idle             <-chan time.Time
 	onTransportError func()
-	startupDeadline  time.Time
 }
 
 type relayWork struct {
@@ -81,7 +80,7 @@ func RunOwner(ctx context.Context, inherited InheritedOwner, options RuntimeOpti
 }
 
 func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) error {
-	options.startupDeadline = time.Now().Add(profileWait(options.waits, ControlReadinessWait))
+	startupDeadline := time.Now().Add(profileWait(options.waits, ControlReadinessWait))
 	if err := validateInheritance(claim.directory, claim.owner, claim.fence); err != nil {
 		return err
 	}
@@ -97,7 +96,7 @@ func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) e
 	if closeErr != nil {
 		return closeErr
 	}
-	store, err := recoverOwnedStore(ctx, claim.directory, options)
+	store, err := recoverOwnedStore(ctx, claim.directory, options, startupDeadline)
 	if err != nil {
 		return err
 	}
@@ -105,7 +104,7 @@ func runClaim(ctx context.Context, claim *launchClaim, options RuntimeOptions) e
 	return errors.Join(serveErr, store.Close())
 }
 
-func recoverOwnedStore(ctx context.Context, dir *os.File, options RuntimeOptions) (*Store, error) {
+func recoverOwnedStore(ctx context.Context, dir *os.File, options RuntimeOptions, startupDeadline time.Time) (*Store, error) {
 	recoveryLimit := profileWait(options.waits, RecoveryWait)
 	recoveryDeadline := time.Now().Add(recoveryLimit)
 	if err := atBoundary(options.before, "store-open"); err != nil {
@@ -115,16 +114,14 @@ func recoverOwnedStore(ctx context.Context, dir *os.File, options RuntimeOptions
 	if err != nil {
 		return nil, err
 	}
-	if ctx.Err() != nil || time.Now().After(recoveryDeadline) {
+	now := time.Now()
+	if ctx.Err() != nil || now.After(recoveryDeadline) || now.After(startupDeadline) {
 		return nil, errors.Join(ErrStore, store.Close())
 	}
 	return store, nil
 }
 
 func serveStore(ctx context.Context, dir *os.File, store *Store, options RuntimeOptions) error {
-	if ctx.Err() != nil || time.Now().After(options.startupDeadline) {
-		return ErrStore
-	}
 	policy, err := store.currentConsents()
 	if err != nil {
 		return err
