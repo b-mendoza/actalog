@@ -3,8 +3,6 @@ package capture
 import (
 	"cmp"
 	"slices"
-
-	bolt "go.etcd.io/bbolt"
 )
 
 // replayInventory validates each bounded pending row independently. A malformed
@@ -16,12 +14,8 @@ func (s *Store) replayInventory() ([]Event, []EventID, error) {
 	defer s.mu.Unlock()
 	var events []Event
 	var invalid []EventID
-	err := s.db.View(func(tx *bolt.Tx) error {
-		state, readErr := readState(tx)
-		if readErr != nil {
-			return readErr
-		}
-		return tx.Bucket([]byte("pending")).ForEach(func(key []byte, raw []byte) error {
+	err := s.view(func(state *storeState) error {
+		return state.tx.Bucket([]byte("pending")).ForEach(func(key []byte, raw []byte) error {
 			id := EventID(key)
 			request, decodeErr := decodeMessage[Request](raw)
 			if valid := decodeErr == nil && pendingIdentityMatches(request, id); !valid {

@@ -76,10 +76,9 @@ func (s *Store) currentConsents() (Consents, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var policy Consents
-	err := s.db.View(func(tx *bolt.Tx) error {
-		state, readErr := readState(tx)
+	err := s.view(func(state *storeState) error {
 		policy = state.Consents
-		return readErr
+		return nil
 	})
 	return policy, err
 }
@@ -114,6 +113,23 @@ func (s *Store) update(change func(*storeState) error) error {
 	}
 	s.failed = true
 	return ErrStore
+}
+
+// view takes no lock. The caller holds the store mutex, or the store is not shared yet.
+func (s *Store) view(read func(*storeState) error) error {
+	if s.db == nil || s.failed {
+		return ErrStore
+	}
+	return s.db.View(func(tx *bolt.Tx) error {
+		state, err := readState(tx)
+		if err != nil {
+			return err
+		}
+		if readErr := read(&state); readErr != nil {
+			return readErr
+		}
+		return state.err
+	})
 }
 
 func (s *Store) changeState(tx *bolt.Tx, change func(*storeState) error) error {
@@ -277,22 +293,15 @@ func (s *Store) DeleteContent(id EventID) error {
 func (s *Store) Lookup(id EventID) (DurableResult, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.db == nil || s.failed {
-		return DurableResult{}, false, ErrStore
-	}
 	var result DurableResult
 	var found bool
-	err := s.db.View(func(tx *bolt.Tx) error {
-		state, readErr := readState(tx)
-		if readErr != nil {
-			return readErr
-		}
+	err := s.view(func(state *storeState) error {
 		record, exists := state.findRecord(id)
 		if exists && !contentPermitted(record.Result.Record.Event, state.Consents) {
 			return ErrStore
 		}
 		result, found = record.Result, exists
-		return state.err
+		return nil
 	})
 	return result, found, err
 }
@@ -308,17 +317,10 @@ func (s *Store) LiveBinding(query FeedbackQuery) (bool, error) {
 }
 
 func (s *Store) liveBindingUnlocked(query FeedbackQuery) (bool, error) {
-	if s.db == nil || s.failed {
-		return false, ErrStore
-	}
 	var live bool
-	err := s.db.View(func(tx *bolt.Tx) error {
-		state, readErr := readState(tx)
-		if readErr != nil {
-			return readErr
-		}
+	err := s.view(func(state *storeState) error {
 		live = query.valid() && state.liveBinding(query)
-		return state.err
+		return nil
 	})
 	return live, err
 }

@@ -14,16 +14,15 @@ import (
 // A successful rewrite excludes free pages from the active database. It does not
 // erase unlinked blocks, filesystem snapshots, backups, or open external copies.
 func (s *Store) recoverPrivacy() error {
-	var state storeState
-	err := s.db.View(func(tx *bolt.Tx) error {
-		var readErr error
-		state, readErr = readState(tx)
-		return readErr
+	var needsRewrite bool
+	err := s.view(func(state *storeState) error {
+		needsRewrite = state.NeedsRewrite
+		return nil
 	})
 	if err != nil {
 		return err
 	}
-	if !state.NeedsRewrite {
+	if !needsRewrite {
 		return nil
 	}
 	if s.beforeRewrite != nil {
