@@ -48,17 +48,9 @@ func (c Client) Submit(ctx context.Context, event Event) SubmitResult {
 	if err != nil {
 		return clientConnectFailure(event.ID, err)
 	}
-	response, sendErr := connection.exchange(callCtx, request, budget.Deadline())
-	closeErr := connection.close()
-	if sendErr != nil || closeErr != nil {
+	response, err := connection.exchange(callCtx, request, budget.Deadline())
+	if err != nil || response.Method != MethodSubmitEvent || response.Submit.EventID != event.ID {
 		return SubmitResult{EventID: event.ID, Outcome: OutcomeUnknown}
-	}
-	return checkedSubmitReply(event.ID, response)
-}
-
-func checkedSubmitReply(id EventID, response Response) SubmitResult {
-	if response.Method != MethodSubmitEvent || response.Submit.EventID != id {
-		return SubmitResult{EventID: id, Outcome: OutcomeUnknown}
 	}
 	return *response.Submit
 }
@@ -78,9 +70,12 @@ type clientConnection struct {
 	claim  *launchClaim
 }
 
-func (c *clientConnection) close() error { return errors.Join(closeSocket(c.socket), c.claim.close()) }
-
 func (c *clientConnection) exchange(ctx context.Context, request Request, deadline time.Time) (Response, error) {
+	response, err := c.roundTrip(ctx, request, deadline)
+	return response, errors.Join(err, closeSocket(c.socket), c.claim.close())
+}
+
+func (c *clientConnection) roundTrip(ctx context.Context, request Request, deadline time.Time) (Response, error) {
 	frame, err := EncodeRequest(request)
 	if err != nil {
 		return Response{}, err
@@ -235,9 +230,8 @@ func (c Client) GetFeedback(ctx context.Context, query FeedbackQuery) FeedbackRe
 	if err != nil {
 		return FeedbackResult{Status: FeedbackAbsent}
 	}
-	response, readErr := connection.exchange(readCtx, Request{Version: Version, Method: MethodGetFeedback, Feedback: &query}, deadline)
-	closeErr := connection.close()
-	if readErr != nil || closeErr != nil || response.Method != MethodGetFeedback {
+	response, err := connection.exchange(readCtx, Request{Version: Version, Method: MethodGetFeedback, Feedback: &query}, deadline)
+	if err != nil || response.Method != MethodGetFeedback {
 		return FeedbackResult{Status: FeedbackAbsent}
 	}
 	return *response.Feedback
