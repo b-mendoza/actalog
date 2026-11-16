@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -84,10 +83,5 @@ func TestLazyProcessBootstrapTaskAndAction(t *testing.T) {
 	off.Session.Key = key
 	off.Session.NativeID = nil
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), off).Outcome)
-	select {
-	case err := <-exited:
-		require.NoError(t, err)
-	case <-time.After(5 * time.Second):
-		t.Fatal("child not reaped")
-	}
+	waitForExit(t, exited)
 }
