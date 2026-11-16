@@ -206,11 +206,8 @@ func (s *storeState) existing(event Event, identity string) (SubmitResult, error
 	if identity != old.Identity {
 		return SubmitResult{}, ErrConflict
 	}
-	restricted := restrictRetry(old.Result.Record.Event, event)
-	s.NeedsRewrite = s.NeedsRewrite || dropsContent(old.Result.Record.Event, restricted)
-	old.Result.Record.Event = restricted
-	s.putRecord(event.ID, old)
-	return SubmitResult{EventID: event.ID, Outcome: OutcomeExisting, Durable: &old.Result}, nil
+	replaced := s.replaceRecordContent(event.ID, old, restrictRetry(old.Result.Record.Event, event))
+	return SubmitResult{EventID: event.ID, Outcome: OutcomeExisting, Durable: &replaced.Result}, nil
 }
 
 func (s *storeState) record(event Event, identity string, random io.Reader, now time.Time) (SubmitResult, error) {
@@ -241,8 +238,7 @@ func (s *storeState) firstPending(event Event, identity string) (Event, error) {
 		return Event{}, ErrConflict
 	}
 	restricted := restrictRetry(pending, event)
-	s.NeedsRewrite = s.NeedsRewrite || dropsContent(pending, restricted)
-	s.putPending(restricted)
+	s.replacePendingContent(pending, restricted)
 	return restricted, nil
 }
 
@@ -276,15 +272,10 @@ func (s *Store) SetConsents(consents Consents) error {
 func (s *Store) DeleteContent(id EventID) error {
 	return s.update(func(state *storeState) error {
 		if record, found := state.findRecord(id); found {
-			restricted := Sanitize(record.Result.Record.Event, Consents{})
-			state.NeedsRewrite = state.NeedsRewrite || dropsContent(record.Result.Record.Event, restricted)
-			record.Result.Record.Event = restricted
-			state.putRecord(id, record)
+			state.replaceRecordContent(id, record, Sanitize(record.Result.Record.Event, Consents{}))
 		}
 		if event, found := state.findPending(id); found {
-			restricted := Sanitize(event, Consents{})
-			state.NeedsRewrite = state.NeedsRewrite || dropsContent(event, restricted)
-			state.putPending(restricted)
+			state.replacePendingContent(event, Sanitize(event, Consents{}))
 		}
 		return nil
 	})

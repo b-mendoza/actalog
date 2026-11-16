@@ -76,6 +76,19 @@ func (s *storeState) putRecord(id EventID, record storedRecord) {
 	s.putBytes("retry", string(id), []byte(record.Identity))
 }
 
+// A replacement that drops content marks the store for a physical rewrite.
+func (s *storeState) replaceRecordContent(id EventID, record storedRecord, restricted Event) storedRecord {
+	s.NeedsRewrite = s.NeedsRewrite || dropsContent(record.Result.Record.Event, restricted)
+	record.Result.Record.Event = restricted
+	s.putRecord(id, record)
+	return record
+}
+
+func (s *storeState) replacePendingContent(old Event, restricted Event) {
+	s.NeedsRewrite = s.NeedsRewrite || dropsContent(old, restricted)
+	s.putPending(restricted)
+}
+
 func (s *storeState) findPending(id EventID) (Event, bool) {
 	raw := s.tx.Bucket([]byte("pending")).Get([]byte(id))
 	if raw == nil {

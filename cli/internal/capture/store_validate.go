@@ -123,13 +123,7 @@ func (s *storeState) restrictRecords() error {
 		if !found {
 			return ErrStore
 		}
-		before := record.Result.Record.Event
-		restricted := Sanitize(before, s.Consents)
-		if dropsContent(before, restricted) {
-			s.NeedsRewrite = true
-		}
-		record.Result.Record.Event = restricted
-		s.putRecord(id, record)
+		s.replaceRecordContent(id, record, Sanitize(record.Result.Record.Event, s.Consents))
 	}
 	return s.err
 }
@@ -140,11 +134,7 @@ func (s *storeState) restrictPending() error {
 		if !found {
 			return ErrStore
 		}
-		restricted := Sanitize(event, s.Consents)
-		if dropsContent(event, restricted) {
-			s.NeedsRewrite = true
-		}
-		s.putPending(restricted)
+		s.replacePendingContent(event, Sanitize(event, s.Consents))
 	}
 	return s.err
 }
