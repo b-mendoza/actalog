@@ -2,7 +2,7 @@
 
 > Current-state reference. Update this file when `../scripts/progress.py` changes the written schema. The script owns updates and state projection; these examples describe its output, not a second writer.
 
-Progress remains persistent workflow state under `docs/`. The first `update` lazily creates the main file with four phase rows; explicit `initialize` is optional and never resets existing work.
+Progress remains persistent workflow state under `docs/`. The first `update` lazily creates the main file with four phase rows; explicit `initialize` is optional and never resets existing work. A first Phase 1 update creates fresh progress, even when Phase 1 has just written its snapshot, and adds no inference note. Without a main file, `read` infers planning progress without writing. Other successful first mutations, including `initialize`, persist that inferred state. Supplied `phase_skills` replace `inferred` skill placeholders. Inference notes are audit text, not permission to bypass initialization or replace a completed task table. A task action still requires main progress or planning artifacts; it cannot start from an empty workspace.
 
 ## Main progress
 
@@ -25,7 +25,7 @@ _No tasks yet_
 ## Execution Log
 ```
 
-The actual status values carry the established display markers. Phase 4 completion inserts one row per `TASKS` entry:
+The actual status values carry the established display markers. Phase 4 completion inserts one row per `TASKS` entry. It may reconcile an inferred table on the main file's first write or while its persisted Phase 4 row is not complete. Task identities must match, and task state and outcomes survive reconciliation. Once a completed Phase 4 table is persisted, another completion cannot replace it.
 
 ```markdown
 | Task | Title | Dependencies | Priority | Child item | Current Phase | Status | Detail | Outcome |
@@ -38,7 +38,7 @@ The actual status values carry the established display markers. Phase 4 completi
 
 ## Per-task progress
 
-Path: `docs/<KEY>-task-<N>-progress.md`. `initialize_task` creates it only after user selection and Phase 5 readiness. It contains phase rows 5, 6, 7, followed by `## Re-plan History` and `## Activity Log`.
+Path: `docs/<KEY>-task-<N>-progress.md`. `initialize_task` creates it only after user selection and Phase 5 readiness. It contains phase rows 5, 6, 7, followed by `## Re-plan History` and `## Activity Log`. On either task initialization or update, all four Phase 5 artifacts, `brief`, `execution-plan`, `test-spec`, and `refactoring-plan`, allow a missing task file to resume at Phase 6. The additional Phase 6 `critique` and `decisions` pair advances that inference to Phase 7. This depends on the task's artifacts on disk, not a note or the main file's origin. Without all four planning artifacts, `update_task` requires an initialized task file. Only planning phases can be inferred complete; Phase 7 remains pending until explicitly updated. Reconstructed files retain a note that phase validation is still required. `initialize` writes only the main file, and `skip_task` does not create a task file.
 
 Phase labels are `5/7 Plan`, `6/7 Critique`, and `7/7 Execute`. Current Phase points to the next unfinished phase after a successful update. Only successful Phase 7 yields a completed task:
 

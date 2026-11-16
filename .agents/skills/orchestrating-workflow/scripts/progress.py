@@ -9,7 +9,10 @@ reason for skip_task. Action names are read, initialize, update, initialize_task
 update_task, skip_task. Keys and paths are data, never shell commands.
 Exit: 0 success; 1 invalid request/state or filesystem failure (PROGRESS: ERROR);
 2 CLI usage error. Side effects: writes only the two named progress files under
-the existing docs/ contract. read never writes. No network or git writes.
+the existing docs/ contract. read never writes. A first Phase 1 update creates
+fresh progress; other first mutations preserve inferred planning state. Missing
+task records can resume only with all four task planning artifacts; inference
+notes are audit text, not recovery permission. No network or git writes.
 Smoke: echo '{"ticket_key":"DEMO-1","action":"read"}' | python3 progress.py
 """
 
@@ -25,6 +28,7 @@ LABELS = {5: "5/7 Plan", 6: "6/7 Critique", 7: "7/7 Execute"}
 ACTIONS = {"read", "initialize", "update", "initialize_task", "update_task", "skip_task"}
 TASK_COLUMNS = ["Task", "Title", "Dependencies", "Priority", "Child item", "Current Phase", "Status", "Detail", "Outcome", "Execution mode", "Human owner", "Branch name"]
 PHASE_COLUMNS = ["Phase", "Skill", "Status", "Completed at", "Notes"]
+INFERRED_NOTE = "Inferred from existing artifacts; phase validation still required."
 
 
 def require(condition, message):
@@ -188,13 +192,32 @@ def enrich_task(row, markers):
         row[name] = text(value, name)
 
 
-def infer_progress(key, root):
+def inferred_task_phase(key, root, task_number):
+    prefix = f"{key}-task-{task_number}"
+    if not all((root / f"{prefix}-{suffix}.md").exists()
+               for suffix in ["brief", "execution-plan", "test-spec", "refactoring-plan"]):
+        return 5
+    return 7 if all((root / f"{prefix}-{suffix}.md").exists()
+                    for suffix in ["critique", "decisions"]) else 6
+
+
+def infer_task_progress(key, root, row, skills):
+    content = task_template(key, row, skills)
+    columns, phases = table(content, "Phase")
+    resume = inferred_task_phase(key, root, row["Task"])
+    for phase in phases:
+        if int(phase["Phase"]) < resume:
+            phase.update({"Status": DISPLAY["complete"], "Notes": INFERRED_NOTE})
+    return replace_table(content, "Phase", columns, phases) + INFERRED_NOTE + "\n"
+
+
+def infer_progress(key, root, skills=None):
     snapshot = root / f"{key}.md"
     plan_path = root / f"{key}-tasks.md"
     if not snapshot.exists() and not plan_path.exists():
         return None
     plan = plan_path.read_text() if plan_path.exists() else ""
-    content = main_template(key, ["inferred"] * 7)
+    content = main_template(key, skills if skills is not None else ["inferred"] * 7)
     _, phases = table(content, "Phase")
     done = [snapshot.exists(), plan_path.exists(),
             (root / f"{key}-upfront-critique.md").exists() and "## Decisions Log" in plan,
@@ -216,9 +239,13 @@ def infer_progress(key, root):
                       "Current Phase": "—", "Status": DISPLAY["pending"],
                       "Detail": f"`{root}/{key}-task-{match[1]}-progress.md`", "Outcome": "—",
                       "Execution mode": "code", "Human owner": "Not specified", "Branch name": "Unknown"})
+    for row in tasks:
+        resume = inferred_task_phase(key, root, row["Task"])
+        if resume > 5:
+            row.update({"Current Phase": LABELS[resume], "Status": DISPLAY["active"]})
     if tasks:
         content = replace_table(content, "Task", TASK_COLUMNS, tasks)
-    return content + "Inferred from existing artifacts; phase validation still required.\n"
+    return content + INFERRED_NOTE + "\n"
 
 
 def summarize(key, content, root):
@@ -252,10 +279,9 @@ def summarize(key, content, root):
         elif state == "complete":
             require(False, f"Task {row['Task']} completion lacks Phase 7 evidence")
         elif state != "skipped":
-            prefix = f"{key}-task-{row['Task']}"
-            if all((root / f"{prefix}-{suffix}.md").exists() for suffix in ["brief", "execution-plan", "test-spec", "refactoring-plan"]):
+            phase = inferred_task_phase(key, root, row["Task"])
+            if phase > 5:
                 state = "active"
-                phase = 7 if all((root / f"{prefix}-{suffix}.md").exists() for suffix in ["critique", "decisions"]) else 6
         if state == "complete":
             complete += 1
         elif state == "skipped":
@@ -299,10 +325,19 @@ def run(request):
         import io
         with contextlib.redirect_stdout(io.StringIO()):
             summarize(key, content, root)
+    # Phase 1's own snapshot does not turn a fresh workflow into a recovery.
+    if content is None and not (action == "update" and request.get("phase") == 1):
+        content = infer_progress(key, root, request.get("phase_skills"))
     if content is None:
         require(action in {"initialize", "update"}, "main progress file is missing")
         content = main_template(key, request.get("phase_skills"))
     _, phases = table(content, "Phase")
+    if request.get("phase_skills") is not None:
+        supplied_phases = phase_rows(request["phase_skills"], 1, 4)
+        for row, supplied in zip(phases, supplied_phases):
+            if row["Skill"] == "inferred":
+                row["Skill"] = supplied["Skill"]
+        content = replace_table(content, "Phase", PHASE_COLUMNS, phases)
     columns, tasks = table(content, "Task")
     markers = task_markers(key, root)
     if tasks:
@@ -337,12 +372,20 @@ def run(request):
         require(state in {"active", "complete", "failed", "skipped"}, "invalid update status")
         summary = text(request.get("summary"), "summary")
         row = find(phases, "Phase", phase)
+        if phase == 4 and state == "complete":
+            # A first write may reconcile an inferred table. Once persisted as
+            # complete, Phase 4 cannot replace task identities or metadata.
+            require(not tasks or not path.exists() or status(row["Status"]) != "complete",
+                    "Phase 4 task table already exists; reconcile explicitly, never reset progress")
         row.update({"Status": DISPLAY[state], "Completed at": timestamp, "Notes": summary})
         content = replace_table(content, "Phase", PHASE_COLUMNS, phases)
         if phase == 4 and state == "complete":
             supplied = request.get("tasks")
             require(isinstance(supplied, list) and supplied, "Phase 4 completion needs tasks")
-            require(not tasks, "Phase 4 task table already exists; reconcile explicitly, never reset progress")
+            inferred_tasks = {row["Task"]: row for row in tasks}
+            if inferred_tasks:
+                require({str(task.get("number")) for task in supplied} == set(inferred_tasks),
+                        "Phase 4 tasks differ from inferred tasks; reconcile explicitly")
             tasks = []
             for task in supplied:
                 n = number(task.get("number"), "task number")
@@ -356,6 +399,10 @@ def run(request):
                               "Human owner": text(task.get("human_owner", "Not specified"), "human owner"),
                               "Branch name": text(task.get("branch_name", "Unknown"), "branch name")})
             for task_row in tasks:
+                inferred = inferred_tasks.get(task_row["Task"], {})
+                for field in ["Current Phase", "Status", "Detail", "Outcome"]:
+                    if field in inferred:
+                        task_row[field] = inferred[field]
                 enrich_task(task_row, markers)
             require(len({row['Task'] for row in tasks}) == len(tasks), "duplicate task identity")
             content = replace_table(content, "Task", TASK_COLUMNS, tasks)
@@ -377,10 +424,14 @@ def run(request):
                 task_content += f"{timestamp} — {log}\n"
         elif action == "initialize_task":
             require(task_content is None, "task already initialized; resume instead")
-            task_content = task_template(key, row, request.get("phase_skills"))
-            row.update({"Current Phase": LABELS[5], "Status": DISPLAY["active"]})
+            resume = inferred_task_phase(key, root, n)
+            task_content = (infer_task_progress(key, root, row, request.get("phase_skills", ["inferred"] * 7))
+                            if resume > 5 else task_template(key, row, request.get("phase_skills")))
+            row.update({"Current Phase": LABELS[resume], "Status": DISPLAY["active"]})
             log = f"Task {n} started: {row['Title']}"
         else:
+            if task_content is None and inferred_task_phase(key, root, n) > 5:
+                task_content = infer_task_progress(key, root, row, request.get("phase_skills", ["inferred"] * 7))
             require(task_content is not None, "task has not been initialized")
             phase = number(request.get("phase"), "phase")
             require(phase in LABELS, "update_task accepts only phases 5-7")
@@ -388,6 +439,11 @@ def run(request):
             require(state in {"active", "complete", "failed"}, "task phase status must be active, complete, or failed; use skip_task for exclusions")
             summary = text(request.get("summary"), "summary")
             phase_columns, task_phases = table(task_content, "Phase")
+            if request.get("phase_skills") is not None:
+                supplied_phases = phase_rows(request["phase_skills"], 5, 7)
+                for item, supplied in zip(task_phases, supplied_phases):
+                    if item["Skill"] == "inferred":
+                        item["Skill"] = supplied["Skill"]
             require(all(status(item["Status"]) == "complete" for item in task_phases if int(item["Phase"]) < phase), "earlier task phases are not complete")
             find(task_phases, "Phase", phase).update({"Status": DISPLAY[state], "Completed at": timestamp, "Notes": summary})
             for later in task_phases:
