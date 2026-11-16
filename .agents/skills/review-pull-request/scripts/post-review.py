@@ -32,10 +32,8 @@ def collect_threads(repo, number):
         raise ValueError("fresh thread read failed or truncated; approval invalid: " + result.stderr.strip())
     return [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
 
-
-def history_snapshot(repo, number, head, runner=None):
+def history_snapshot(repo, number, head, runner):
     # Runner is supplied by execute; the collector buffers every page and refuses truncation.
-    runner = runner or gh
     api = ["api", "--hostname", "github.com"]
     viewer = runner([*api, "user"])
     if not isinstance(viewer.get("login"), str) or not viewer["login"]:
