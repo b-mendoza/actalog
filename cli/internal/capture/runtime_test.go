@@ -71,7 +71,7 @@ func TestRepairRemovesInterruptedPublicationWithoutEnabling(t *testing.T) {
 func TestRelayColdTaskAndImmediateAction(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	runtime := startInProcessOwner(t, dir, RuntimeOptions{})
+	startInProcessOwner(t, dir, RuntimeOptions{})
 	client := Client{Directory: dir}
 	start := storeEvent(EventTaskStart, "native", "main")
 	result := client.Submit(context.Background(), start)
@@ -82,7 +82,6 @@ func TestRelayColdTaskAndImmediateAction(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
 	require.NotZero(t, info.Mode()&os.ModeSocket)
-	runtime.stop(t)
 }
 
 // Patient waits only bound stuck behavior tests. Deadline tests keep zero options.

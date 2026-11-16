@@ -45,9 +45,8 @@ func TestTransportCompletionAndRetirement(t *testing.T) {
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *action.TaskID, BindingID: *action.BindingID}
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
 	owner.stop(t)
-	restarted := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true})
+	startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true})
 	require.Equal(t, GapBinding, client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main")).Gap.Reason)
-	restarted.stop(t)
 }
 
 func TestIdleRestartPreservesLiveBinding(t *testing.T) {
@@ -62,7 +61,7 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	waitForValue(t, finished)
 	idle <- time.Now()
 	waitForExit(t, owner.done)
-	restarted := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} }})
+	startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} }})
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	require.Equal(t, FeedbackAvailable, client.GetFeedback(context.Background(), query).Status)
 	waitForValue(t, finished)
@@ -70,7 +69,6 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	waitForValue(t, finished)
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
 	waitForValue(t, finished)
-	restarted.stop(t)
 }
 
 // G5.5: the seventeenth slow peer is closed without a handler or allocation.
@@ -103,7 +101,7 @@ func TestConnectionCapWithSlowPeers(t *testing.T) {
 func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	owner := startInProcessOwner(t, dir, RuntimeOptions{})
+	startInProcessOwner(t, dir, RuntimeOptions{})
 	for _, body := range [][]byte{{0, 0, 0, 0}, binary.BigEndian.AppendUint32(nil, MaxBodyBytes+1), {0, 0, 0, 2, '{', '}'}, {0, 0, 0, 9, '{'}} {
 		connection, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: filepath.Join(dir, socketName), Net: "unix"})
 		require.NoError(t, err)
@@ -118,7 +116,6 @@ func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 	}
 	result := (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, result.Outcome)
-	owner.stop(t)
 }
 
 func TestConcurrentColdCallsShareOneOwner(t *testing.T) {
