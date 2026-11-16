@@ -143,14 +143,9 @@ jobs:
 
       # GitHub rounds each job up to a whole minute for billing.
       # Parallel checks share one setup without adding another billed job.
-      - name: Run golangci-lint
+      - name: Lint
         if: steps.passed-run.outputs.found != 'true'
-        run: go tool task lint:golangci
-        background: true
-
-      - name: Run custom analyzers
-        if: steps.passed-run.outputs.found != 'true'
-        run: go tool task lint:analyzers
+        run: go tool task lint
         background: true
 
       - name: Test
