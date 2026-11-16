@@ -13,7 +13,6 @@ import json
 from pathlib import Path
 import re
 import runpy
-import shutil
 import subprocess
 import sys
 from urllib.parse import quote, urlsplit
@@ -132,7 +131,7 @@ def save_receipts(path, receipts, create=False):
     expected = None if create else shared["digest"](shared["read_bytes"](path))
     shared["write_file"](path.parent, path, data, expected)
 
-def execute(args, runner=gh, available=lambda: shutil.which("gh")):
+def execute(args, runner=gh):
     if args == ["-h"]:
         print(__doc__.strip())
         return 0
@@ -159,8 +158,6 @@ def execute(args, runner=gh, available=lambda: shutil.which("gh")):
             return 0
         if args[1] != sha:
             raise ValueError("approval sha256 mismatch; preview changed")
-        if not available():
-            raise ValueError("gh CLI required")
         path = run / "receipts.json"
         if path.exists() or path.is_symlink():
             raise ValueError("receipts already exist; never retry a posting run")
