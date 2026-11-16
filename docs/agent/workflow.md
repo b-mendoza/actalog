@@ -13,7 +13,7 @@ These are general work practices. For facts, the code is the source of truth.
 
 ## Task management
 
-- Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks.
+- Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to an [environment gap issue](verification.md#environment-gaps) or a [lint rule defect issue](verification.md#lint-rule-defects).
 
 ## Task decomposition
 
