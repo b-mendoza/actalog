@@ -15,7 +15,7 @@ func TestTransportRedactsBeforeSendAndQueue(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	queued := make(chan Event, 2)
-	owner := startInProcessOwner(t, dir, RuntimeOptions{queued: func(event Event) { queued <- event }})
+	startInProcessOwner(t, dir, RuntimeOptions{queued: func(event Event) { queued <- event }})
 	sent := make(chan Event, 1)
 	client := Client{Directory: dir, observe: func(event Event) { sent <- event }}
 	event := storeEvent(EventTaskStart, "native", "main")
@@ -30,7 +30,6 @@ func TestTransportRedactsBeforeSendAndQueue(t *testing.T) {
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), event).Outcome)
 	require.NotNil(t, (<-sent).Data.Content.Prompt)
 	require.Equal(t, Content{}, (<-queued).Data.Content)
-	owner.stop(t)
 }
 
 // G7.6: malformed pending data stays inspectable without blocking valid replay.

@@ -29,9 +29,8 @@ func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 	require.NoError(t, Setup(dir, true))
 	require.Equal(t, GapDisabled, client.Submit(context.Background(), start).Gap.Reason)
 	require.NoError(t, Enable(dir))
-	restarted := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
+	startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
 	require.Equal(t, OutcomeExisting, client.Submit(context.Background(), start).Outcome)
-	restarted.stop(t)
 }
 
 // G10.1/G10.2/G10.3: production transport rechecks after the producer has waited.
@@ -151,14 +150,13 @@ func TestPeerMismatchAtBothEnds(t *testing.T) {
 			if server {
 				options.peer = mismatchedPeer
 			}
-			owner := startInProcessOwner(t, dir, options)
+			startInProcessOwner(t, dir, options)
 			client := Client{Directory: dir}
 			if !server {
 				client.peer = mismatchedPeer
 			}
 			result := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 			require.Nil(t, result.Durable)
-			owner.stop(t)
 		})
 	}
 }
