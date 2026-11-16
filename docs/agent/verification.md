@@ -19,3 +19,13 @@ State what the checks cannot detect. Report each part of the change that you can
 - Exercise each happy path, each edge case, and each error case that the change affects.
 - An edge case is an input or a state at a limit of what the code accepts. Use [Test organization](testing.md#test-organization) to classify each case.
 - A change with no runtime behavior needs no runtime check. State that, and run the check that fits the change.
+
+## Pull request evidence
+
+- Put the `Verification` section in each pull request description that you write. The pull request template holds its headings.
+- Under `Checks`, list each check that you ran and its result for the head commit.
+- Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check. Include its evidence.
+- Fit the evidence to the surface. Browser behavior needs a screenshot or a video. Terminal behavior needs the command and its output as text. A recording is optional. An HTTP endpoint needs the request and the response as text.
+- For a change with no runtime behavior, write `No runtime behavior` under the scenario headings. Show the fitting check under `Checks`.
+- Remove secrets, tokens, and personal data from the evidence before you publish it.
+- Attach media to the pull request. Do not commit evidence files.

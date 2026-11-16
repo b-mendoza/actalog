@@ -9,6 +9,7 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 - Read the relevant shared guide: [code design](docs/agent/code-design.md), [testing](docs/agent/testing.md), [workflow](docs/agent/workflow.md), or [verification](docs/agent/verification.md).
 - Use each service's lint configuration as its style standard.
 - Run the affected service's lint check after substantive changes and its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
+- Complete [verification](docs/agent/verification.md) before you report a task as done. Do the [runtime check](docs/agent/verification.md#runtime-checks). Put the [evidence](docs/agent/verification.md#pull-request-evidence) in each pull request description that you write.
 - Commit, push, open pull requests, or create issues only when the user asks. Stage only task paths.
 - Update branches with `git rebase`, not merge commits. After a rebase, use `git push --force-with-lease` only on your own branch.
 
