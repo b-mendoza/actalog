@@ -176,8 +176,14 @@ jobs:
       # Save after a failed check too, or a failed main leaves all refs with an old cache.
       # A run that skips the checks compiles nothing new, so it does not save.
       # A rerun has the key of the first attempt. When that attempt saved, the restore step reports a hit.
-      - name: Save the Go module, build, and golangci-lint caches
+      # Go builds from the extracted module directories, so the zip files only add size to the saved cache.
+      - name: Remove the module zip files
+        id: go-cache-trim
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.passed-run.outputs.found != 'true' && steps.go-cache.outputs.cache-hit != 'true' }}
+        run: find "$(go env GOMODCACHE)/cache/download" -name '*.zip' -delete
+
+      - name: Save the Go module, build, and golangci-lint caches
+        if: ${{ !cancelled() && steps.go-cache-trim.outcome == 'success' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
