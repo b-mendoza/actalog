@@ -1,5 +1,6 @@
-import { defineRule } from "@oxlint/plugins";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import { getHttpRequestKind } from "../http-bindings.ts";
 import { getStaticPropertyName, unwrapHttpExpression } from "../utilities.ts";
 
@@ -19,7 +20,7 @@ export default defineRule({
       CallExpression(node) {
         const callee = unwrapHttpExpression(node.callee);
         if (
-          callee.type !== "MemberExpression" ||
+          callee.type !== AST_NODE_TYPES.MemberExpression ||
           getStaticPropertyName(callee) !== "json" ||
           node.arguments.length > EMPTY_ARGUMENT_COUNT
         ) {
@@ -27,7 +28,7 @@ export default defineRule({
         }
         const request = unwrapHttpExpression(callee.object);
         if (
-          request.type !== "CallExpression" ||
+          request.type !== AST_NODE_TYPES.CallExpression ||
           getHttpRequestKind(request, context.sourceCode) == null
         ) {
           return;

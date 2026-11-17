@@ -1,6 +1,7 @@
-import type { ESTree, SourceCode } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   constValue,
   functionOwner,
@@ -12,24 +13,27 @@ import {
 } from "../utilities.ts";
 
 const isClockRead = (
-  node: ESTree.MemberExpression,
-  sourceCode: SourceCode,
+  node: TSESTree.MemberExpression,
+  sourceCode: TSESLint.SourceCode,
 ): boolean =>
   getStaticPropertyName(node) === "now" &&
   (isGlobal(node.object, "Date", sourceCode) ||
     isGlobal(node.object, "performance", sourceCode));
 
 const isResolveParameter = (
-  resolver: Extract<ESTree.Node, { type: "Identifier" }>,
-  owner: ESTree.ArrowFunctionExpression | ESTree.Function,
-  sourceCode: SourceCode,
+  resolver: Extract<TSESTree.Node, { type: "Identifier" }>,
+  owner:
+    | TSESTree.ArrowFunctionExpression
+    | TSESTree.FunctionDeclaration
+    | TSESTree.FunctionExpression,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const variable = getReferencedVariable(resolver, sourceCode);
   const [parameter] = owner.params;
   return (
     variable?.defs.some(
       (definition) =>
-        definition.type === "Parameter" &&
+        definition.type === TSESLint.Scope.DefinitionType.Parameter &&
         definition.node === owner &&
         definition.name === parameter,
     ) === true
@@ -37,28 +41,28 @@ const isResolveParameter = (
 };
 
 const awaitedPromise = (
-  node: ESTree.Node,
-  sourceCode: SourceCode,
-): ESTree.NewExpression | null => {
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+): TSESTree.NewExpression | null => {
   if (
-    node.type !== "NewExpression" ||
+    node.type !== AST_NODE_TYPES.NewExpression ||
     !isGlobal(node.callee, "Promise", sourceCode)
   ) {
     return null;
   }
-  return node.parent.type === "AwaitExpression" ? node : null;
+  return node.parent.type === AST_NODE_TYPES.AwaitExpression ? node : null;
 };
 
 const getResolverSleep = (
-  call: ESTree.CallExpression,
-  sourceCode: SourceCode,
-): ESTree.NewExpression | null => {
+  call: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
+): TSESTree.NewExpression | null => {
   if (!isGlobal(call.callee, "setTimeout", sourceCode)) return null;
   const [resolver] = call.arguments;
   const owner = functionOwner(call);
   if (
     !isFunction(owner) ||
-    resolver?.type !== "Identifier" ||
+    resolver?.type !== AST_NODE_TYPES.Identifier ||
     !isResolveParameter(resolver, owner, sourceCode)
   ) {
     return null;
@@ -76,8 +80,8 @@ export default defineRule({
     },
   },
   create(context) {
-    const waits: ESTree.CallExpression[] = [];
-    const clockReads: ESTree.MemberExpression[] = [];
+    const waits: TSESTree.CallExpression[] = [];
+    const clockReads: TSESTree.MemberExpression[] = [];
     return {
       MemberExpression(node) {
         if (isClockRead(node, context.sourceCode)) clockReads.push(node);

@@ -1,5 +1,6 @@
-import { defineRule } from "@oxlint/plugins";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import { getHttpBindingKind } from "../http-bindings.ts";
 import { isFunction, isTestFile } from "../utilities.ts";
 
@@ -20,7 +21,7 @@ export default defineRule({
           return;
         }
         let { parent } = node;
-        while (parent.type !== "Program") {
+        while (parent.type !== AST_NODE_TYPES.Program) {
           if (isFunction(parent)) return;
           ({ parent } = parent);
         }

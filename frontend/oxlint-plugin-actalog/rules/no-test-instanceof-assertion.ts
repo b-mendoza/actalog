@@ -1,4 +1,6 @@
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+
+import { defineRule } from "../define-rule.ts";
 
 export default defineRule({
   meta: {
@@ -15,7 +17,7 @@ export default defineRule({
   create(context) {
     return {
       "CallExpression[callee.name='expect'] > BinaryExpression.arguments[operator='instanceof']"(
-        node,
+        node: TSESTree.BinaryExpression,
       ) {
         context.report({ node, messageId: "policy" });
       },

@@ -1,6 +1,7 @@
-import type { Definition, ESTree, SourceCode, Variable } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   getConstDeclaratorInitializer,
   getImportName,
@@ -15,7 +16,7 @@ import {
 const HOOK_NAME_PATTERN = /^use[A-Z0-9]/v;
 const NO_TEMPLATE_EXPRESSIONS = 0;
 
-const getOutermostExpression = (node: ESTree.Node): ESTree.Node => {
+const getOutermostExpression = (node: TSESTree.Node): TSESTree.Node => {
   let expression = node;
   while (
     expression.parent != null &&
@@ -27,38 +28,44 @@ const getOutermostExpression = (node: ESTree.Node): ESTree.Node => {
   return expression;
 };
 
-const isPatternTarget = (node: ESTree.Node): boolean => {
+const isPatternTarget = (node: TSESTree.Node): boolean => {
   const { parent } = node;
-  if (parent?.type === "AssignmentPattern") return parent.left === node;
-  return parent?.type === "Property"
-    ? parent.value === node && parent.parent.type === "ObjectPattern"
+  if (parent?.type === AST_NODE_TYPES.AssignmentPattern) {
+    return parent.left === node;
+  }
+  return parent?.type === AST_NODE_TYPES.Property
+    ? parent.value === node &&
+        parent.parent.type === AST_NODE_TYPES.ObjectPattern
     : parent != null &&
         ["ArrayPattern", "ObjectPattern", "RestElement"].includes(parent.type);
 };
 
-const isWriteOnlyTarget = (node: ESTree.Node): boolean => {
+const isWriteOnlyTarget = (node: TSESTree.Node): boolean => {
   const expression = getOutermostExpression(node);
   const { parent } = expression;
   if (parent == null) return false;
   if (isPatternTarget(expression)) return isWriteOnlyTarget(parent);
-  return parent.type === "AssignmentExpression"
+  return parent.type === AST_NODE_TYPES.AssignmentExpression
     ? parent.operator === "=" && parent.left === expression
-    : (parent.type === "ForInStatement" || parent.type === "ForOfStatement") &&
+    : (parent.type === AST_NODE_TYPES.ForInStatement ||
+        parent.type === AST_NODE_TYPES.ForOfStatement) &&
         parent.left === expression;
 };
 
-const isReactNamespaceImport = (definition: Definition): boolean =>
+const isReactNamespaceImport = (
+  definition: TSESLint.Scope.Definition,
+): boolean =>
   getRuntimeImportDeclaration(definition)?.source.value === "react" &&
-  (definition.node.type === "ImportDefaultSpecifier" ||
-    definition.node.type === "ImportNamespaceSpecifier");
+  (definition.node.type === AST_NODE_TYPES.ImportDefaultSpecifier ||
+    definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier);
 
 const isReactNamespace = (
-  node: ESTree.Node,
-  sourceCode: SourceCode,
-  visited: Set<Variable>,
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+  visited: Set<TSESLint.Scope.Variable>,
 ): boolean => {
   const expression = unwrapExpression(node);
-  if (expression.type !== "Identifier") return false;
+  if (expression.type !== AST_NODE_TYPES.Identifier) return false;
   const binding = getReferencedVariable(expression, sourceCode);
   if (binding == null || visited.has(binding)) return false;
   visited.add(binding);
@@ -71,17 +78,18 @@ const isReactNamespace = (
   });
 };
 
-const isTypeOnlyExport = (node: ESTree.Node): boolean =>
-  (node.type === "ExportNamedDeclaration" || node.type === "ExportSpecifier") &&
+const isTypeOnlyExport = (node: TSESTree.Node): boolean =>
+  (node.type === AST_NODE_TYPES.ExportNamedDeclaration ||
+    node.type === AST_NODE_TYPES.ExportSpecifier) &&
   node.exportKind === "type";
 
-const isTypePosition = (node: ESTree.Node): boolean => {
-  let ancestor: ESTree.Node | null = node.parent;
+const isTypePosition = (node: TSESTree.Node): boolean => {
+  let ancestor: TSESTree.Node | undefined = node.parent;
   while (ancestor != null) {
     if (
-      ancestor.type === "TSTypeQuery" ||
-      ancestor.type === "TSTypeReference" ||
-      ancestor.type === "TSTypeAnnotation" ||
+      ancestor.type === AST_NODE_TYPES.TSTypeQuery ||
+      ancestor.type === AST_NODE_TYPES.TSTypeReference ||
+      ancestor.type === AST_NODE_TYPES.TSTypeAnnotation ||
       isTypeOnlyExport(ancestor)
     ) {
       return true;
@@ -91,24 +99,24 @@ const isTypePosition = (node: ESTree.Node): boolean => {
   return false;
 };
 
-const hasHookOwner = (node: ESTree.Node): boolean => {
-  let owner: ESTree.Node | null = node.parent;
+const hasHookOwner = (node: TSESTree.Node): boolean => {
+  let owner: TSESTree.Node | undefined = node.parent;
   while (owner != null && !isFunction(owner)) owner = owner.parent;
   if (owner == null) return false;
   const { parent } = getOutermostExpression(owner);
-  return parent?.type === "VariableDeclarator" &&
-    parent.id.type === "Identifier"
+  return parent?.type === AST_NODE_TYPES.VariableDeclarator &&
+    parent.id.type === AST_NODE_TYPES.Identifier
     ? HOOK_NAME_PATTERN.test(parent.id.name)
     : owner.id != null && HOOK_NAME_PATTERN.test(owner.id.name);
 };
 
-const getStaticKeyValue = (node: ESTree.Node): string | null => {
+const getStaticKeyValue = (node: TSESTree.Node): string | null => {
   const key = unwrapExpression(node);
-  if (key.type === "Literal" && typeof key.value === "string") {
+  if (key.type === AST_NODE_TYPES.Literal && typeof key.value === "string") {
     return key.value;
   }
   if (
-    key.type !== "TemplateLiteral" ||
+    key.type !== AST_NODE_TYPES.TemplateLiteral ||
     key.expressions.length > NO_TEMPLATE_EXPRESSIONS
   ) {
     return null;
@@ -118,21 +126,23 @@ const getStaticKeyValue = (node: ESTree.Node): string | null => {
 };
 
 const getDestructuredPropertyName = (
-  node: ESTree.BindingProperty,
+  node: TSESTree.Property,
 ): string | null => {
-  return !node.computed && node.key.type === "Identifier"
+  return !node.computed && node.key.type === AST_NODE_TYPES.Identifier
     ? node.key.name
     : getStaticKeyValue(node.key);
 };
 
 const getDestructuringSource = (
-  node: ESTree.ObjectPattern,
-): ESTree.Node | null => {
+  node: TSESTree.ObjectPattern,
+): TSESTree.Node | null => {
   const { parent } = node;
-  if (parent.type === "VariableDeclarator") {
+  if (parent.type === AST_NODE_TYPES.VariableDeclarator) {
     return parent.init;
   }
-  return parent.type === "AssignmentExpression" ? parent.right : null;
+  return parent.type === AST_NODE_TYPES.AssignmentExpression
+    ? parent.right
+    : null;
 };
 
 export default defineRule({
@@ -150,12 +160,13 @@ export default defineRule({
   },
   create(context) {
     const { sourceCode } = context;
-    const checkEffectReference = (node: ESTree.Node): void => {
+    const checkEffectReference = (node: TSESTree.Node): void => {
       if (isTypePosition(node) || isWriteOnlyTarget(node)) return;
       const expression = getOutermostExpression(node);
       const { parent } = expression;
       const isDirectCall =
-        parent?.type === "CallExpression" && parent.callee === expression;
+        parent?.type === AST_NODE_TYPES.CallExpression &&
+        parent.callee === expression;
       if (isDirectCall && hasHookOwner(parent)) return;
       context.report({
         node,
@@ -187,7 +198,11 @@ export default defineRule({
           getStaticPropertyName(node) ?? getStaticKeyValue(node.property);
         if (
           propertyName !== "useEffect" ||
-          !isReactNamespace(node.object, sourceCode, new Set<Variable>())
+          !isReactNamespace(
+            node.object,
+            sourceCode,
+            new Set<TSESLint.Scope.Variable>(),
+          )
         ) {
           return;
         }
@@ -197,13 +212,17 @@ export default defineRule({
         const source = getDestructuringSource(node);
         if (
           source == null ||
-          !isReactNamespace(source, sourceCode, new Set<Variable>())
+          !isReactNamespace(
+            source,
+            sourceCode,
+            new Set<TSESLint.Scope.Variable>(),
+          )
         ) {
           return;
         }
         for (const property of node.properties) {
           if (
-            property.type !== "Property" ||
+            property.type !== AST_NODE_TYPES.Property ||
             getDestructuredPropertyName(property) !== "useEffect"
           ) {
             continue;

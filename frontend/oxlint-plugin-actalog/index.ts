@@ -1,5 +1,3 @@
-import { definePlugin } from "@oxlint/plugins";
-
 import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
 import noDiscardedResult from "./rules/no-discarded-result.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
@@ -29,7 +27,7 @@ import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 
-export default definePlugin({
+export default {
   meta: { name: "actalog" },
   rules: {
     "require-start-csrf-middleware": requireStartCsrfMiddleware,
@@ -62,4 +60,4 @@ export default definePlugin({
     "use-effect-in-custom-hook": useEffectInCustomHook,
     "use-shared-render-helper": useSharedRenderHelper,
   },
-});
+};

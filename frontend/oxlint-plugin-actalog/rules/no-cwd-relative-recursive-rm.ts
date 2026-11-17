@@ -1,8 +1,9 @@
 import path from "node:path";
 
-import type { ESTree, SourceCode } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   constValue,
   getHttpPropertyName,
@@ -15,11 +16,11 @@ import {
 const FILESYSTEM_MODULES = ["node:fs", "node:fs/promises", "fs", "fs/promises"];
 const PATH_SEPARATOR = /[\/\\]/v;
 
-const literalPath = (node: ESTree.Node): string | null => {
-  if (node.type === "Literal" && typeof node.value === "string") {
+const literalPath = (node: TSESTree.Node): string | null => {
+  if (node.type === AST_NODE_TYPES.Literal && typeof node.value === "string") {
     return node.value;
   }
-  if (node.type !== "TemplateLiteral") return null;
+  if (node.type !== AST_NODE_TYPES.TemplateLiteral) return null;
   const [first] = node.quasis;
   const prefix = first?.value.cooked;
   if (prefix == null) return null;
@@ -27,7 +28,7 @@ const literalPath = (node: ESTree.Node): string | null => {
   return PATH_SEPARATOR.test(prefix) ? prefix : null;
 };
 const EMPTY_COUNT = 0;
-const isRelativeLiteral = (node: ESTree.Node): boolean => {
+const isRelativeLiteral = (node: TSESTree.Node): boolean => {
   const value = literalPath(node);
   return (
     value != null &&
@@ -37,23 +38,27 @@ const isRelativeLiteral = (node: ESTree.Node): boolean => {
 };
 
 const hasRelativeCallbackInput = (
-  callback: ESTree.ArrowFunctionExpression | ESTree.Function,
-  sourceCode: SourceCode,
+  callback:
+    | TSESTree.ArrowFunctionExpression
+    | TSESTree.FunctionDeclaration
+    | TSESTree.FunctionExpression,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const call = callback.parent;
   if (
-    call.type !== "CallExpression" ||
-    call.callee.type !== "MemberExpression"
+    call.type !== AST_NODE_TYPES.CallExpression ||
+    call.callee.type !== AST_NODE_TYPES.MemberExpression
   ) {
     return false;
   }
   const [argument] = call.arguments;
+  // eslint-disable-next-line sonarjs/different-types-comparison -- The callback type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match.
   if (argument !== callback) return false;
   const method = getStaticPropertyName(call.callee);
   if (method !== "map" && method !== "forEach") return false;
   const array = constValue(call.callee.object, sourceCode);
   return (
-    array.type === "ArrayExpression" &&
+    array.type === AST_NODE_TYPES.ArrayExpression &&
     array.elements.some(
       (element) => element != null && isRelativeLiteral(element),
     )
@@ -61,14 +66,17 @@ const hasRelativeCallbackInput = (
 };
 
 const isRelativeCallbackParameter = (
-  node: Extract<ESTree.Node, { type: "Identifier" }>,
-  sourceCode: SourceCode,
+  node: Extract<TSESTree.Node, { type: "Identifier" }>,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const variable = getReferencedVariable(node, sourceCode);
   const definitions = variable?.defs ?? [];
   for (const definition of definitions) {
     const callback = definition.node;
-    if (definition.type !== "Parameter" || !isFunction(callback)) {
+    if (
+      definition.type !== TSESLint.Scope.DefinitionType.Parameter ||
+      !isFunction(callback)
+    ) {
       continue;
     }
     const [parameter] = callback.params;
@@ -78,13 +86,13 @@ const isRelativeCallbackParameter = (
   return false;
 };
 
-const isRecursive = (argument: ESTree.Node | undefined): boolean =>
-  argument?.type === "ObjectExpression" &&
+const isRecursive = (argument: TSESTree.Node | undefined): boolean =>
+  argument?.type === AST_NODE_TYPES.ObjectExpression &&
   argument.properties.some(
     (property) =>
-      property.type === "Property" &&
+      property.type === AST_NODE_TYPES.Property &&
       getHttpPropertyName(property) === "recursive" &&
-      property.value.type === "Literal" &&
+      property.value.type === AST_NODE_TYPES.Literal &&
       property.value.value === true,
   );
 
@@ -110,7 +118,7 @@ export default defineRule({
         const value = constValue(argument, context.sourceCode);
         if (
           isRelativeLiteral(value) ||
-          (value.type === "Identifier" &&
+          (value.type === AST_NODE_TYPES.Identifier &&
             isRelativeCallbackParameter(value, context.sourceCode))
         ) {
           context.report({ node, messageId: "relative" });

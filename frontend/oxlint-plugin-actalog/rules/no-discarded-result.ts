@@ -1,6 +1,7 @@
-import type { ESTree, SourceCode } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   getImportName,
   getReferencedVariable,
@@ -33,8 +34,8 @@ const RESULT_METHODS = new Set([
 ]);
 
 const getNeverthrowReference = (
-  node: Extract<ESTree.Node, { type: "Identifier" }>,
-  sourceCode: SourceCode,
+  node: Extract<TSESTree.Node, { type: "Identifier" }>,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const binding = getReferencedVariable(node, sourceCode);
   return (
@@ -45,25 +46,26 @@ const getNeverthrowReference = (
 };
 
 const getNeverthrowApi = (
-  node: ESTree.Node,
-  sourceCode: SourceCode,
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const expression = unwrapExpression(node);
-  if (expression.type === "Identifier") {
+  if (expression.type === AST_NODE_TYPES.Identifier) {
     return getNeverthrowReference(expression, sourceCode);
   }
-  if (expression.type !== "MemberExpression") return null;
+  if (expression.type !== AST_NODE_TYPES.MemberExpression) return null;
   const owner = getNeverthrowApi(expression.object, sourceCode);
   const property = getStaticPropertyName(expression);
   if (owner == null || property == null) return null;
   return owner === "*" ? property : `${owner}.${property}`;
 };
 
-const unwrapDiscardedExpression = (node: ESTree.Node): ESTree.Node => {
+const unwrapDiscardedExpression = (node: TSESTree.Node): TSESTree.Node => {
   let expression = unwrapExpression(node);
   while (
-    expression.type === "AwaitExpression" ||
-    (expression.type === "UnaryExpression" && expression.operator === "void")
+    expression.type === AST_NODE_TYPES.AwaitExpression ||
+    (expression.type === AST_NODE_TYPES.UnaryExpression &&
+      expression.operator === "void")
   ) {
     expression = unwrapExpression(expression.argument);
   }
@@ -71,8 +73,8 @@ const unwrapDiscardedExpression = (node: ESTree.Node): ESTree.Node => {
 };
 
 const getThrowableFactorySource = (
-  callee: ESTree.CallExpression,
-  sourceCode: SourceCode,
+  callee: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const factory = getNeverthrowApi(callee.callee, sourceCode);
   return factory === "Result.fromThrowable" ||
@@ -82,20 +84,20 @@ const getThrowableFactorySource = (
 };
 
 const getResultSource = (
-  node: ESTree.Node,
-  sourceCode: SourceCode,
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const expression = unwrapDiscardedExpression(node);
-  if (expression.type !== "CallExpression") return null;
+  if (expression.type !== AST_NODE_TYPES.CallExpression) return null;
   const callee = unwrapExpression(expression.callee);
   const api = getNeverthrowApi(callee, sourceCode);
   if (api != null && RESULT_FACTORIES.has(api)) {
     return sourceCode.getText(callee);
   }
-  if (callee.type === "CallExpression") {
+  if (callee.type === AST_NODE_TYPES.CallExpression) {
     return getThrowableFactorySource(callee, sourceCode);
   }
-  return callee.type === "MemberExpression" &&
+  return callee.type === AST_NODE_TYPES.MemberExpression &&
     RESULT_METHODS.has(getStaticPropertyName(callee) ?? "")
     ? getResultSource(callee.object, sourceCode)
     : null;

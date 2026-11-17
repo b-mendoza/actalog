@@ -1,6 +1,7 @@
-import type { ESTree, SourceCode, Variable } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   functionOwner,
   getReferencedVariable,
@@ -21,20 +22,20 @@ const BODY_METHODS = new Set([
   "bytes",
 ]);
 interface ResponseBinding {
-  node: ESTree.VariableDeclarator;
-  owner: ESTree.Node;
+  node: TSESTree.VariableDeclarator;
+  owner: TSESTree.Node;
   isWrapped: boolean;
-  statuses: ESTree.Node[];
-  handled: ESTree.Node[];
+  statuses: TSESTree.Node[];
+  handled: TSESTree.Node[];
 }
 
 const isWrappedFetch = (
-  call: ESTree.CallExpression,
-  sourceCode: SourceCode,
+  call: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const callee = unwrapExpression(call.callee);
   if (
-    callee.type !== "MemberExpression" ||
+    callee.type !== AST_NODE_TYPES.MemberExpression ||
     getStaticPropertyName(callee) !== "fromPromise" ||
     importedName(callee.object, "neverthrow", sourceCode) !== "ResultAsync"
   ) {
@@ -42,33 +43,34 @@ const isWrappedFetch = (
   }
   const [argument] = call.arguments;
   return (
-    argument?.type === "CallExpression" &&
+    argument?.type === AST_NODE_TYPES.CallExpression &&
     isGlobal(argument.callee, "fetch", sourceCode)
   );
 };
 
 const fetchKind = (
-  expression: ESTree.Node,
-  sourceCode: SourceCode,
+  expression: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
 ): "direct" | "wrapped" | null => {
   const node = unwrapExpression(expression);
-  if (node.type !== "AwaitExpression") return null;
+  if (node.type !== AST_NODE_TYPES.AwaitExpression) return null;
   const call = unwrapExpression(node.argument);
-  if (call.type !== "CallExpression") return null;
+  if (call.type !== AST_NODE_TYPES.CallExpression) return null;
   if (isGlobal(call.callee, "fetch", sourceCode)) return "direct";
   return isWrappedFetch(call, sourceCode) ? "wrapped" : null;
 };
 
 const responseBinding = (
-  expression: ESTree.Node,
-  bindings: Map<Variable, ResponseBinding>,
-  sourceCode: SourceCode,
+  expression: TSESTree.Node,
+  bindings: Map<TSESLint.Scope.Variable, ResponseBinding>,
+  sourceCode: TSESLint.SourceCode,
 ): ResponseBinding | null => {
   const node = unwrapExpression(expression);
   const isWrapped =
-    node.type === "MemberExpression" && getStaticPropertyName(node) === "value";
+    node.type === AST_NODE_TYPES.MemberExpression &&
+    getStaticPropertyName(node) === "value";
   const identifier = isWrapped ? node.object : node;
-  if (identifier.type !== "Identifier") return null;
+  if (identifier.type !== AST_NODE_TYPES.Identifier) return null;
   const variable = getReferencedVariable(identifier, sourceCode);
   const binding = variable == null ? null : bindings.get(variable);
   return binding?.isWrapped === isWrapped &&
@@ -78,12 +80,12 @@ const responseBinding = (
 };
 
 const hasExitCleanup = (
-  node: ESTree.Node,
+  node: TSESTree.Node,
   binding: ResponseBinding,
 ): boolean => {
   let ancestor = node.parent;
   while (ancestor != null && ancestor !== binding.owner) {
-    if (ancestor.type === "TryStatement") {
+    if (ancestor.type === AST_NODE_TYPES.TryStatement) {
       const { finalizer } = ancestor;
       if (
         finalizer != null &&
@@ -109,12 +111,12 @@ export default defineRule({
     },
   },
   create(context) {
-    const bindings = new Map<Variable, ResponseBinding>();
-    const members: ESTree.MemberExpression[] = [];
-    const calls: ESTree.CallExpression[] = [];
-    const returns: ESTree.ReturnStatement[] = [];
-    const guards: ESTree.IfStatement[] = [];
-    const trackStatus = (member: ESTree.MemberExpression) => {
+    const bindings = new Map<TSESLint.Scope.Variable, ResponseBinding>();
+    const members: TSESTree.MemberExpression[] = [];
+    const calls: TSESTree.CallExpression[] = [];
+    const returns: TSESTree.ReturnStatement[] = [];
+    const guards: TSESTree.IfStatement[] = [];
+    const trackStatus = (member: TSESTree.MemberExpression) => {
       const name = getStaticPropertyName(member);
       if (name === "ok" || name === "status") {
         responseBinding(
@@ -124,7 +126,7 @@ export default defineRule({
         )?.statuses.push(member);
       }
     };
-    const trackReturn = (statement: ESTree.ReturnStatement) => {
+    const trackReturn = (statement: TSESTree.ReturnStatement) => {
       if (statement.argument != null) {
         responseBinding(
           statement.argument,
@@ -134,14 +136,14 @@ export default defineRule({
       }
     };
     const trackCancellation = (
-      call: ESTree.CallExpression,
-      callee: ESTree.MemberExpression,
+      call: TSESTree.CallExpression,
+      callee: TSESTree.MemberExpression,
     ) => {
       const name = getStaticPropertyName(callee);
       const body = unwrapExpression(callee.object);
       if (
         name === "cancel" &&
-        body.type === "MemberExpression" &&
+        body.type === AST_NODE_TYPES.MemberExpression &&
         getStaticPropertyName(body) === "body"
       ) {
         responseBinding(
@@ -151,14 +153,14 @@ export default defineRule({
         )?.handled.push(call);
       }
     };
-    const trackCall = (call: ESTree.CallExpression) => {
+    const trackCall = (call: TSESTree.CallExpression) => {
       for (const argument of call.arguments) {
         responseBinding(argument, bindings, context.sourceCode)?.handled.push(
           call,
         );
       }
       const callee = unwrapExpression(call.callee);
-      if (callee.type !== "MemberExpression") return;
+      if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
       const name = getStaticPropertyName(callee);
       trackCancellation(call, callee);
       if (name == null || !BODY_METHODS.has(name)) return;
@@ -179,12 +181,17 @@ export default defineRule({
         context.report({ node: call, messageId: "bodyBeforeStatus" });
       }
     };
-    const reportGuardExits = (guard: ESTree.IfStatement) => {
+    const reportGuardExits = (guard: TSESTree.IfStatement) => {
       const test = unwrapExpression(guard.test);
-      if (test.type !== "UnaryExpression" || test.operator !== "!") return;
+      if (
+        test.type !== AST_NODE_TYPES.UnaryExpression ||
+        test.operator !== "!"
+      ) {
+        return;
+      }
       const condition = unwrapExpression(test.argument);
       if (
-        condition.type !== "MemberExpression" ||
+        condition.type !== AST_NODE_TYPES.MemberExpression ||
         getStaticPropertyName(condition) !== "ok"
       ) {
         return;
@@ -204,7 +211,7 @@ export default defineRule({
       reportReturns(guard.consequent, binding);
     };
     const reportReturns = (
-      consequent: ESTree.Node,
+      consequent: TSESTree.Node,
       binding: ResponseBinding,
     ) => {
       for (const statement of returns) {
@@ -219,7 +226,9 @@ export default defineRule({
     };
     return {
       VariableDeclarator(node) {
-        if (node.id.type !== "Identifier" || node.init == null) return;
+        if (node.id.type !== AST_NODE_TYPES.Identifier || node.init == null) {
+          return;
+        }
         const kind = fetchKind(node.init, context.sourceCode);
         if (kind == null) return;
         const [variable] = context.sourceCode.getDeclaredVariables(node);

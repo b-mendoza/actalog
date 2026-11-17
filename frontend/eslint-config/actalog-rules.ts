@@ -4,7 +4,7 @@ import actalog from "../oxlint-plugin-actalog/index.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
 export const actalogRules = defineConfig({
-  // @ts-expect-error TS2322: @oxlint/plugins allows meta.fixable: null and uses an Oxlint rule context. https://github.com/oxc-project/oxc/pull/20008
+  // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
   plugins: {
     [PLUGIN_NAMES.Actalog]: actalog,
   },

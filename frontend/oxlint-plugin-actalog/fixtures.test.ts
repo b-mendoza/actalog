@@ -31,7 +31,7 @@ const lintOptions: ESLint.Options = {
         },
       },
       plugins: {
-        // @ts-expect-error TS2322: @oxlint/plugins allows meta.fixable: null and uses an Oxlint rule context. https://github.com/oxc-project/oxc/pull/20008
+        // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
         actalog,
       },
       rules,

@@ -1,8 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
-import { defineRule } from "@oxlint/plugins";
-
+import { defineRule } from "../define-rule.ts";
 import { isTestFile, toProjectPath } from "../utilities.ts";
 
 const EQUAL_ORDER = 0;
