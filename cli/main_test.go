@@ -225,6 +225,23 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 	}
 }
 
+func TestDispatchReportsLocalConfigurationFailureWithoutToken(t *testing.T) {
+	t.Setenv("PORT", "8080")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
+	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+	t.Setenv("ACTALOG_DATA_DIR", "relative")
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot"}, &output, forbidStartup(t)))
+	var result recovery.Result
+	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+	require.Equal(t, "usage", result.Operation)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Contains(t, result.Error.Message, "DataDir")
+	require.Equal(t, "none", result.Effect)
+}
+
 func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
@@ -351,16 +368,23 @@ func readStartupLogs(t *testing.T, output []byte) []startupLogRecord {
 }
 
 func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
-	for _, token := range []string{"", "phc_synthetic_project_token"} {
-		t.Run(token, func(t *testing.T) {
+	for _, testCase := range []struct {
+		token string
+		port  string
+	}{
+		{port: "invalid"},
+		//nolint:gosec // This token is synthetic test input, not a credential.
+		{token: "phc_synthetic_project_token", port: "8080"},
+	} {
+		t.Run(testCase.token, func(t *testing.T) {
 			repo := newDispatchRepository(t)
 			dataDir := t.TempDir()
 			t.Setenv("ACTALOG_DATA_DIR", dataDir)
-			t.Setenv("POSTHOG_PROJECT_TOKEN", token)
-			if token == "" {
+			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.token)
+			if testCase.token == "" {
 				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
 			}
-			t.Setenv("PORT", "invalid")
+			t.Setenv("PORT", testCase.port)
 			file := filepath.Join(repo, "file.txt")
 			require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
 			var snapshotOutput bytes.Buffer
