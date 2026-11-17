@@ -392,7 +392,11 @@ Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
 
 ## Lint rules and checks
 
-The ESLint configuration is the source of the lint policy. The `generate:oxlintrc` script generates `.oxlintrc.json` from it. Do not edit `.oxlintrc.json`. Put rule and ignore changes in the ESLint configuration, then run the script. Keep the ESLint setting when both files contain it. The custom `actalog/*` rules run only in ESLint.
+Put rule and ignore changes in the ESLint configuration, then regenerate the Oxlint configuration. Do not edit `.oxlintrc.json`. Keep the ESLint setting when both files contain it. The generated copy does not replace the source policy.
+
+```ts
+"getter-return": SEVERITY_LEVELS.Error,
+```
 
 Put global ignores in the `globalIgnores` call in `eslint.config.ts`. The Oxlint bridge only turns off ESLint rules that Oxlint runs. Do not let it supply ESLint ignores.
 
