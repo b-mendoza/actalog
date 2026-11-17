@@ -10,6 +10,7 @@ This directory records dependency, tooling, and framework issues that affect loc
 | --------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | [`neverthrow@8.2.0` must-use lint compatibility](./neverthrow-must-use-lint-compatibility.md) | Lint tooling | Open. `@ninoseki/eslint-plugin-neverthrow` covers stored results.    | ESLint `must-use-result` uses the `isErr()` guard. Thenable checks still cover bare `ResultAsync` values. |
 | [`tsrs` TypeScript 7 checker limits](./tsrs-typescript-7-checker.md)                          | Type tooling | Open. Two checker versions remain. No Windows or Intel macOS binary. | `typescript@6.0.3` can check the project with the older checker.                                          |
+| [Happy DOM fetch network-error log](./happy-dom-fetch-network-error-log.md)                   | Test tooling | Open. Expected request failures print traces while tests pass.       | None. The project keeps the traces.                                                                       |
 
 ## Entry format
 
