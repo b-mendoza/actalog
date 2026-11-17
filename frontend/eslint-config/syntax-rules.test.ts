@@ -152,6 +152,12 @@ const cases: readonly SyntaxCase[] = [
     "interface Body {}",
   ],
   [
+    "rejects instanceof assertions in plugin tooling tests",
+    "eslint-plugin-actalog/policy.test.ts",
+    [RULE_IDS.TestInstanceofAssertion],
+    "expect(value instanceof Error);",
+  ],
+  [
     "keeps test policies for mts files",
     "src/policy.test.mts",
     [RULE_IDS.ModuleFileName, RULE_IDS.TestObjectType],
