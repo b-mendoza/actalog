@@ -21,6 +21,9 @@ screen.getByText("value");
 localTestingLibrary.render(<div />);
 callShadowedRender(localTestingLibrary);
 
+import { renderComponent as render } from "../../../src/tests/utils/renderers/renderers.mod.ts";
+render(<div />);
+
 export type {
   ImportedTestingLibrary,
   RenderFunction,

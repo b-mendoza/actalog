@@ -160,7 +160,11 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-test-instanceof-assertion",
     "no-test-instanceof-assertion.ts",
-    [NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE],
+    [
+      NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
+      NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
+      NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
+    ],
   ],
   [
     "no-test-type-assertion-import",
@@ -203,6 +207,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`request.clone()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
       `\`input.json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
       `\`handler.mock.calls[index]?.[0].request.json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
+      `\`untypedMock.mock.calls[0]![0].json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
+      `\`optionalRequestMock.mock.calls[0]![0]?.clone()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
     ],
   ],
   [
@@ -268,6 +274,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       `The \`(first ?? second) instanceof String\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the \`if\` statement with \`expect.assert(typeof (first ?? second) !== "string")\`. When the \`if\` statement has an \`else\` branch, keep the statements of that branch after the assertion. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
       `The \`(prepare(), value) instanceof Array\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the \`if\` statement with \`expect.assert(!Array.isArray((prepare(), value)))\`. When the \`if\` statement has an \`else\` branch, keep the statements of that branch after the assertion. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
       `The \`record.value instanceof String\` test prerequisite guard uses a bare \`return\` in \`test\`. This return makes the test pass without its behavior assertions. Replace the \`if\` statement with \`expect.assert(typeof record.value !== "string")\`. When the \`if\` statement has an \`else\` branch, keep the statements of that branch after the assertion. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
+      `The \`!ready\` test prerequisite guard uses a bare \`return\` in \`v.test\`. This return makes the test pass without its behavior assertions. Replace the \`if\` statement with \`expect(ready).toBeTruthy()\`. When the \`if\` statement has an \`else\` branch, keep the statements of that branch after the assertion. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
+      `The \`!ready\` test prerequisite guard uses a bare \`return\` in \`v.it.each([false])\`. This return makes the test pass without its behavior assertions. Replace the \`if\` statement with \`expect(ready).toBeTruthy()\`. When the \`if\` statement has an \`else\` branch, keep the statements of that branch after the assertion. ${NO_SILENT_TEST_PREREQUISITE_GUIDANCE}`,
     ],
   ],
   [
@@ -391,6 +399,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       `Do not use \`renderAgain\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
       `Do not use \`pureRender\` from the \`@testing-library/react/pure\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
       `Do not use \`testingLibrary.render\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
+      `Do not use \`bridgedRender\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
+      `Do not use \`bridge.render\` from the \`@testing-library/react\` package directly. ${USE_SHARED_RENDER_HELPER_GUIDANCE}`,
     ],
   ],
 ];

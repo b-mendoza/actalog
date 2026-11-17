@@ -2,6 +2,7 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import { matchAssignableToGlobalType } from "../type-queries.ts";
 import {
   getConstInitializedDeclarator,
   getImportName,
@@ -207,6 +208,15 @@ export default defineRule({
         }
         const kind = getRecordKind(node.callee.object, context.sourceCode);
         if (kind !== "request" && kind !== "argument") return;
+        if (
+          matchAssignableToGlobalType(
+            node.callee.object,
+            context,
+            "Request",
+          ) === "no-match"
+        ) {
+          return;
+        }
         context.report({
           node,
           messageId: "lateBodyRead",

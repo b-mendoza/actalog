@@ -124,6 +124,31 @@ const matchConstituents = (
     : "no-match";
 };
 
+export const matchAssignableToGlobalType = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  typeName: string,
+): TypeMatch => {
+  const services = ESLintUtils.getParserServices(context, true);
+  if (services.program == null) return "inconclusive";
+  const checker = services.program.getTypeChecker();
+  const symbol = checker.resolveName(
+    typeName,
+    undefined,
+    ts.SymbolFlags.Type,
+    false,
+  );
+  if (symbol == null) return "inconclusive";
+  const target = checker.getDeclaredTypeOfSymbol(symbol);
+  return matchConstituents(
+    services.getTypeAtLocation(node),
+    checker,
+    (constituent) =>
+      (constituent.flags & INCONCLUSIVE_TYPE_FLAGS) === 0 &&
+      checker.isTypeAssignableTo(constituent, target),
+  );
+};
+
 type ValueQuery = Readonly<{
   checker: ts.TypeChecker;
   targets: ReadonlySet<ts.Node>;

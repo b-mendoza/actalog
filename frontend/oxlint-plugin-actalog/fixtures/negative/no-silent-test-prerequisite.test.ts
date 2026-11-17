@@ -80,3 +80,12 @@ test("returns for a grouped array operand", () => {
 test("returns for a member operand", () => {
   if (record.value instanceof String) return;
 });
+
+import * as v from "vitest";
+declare const ready: boolean;
+v.test("returns from a namespace test", () => {
+  if (!ready) return;
+});
+v.it.each([false])("returns from a namespace chain", () => {
+  if (!ready) return;
+});

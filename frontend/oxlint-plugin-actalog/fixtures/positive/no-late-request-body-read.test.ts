@@ -16,3 +16,8 @@ function unrelated(mockApi: {
   void info?.request.json();
 }
 void unrelated;
+
+const jsonMock = mockApi.fn<(value: { json(): string }) => void>();
+jsonMock.mock.calls[0]![0].json();
+const responseMock = mockApi.fn<(value: Response) => void>();
+responseMock.mock.calls[0]![0].clone();

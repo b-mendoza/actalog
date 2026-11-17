@@ -1,6 +1,8 @@
 import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import { importedName } from "../utilities.ts";
 
 export default defineRule({
   meta: {
@@ -16,10 +18,19 @@ export default defineRule({
   },
   create(context) {
     return {
-      "CallExpression[callee.name='expect'] > BinaryExpression.arguments[operator='instanceof']"(
+      "CallExpression > BinaryExpression.arguments[operator='instanceof']"(
         node: TSESTree.BinaryExpression,
       ) {
-        context.report({ node, messageId: "policy" });
+        const call = node.parent;
+        if (call.type !== AST_NODE_TYPES.CallExpression) return;
+        const { callee } = call;
+        if (
+          (callee.type === AST_NODE_TYPES.Identifier &&
+            callee.name === "expect") ||
+          importedName(callee, "vitest", context.sourceCode) === "expect"
+        ) {
+          context.report({ node, messageId: "policy" });
+        }
       },
     };
   },

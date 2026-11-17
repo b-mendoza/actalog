@@ -439,6 +439,13 @@ const isKyJson =
 if (!isKyJson) return;
 ```
 
+Use `matchAssignableToGlobalType` when structural compatibility with a global type is sufficient:
+
+```ts
+const request = matchAssignableToGlobalType(receiver, context, "Request");
+if (request === "no-match") return;
+```
+
 Identify a class or interface instance with `matchValueFromModule`. It follows the type declaration and base types, not a compatible shape:
 
 ```ts
