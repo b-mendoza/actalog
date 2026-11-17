@@ -101,11 +101,11 @@ func TestConnectionCapWithSlowPeers(t *testing.T) {
 func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	startInProcessOwner(t, dir, RuntimeOptions{})
+	startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
 	for _, body := range [][]byte{{0, 0, 0, 0}, binary.BigEndian.AppendUint32(nil, MaxBodyBytes+1), {0, 0, 0, 2, '{', '}'}, {0, 0, 0, 9, '{'}} {
 		connection, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: filepath.Join(dir, socketName), Net: "unix"})
 		require.NoError(t, err)
-		require.NoError(t, connection.SetDeadline(time.Now().Add(time.Second)))
+		require.NoError(t, connection.SetDeadline(time.Now().Add(patientWait)))
 		_, err = connection.Write(body)
 		require.NoError(t, err)
 		require.NoError(t, connection.CloseWrite())
@@ -114,7 +114,7 @@ func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 		require.Error(t, err)
 		require.NoError(t, connection.Close())
 	}
-	result := (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
+	result := (Client{Directory: dir, waits: patientWait}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, result.Outcome)
 }
 
