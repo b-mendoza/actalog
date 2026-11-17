@@ -1,5 +1,6 @@
 import type { KyInstance, Options } from "ky";
 import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import { getAppBindings as wrappedBindings } from "./require-backend-request-signal.server.ts";
 
 export function request(signal: AbortSignal, options: Options) {
   const bindings = readBindings();
@@ -15,4 +16,8 @@ export function unrelated(
 ) {
   client.get("/api/health");
   readBindings().httpClient.get("/api/health");
+}
+export const getAppBindings = readBindings;
+export function wrapped() {
+  wrappedBindings().httpClient.get("/api/health");
 }

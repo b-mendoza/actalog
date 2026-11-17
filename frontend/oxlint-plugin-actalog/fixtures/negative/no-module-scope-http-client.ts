@@ -1,3 +1,4 @@
+import type { KyInstance } from "ky";
 import request from "ky";
 import * as kyModule from "ky";
 import { createHttpClient as buildClient } from "#/shared/libs/ky/http-client.mod.server";
@@ -15,3 +16,7 @@ export { fromAlias, fromFactory, fromNamespace, fromDefaultNamespace };
 
 const { create: makeClient } = request;
 export const extractedClient = makeClient({});
+
+declare const shared: KyInstance;
+export const derived = shared.extend({});
+export const recreated = shared.create({});

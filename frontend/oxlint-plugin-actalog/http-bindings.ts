@@ -1,6 +1,8 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
+import type { RuleContext } from "./type-queries.ts";
+import { isModuleExport } from "./type-queries.ts";
 import {
   getConstDeclaratorInitializer,
   getConstInitializedDeclarator,
@@ -13,9 +15,14 @@ import {
 
 const APP_BINDINGS_MODULE =
   "#/shared/middlewares/app-bindings/app-bindings.mod";
+const BINDINGS_GETTER = {
+  moduleName: APP_BINDINGS_MODULE,
+  exportName: "getAppBindings",
+};
 const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "head"]);
 
 type HttpBindingKind =
+  | "other-module"
   | "app-bindings-module"
   | "bindings-getter"
   | "bindings"
@@ -43,23 +50,36 @@ const getHttpMemberKind = (
   return HTTP_MEMBER_KINDS[objectKind]?.[property] ?? null;
 };
 
-const getHttpImportKind = (
-  definition: TSESLint.Scope.Definition,
-): HttpBindingKind | null => {
-  const declaration = getRuntimeImportDeclaration(definition);
-  if (declaration == null) return null;
-  const moduleKind = getHttpImportModuleKind(declaration.source.value);
-  const specifier = definition.node;
-  if (specifier.type === AST_NODE_TYPES.ImportNamespaceSpecifier) {
-    return moduleKind;
-  }
+const getImportedName = (
+  specifier: TSESLint.Scope.Definition["node"],
+): string => {
   const member =
     specifier.type === AST_NODE_TYPES.ImportSpecifier
       ? specifier.imported
       : null;
   const name =
     member?.type === AST_NODE_TYPES.Identifier ? member.name : member?.value;
-  return getHttpMemberKind(moduleKind, name ?? "default");
+  return name ?? "default";
+};
+
+// An import from another module can be a re-export of the bindings getter.
+// Only TypeScript symbols can resolve it.
+const getHttpImportKind = (
+  definition: TSESLint.Scope.Definition,
+  context: RuleContext,
+): HttpBindingKind | null => {
+  const declaration = getRuntimeImportDeclaration(definition);
+  if (declaration == null) return null;
+  const moduleKind = getHttpImportModuleKind(declaration.source.value);
+  if (definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier) {
+    return moduleKind ?? "other-module";
+  }
+  if (moduleKind != null) {
+    return getHttpMemberKind(moduleKind, getImportedName(definition.node));
+  }
+  return isModuleExport(definition.name, context, BINDINGS_GETTER)
+    ? "bindings-getter"
+    : null;
 };
 
 const getHttpImportModuleKind = (source: string): HttpBindingKind | null => {
@@ -70,11 +90,11 @@ const getHttpImportModuleKind = (source: string): HttpBindingKind | null => {
 
 const getDestructuredHttpKind = ({
   definition,
-  sourceCode,
+  context,
   seen,
 }: {
   definition: TSESLint.Scope.Definition;
-  sourceCode: TSESLint.SourceCode;
+  context: RuleContext;
   seen: Set<TSESLint.Scope.Variable>;
 }): HttpBindingKind | null => {
   const declaration = getConstInitializedDeclarator(definition);
@@ -94,26 +114,26 @@ const getDestructuredHttpKind = ({
     return null;
   }
   return getHttpMemberKind(
-    getHttpBindingKind(declaration.initializer, sourceCode, seen),
+    getHttpBindingKind(declaration.initializer, context, seen),
     getHttpPropertyName(property),
   );
 };
 
 const getHttpVariableKind = (
   variable: TSESLint.Scope.Variable,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
   seen: Set<TSESLint.Scope.Variable>,
 ): HttpBindingKind | null => {
   for (const definition of variable.defs) {
-    const imported = getHttpImportKind(definition);
+    const imported = getHttpImportKind(definition, context);
     if (imported != null) return imported;
     const initializer = getConstDeclaratorInitializer(definition);
     if (initializer != null) {
-      return getHttpBindingKind(initializer, sourceCode, seen);
+      return getHttpBindingKind(initializer, context, seen);
     }
     const destructured = getDestructuredHttpKind({
       definition,
-      sourceCode,
+      context,
       seen,
     });
     if (destructured != null) return destructured;
@@ -121,41 +141,51 @@ const getHttpVariableKind = (
   return null;
 };
 
+const getHttpMemberExpressionKind = (
+  node: TSESTree.MemberExpression,
+  context: RuleContext,
+  seen: Set<TSESLint.Scope.Variable>,
+): HttpBindingKind | null => {
+  const objectKind = getHttpBindingKind(node.object, context, seen);
+  if (objectKind !== "other-module") {
+    return getHttpMemberKind(objectKind, getStaticPropertyName(node));
+  }
+  return isModuleExport(node.property, context, BINDINGS_GETTER)
+    ? "bindings-getter"
+    : null;
+};
+
 // Follow local const aliases only. Cross-file and mutable data flow need type analysis.
 export const getHttpBindingKind = (
   expression: TSESTree.Node,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
   seen = new Set<TSESLint.Scope.Variable>(),
 ): HttpBindingKind | null => {
   const node = unwrapHttpExpression(expression);
   if (node.type === AST_NODE_TYPES.CallExpression) {
-    return getHttpBindingKind(node.callee, sourceCode, seen) ===
-      "bindings-getter"
+    return getHttpBindingKind(node.callee, context, seen) === "bindings-getter"
       ? "bindings"
       : null;
   }
   if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return getHttpMemberKind(
-      getHttpBindingKind(node.object, sourceCode, seen),
-      getStaticPropertyName(node),
-    );
+    return getHttpMemberExpressionKind(node, context, seen);
   }
   if (node.type !== AST_NODE_TYPES.Identifier) return null;
-  const variable = getReferencedVariable(node, sourceCode);
+  const variable = getReferencedVariable(node, context.sourceCode);
   if (variable == null || seen.has(variable)) return null;
   seen.add(variable);
-  return getHttpVariableKind(variable, sourceCode, seen);
+  return getHttpVariableKind(variable, context, seen);
 };
 
 export const getHttpRequestKind = (
   node: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): "backend-client" | "ky" | null => {
   const callee = unwrapHttpExpression(node.callee);
-  if (getHttpBindingKind(callee, sourceCode) === "ky") return "ky";
+  if (getHttpBindingKind(callee, context) === "ky") return "ky";
   if (callee.type !== AST_NODE_TYPES.MemberExpression) return null;
   const method = getStaticPropertyName(callee);
   if (method == null || !HTTP_METHODS.has(method)) return null;
-  const kind = getHttpBindingKind(callee.object, sourceCode);
+  const kind = getHttpBindingKind(callee.object, context);
   return kind === "backend-client" || kind === "ky" ? kind : null;
 };

@@ -426,3 +426,24 @@ const member = matchMemberFromModule(node.callee, context, {
 if (member === "no-match") return;
 context.report({ node, messageId: "policy" });
 ```
+
+To extend a syntax check, add reports only for `"match"`:
+
+```ts
+const isKyJson =
+  isTrackedRequest ||
+  matchMemberFromModule(callee, context, {
+    moduleName: "ky",
+    exportNames: ["ResponsePromise"],
+  }) === "match";
+if (!isKyJson) return;
+```
+
+Identify an imported value through re-exports by its TypeScript symbol, not by its name or import source. `isModuleExport` follows import aliases to the export. A wrapper and a parameter with the same name are different symbols. Without type information it gives `false`, so the syntax result stays:
+
+```ts
+const isBindingsGetter = isModuleExport(definition.name, context, {
+  moduleName: "#/shared/middlewares/app-bindings/app-bindings.mod",
+  exportName: "getAppBindings",
+});
+```

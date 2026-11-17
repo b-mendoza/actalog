@@ -1,4 +1,6 @@
 import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import { getAppBindings as bridgedBindings } from "../support/reexports.ts";
+import * as bridge from "../support/reexports.ts";
 
 export function request(signal: AbortSignal, backendUrl: string, path: string) {
   const { httpClient: client } = readBindings();
@@ -9,4 +11,8 @@ export function request(signal: AbortSignal, backendUrl: string, path: string) {
   client.head("/\\backend.test", { signal });
   // @ts-expect-error TS2554: The fixture checks a missing path argument.
   readBindings().httpClient.get();
+}
+export function bridged(signal: AbortSignal) {
+  bridgedBindings().httpClient.get("https://backend.test", { signal });
+  bridge.getAppBindings().httpClient.get("https://backend.test", { signal });
 }

@@ -2,9 +2,11 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { getHttpRequestKind } from "../http-bindings.ts";
+import { matchMemberFromModule } from "../type-queries.ts";
 import { getStaticPropertyName, unwrapHttpExpression } from "../utilities.ts";
 
 const EMPTY_ARGUMENT_COUNT = 0;
+const RESPONSE_PROMISE = { moduleName: "ky", exportNames: ["ResponsePromise"] };
 
 export default defineRule({
   meta: {
@@ -27,9 +29,13 @@ export default defineRule({
           return;
         }
         const request = unwrapHttpExpression(callee.object);
+        const isRequestCall = request.type === AST_NODE_TYPES.CallExpression;
+        const isTrackedRequest =
+          isRequestCall && getHttpRequestKind(request, context) != null;
+        // A stored request or a typed Ky client needs the member declaration.
         if (
-          request.type !== AST_NODE_TYPES.CallExpression ||
-          getHttpRequestKind(request, context.sourceCode) == null
+          !isTrackedRequest &&
+          matchMemberFromModule(callee, context, RESPONSE_PROMISE) !== "match"
         ) {
           return;
         }
@@ -38,7 +44,7 @@ export default defineRule({
           messageId: "missingSchema",
           data: {
             source: context.sourceCode
-              .getText(request.callee)
+              .getText(isRequestCall ? request.callee : request)
               .replaceAll(/\s+/gv, ""),
           },
         });

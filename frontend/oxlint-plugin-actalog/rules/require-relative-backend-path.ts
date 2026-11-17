@@ -50,7 +50,7 @@ export default defineRule({
     }
     return {
       CallExpression(node) {
-        if (getHttpRequestKind(node, context.sourceCode) !== "backend-client") {
+        if (getHttpRequestKind(node, context) !== "backend-client") {
           return;
         }
         const [argument] = node.arguments;

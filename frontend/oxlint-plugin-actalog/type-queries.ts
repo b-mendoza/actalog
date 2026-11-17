@@ -4,13 +4,18 @@ import ts from "typescript";
 
 import { getStaticPropertyName } from "./utilities.ts";
 
-type RuleContext = Readonly<TSESLint.RuleContext<string, []>>;
+export type RuleContext = Readonly<TSESLint.RuleContext<string, []>>;
 
 type TypeMatch = "inconclusive" | "match" | "no-match";
 
 type ModuleExports = Readonly<{
   moduleName: string;
   exportNames: readonly string[];
+}>;
+
+type ModuleExport = Readonly<{
+  moduleName: string;
+  exportName: string;
 }>;
 
 // ESLint creates one context for each rule and each linted file. The cache
@@ -190,5 +195,30 @@ export const matchMemberFromModule = (
         targets,
         visited: new Set(),
       }),
+  );
+};
+
+// A wrapper or a binding with the same name is a different symbol. A
+// configuration without type information gives `false`.
+export const isModuleExport = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  { moduleName, exportName }: ModuleExport,
+): boolean => {
+  const services = ESLintUtils.getParserServices(context, true);
+  if (services.program == null) return false;
+  const moduleSymbol = getModuleSymbol(context, services.program, moduleName);
+  if (moduleSymbol == null) return false;
+  const checker = services.program.getTypeChecker();
+  const exported = checker
+    .getExportsOfModule(moduleSymbol)
+    .find((candidate) => candidate.name === exportName);
+  const symbol = checker.getSymbolAtLocation(
+    services.esTreeNodeToTSNodeMap.get(node),
+  );
+  return (
+    exported != null &&
+    symbol != null &&
+    resolveAlias(symbol, checker) === resolveAlias(exported, checker)
   );
 };
