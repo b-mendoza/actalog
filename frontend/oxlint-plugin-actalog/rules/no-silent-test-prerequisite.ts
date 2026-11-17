@@ -1,6 +1,7 @@
-import type { ESTree, SourceCode } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   functionOwner,
   getImportName,
@@ -13,16 +14,16 @@ const isTestApiName = (name: string | null): boolean =>
   name === "it" || name === "test";
 
 const isTestApiCallChain = (
-  node: ESTree.Expression | ESTree.Super,
-  sourceCode: SourceCode,
+  node: TSESTree.Expression | TSESTree.Super,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
-  if (node.type === "CallExpression") {
+  if (node.type === AST_NODE_TYPES.CallExpression) {
     return isTestApiCallChain(node.callee, sourceCode);
   }
-  if (node.type === "MemberExpression") {
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
     return isTestApiCallChain(node.object, sourceCode);
   }
-  if (node.type !== "Identifier") return false;
+  if (node.type !== AST_NODE_TYPES.Identifier) return false;
   const definitions = getReferencedVariable(node, sourceCode)?.defs ?? [];
   return definitions.length === 0
     ? isTestApiName(node.name)
@@ -32,16 +33,18 @@ const isTestApiCallChain = (
 };
 
 const getEnclosingTestApi = (
-  node: ESTree.ReturnStatement,
-  sourceCode: SourceCode,
+  node: TSESTree.ReturnStatement,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const owner = functionOwner(node);
   if (!isFunction(owner)) return null;
   const call = owner.parent;
   if (
-    call.type !== "CallExpression" ||
+    call.type !== AST_NODE_TYPES.CallExpression ||
+    // eslint-disable-next-line sonarjs/different-types-comparison -- The owner type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match.
     call.arguments.find((argument) => isFunction(argument)) !== owner ||
-    (call.parent.type === "CallExpression" && call.parent.callee === call) ||
+    (call.parent.type === AST_NODE_TYPES.CallExpression &&
+      call.parent.callee === call) ||
     !isTestApiCallChain(call.callee, sourceCode)
   ) {
     return null;
@@ -50,20 +53,22 @@ const getEnclosingTestApi = (
 };
 
 const getCallArgument = (
-  node: ESTree.Expression,
-  sourceCode: SourceCode,
+  node: TSESTree.Expression | TSESTree.PrivateIdentifier,
+  sourceCode: TSESLint.SourceCode,
 ): string => {
   const expression = sourceCode.getText(node);
-  return node.type === "SequenceExpression" ? `(${expression})` : expression;
+  return node.type === AST_NODE_TYPES.SequenceExpression
+    ? `(${expression})`
+    : expression;
 };
 
 const getInstanceofCondition = (
-  test: ESTree.BinaryExpression,
-  sourceCode: SourceCode,
+  test: TSESTree.BinaryExpression,
+  sourceCode: TSESLint.SourceCode,
   isNegated: boolean,
 ): string => {
   if (
-    test.right.type !== "Identifier" ||
+    test.right.type !== AST_NODE_TYPES.Identifier ||
     ![
       "Array",
       "Function",
@@ -99,18 +104,19 @@ const getInstanceofCondition = (
 };
 
 const getGuardAssertion = (
-  test: ESTree.Expression,
-  sourceCode: SourceCode,
+  test: TSESTree.Expression,
+  sourceCode: TSESLint.SourceCode,
 ): string => {
-  const isNegated = test.type === "UnaryExpression" && test.operator === "!";
+  const isNegated =
+    test.type === AST_NODE_TYPES.UnaryExpression && test.operator === "!";
   const condition = isNegated ? test.argument : test;
   if (
-    condition.type === "BinaryExpression" &&
+    condition.type === AST_NODE_TYPES.BinaryExpression &&
     condition.operator === "instanceof"
   ) {
     return `expect.assert(${getInstanceofCondition(condition, sourceCode, isNegated)})`;
   }
-  if (isNegated && condition.type === "Identifier") {
+  if (isNegated && condition.type === AST_NODE_TYPES.Identifier) {
     return `expect(${condition.name}).toBeTruthy()`;
   }
   return `expect(${getCallArgument(test, sourceCode)}).toBeFalsy()`;
@@ -133,10 +139,12 @@ export default defineRule({
       ReturnStatement(node) {
         if (node.argument != null) return;
         const consequent =
-          node.parent.type === "BlockStatement" ? node.parent : node;
+          node.parent.type === AST_NODE_TYPES.BlockStatement
+            ? node.parent
+            : node;
         const ifStatement = consequent.parent;
         if (
-          ifStatement.type !== "IfStatement" ||
+          ifStatement.type !== AST_NODE_TYPES.IfStatement ||
           ifStatement.consequent !== consequent
         ) {
           return;

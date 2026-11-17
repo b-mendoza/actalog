@@ -1,6 +1,7 @@
-import type { Definition, ESTree, SourceCode, Variable } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 import {
   getConstInitializedDeclarator,
@@ -23,27 +24,30 @@ const QUERY_METHODS = new Set([
   "prefetchInfiniteQuery",
 ]);
 
-type Loader = ESTree.ArrowFunctionExpression | ESTree.Function;
+type Loader =
+  | TSESTree.ArrowFunctionExpression
+  | TSESTree.FunctionDeclaration
+  | TSESTree.FunctionExpression;
 interface ContextPathOptions {
   loader: Loader;
-  sourceCode: SourceCode;
-  seen: Set<Variable>;
+  sourceCode: TSESLint.SourceCode;
+  seen: Set<TSESLint.Scope.Variable>;
 }
 const EMPTY_DEFINITION_COUNT = 0;
 
 const getQueryLoader = (
-  node: ESTree.CallExpression,
-  sourceCode: SourceCode,
+  node: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
 ): Loader | null => {
   const callee = unwrapHttpExpression(node.callee);
   if (
-    callee.type !== "MemberExpression" ||
+    callee.type !== AST_NODE_TYPES.MemberExpression ||
     !QUERY_METHODS.has(getStaticPropertyName(callee) ?? "")
   ) {
     return null;
   }
   for (
-    let owner: ESTree.Node | null = node.parent;
+    let owner: TSESTree.Node | undefined = node.parent;
     owner != null;
     owner = owner.parent
   ) {
@@ -53,7 +57,7 @@ const getQueryLoader = (
       getContextPath(callee.object, {
         loader,
         sourceCode,
-        seen: new Set<Variable>(),
+        seen: new Set<TSESLint.Scope.Variable>(),
       }) === "input.context.queryClient"
       ? loader
       : null;
@@ -63,19 +67,19 @@ const getQueryLoader = (
 
 const getRouteLoader = (
   owner: Loader,
-  sourceCode: SourceCode,
+  sourceCode: TSESLint.SourceCode,
 ): Loader | null => {
   const property = owner.parent;
   if (
-    property.type !== "Property" ||
+    property.type !== AST_NODE_TYPES.Property ||
     getHttpPropertyName(property) !== "loader"
   ) {
     return null;
   }
   const options = property.parent;
   if (
-    options.type !== "ObjectExpression" ||
-    options.parent.type !== "CallExpression"
+    options.type !== AST_NODE_TYPES.ObjectExpression ||
+    options.parent.type !== AST_NODE_TYPES.CallExpression
   ) {
     return null;
   }
@@ -85,13 +89,13 @@ const getRouteLoader = (
 };
 
 const getDefinitionPath = (
-  definition: Definition,
+  definition: TSESLint.Scope.Definition,
   options: ContextPathOptions,
 ): string | null => {
   const [parameter] = options.loader.params;
   if (
     parameter != null &&
-    definition.type === "Parameter" &&
+    definition.type === TSESLint.Scope.DefinitionType.Parameter &&
     definition.node === options.loader
   ) {
     const path = getPatternPath(definition.name, parameter);
@@ -105,7 +109,7 @@ const getDefinitionPath = (
 };
 
 const getContextReferencePath = (
-  node: Extract<ESTree.Node, { type: "Identifier" }>,
+  node: Extract<TSESTree.Node, { type: "Identifier" }>,
   options: ContextPathOptions,
 ): string | null => {
   const variable = getReferencedVariable(node, options.sourceCode);
@@ -119,25 +123,30 @@ const getContextReferencePath = (
 };
 
 const getContextPath = (
-  expression: ESTree.Node,
+  expression: TSESTree.Node,
   options: ContextPathOptions,
 ): string | null => {
   const node = unwrapHttpExpression(expression);
-  if (node.type === "MemberExpression") {
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
     const source = getContextPath(node.object, options);
     const key = getStaticPropertyName(node);
     return source == null || key == null ? null : `${source}.${key}`;
   }
-  return node.type === "Identifier"
+  return node.type === AST_NODE_TYPES.Identifier
     ? getContextReferencePath(node, options)
     : null;
 };
 
-const getOuterExpression = (node: ESTree.CallExpression): ESTree.Expression => {
-  let expression: ESTree.Expression = node;
+const getOuterExpression = (
+  node: TSESTree.CallExpression,
+): TSESTree.Expression => {
+  let expression: TSESTree.Expression = node;
   let { parent } = expression;
   // Keep angle-bracket assertions opaque, as unwrapHttpExpression does.
-  while (isTransparentExpression(parent) && parent.type !== "TSTypeAssertion") {
+  while (
+    isTransparentExpression(parent) &&
+    parent.type !== AST_NODE_TYPES.TSTypeAssertion
+  ) {
     expression = parent;
     ({ parent } = expression);
   }
@@ -145,61 +154,66 @@ const getOuterExpression = (node: ESTree.CallExpression): ESTree.Expression => {
 };
 
 const getChainedCall = (
-  node: ESTree.Expression,
-): ESTree.CallExpression | null => {
+  node: TSESTree.Expression,
+): TSESTree.CallExpression | null => {
   const { parent } = node;
-  if (parent.type !== "MemberExpression" || parent.object !== node) {
+  if (
+    parent.type !== AST_NODE_TYPES.MemberExpression ||
+    parent.object !== node
+  ) {
     return null;
   }
-  return parent.parent.type === "CallExpression" &&
+  return parent.parent.type === AST_NODE_TYPES.CallExpression &&
     parent.parent.callee === parent
     ? parent.parent
     : null;
 };
 
 const isGlobalUndefined = (
-  node: Extract<ESTree.Node, { type: "Identifier" }>,
-  sourceCode: SourceCode,
+  node: Extract<TSESTree.Node, { type: "Identifier" }>,
+  sourceCode: TSESLint.SourceCode,
 ): boolean =>
   node.name === "undefined" &&
   (getReferencedVariable(node, sourceCode)?.defs.length ??
     EMPTY_DEFINITION_COUNT) === EMPTY_DEFINITION_COUNT;
 
 const hasRejectionHandler = (
-  node: ESTree.CallExpression,
-  sourceCode: SourceCode,
+  node: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   if (getStaticPropertyName(node.callee) !== "catch") return false;
   const [handler] = node.arguments;
   if (handler == null) return false;
   const expression = unwrapHttpExpression(handler);
-  if (expression.type === "Literal" && expression.value == null) return false;
+  if (expression.type === AST_NODE_TYPES.Literal && expression.value == null) {
+    return false;
+  }
   return (
-    expression.type !== "Identifier" ||
+    expression.type !== AST_NODE_TYPES.Identifier ||
     !isGlobalUndefined(expression, sourceCode)
   );
 };
 
 const isWaitedExpression = (
-  expression: ESTree.Expression,
+  expression: TSESTree.Expression,
   loader: Loader,
 ): boolean =>
-  expression.parent.type === "AwaitExpression" ||
-  expression.parent.type === "ReturnStatement" ||
-  (loader.type === "ArrowFunctionExpression" && loader.body === expression);
+  expression.parent.type === AST_NODE_TYPES.AwaitExpression ||
+  expression.parent.type === AST_NODE_TYPES.ReturnStatement ||
+  (loader.type === AST_NODE_TYPES.ArrowFunctionExpression &&
+    loader.body === expression);
 
 const isNeededByLaterQuery = (
-  expression: ESTree.Expression,
+  expression: TSESTree.Expression,
   loader: Loader,
-  sourceCode: SourceCode,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const awaited = expression.parent;
-  if (awaited.type !== "AwaitExpression") return false;
+  if (awaited.type !== AST_NODE_TYPES.AwaitExpression) return false;
   const declaration = awaited.parent;
   if (
-    declaration.type !== "VariableDeclarator" ||
-    declaration.id.type !== "Identifier" ||
-    declaration.parent.type !== "VariableDeclaration" ||
+    declaration.type !== AST_NODE_TYPES.VariableDeclarator ||
+    declaration.id.type !== AST_NODE_TYPES.Identifier ||
     declaration.parent.kind !== "const"
   ) {
     return false;
@@ -209,13 +223,13 @@ const isNeededByLaterQuery = (
   return (
     variable?.references.some((reference) => {
       if (!reference.isRead()) return false;
-      let child: ESTree.Node = reference.identifier;
-      let { parent }: { parent: ESTree.Node | null } = child;
+      let child: TSESTree.Node = reference.identifier;
+      let { parent }: { parent: TSESTree.Node | undefined } = child;
       while (parent != null && parent !== loader) {
         const argumentNode = child;
         const [parentStart] = parent.range;
         if (
-          parent.type === "CallExpression" &&
+          parent.type === AST_NODE_TYPES.CallExpression &&
           parent.arguments.some((argument) => argument === argumentNode) &&
           parentStart > queryEnd &&
           getQueryLoader(parent, sourceCode) === loader
@@ -231,9 +245,9 @@ const isNeededByLaterQuery = (
 };
 
 const getPromiseUse = (
-  call: ESTree.CallExpression,
+  call: TSESTree.CallExpression,
   loader: Loader,
-  sourceCode: SourceCode,
+  sourceCode: TSESLint.SourceCode,
 ): "wait" | "uncaught" | null => {
   let expression = getOuterExpression(call);
   let hasCatch = false;
@@ -248,7 +262,7 @@ const getPromiseUse = (
     return isNeededByLaterQuery(expression, loader, sourceCode) ? null : "wait";
   }
   return !hasCatch &&
-    parent.type === "UnaryExpression" &&
+    parent.type === AST_NODE_TYPES.UnaryExpression &&
     parent.operator === "void"
     ? "uncaught"
     : null;

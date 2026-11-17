@@ -1,6 +1,7 @@
-import type { Definition, ESTree, SourceCode, Variable } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   getConstInitializedDeclarator,
   getImportName,
@@ -50,12 +51,12 @@ const getMemberKind = (
 };
 
 const getPropertyKey = (
-  key: ESTree.Node,
+  key: TSESTree.Node,
   isComputed: boolean,
 ): string | null => {
-  if (!isComputed && key.type === "Identifier") return key.name;
+  if (!isComputed && key.type === AST_NODE_TYPES.Identifier) return key.name;
   if (
-    key.type === "Literal" &&
+    key.type === AST_NODE_TYPES.Literal &&
     (typeof key.value === "string" || typeof key.value === "number")
   ) {
     return String(key.value);
@@ -64,44 +65,51 @@ const getPropertyKey = (
 };
 
 const getPatternKind = (
-  pattern: ESTree.BindingPattern,
-  target: ESTree.Node,
+  pattern: TSESTree.BindingName,
+  target: TSESTree.Node,
   kind: RecordKind | null,
 ): RecordKind | null => {
   if (pattern === target) return kind;
   const { parent } = target;
   if (parent == null) return null;
-  if (parent.type === "AssignmentPattern") {
+  if (parent.type === AST_NODE_TYPES.AssignmentPattern) {
     return parent.left === target
       ? getPatternKind(pattern, parent, kind)
       : null;
   }
-  if (parent.type === "ArrayPattern") {
-    const elements: ReadonlyArray<ESTree.Node | null> = parent.elements;
+  if (parent.type === AST_NODE_TYPES.ArrayPattern) {
+    const elements: ReadonlyArray<TSESTree.Node | null> = parent.elements;
     return getMemberKind(
       getPatternKind(pattern, parent, kind),
       String(elements.indexOf(target)),
     );
   }
-  if (parent.type !== "Property" || parent.value !== target) return null;
+  if (parent.type !== AST_NODE_TYPES.Property || parent.value !== target) {
+    return null;
+  }
   return getMemberKind(
     getPatternKind(pattern, parent.parent, kind),
     getPropertyKey(parent.key, parent.computed),
   );
 };
 
-const getImportKind = (definition: Definition): RecordKind | null => {
+const getImportKind = (
+  definition: TSESLint.Scope.Definition,
+): RecordKind | null => {
   const name = getImportName(definition, "vitest");
-  if (name === "*" && definition.node.type === "ImportNamespaceSpecifier") {
+  if (
+    name === "*" &&
+    definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier
+  ) {
     return "vitest";
   }
   return name === "vi" ? "vi" : null;
 };
 
 const getRecordReferenceKind = (
-  node: Extract<ESTree.Node, { type: "Identifier" }>,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  node: Extract<TSESTree.Node, { type: "Identifier" }>,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
   const variable = getReferencedVariable(node, sourceCode);
   if (variable == null || seen.has(variable)) return null;
@@ -110,7 +118,12 @@ const getRecordReferenceKind = (
     const imported = getImportKind(definition);
     if (imported != null) return imported;
     const declaration = getConstInitializedDeclarator(definition);
-    if (declaration == null || definition.type !== "Variable") continue;
+    if (
+      declaration == null ||
+      definition.type !== TSESLint.Scope.DefinitionType.Variable
+    ) {
+      continue;
+    }
     return getPatternKind(
       declaration.node.id,
       definition.name,
@@ -121,14 +134,14 @@ const getRecordReferenceKind = (
 };
 
 const getCallKind = (
-  node: ESTree.CallExpression,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  node: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
   if (getRecordKind(node.callee, sourceCode, new Set(seen)) === "factory") {
     return "mock";
   }
-  if (node.callee.type !== "MemberExpression") return null;
+  if (node.callee.type !== AST_NODE_TYPES.MemberExpression) return null;
   const kind = getRecordKind(node.callee.object, sourceCode, seen);
   const method = getStaticPropertyName(node.callee);
   if (kind === "calls" && method === "at") return "call";
@@ -136,9 +149,9 @@ const getCallKind = (
 };
 
 const getRecordMemberKind = (
-  node: ESTree.MemberExpression,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  node: TSESTree.MemberExpression,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
   const kind = getRecordKind(node.object, sourceCode, seen);
   const property = getPropertyKey(node.property, node.computed);
@@ -146,27 +159,27 @@ const getRecordMemberKind = (
   return getMemberKind(kind, property);
 };
 
-const isRecordWrapper = (node: ESTree.Node) =>
-  node.type === "ChainExpression" ||
-  node.type === "TSAsExpression" ||
-  node.type === "TSNonNullExpression" ||
-  node.type === "TSSatisfiesExpression";
+const isRecordWrapper = (node: TSESTree.Node) =>
+  node.type === AST_NODE_TYPES.ChainExpression ||
+  node.type === AST_NODE_TYPES.TSAsExpression ||
+  node.type === AST_NODE_TYPES.TSNonNullExpression ||
+  node.type === AST_NODE_TYPES.TSSatisfiesExpression;
 
 const getRecordKind = (
-  node: ESTree.Node,
-  sourceCode: SourceCode,
-  seen = new Set<Variable>(),
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+  seen = new Set<TSESLint.Scope.Variable>(),
 ): RecordKind | null => {
   if (isRecordWrapper(node)) {
     return getRecordKind(node.expression, sourceCode, seen);
   }
-  if (node.type === "MemberExpression") {
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
     return getRecordMemberKind(node, sourceCode, seen);
   }
-  if (node.type === "CallExpression") {
+  if (node.type === AST_NODE_TYPES.CallExpression) {
     return getCallKind(node, sourceCode, seen);
   }
-  if (node.type !== "Identifier") return null;
+  if (node.type !== AST_NODE_TYPES.Identifier) return null;
   return getRecordReferenceKind(node, sourceCode, seen);
 };
 
@@ -187,7 +200,7 @@ export default defineRule({
     return {
       CallExpression(node) {
         if (
-          node.callee.type !== "MemberExpression" ||
+          node.callee.type !== AST_NODE_TYPES.MemberExpression ||
           !BODY_METHODS.has(getStaticPropertyName(node.callee) ?? "")
         ) {
           return;

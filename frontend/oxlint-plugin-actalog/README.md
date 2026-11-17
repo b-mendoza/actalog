@@ -1,8 +1,8 @@
-# Actalog Oxlint plugin
+# Actalog ESLint plugin
 
 ## Checks
 
-The `actalog/*` rules run only in ESLint.
+The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`.
 
 `fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It builds the enabled rule list from the plugin. Positive fixtures expect no messages from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The fixture check excludes this rule. The ESLint configuration test checks its message and file scopes. The fixture check compares exact messages in source-position order within each file. It fails on parser or project-service errors and on empty lint results. It runs in `pnpm test`.
 

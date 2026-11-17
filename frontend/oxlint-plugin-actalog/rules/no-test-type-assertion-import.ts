@@ -1,8 +1,12 @@
-import type { ESTree } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
-const isRestrictedName = (name: ESTree.ModuleExportName): boolean => {
-  const value = name.type === "Literal" ? name.value : name.name;
+import { defineRule } from "../define-rule.ts";
+
+const isRestrictedName = (
+  name: TSESTree.Identifier | TSESTree.StringLiteral,
+): boolean => {
+  const value = name.type === AST_NODE_TYPES.Literal ? name.value : name.name;
   return value === "expectTypeOf" || value === "*";
 };
 
@@ -26,8 +30,8 @@ export default defineRule({
         }
         for (const specifier of node.specifiers) {
           if (
-            specifier.type === "ImportNamespaceSpecifier" ||
-            (specifier.type === "ImportSpecifier" &&
+            specifier.type === AST_NODE_TYPES.ImportNamespaceSpecifier ||
+            (specifier.type === AST_NODE_TYPES.ImportSpecifier &&
               specifier.importKind !== "type" &&
               isRestrictedName(specifier.imported))
           ) {

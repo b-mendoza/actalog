@@ -1,6 +1,7 @@
-import type { ESTree, Variable } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   getReferencedVariable,
   getRuntimeImportDeclaration,
@@ -13,19 +14,21 @@ const TESTING_LIBRARY_SOURCES = new Set([
   "@testing-library/react/pure",
 ]);
 
-const getImportedName = (specifier: ESTree.ImportSpecifier): string => {
+const getImportedName = (specifier: TSESTree.ImportSpecifier): string => {
   const { imported } = specifier;
-  return imported.type === "Identifier" ? imported.name : imported.value;
+  return imported.type === AST_NODE_TYPES.Identifier
+    ? imported.name
+    : imported.value;
 };
 
 const getTestingLibraryNamespaceImportSource = (
-  variable: Variable,
+  variable: TSESLint.Scope.Variable,
 ): string | null => {
   for (const definition of variable.defs) {
     const declaration = getRuntimeImportDeclaration(definition);
     if (
       declaration == null ||
-      definition.node.type !== "ImportNamespaceSpecifier"
+      definition.node.type !== AST_NODE_TYPES.ImportNamespaceSpecifier
     ) {
       continue;
     }
@@ -59,7 +62,7 @@ export default defineRule({
         }
         for (const specifier of node.specifiers) {
           if (
-            specifier.type !== "ImportSpecifier" ||
+            specifier.type !== AST_NODE_TYPES.ImportSpecifier ||
             specifier.importKind === "type" ||
             getImportedName(specifier) !== "render"
           ) {
@@ -77,8 +80,8 @@ export default defineRule({
       },
       CallExpression(node) {
         if (
-          node.callee.type !== "MemberExpression" ||
-          node.callee.object.type !== "Identifier" ||
+          node.callee.type !== AST_NODE_TYPES.MemberExpression ||
+          node.callee.object.type !== AST_NODE_TYPES.Identifier ||
           getStaticPropertyName(node.callee) !== "render"
         ) {
           return;

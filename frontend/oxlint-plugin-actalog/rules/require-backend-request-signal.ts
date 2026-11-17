@@ -1,6 +1,7 @@
-import type { ESTree } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import { getHttpRequestKind } from "../http-bindings.ts";
 import {
   getHttpPropertyName,
@@ -9,10 +10,10 @@ import {
   unwrapHttpExpression,
 } from "../utilities.ts";
 
-const hasFinalSignal = (options: ESTree.ObjectExpression): boolean => {
+const hasFinalSignal = (options: TSESTree.ObjectExpression): boolean => {
   let hasSignal = false;
   for (const property of options.properties) {
-    if (property.type === "SpreadElement") {
+    if (property.type === AST_NODE_TYPES.SpreadElement) {
       hasSignal = false;
       continue;
     }
@@ -49,7 +50,10 @@ export default defineRule({
         const [, argument] = node.arguments;
         const options =
           argument == null ? null : unwrapHttpExpression(argument);
-        if (options?.type === "ObjectExpression" && hasFinalSignal(options)) {
+        if (
+          options?.type === AST_NODE_TYPES.ObjectExpression &&
+          hasFinalSignal(options)
+        ) {
           return;
         }
         context.report({

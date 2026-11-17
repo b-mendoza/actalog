@@ -9,7 +9,7 @@
     "enabled": false,
   },
   "ignore": {
-    // Ignore findings in generated output and in the Oxlint plugin, which is Node tooling, not React code.
+    // Ignore generated output and the custom ESLint plugin. The plugin is Node tooling, not React code.
     "files": [
       ".output/**",
       "coverage/**",

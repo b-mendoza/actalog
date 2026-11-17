@@ -1,5 +1,6 @@
-import { defineRule } from "@oxlint/plugins";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   functionOwner,
   getStaticPropertyName,
@@ -26,14 +27,14 @@ export default defineRule({
         ) {
           return;
         }
-        if (functionOwner(node).type === "Program") {
+        if (functionOwner(node).type === AST_NODE_TYPES.Program) {
           context.report({ node, messageId: "moduleTime" });
         }
       },
       CallExpression(node) {
         const { callee } = node;
         if (
-          callee.type !== "MemberExpression" ||
+          callee.type !== AST_NODE_TYPES.MemberExpression ||
           getStaticPropertyName(callee) !== "now"
         ) {
           return;
@@ -44,7 +45,7 @@ export default defineRule({
         ) {
           return;
         }
-        if (functionOwner(node).type === "Program") {
+        if (functionOwner(node).type === AST_NODE_TYPES.Program) {
           context.report({ node, messageId: "moduleTime" });
         }
       },

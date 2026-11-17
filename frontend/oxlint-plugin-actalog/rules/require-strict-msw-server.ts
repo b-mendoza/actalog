@@ -1,6 +1,7 @@
-import type { ESTree, SourceCode, Variable } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   getConstDeclaratorInitializer,
   getImportName,
@@ -12,12 +13,13 @@ import {
 } from "../utilities.ts";
 
 const getImportedApi = (
-  node: ESTree.Node,
+  node: TSESTree.Node,
   source: string,
-  sourceCode: SourceCode,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
-  const reference = node.type === "MemberExpression" ? node.object : node;
-  if (reference.type !== "Identifier") return null;
+  const reference =
+    node.type === AST_NODE_TYPES.MemberExpression ? node.object : node;
+  if (reference.type !== AST_NODE_TYPES.Identifier) return null;
   const variable = getReferencedVariable(reference, sourceCode);
   const definition = variable?.defs.find(
     (candidate) => getImportName(candidate, source) != null,
@@ -25,36 +27,45 @@ const getImportedApi = (
   if (definition == null) return null;
   const imported = getImportName(definition, source);
   if (imported === "*") return getStaticPropertyName(node);
-  return node.type === "Identifier" ? imported : null;
+  return node.type === AST_NODE_TYPES.Identifier ? imported : null;
 };
 
-const isStrictListen = (node: ESTree.CallExpression): boolean => {
+const isStrictListen = (node: TSESTree.CallExpression): boolean => {
   const [options] = node.arguments;
-  if (options?.type !== "ObjectExpression") return false;
+  if (options?.type !== AST_NODE_TYPES.ObjectExpression) return false;
   // A later spread or dynamic key can override the strict option.
   const lastOption = options.properties.findLast((property) => {
-    if (property.type === "SpreadElement") return true;
+    if (property.type === AST_NODE_TYPES.SpreadElement) return true;
     const key = getRawPropertyName(property.key, property.computed);
     return key == null || key === "onUnhandledFrame";
   });
   return (
-    lastOption?.type === "Property" &&
+    lastOption?.type === AST_NODE_TYPES.Property &&
     getRawPropertyName(lastOption.key, lastOption.computed) ===
       "onUnhandledFrame" &&
-    lastOption.value.type === "Literal" &&
+    lastOption.value.type === AST_NODE_TYPES.Literal &&
     lastOption.value.value === "error"
   );
 };
 
+const isCallArgument = (
+  call: TSESTree.CallExpression,
+  node: TSESTree.Node,
+): boolean => {
+  const callArguments: readonly TSESTree.Node[] = call.arguments;
+  return callArguments.includes(node);
+};
+
 const getEnclosingHook = (
-  node: ESTree.Node,
-  sourceCode: SourceCode,
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
 ): string | null => {
   let { parent } = node;
   while (parent != null) {
     if (isFunction(parent)) {
       const call = parent.parent;
-      return call.type === "CallExpression" && call.arguments.includes(parent)
+      return call.type === AST_NODE_TYPES.CallExpression &&
+        isCallArgument(call, parent)
         ? getImportedApi(call.callee, "vitest", sourceCode)
         : null;
     }
@@ -64,15 +75,15 @@ const getEnclosingHook = (
 };
 
 const getLifecycleCalls = (
-  calls: ESTree.CallExpression[],
-  server: Variable,
-  sourceCode: SourceCode,
+  calls: TSESTree.CallExpression[],
+  server: TSESLint.Scope.Variable,
+  sourceCode: TSESLint.SourceCode,
 ) => {
   const isServerReference = (
-    node: ESTree.Node,
-    seen = new Set<Variable>(),
+    node: TSESTree.Node,
+    seen = new Set<TSESLint.Scope.Variable>(),
   ): boolean => {
-    if (node.type !== "Identifier") return false;
+    if (node.type !== AST_NODE_TYPES.Identifier) return false;
     const variable = getReferencedVariable(node, sourceCode);
     if (variable === server) return true;
     if (variable == null || seen.has(variable)) return false;
@@ -82,12 +93,12 @@ const getLifecycleCalls = (
       return initializer != null && isServerReference(initializer, seen);
     });
   };
-  const listens: ESTree.CallExpression[] = [];
+  const listens: TSESTree.CallExpression[] = [];
   let hasReset = false;
   let hasClose = false;
   const serverCalls = calls.filter(
     (call) =>
-      call.callee.type === "MemberExpression" &&
+      call.callee.type === AST_NODE_TYPES.MemberExpression &&
       isServerReference(call.callee.object),
   );
   for (const call of serverCalls) {
@@ -124,8 +135,8 @@ export default defineRule({
   },
   create(context) {
     if (!isTestFile(context.filename)) return {};
-    const servers = new Map<Variable, ESTree.BindingIdentifier>();
-    const calls: ESTree.CallExpression[] = [];
+    const servers = new Map<TSESLint.Scope.Variable, TSESTree.Identifier>();
+    const calls: TSESTree.CallExpression[] = [];
     return {
       CallExpression(node) {
         if (
@@ -134,8 +145,8 @@ export default defineRule({
         ) {
           const declaration = node.parent;
           if (
-            declaration.type !== "VariableDeclarator" ||
-            declaration.id.type !== "Identifier"
+            declaration.type !== AST_NODE_TYPES.VariableDeclarator ||
+            declaration.id.type !== AST_NODE_TYPES.Identifier
           ) {
             context.report({
               node,

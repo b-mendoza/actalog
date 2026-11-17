@@ -1,4 +1,6 @@
-import { defineRule } from "@oxlint/plugins";
+import type { TSESTree } from "@typescript-eslint/utils";
+
+import { defineRule } from "../define-rule.ts";
 
 export default defineRule({
   meta: {
@@ -14,7 +16,7 @@ export default defineRule({
   create(context) {
     return {
       "CallExpression[callee.type='MemberExpression']:matches([callee.property.name=/^(route|routeFromHAR|routeWebSocket)$/], [callee.property.value=/^(route|routeFromHAR|routeWebSocket)$/])"(
-        node,
+        node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
       ) {
         context.report({ node, messageId: "policy" });
       },

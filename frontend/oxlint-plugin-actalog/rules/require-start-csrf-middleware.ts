@@ -1,6 +1,7 @@
-import type { ESTree, SourceCode } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import {
   constValue,
   functionOwner,
@@ -13,24 +14,24 @@ const EMPTY_COUNT = 0;
 const START_MODULE = "@tanstack/react-start";
 
 const hasCsrfMiddleware = (
-  expression: ESTree.Node,
-  sourceCode: SourceCode,
+  expression: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const options = constValue(expression, sourceCode);
-  if (options.type !== "ObjectExpression") return false;
+  if (options.type !== AST_NODE_TYPES.ObjectExpression) return false;
   const property = options.properties.findLast(
     (candidate) =>
-      candidate.type === "SpreadElement" ||
+      candidate.type === AST_NODE_TYPES.SpreadElement ||
       getHttpPropertyName(candidate) === "requestMiddleware",
   );
-  if (property?.type !== "Property") return false;
+  if (property?.type !== AST_NODE_TYPES.Property) return false;
   const middlewares = constValue(property.value, sourceCode);
-  if (middlewares.type !== "ArrayExpression") return false;
+  if (middlewares.type !== AST_NODE_TYPES.ArrayExpression) return false;
   return middlewares.elements.some((element) => {
-    if (element?.type !== "Identifier") return false;
+    if (element?.type !== AST_NODE_TYPES.Identifier) return false;
     const initializer = constValue(element, sourceCode);
     return (
-      initializer.type === "CallExpression" &&
+      initializer.type === AST_NODE_TYPES.CallExpression &&
       importedName(initializer.callee, START_MODULE, sourceCode) ===
         "createCsrfMiddleware"
     );
@@ -38,14 +39,16 @@ const hasCsrfMiddleware = (
 };
 
 const callbackResults = (
-  argument: ESTree.Node | undefined,
-  returns: ESTree.ReturnStatement[],
-  sourceCode: SourceCode,
-): Array<ESTree.Node | null> => {
+  argument: TSESTree.Node | undefined,
+  returns: TSESTree.ReturnStatement[],
+  sourceCode: TSESLint.SourceCode,
+): Array<TSESTree.Node | null> => {
   if (argument == null) return [];
   const callback = constValue(argument, sourceCode);
-  if (!isFunction(callback) || callback.body == null) return [];
-  if (callback.body.type !== "BlockStatement") return [callback.body];
+  if (!isFunction(callback)) return [];
+  if (callback.body.type !== AST_NODE_TYPES.BlockStatement) {
+    return [callback.body];
+  }
   return returns
     .filter((node) => functionOwner(node) === callback)
     .map((node) => node.argument);
@@ -61,8 +64,8 @@ export default defineRule({
     },
   },
   create(context) {
-    const starts: ESTree.CallExpression[] = [];
-    const returns: ESTree.ReturnStatement[] = [];
+    const starts: TSESTree.CallExpression[] = [];
+    const returns: TSESTree.ReturnStatement[] = [];
     return {
       CallExpression(node) {
         if (

@@ -1,4 +1,4 @@
-import { defineRule } from "@oxlint/plugins";
+import { defineRule } from "../define-rule.ts";
 
 export default defineRule({
   meta: {

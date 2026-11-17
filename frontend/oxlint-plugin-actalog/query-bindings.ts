@@ -1,4 +1,5 @@
-import type { Definition, ESTree, SourceCode, Variable } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import {
   getConstInitializedDeclarator,
@@ -63,25 +64,27 @@ const getQueryMemberKind = (
 };
 
 const getQueryImportKind = (
-  definition: Definition,
+  definition: TSESLint.Scope.Definition,
 ): QueryBindingKind | null => {
   const declaration = getRuntimeImportDeclaration(definition);
   if (declaration == null) return null;
   const kind = QUERY_IMPORT_KINDS[declaration.source.value] ?? null;
   const specifier = definition.node;
-  if (specifier.type === "ImportNamespaceSpecifier") return kind;
-  if (specifier.type !== "ImportSpecifier") return null;
+  if (specifier.type === AST_NODE_TYPES.ImportNamespaceSpecifier) return kind;
+  if (specifier.type !== AST_NODE_TYPES.ImportSpecifier) return null;
   const { imported } = specifier;
   return getQueryMemberKind(
     kind,
-    imported.type === "Identifier" ? imported.name : imported.value,
+    imported.type === AST_NODE_TYPES.Identifier
+      ? imported.name
+      : imported.value,
   );
 };
 
 const getQueryVariableKind = (
-  definition: Definition,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  definition: TSESLint.Scope.Definition,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): QueryBindingKind | null => {
   const declaration = getConstInitializedDeclarator(definition);
   if (declaration == null) return null;
@@ -105,9 +108,9 @@ const QUERY_CALL_KINDS: Partial<Record<QueryBindingKind, QueryBindingKind>> = {
 };
 
 const getQueryReferenceKind = (
-  node: Extract<ESTree.Node, { type: "Identifier" | "JSXIdentifier" }>,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  node: Extract<TSESTree.Node, { type: "Identifier" | "JSXIdentifier" }>,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): QueryBindingKind | null => {
   const variable = getReferencedVariable(node, sourceCode);
   if (variable == null || seen.has(variable)) return null;
@@ -122,39 +125,47 @@ const getQueryReferenceKind = (
 };
 
 const getQueryMemberBindingKind = (
-  node: ESTree.MemberExpression | ESTree.JSXMemberExpression,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  node: TSESTree.MemberExpression | TSESTree.JSXMemberExpression,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): QueryBindingKind | null => {
   const kind = getQueryBindingKind(node.object, sourceCode, seen);
   const key =
-    node.type === "JSXMemberExpression"
+    node.type === AST_NODE_TYPES.JSXMemberExpression
       ? node.property.name
       : getStaticPropertyName(node);
   return getQueryMemberKind(kind, key);
 };
 
 const getQueryCallBindingKind = (
-  node: ESTree.CallExpression,
-  sourceCode: SourceCode,
-  seen: Set<Variable>,
+  node: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
+  seen: Set<TSESLint.Scope.Variable>,
 ): QueryBindingKind | null => {
   const kind = getQueryBindingKind(node.callee, sourceCode, seen);
   return kind == null ? null : (QUERY_CALL_KINDS[kind] ?? null);
 };
 
 export const getQueryBindingKind = (
-  expression: ESTree.Node,
-  sourceCode: SourceCode,
-  seen = new Set<Variable>(),
+  expression: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+  seen = new Set<TSESLint.Scope.Variable>(),
 ): QueryBindingKind | null => {
   const node = unwrapHttpExpression(expression);
-  if (node.type === "CallExpression") {
+  if (node.type === AST_NODE_TYPES.CallExpression) {
     return getQueryCallBindingKind(node, sourceCode, seen);
   }
-  if (node.type === "MemberExpression" || node.type === "JSXMemberExpression") {
+  if (
+    node.type === AST_NODE_TYPES.MemberExpression ||
+    node.type === AST_NODE_TYPES.JSXMemberExpression
+  ) {
     return getQueryMemberBindingKind(node, sourceCode, seen);
   }
-  if (node.type !== "Identifier" && node.type !== "JSXIdentifier") return null;
+  if (
+    node.type !== AST_NODE_TYPES.Identifier &&
+    node.type !== AST_NODE_TYPES.JSXIdentifier
+  ) {
+    return null;
+  }
   return getQueryReferenceKind(node, sourceCode, seen);
 };

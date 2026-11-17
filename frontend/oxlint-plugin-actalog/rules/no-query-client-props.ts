@@ -1,26 +1,22 @@
-import type { ESTree, SourceCode } from "@oxlint/plugins";
-import { defineRule } from "@oxlint/plugins";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 
 const isProviderAttribute = (
-  node: ESTree.JSXAttribute,
-  sourceCode: SourceCode,
+  node: TSESTree.JSXAttribute,
+  sourceCode: TSESLint.SourceCode,
 ): boolean => {
-  if (
-    node.parent.type !== "JSXOpeningElement" ||
-    node.name.type !== "JSXIdentifier"
-  ) {
-    return false;
-  }
+  if (node.name.type !== AST_NODE_TYPES.JSXIdentifier) return false;
   const kind = getQueryBindingKind(node.parent.name, sourceCode);
   return kind === "trpc-provider"
     ? node.name.name === "queryClient" || node.name.name === "trpcClient"
     : kind === "query-provider" && node.name.name === "client";
 };
 
-const getAttributeValue = (node: ESTree.JSXAttribute) =>
-  node.value?.type === "JSXExpressionContainer"
+const getAttributeValue = (node: TSESTree.JSXAttribute) =>
+  node.value?.type === AST_NODE_TYPES.JSXExpressionContainer
     ? node.value.expression
     : node.value;
 
