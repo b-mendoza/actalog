@@ -2,6 +2,7 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import { matchMemberFromModule } from "../type-queries.ts";
 import {
   constValue,
   functionOwner,
@@ -89,7 +90,13 @@ export default defineRule({
       CallExpression(node) {
         const method = getStaticPropertyName(node.callee);
         if (method === "waitForTimeout") {
-          context.report({ node, messageId: "elapsed" });
+          const isOtherReceiver =
+            node.callee.type === AST_NODE_TYPES.MemberExpression &&
+            matchMemberFromModule(node.callee, context, {
+              moduleName: "@playwright/test",
+              exportNames: ["Frame", "Page"],
+            }) === "no-match";
+          if (!isOtherReceiver) context.report({ node, messageId: "elapsed" });
         } else if (method === "waitForFunction") waits.push(node);
         const sleep = getResolverSleep(node, context.sourceCode);
         if (sleep != null) {

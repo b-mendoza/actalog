@@ -415,3 +415,14 @@ Name the `create` parameter of each custom rule `context`. The rule-contract che
 Add a positive fixture and a negative fixture for each custom rule. A rule that reports every file in its scope has no accepted shape. Add no fixtures for that rule. Check its message in the ESLint configuration test. Keep the exact count and ordered messages in `oxlint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
 
 Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
+
+Identify an external API member by its declaration in the module export, not by a compatible type. This keeps inherited and mapped members distinct from unrelated methods with the same name. Keep the syntax result when type information is absent or inconclusive. To filter syntax reports, skip a report only for `"no-match"`:
+
+```ts
+const member = matchMemberFromModule(node.callee, context, {
+  moduleName: "@playwright/test",
+  exportNames: ["BrowserContext", "Page"],
+});
+if (member === "no-match") return;
+context.report({ node, messageId: "policy" });
+```

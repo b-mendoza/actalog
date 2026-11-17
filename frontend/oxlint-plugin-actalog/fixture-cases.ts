@@ -77,6 +77,11 @@ export const fixtureCases: readonly FixtureCase[] = [
       'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
       'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
       'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
+      'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.',
     ],
   ],
   [
@@ -130,6 +135,11 @@ export const fixtureCases: readonly FixtureCase[] = [
     "no-e2e-network-mock",
     "no-e2e-network-mock.ts",
     [
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
+      NO_E2E_NETWORK_MOCK_GUIDANCE,
       NO_E2E_NETWORK_MOCK_GUIDANCE,
       NO_E2E_NETWORK_MOCK_GUIDANCE,
       NO_E2E_NETWORK_MOCK_GUIDANCE,

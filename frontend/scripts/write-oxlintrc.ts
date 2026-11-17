@@ -32,7 +32,7 @@ const ESLINT_ONLY_PLUGINS = [
   {
     package: "eslint-plugin-actalog",
     rulePrefix: "actalog/",
-    reason: "This plugin runs only in ESLint.",
+    reason: "This plugin is ESLint-only. Its rules use type information.",
   },
 ];
 
