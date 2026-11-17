@@ -1,5 +1,5 @@
-import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import type { RuleContext } from "./type-queries.ts";
 import { isModuleExport } from "./type-queries.ts";
@@ -98,10 +98,7 @@ const getDestructuredHttpKind = ({
   seen: Set<TSESLint.Scope.Variable>;
 }): HttpBindingKind | null => {
   const declaration = getConstInitializedDeclarator(definition);
-  if (
-    definition.type !== TSESLint.Scope.DefinitionType.Variable ||
-    declaration?.node.id.type !== AST_NODE_TYPES.ObjectPattern
-  ) {
+  if (declaration?.node.id.type !== AST_NODE_TYPES.ObjectPattern) {
     return null;
   }
   const binding = definition.name;
