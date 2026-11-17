@@ -18,4 +18,8 @@ export function request(signal: AbortSignal, options: Options, key: string) {
 export function bridged() {
   bridgedBindings().httpClient.get("/api/health");
   bridge.getAppBindings().httpClient.get("/api/health");
+  const { getAppBindings: viaBridge } = bridge;
+  viaBridge().httpClient.get("/api/health");
+  const { getAppBindings } = bridge;
+  getAppBindings().httpClient.get("/api/health");
 }

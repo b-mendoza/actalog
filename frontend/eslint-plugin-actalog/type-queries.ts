@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { ESLintUtils } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
 import ts from "typescript";
 
 import { getStaticPropertyName } from "./utilities.ts";
@@ -278,6 +278,27 @@ export const matchMemberFromModule = (
   );
 };
 
+const getNodeSymbol = (
+  node: TSESTree.Node,
+  context: RuleContext,
+): ts.Symbol | undefined => {
+  const services = ESLintUtils.getParserServices(context);
+  const property = node.parent;
+  // A shorthand key shares its TypeScript node with the local binding.
+  if (
+    node.type === AST_NODE_TYPES.Identifier &&
+    property?.type === AST_NODE_TYPES.Property &&
+    property.shorthand &&
+    property.key === node &&
+    property.parent.type === AST_NODE_TYPES.ObjectPattern
+  ) {
+    return services.getTypeAtLocation(property.parent).getProperty(node.name);
+  }
+  return services.program
+    .getTypeChecker()
+    .getSymbolAtLocation(services.esTreeNodeToTSNodeMap.get(node));
+};
+
 // A wrapper or a binding with the same name is a different symbol. A
 // configuration without type information gives `false`.
 export const isModuleExport = (
@@ -293,9 +314,7 @@ export const isModuleExport = (
   const exported = checker
     .getExportsOfModule(moduleSymbol)
     .find((candidate) => candidate.name === exportName);
-  const symbol = checker.getSymbolAtLocation(
-    services.esTreeNodeToTSNodeMap.get(node),
-  );
+  const symbol = getNodeSymbol(node, context);
   return (
     exported != null &&
     symbol != null &&

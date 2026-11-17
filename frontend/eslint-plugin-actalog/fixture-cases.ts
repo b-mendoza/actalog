@@ -312,6 +312,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`alias["get"]\` must pass an options object literal with an explicit \`signal\` property after all spreads. ${REQUIRE_BACKEND_REQUEST_SIGNAL_GUIDANCE}`,
       `\`bridgedBindings().httpClient.get\` must pass an options object literal with an explicit \`signal\` property after all spreads. ${REQUIRE_BACKEND_REQUEST_SIGNAL_GUIDANCE}`,
       `\`bridge.getAppBindings().httpClient.get\` must pass an options object literal with an explicit \`signal\` property after all spreads. ${REQUIRE_BACKEND_REQUEST_SIGNAL_GUIDANCE}`,
+      `\`viaBridge().httpClient.get\` must pass an options object literal with an explicit \`signal\` property after all spreads. ${REQUIRE_BACKEND_REQUEST_SIGNAL_GUIDANCE}`,
+      `\`getAppBindings().httpClient.get\` must pass an options object literal with an explicit \`signal\` property after all spreads. ${REQUIRE_BACKEND_REQUEST_SIGNAL_GUIDANCE}`,
     ],
   ],
   [
@@ -355,6 +357,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`readBindings().httpClient.get\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
       `\`bridgedBindings().httpClient.get\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
       `\`bridge.getAppBindings().httpClient.get\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
+      `\`viaBridge().httpClient.get\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
+      `\`getAppBindings().httpClient.get\` must use a path that starts with a single \`/\`. ${REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE}`,
     ],
   ],
   ["require-relative-backend-path", "backend-request-scope.server.test.ts", []],

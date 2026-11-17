@@ -1,6 +1,7 @@
 import type { KyInstance, Options } from "ky";
 import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 import { getAppBindings as wrappedBindings } from "./require-backend-request-signal.server.ts";
+import * as bridge from "./require-backend-request-signal.server.ts";
 
 export function request(signal: AbortSignal, options: Options) {
   const bindings = readBindings();
@@ -20,4 +21,8 @@ export function unrelated(
 export const getAppBindings = readBindings;
 export function wrapped() {
   wrappedBindings().httpClient.get("/api/health");
+  const { getAppBindings: viaBridge } = bridge;
+  viaBridge().httpClient.get("/api/health");
+  const { getAppBindings } = bridge;
+  getAppBindings().httpClient.get("/api/health");
 }

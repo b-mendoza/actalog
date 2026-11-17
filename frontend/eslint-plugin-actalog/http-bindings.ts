@@ -110,10 +110,13 @@ const getDestructuredHttpKind = ({
   ) {
     return null;
   }
-  return getHttpMemberKind(
-    getHttpBindingKind(declaration.initializer, context, seen),
-    getHttpPropertyName(property),
-  );
+  const objectKind = getHttpBindingKind(declaration.initializer, context, seen);
+  if (objectKind === "other-module") {
+    return isModuleExport(property.key, context, BINDINGS_GETTER)
+      ? "bindings-getter"
+      : null;
+  }
+  return getHttpMemberKind(objectKind, getHttpPropertyName(property));
 };
 
 const getHttpVariableKind = (
