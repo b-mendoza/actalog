@@ -4,7 +4,7 @@ This is the planned design, not a description of the current code. See [reposito
 
 Proposed commands in this document are design examples, not a list of current commands.
 [Taskfile.yml](../cli/Taskfile.yml) defines the build and demo tasks.
-[Command dispatch](../cli/main.go) defines the current CLI.
+[Command dispatch](../cli/dispatch_main.go) defines the current CLI.
 
 ## Interception
 
