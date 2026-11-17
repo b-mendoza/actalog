@@ -20,8 +20,8 @@ import (
 func TestTransportCompletionAndRetirement(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true})
-	client := Client{Directory: dir}
+	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait})
+	client := Client{Directory: dir, waits: patientWait}
 	start := storeEvent(EventTaskStart, "native", "main")
 	task := client.Submit(context.Background(), start)
 	require.Equal(t, OutcomeRecorded, task.Outcome)
@@ -45,7 +45,7 @@ func TestTransportCompletionAndRetirement(t *testing.T) {
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *action.TaskID, BindingID: *action.BindingID}
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
 	owner.stop(t)
-	startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true})
+	startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait})
 	require.Equal(t, GapBinding, client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main")).Gap.Reason)
 }
 
