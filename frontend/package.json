@@ -19,6 +19,7 @@
     "fix:oxlint": "oxlint --fix",
     "generate:oxlintrc": "node scripts/write-oxlintrc.ts && oxfmt --write .oxlintrc.json",
     "lint": "run-p --continue-on-error \"lint:*\"",
+    "lint:colocated-test": "node scripts/lint-colocated-test.ts",
     "lint:doctor": "CI=1 REACT_DOCTOR_NO_TELEMETRY=1 react-doctor . --yes",
     "lint:eslint": "eslint --cache --cache-location node_modules/.cache/eslint --max-warnings 0 .",
     "lint:knip": "knip --no-progress",
