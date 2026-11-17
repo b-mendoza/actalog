@@ -145,16 +145,17 @@ func TestPeerMismatchAtBothEnds(t *testing.T) {
 		t.Run(map[bool]string{false: "client", true: "server"}[server], func(t *testing.T) {
 			dir := runtimeDirectory(t)
 			require.NoError(t, Setup(dir, true))
-			options := RuntimeOptions{}
+			options := RuntimeOptions{waits: patientWait}
 			if server {
 				options.peer = mismatchedPeer
 			}
 			startInProcessOwner(t, dir, options)
-			client := Client{Directory: dir}
+			client := Client{Directory: dir, waits: patientWait}
 			if !server {
 				client.peer = mismatchedPeer
 			}
-			result := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
+			// Metadata gets one connection attempt and no readiness poll, so only the peer check ends the call.
+			result := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
 			require.Nil(t, result.Durable)
 		})
 	}
