@@ -15,9 +15,9 @@ func TestTransportRedactsBeforeSendAndQueue(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	queued := make(chan Event, 2)
-	startInProcessOwner(t, dir, RuntimeOptions{queued: func(event Event) { queued <- event }})
+	startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait, queued: func(event Event) { queued <- event }})
 	sent := make(chan Event, 1)
-	client := Client{Directory: dir, observe: func(event Event) { sent <- event }}
+	client := Client{Directory: dir, waits: patientWait, observe: func(event Event) { sent <- event }}
 	event := storeEvent(EventTaskStart, "native", "main")
 	event.Data.Class = ClassContent
 	event.Data.Consents = Consents{Prompt: true, Command: true, File: true}
