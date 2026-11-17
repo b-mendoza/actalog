@@ -14,14 +14,22 @@ import (
 // TestCaptureOwnerProcess is only an entry wrapper. It executes the production
 // inherited-descriptor validation, recovery, transport, owner, and shutdown.
 func TestCaptureOwnerProcess(t *testing.T) {
-	if len(os.Args) < 3 || os.Args[len(os.Args)-2] != "--capture-test-owner" {
+	if len(os.Args) < 3 {
+		return
+	}
+	options := RuntimeOptions{FakeFeedback: true}
+	switch os.Args[len(os.Args)-2] {
+	case "--capture-test-owner":
+	case "--capture-test-patient-owner":
+		options.waits = patientWait
+	default:
 		return
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer cancel()
 	owner := os.NewFile(3, "owner")
 	fence := os.NewFile(4, "transition")
-	require.NoError(t, RunOwner(ctx, InheritedOwner{Directory: os.Args[len(os.Args)-1], Owner: owner, Fence: fence}, RuntimeOptions{FakeFeedback: true}))
+	require.NoError(t, RunOwner(ctx, InheritedOwner{Directory: os.Args[len(os.Args)-1], Owner: owner, Fence: fence}, options))
 }
 
 func TestDisabledHookProcess(t *testing.T) {
