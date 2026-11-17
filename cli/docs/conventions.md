@@ -19,3 +19,28 @@ Report code that disagrees with a convention. Do not copy that pattern.
 - Test endpoint responses through the real handler. Keep each endpoint and its payload type explicit instead of selecting them with an enum or boolean. Helper-only tests do not cover endpoint wiring.
 - Inject a short timeout and coordinate goroutines with channels. Use deadlines to detect a stuck test, not to prove that work finishes at a particular speed. Machine load must not decide correctness.
 - Test one invalid input at a time and assert public results and effects. Do not assert struct field counts or names. Validation order and struct layout are not public contracts.
+
+## Telemetry wiring
+
+- Keep only `main()` in `main.go`. Write the telemetry factory inline at the `newTelemetry` field. Lint permits the telemetry import in `main.go`, so lint cannot reject a function that is added to this file.
+
+Do not declare a named factory that other functions can call:
+
+```go
+func healthFactory(ctx context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
+	runtime, err := telemetry.New(ctx, token, logger)
+	// ...
+}
+```
+
+Write the factory at the field in `main()`:
+
+```go
+code := dispatch(ctx, os.Args[1:], os.Stdout, startupDependencies{
+	newTelemetry: func(ctx context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
+		runtime, err := telemetry.New(ctx, token, logger)
+		// ...
+	},
+	runHTTP: runHTTPServer,
+})
+```
