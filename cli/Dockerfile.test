@@ -4,7 +4,8 @@ FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2
 WORKDIR /app
 
 # The snapshot tests and CLI command tests need Git repositories.
-RUN apk add --no-cache git
+# The race detector needs cgo, a C compiler, and libc headers.
+RUN apk add --no-cache git gcc musl-dev
 COPY . ./
 # Runtime tests have no build cache mounts, so keep modules and compiled packages in the image.
 RUN go vet -tags isolatedroot,measurement ./...

@@ -38,7 +38,7 @@ tasks:
     desc: Test the project on Linux, then build and run the production image
     cmds:
       - docker build -f Dockerfile.test -t actalog-verify-linux-test .
-      # The race detector needs CGO and a C compiler, which this image does not have.
+      # The test image has the compiler and headers that the race detector needs.
       # The handoff tests leave orphan processes that need an init process to reap them.
       - docker run --rm --init --network none actalog-verify-linux-test go test -count=1 -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
       - docker run --rm --init --network none actalog-verify-linux-test sh -c 'go test -c -tags isolatedroot -o /tmp/capture.test ./internal/capture && cd /app/internal/capture && /tmp/capture.test -test.v -test.count=1 -test.run "^TestLiveDifferentUIDPrivatePathDenial$"'
