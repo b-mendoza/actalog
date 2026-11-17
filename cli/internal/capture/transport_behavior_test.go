@@ -123,10 +123,10 @@ func TestConcurrentColdCallsShareOneOwner(t *testing.T) {
 	require.NoError(t, Setup(dir, true))
 	var launches atomic.Int32
 	exited := make(chan error, 1)
-	client := Client{Directory: dir, command: func() *exec.Cmd {
+	client := Client{Directory: dir, waits: patientWait, command: func() *exec.Cmd {
 		launches.Add(1)
 		//nolint:gosec // The fixture invokes only its own binary and private test path.
-		return exec.Command(os.Args[0], "-test.run=^TestCaptureOwnerProcess$", "--", "--capture-test-owner", dir)
+		return exec.Command(os.Args[0], "-test.run=^TestCaptureOwnerProcess$", "--", "--capture-test-patient-owner", dir)
 	}, launchExit: func(err error) { exited <- err }}
 	events := make([]Event, 8)
 	results := make([]SubmitResult, 8)
