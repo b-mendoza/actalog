@@ -6,20 +6,25 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
+	"syscall"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"actalog/internal/bindings"
+	"actalog/internal/capture"
 	"actalog/internal/recovery"
 )
 
@@ -689,4 +694,187 @@ func (handler *healthLogHandler) Handle(ctx context.Context, record slog.Record)
 	})
 	*handler.records = append(*handler.records, observed)
 	return nil
+}
+
+// ownerLifetimeBound bounds each owner-lifetime flow and its cleanup. Each
+// Submit keeps the production call budget, so a slow answer is retried inside
+// this bound.
+const ownerLifetimeBound = 30 * time.Second
+
+// TestMain runs the private capture-owner branch when the capture client
+// launches this test binary as the owner.
+func TestMain(m *testing.M) {
+	if len(os.Args) == 3 && os.Args[1] == "--capture-owner" {
+		os.Exit(runTestCaptureOwner())
+	}
+	os.Exit(m.Run())
+}
+
+func runTestCaptureOwner() int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	ctx, cancel := context.WithTimeout(ctx, capture.IdleWait)
+	defer cancel()
+	return dispatch(ctx, os.Args[1:], io.Discard, startupDependencies{})
+}
+
+func TestFakeNativeHookOwnerLifetimeStaysLocal(t *testing.T) {
+	for _, testCase := range []struct {
+		name  string
+		token string
+	}{
+		{name: "token absent"},
+		//nolint:gosec // This token is synthetic test input, not a credential.
+		{name: "valid health configuration", token: "phc_synthetic_project_token"},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PORT", "8080")
+			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.token)
+			if testCase.token == "" {
+				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+			}
+			runFakeNativeHookLifetime(t)
+		})
+	}
+}
+
+func runFakeNativeHookLifetime(t *testing.T) {
+	t.Helper()
+	//nolint:usetesting // Darwin's sockaddr_un cannot fit testing.T.TempDir's long test-name path.
+	parent, err := os.MkdirTemp("", "a6-")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(parent)) })
+	canonical, err := filepath.EvalSymlinks(parent)
+	require.NoError(t, err)
+	directory := filepath.Join(canonical, "capture")
+	require.NoError(t, capture.Setup(directory, true))
+	executable, err := os.Executable()
+	require.NoError(t, err)
+	client := capture.Client{Directory: directory, Executable: executable}
+	// Cleanup runs last-in, first-out, so the owner stops before directory removal.
+	t.Cleanup(func() { stopFakeNativeHookOwner(t, client) })
+	ctx, cancel := context.WithTimeout(t.Context(), ownerLifetimeBound)
+	defer cancel()
+
+	start := capture.Event{
+		ID:        capture.EventID(uuid.NewString()),
+		Type:      capture.EventTaskStart,
+		Surface:   "test",
+		Timestamp: time.Now().UTC(),
+		Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
+		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
+		Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
+	}
+	started := submitUntilOwnerAnswers(ctx, client, start)
+	require.Contains(t, []capture.Outcome{capture.OutcomeRecorded, capture.OutcomeExisting}, started.Outcome,
+		"the owner did not stay up; check for a telemetry or health-configuration call in the private capture-owner branch; last result: %s",
+		describeSubmitResult(started))
+
+	conflict := submitUntilOwnerAnswers(ctx, client, capture.Event{
+		ID:        start.ID,
+		Type:      capture.EventTaskStart,
+		Surface:   "test",
+		Timestamp: start.Timestamp.Add(time.Second),
+		Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
+		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
+		Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
+	})
+	require.Equal(t, capture.OutcomeRejected, conflict.Outcome, describeSubmitResult(conflict))
+	require.Equal(t, &capture.Gap{Reason: capture.GapConflict, Remedy: capture.RemedyCorrect}, conflict.Gap)
+	require.Nil(t, conflict.Durable)
+
+	next := submitUntilOwnerAnswers(ctx, client, capture.Event{
+		ID:        capture.EventID(uuid.NewString()),
+		Type:      capture.EventTaskStart,
+		Surface:   "test",
+		Timestamp: time.Now().UTC(),
+		Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
+		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
+		Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
+	})
+	// A retry after a lost answer finds the event that the first attempt recorded.
+	require.Contains(t, []capture.Outcome{capture.OutcomeRecorded, capture.OutcomeExisting}, next.Outcome, describeSubmitResult(next))
+
+	off := submitUntilOwnerAnswers(ctx, client, capture.Event{
+		ID:        capture.EventID(uuid.NewString()),
+		Type:      capture.EventCaptureOff,
+		Surface:   "test",
+		Timestamp: time.Now().UTC(),
+		Session:   capture.SessionRef{AgentID: "main"},
+		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
+	})
+	require.True(t, captureIsOff(off), describeSubmitResult(off))
+	require.NoError(t, waitForOwnerRelease(ctx, directory))
+}
+
+// submitUntilOwnerAnswers repeats the same event while the answer is uncertain
+// or asks for a retry. The production call budget can expire on a slow machine.
+func submitUntilOwnerAnswers(ctx context.Context, client capture.Client, event capture.Event) capture.SubmitResult {
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		result := client.Submit(ctx, event)
+		if result.Outcome != capture.OutcomeUnknown && (result.Gap == nil || result.Gap.Remedy != capture.RemedyRetry) {
+			return result
+		}
+		select {
+		case <-ctx.Done():
+			return result
+		case <-ticker.C:
+		}
+	}
+}
+
+// waitForOwnerRelease observes the owner's release of both stable locks, not its exit status.
+func waitForOwnerRelease(ctx context.Context, directory string) error {
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		err := capture.Repair(directory)
+		if err == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return errors.Join(ctx.Err(), err)
+		case <-ticker.C:
+		}
+	}
+}
+
+func stopFakeNativeHookOwner(t *testing.T, client capture.Client) {
+	t.Helper()
+	// t.Context is canceled before cleanup runs. Keep its values with a new bound.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), ownerLifetimeBound)
+	defer cancel()
+	off := submitUntilOwnerAnswers(ctx, client, capture.Event{
+		ID:        capture.EventID(uuid.NewString()),
+		Type:      capture.EventCaptureOff,
+		Surface:   "test",
+		Timestamp: time.Now().UTC(),
+		Session:   capture.SessionRef{AgentID: "main"},
+		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
+	})
+	if !captureIsOff(off) {
+		t.Errorf("cleanup could not turn capture off: %s", describeSubmitResult(off))
+	}
+	if err := waitForOwnerRelease(ctx, client.Directory); err != nil {
+		t.Errorf("cleanup did not observe owner release: %v", err)
+	}
+}
+
+// captureIsOff accepts a recorded capture-off, or the disabled rejection that a
+// repeated capture-off gets after an earlier attempt already turned capture off.
+func captureIsOff(result capture.SubmitResult) bool {
+	disabled := capture.Gap{Reason: capture.GapDisabled, Remedy: capture.RemedyEnable}
+	return result.Outcome == capture.OutcomeRecorded ||
+		result.Outcome == capture.OutcomeRejected && result.Gap != nil && *result.Gap == disabled
+}
+
+func describeSubmitResult(result capture.SubmitResult) string {
+	gap := "none"
+	if result.Gap != nil {
+		gap = fmt.Sprintf("%s/%s", result.Gap.Reason, result.Gap.Remedy)
+	}
+	return fmt.Sprintf("outcome=%s gap=%s", result.Outcome, gap)
 }
