@@ -83,14 +83,20 @@ export function ConstrainedClient<Client extends QueryClient>(client: Client) {
 
 export function FalseProvider() {
   const QueryClientProvider = Child;
+  const providers = { Query: Child };
   const trpcContext = { TRPCProvider: Child };
   const cache = readCache();
   return (
     <>
       <QueryClientProvider client={cache} />
+      <providers.Query client={cache} />
       <trpcContext.TRPCProvider queryClient={cache} />
     </>
   );
+}
+
+export function UntypedProvider(Provider: any, cache: QueryClient) {
+  return <Provider client={cache} />;
 }
 
 export function BareClientProps() {

@@ -313,6 +313,22 @@ const getExportSymbol = (
   return exported == null ? undefined : resolveAlias(exported, checker);
 };
 
+export const hasModuleExportType = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  moduleExport: ModuleExport,
+): boolean => {
+  const services = ESLintUtils.getParserServices(context, true);
+  if (services.program == null) return false;
+  const exported = getExportSymbol(context, services.program, moduleExport);
+  if (exported == null) return false;
+  const type = services.getTypeAtLocation(node);
+  return (
+    (type.flags & INCONCLUSIVE_TYPE_FLAGS) === 0 &&
+    type === services.program.getTypeChecker().getTypeOfSymbol(exported)
+  );
+};
+
 // A wrapper or a binding with the same name is a different symbol. A
 // configuration without type information gives `false`.
 export const isModuleExport = (

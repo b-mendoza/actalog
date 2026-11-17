@@ -24,6 +24,19 @@ export function Providers({ children }: PropsWithChildren) {
   );
 }
 
+export function ObjectProvider() {
+  const providers = { Query: CacheProvider };
+  return <providers.Query client={cache} />;
+}
+
+export function TypedProvider({
+  Provider,
+}: {
+  Provider: typeof CacheProvider;
+}) {
+  return <Provider client={cache} />;
+}
+
 export function OtherValues(loose: any, unknownValue: unknown) {
   const lookAlike = { getQueryData: () => undefined, clear: () => undefined };
   return (
