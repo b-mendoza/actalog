@@ -30,7 +30,7 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-[dispatch_main.go](../dispatch_main.go) starts HTTP and calls the telemetry factory only for `serve` with no extra arguments.
+[dispatch_main.go](../dispatch_main.go) starts HTTP and calls the telemetry factory only for `serve` with no extra arguments. [main.go](../main.go) holds only `main()`, which supplies that factory for every command.
 `runLocal` returns a usage result before it loads configuration for an empty argument list, unknown top-level commands, or extra `serve` arguments.
 For `snapshot`, `rollback`, and `pg`, it loads the local data directory with `config.LoadDataDir()`.
 `runCommand` then parses flags and runs the command.
@@ -208,7 +208,7 @@ Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo
 
 ## PostHog telemetry
 
-The production factory `newHealthTelemetry` in [main.go](../main.go) installs the OpenTelemetry error handler.
+The production factory is the `newTelemetry` function literal in `main()` in [main.go](../main.go). It installs the OpenTelemetry error handler.
 It calls `telemetry.New` in [telemetry.go](../internal/telemetry/telemetry.go) to create both telemetry clients.
 Health telemetry requires a valid project token.
 
