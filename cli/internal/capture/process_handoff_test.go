@@ -101,7 +101,7 @@ func testParentDeath(t *testing.T, stage string) {
 
 func waitOrphanExit(t *testing.T, pid int) {
 	t.Helper()
-	deadline := time.NewTimer(5 * time.Second)
+	deadline := time.NewTimer(patientWait)
 	defer deadline.Stop()
 	poll := time.NewTicker(time.Millisecond)
 	defer poll.Stop()
