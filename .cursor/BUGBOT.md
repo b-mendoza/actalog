@@ -86,9 +86,9 @@ Report as a blocking bug.
   - A change in `cli/lint/<rule>/` requires accepted and rejected cases in
     that rule's `testdata/src/`.
   - A new analyzer requires a case in `cli/lint/cmd/analyzers/main_test.go`.
-  - A change in `frontend/oxlint-plugin-actalog/rules/` requires fixtures in
-    `frontend/oxlint-plugin-actalog/fixtures/` and expectations in
-    `frontend/oxlint-plugin-actalog/fixture-cases.ts`.
+  - A change in `frontend/eslint-plugin-actalog/rules/` requires fixtures in
+    `frontend/eslint-plugin-actalog/fixtures/` and expectations in
+    `frontend/eslint-plugin-actalog/fixture-cases.ts`.
   - A rule that reports every file in its scope has no fixtures. Require a
     check of its message in `frontend/eslint-config/*.test.ts`.
   - A change to ESLint configuration behavior requires a change in

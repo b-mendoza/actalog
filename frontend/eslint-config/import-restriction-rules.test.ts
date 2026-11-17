@@ -45,7 +45,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       'import { useQuery } from "@tanstack/react-query";',
     ],
     [
-      "oxlint-plugin-actalog/index.ts",
+      "eslint-plugin-actalog/index.ts",
       'import { ResultAsync } from "neverthrow";',
     ],
     ["src/shared/utils/invariant/invariant.mod.ts", 'import "./other.mod";'],

@@ -229,7 +229,7 @@ export default defineConfig(
     ".output/",
     ".vercel/",
     "coverage/",
-    "oxlint-plugin-actalog/fixtures/",
+    "eslint-plugin-actalog/fixtures/",
     "playwright-report/",
     "src/routeTree.gen.ts",
     "test-results/",

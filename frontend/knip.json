@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "oxlint-plugin-actalog/fixtures/{positive,negative}/**/*.{ts,tsx,mts,cts}"
+    "eslint-plugin-actalog/fixtures/{positive,negative}/**/*.{ts,tsx,mts,cts}"
   ]
 }

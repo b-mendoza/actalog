@@ -13,7 +13,7 @@
     "files": [
       ".output/**",
       "coverage/**",
-      "oxlint-plugin-actalog/**",
+      "eslint-plugin-actalog/**",
       "src/routeTree.gen.ts",
     ],
   },

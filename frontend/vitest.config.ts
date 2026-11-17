@@ -12,7 +12,7 @@ export default defineConfig({
           environment: "node",
           include: [
             "./eslint-config/**/*.test.ts",
-            "./oxlint-plugin-actalog/*.test.ts",
+            "./eslint-plugin-actalog/*.test.ts",
           ],
           name: "tooling",
         },
