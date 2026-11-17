@@ -3,6 +3,20 @@ import * as ReactNamespace from "react";
 import type { useEffect as EffectType } from "react";
 import { type useEffect as InlineEffectType } from "react";
 
+import { useEffect as bridgedEffect } from "../support/reexports.ts";
+import * as bridge from "../support/reexports.ts";
+import { extractedEffect as useFx } from "../negative/use-effect-in-custom-hook.tsx";
+
+export function useBridgedEffect(): void {
+  bridgedEffect(() => undefined, []);
+  bridge.useEffect(() => undefined, []);
+}
+
+export function WrapperComponent() {
+  useFx(() => undefined, []);
+  return null;
+}
+
 export type Effect = typeof useEffect;
 export type NamespaceEffect = typeof ReactNamespace.useEffect;
 export type TypeOnlyEffect = typeof EffectType;

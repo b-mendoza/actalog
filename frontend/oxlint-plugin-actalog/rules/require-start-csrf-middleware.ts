@@ -2,6 +2,8 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { isModuleExport } from "../type-queries.ts";
 import {
   constValue,
   functionOwner,
@@ -13,10 +15,19 @@ import {
 const EMPTY_COUNT = 0;
 const START_MODULE = "@tanstack/react-start";
 
+const isCsrfFactory = (node: TSESTree.Node, context: RuleContext): boolean =>
+  importedName(node, START_MODULE, context.sourceCode) ===
+    "createCsrfMiddleware" ||
+  isModuleExport(constValue(node, context.sourceCode), context, {
+    moduleName: START_MODULE,
+    exportName: "createCsrfMiddleware",
+  });
+
 const hasCsrfMiddleware = (
   expression: TSESTree.Node,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): boolean => {
+  const { sourceCode } = context;
   const options = constValue(expression, sourceCode);
   if (options.type !== AST_NODE_TYPES.ObjectExpression) return false;
   const property = options.properties.findLast(
@@ -32,8 +43,7 @@ const hasCsrfMiddleware = (
     const initializer = constValue(element, sourceCode);
     return (
       initializer.type === AST_NODE_TYPES.CallExpression &&
-      importedName(initializer.callee, START_MODULE, sourceCode) ===
-        "createCsrfMiddleware"
+      isCsrfFactory(initializer.callee, context)
     );
   });
 };
@@ -89,9 +99,7 @@ export default defineRule({
           if (
             results.length === EMPTY_COUNT ||
             results.some(
-              (result) =>
-                result == null ||
-                !hasCsrfMiddleware(result, context.sourceCode),
+              (result) => result == null || !hasCsrfMiddleware(result, context),
             )
           ) {
             context.report({ node: start, messageId: "missing" });

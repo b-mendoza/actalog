@@ -439,6 +439,16 @@ const isKyJson =
 if (!isKyJson) return;
 ```
 
+Identify a class or interface instance with `matchValueFromModule`. It follows the type declaration and base types, not a compatible shape:
+
+```ts
+const isQueryClient =
+  matchValueFromModule(value, context, {
+    moduleName: "@tanstack/react-query",
+    exportNames: ["QueryClient"],
+  }) === "match";
+```
+
 Identify an imported value through re-exports by its TypeScript symbol, not by its name or import source. `isModuleExport` follows import aliases to the export. A wrapper and a parameter with the same name are different symbols. Without type information it gives `false`, so the syntax result stays:
 
 ```ts

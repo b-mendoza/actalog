@@ -7,7 +7,16 @@ import React, {
 } from "react";
 import * as ReactNamespace from "react";
 
+import { useEffect as bridgedEffect } from "../support/reexports.ts";
+import * as bridge from "../support/reexports.ts";
+
 useEffect(() => undefined, []);
+
+export function BridgedComponent() {
+  bridgedEffect(() => undefined, []);
+  bridge.useEffect(() => undefined, []);
+  return <div />;
+}
 
 export function synchronize(): void {
   declarationEffect(() => undefined, []);

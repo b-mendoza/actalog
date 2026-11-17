@@ -1,5 +1,6 @@
 import { useQueryClient as readCache } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { QueryClient as NewQueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext as rootWithContext } from "@tanstack/react-router";
 
 // @ts-expect-error TS2307: The fixture keeps the application import source without compiling the application.
@@ -34,6 +35,52 @@ export function NamedProps() {
   return <Child trpc="wrong" queryClient={null} />;
 }
 
+const useAppClient = (): QueryClient => new NewQueryClient();
+class AppClient extends NewQueryClient {}
+class NestedClient extends AppClient {}
+
+export function TypedClients(
+  maybeClient: QueryClient | undefined,
+  tagged: QueryClient & { tag: string },
+) {
+  const constructed = new NewQueryClient();
+  const custom = useAppClient();
+  const subclass = new AppClient();
+  const nested = new NestedClient();
+  return (
+    <Child
+      constructed={constructed}
+      custom={custom}
+      subclass={subclass}
+      nested={nested}
+      maybe={maybeClient}
+      tagged={tagged}
+    />
+  );
+}
+
+class TypedClient<Payload extends string> extends NewQueryClient {
+  payload: Payload | undefined;
+}
+class NestedTypedClient extends TypedClient<string> {}
+
+export function GenericClients(
+  generic: TypedClient<string>,
+  nestedGeneric: NestedTypedClient,
+) {
+  return (
+    <Child
+      generic={generic}
+      nestedGeneric={nestedGeneric}
+      factory={TypedClient}
+    />
+  );
+}
+
+export function ConstrainedClient<Client extends QueryClient>(client: Client) {
+  return <Child value={client} />;
+}
+
 export function FalseProvider() {
   const QueryClientProvider = Child;
   const trpcContext = { TRPCProvider: Child };
@@ -42,6 +89,15 @@ export function FalseProvider() {
     <>
       <QueryClientProvider client={cache} />
       <trpcContext.TRPCProvider queryClient={cache} />
+    </>
+  );
+}
+
+export function BareClientProps() {
+  return (
+    <>
+      <Child trpc />
+      <Child queryClient />
     </>
   );
 }

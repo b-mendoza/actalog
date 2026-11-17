@@ -24,6 +24,23 @@ export function Providers({ children }: PropsWithChildren) {
   );
 }
 
+export function OtherValues(loose: any, unknownValue: unknown) {
+  const lookAlike = { getQueryData: () => undefined, clear: () => undefined };
+  return (
+    <Child
+      cache={lookAlike}
+      loose={loose}
+      unknownValue={unknownValue}
+      text="cache"
+      enabled
+    />
+  );
+}
+
+export function MappedClient(cache: Readonly<QueryClient>) {
+  return <Child cache={cache} />;
+}
+
 export function ShadowedHook(useQueryClient: () => string) {
   const cache = useQueryClient();
   return <Child value={cache} />;

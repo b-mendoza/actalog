@@ -2,6 +2,8 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { isModuleExport } from "../type-queries.ts";
 import {
   getConstDeclaratorInitializer,
   getImportName,
@@ -76,6 +78,33 @@ const isReactNamespace = (
       initializer != null && isReactNamespace(initializer, sourceCode, visited)
     );
   });
+};
+
+const isEffectImport = (
+  definition: TSESLint.Scope.Definition,
+  context: RuleContext,
+): boolean =>
+  getImportName(definition, "react") === "useEffect" ||
+  (getRuntimeImportDeclaration(definition) != null &&
+    isModuleExport(definition.name, context, {
+      moduleName: "react",
+      exportName: "useEffect",
+    }));
+
+const isEffectMember = (
+  node: TSESTree.MemberExpression,
+  context: RuleContext,
+): boolean => {
+  const propertyName =
+    getStaticPropertyName(node) ?? getStaticKeyValue(node.property);
+  return (
+    (propertyName === "useEffect" &&
+      isReactNamespace(node.object, context.sourceCode, new Set())) ||
+    isModuleExport(node, context, {
+      moduleName: "react",
+      exportName: "useEffect",
+    })
+  );
 };
 
 const isTypeOnlyExport = (node: TSESTree.Node): boolean =>
@@ -182,11 +211,11 @@ export default defineRule({
         const binding = getReferencedVariable(node, sourceCode);
         if (
           binding == null ||
-          binding.defs.every(
-            (definition) => getImportName(definition, "react") !== "useEffect",
-          ) ||
           binding.references.every(
             (reference) => reference.identifier !== node || !reference.isRead(),
+          ) ||
+          binding.defs.every(
+            (definition) => !isEffectImport(definition, context),
           )
         ) {
           return;
@@ -194,18 +223,7 @@ export default defineRule({
         checkEffectReference(node);
       },
       MemberExpression(node) {
-        const propertyName =
-          getStaticPropertyName(node) ?? getStaticKeyValue(node.property);
-        if (
-          propertyName !== "useEffect" ||
-          !isReactNamespace(
-            node.object,
-            sourceCode,
-            new Set<TSESLint.Scope.Variable>(),
-          )
-        ) {
-          return;
-        }
+        if (!isEffectMember(node, context)) return;
         checkEffectReference(node);
       },
       ObjectPattern(node) {
