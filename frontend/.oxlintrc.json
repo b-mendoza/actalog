@@ -1343,7 +1343,8 @@
       "files": [
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
-        "eslint-config/**/*.test.ts"
+        "eslint-config/**/*.test.ts",
+        "oxlint-plugin-actalog/*.test.ts"
       ],
       "rules": {
         "vitest/expect-expect": "off",

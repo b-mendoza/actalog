@@ -94,9 +94,9 @@ export const fixtureCases: readonly FixtureCase[] = [
     "require-fetch-body-handling",
     "require-fetch-body-handling.ts",
     [
+      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
+      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
       "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.",
-      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
-      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
       "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
     ],
   ],
@@ -324,7 +324,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     "require-strict-msw-server",
     "require-strict-msw-server.test.ts",
     [
-      '`createServer()` creates an unnamed MSW server. Assign it with `const server = createServer();`. Call `server.listen({ onUnhandledFrame: "error" })`, `server.resetHandlers()` inside an `afterEach` callback, and `server.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`missing` is missing strict MSW lifecycle calls. Call `missing.listen({ onUnhandledFrame: "error" })`, `missing.resetHandlers()` inside an `afterEach` callback, and `missing.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`warning` is missing strict MSW lifecycle calls. Call `warning.listen({ onUnhandledFrame: "error" })`, `warning.resetHandlers()` inside an `afterEach` callback, and `warning.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`warning.listen` does not set `onUnhandledFrame` to `"error"`. Call `warning.listen({ onUnhandledFrame: "error" })`, `warning.resetHandlers()` inside an `afterEach` callback, and `warning.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
@@ -334,6 +333,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       '`legacy.listen` does not set `onUnhandledFrame` to `"error"`. Call `legacy.listen({ onUnhandledFrame: "error" })`, `legacy.resetHandlers()` inside an `afterEach` callback, and `legacy.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`noOptions` is missing strict MSW lifecycle calls. Call `noOptions.listen({ onUnhandledFrame: "error" })`, `noOptions.resetHandlers()` inside an `afterEach` callback, and `noOptions.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`noOptions.listen` does not set `onUnhandledFrame` to `"error"`. Call `noOptions.listen({ onUnhandledFrame: "error" })`, `noOptions.resetHandlers()` inside an `afterEach` callback, and `noOptions.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
+      '`createServer()` creates an unnamed MSW server. Assign it with `const server = createServer();`. Call `server.listen({ onUnhandledFrame: "error" })`, `server.resetHandlers()` inside an `afterEach` callback, and `server.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
     ],
   ],
   [

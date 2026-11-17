@@ -2,9 +2,11 @@
 
 ## Checks
 
-`check-fixtures.ts` uses `fixture.config.json`, not the main Oxlint config. Positive fixtures expect no diagnostics from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The ESLint configuration test checks its message and file scopes. The check compares exact ordered messages. It validates the tool output, including `diagnostics` and a positive `number_of_files`. The fixture check runs separately from the main lint and test checks.
+The `actalog/*` rules run only in ESLint.
 
-Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures still run from the frontend root. The check validates each diagnostic file name and sorts diagnostics by file name. It keeps message order within each file.
+`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It builds the enabled rule list from the plugin. Positive fixtures expect no messages from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The fixture check excludes this rule. The ESLint configuration test checks its message and file scopes. The fixture check compares exact messages in source-position order within each file. It fails on parser or project-service errors and on empty lint results. It runs in `pnpm test`.
+
+Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures run from the frontend root. The check sorts file results by file path with the English locale. It keeps ESLint's message order within each file.
 
 [index.ts](index.ts) lists the rules. Rule messages explain each repair. [source-rules.ts](../eslint-config/source-rules.ts) defines file-name exemptions.
 
