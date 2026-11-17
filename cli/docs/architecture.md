@@ -2,7 +2,7 @@
 
 > **Factual reference.** This file describes the current code. The code is the source of truth. Update this file when the code changes.
 
-The backend runs local recovery commands and a Go HTTP service with one health route. `main.go` defines the route and logs response-write errors.
+The backend runs local recovery commands and a Go HTTP service with one health route. `dispatch_main.go` defines the route and logs response-write errors.
 
 ## Internal package layout
 
@@ -30,7 +30,7 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-[main.go](../main.go) starts HTTP and creates telemetry only for `serve` with no extra arguments.
+[dispatch_main.go](../dispatch_main.go) starts HTTP and calls the telemetry factory only for `serve` with no extra arguments.
 `runLocal` returns a usage result before it loads configuration for an empty argument list, unknown top-level commands, or extra `serve` arguments.
 For `snapshot`, `rollback`, and `pg`, it loads the local data directory with `config.LoadDataDir()`.
 `runCommand` then parses flags and runs the command.
