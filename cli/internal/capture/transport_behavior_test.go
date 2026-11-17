@@ -115,7 +115,8 @@ func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 		}
 		buffer := make([]byte, 1)
 		_, err = connection.Read(buffer)
-		require.Error(t, err)
+		// The owner closes the connection. A timeout here means that it kept the connection.
+		require.ErrorIs(t, err, io.EOF)
 		require.NoError(t, connection.Close())
 	}
 	result := (Client{Directory: dir, waits: patientWait}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
