@@ -1,6 +1,6 @@
 import { defineConfig } from "eslint/config";
 
-import actalog from "../oxlint-plugin-actalog/index.ts";
+import actalog from "../eslint-plugin-actalog/index.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
 export const actalogRules = defineConfig({

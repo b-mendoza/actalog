@@ -28,7 +28,7 @@ import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 
 export default {
-  meta: { name: "actalog" },
+  meta: { name: "eslint-plugin-actalog" },
   rules: {
     "require-start-csrf-middleware": requireStartCsrfMiddleware,
     "no-module-scope-time": noModuleScopeTime,

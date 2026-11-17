@@ -41,7 +41,7 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 
 ## Testing and tooling
 
-[package.json](../package.json) owns commands and toolchain pins. The [lint plugin reference](../oxlint-plugin-actalog/README.md) records custom rules and static-check limits.
+[package.json](../package.json) owns commands and toolchain pins. The [lint plugin reference](../eslint-plugin-actalog/README.md) records custom rules and static-check limits.
 
 The `zod-compiler` Vite plugin compiles exported Zod schemas at build time. It runs schema modules during the build to find them. Vitest does not load the plugin, so unit tests run plain Zod. The end-to-end suite runs the compiled build.
 

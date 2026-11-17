@@ -1,4 +1,4 @@
-These rules apply to `frontend/oxlint-plugin-actalog/**`.
+These rules apply to `frontend/eslint-plugin-actalog/**`.
 
 ## Custom lint rule messages
 

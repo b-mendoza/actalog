@@ -396,7 +396,7 @@ The ESLint configuration is the source of the lint policy. The `generate:oxlintr
 
 Put global ignores in the `globalIgnores` call in `eslint.config.ts`. The Oxlint bridge only turns off ESLint rules that Oxlint runs. Do not let it supply ESLint ignores.
 
-Keep `oxlint-plugin-actalog/fixtures/` in the global ignores. Fixes from the main lint rewrite fixtures. Each fixture must keep the exact code that its rule accepts or rejects.
+Keep `eslint-plugin-actalog/fixtures/` in the global ignores. Fixes from the main lint rewrite fixtures. Each fixture must keep the exact code that its rule accepts or rejects.
 
 Write lint configuration tests against the ESLint configuration. A test must fail when the ESLint configuration loses the behavior, even when `.oxlintrc.json` still has a copy.
 
@@ -406,13 +406,13 @@ Keep React Doctor checks on the full frontend with the configured ignored paths.
 
 Put each new ESLint rule in the configuration module for its topic. This keeps related policy together.
 
-Register custom rules in `oxlint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
+Register custom rules in `eslint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
 
 Name the `create` parameter of each custom rule `context`. The rule-contract check finds `context.report` calls only by that name.
 
-Add a positive fixture and a negative fixture for each custom rule. A rule that reports every file in its scope has no accepted shape. Add no fixtures for that rule. Check its message in the ESLint configuration test. Keep the exact count and ordered messages in `oxlint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
+Add a positive fixture and a negative fixture for each custom rule. A rule that reports every file in its scope has no accepted shape. Add no fixtures for that rule. Check its message in the ESLint configuration test. Keep the exact count and ordered messages in `eslint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
 
 Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
 

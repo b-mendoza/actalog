@@ -43,7 +43,7 @@ const cases: readonly SyntaxCase[] = [
   ],
   [
     "rejects default rule exports and local object types in rule tests",
-    "oxlint-plugin-actalog/rules/policy.test.ts",
+    "eslint-plugin-actalog/rules/policy.test.ts",
     [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
     "export default {}; interface Body {}",
   ],
@@ -211,7 +211,7 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     "coverage/index.ts",
     "playwright-report/index.js",
     "test-results/result.js",
-    "oxlint-plugin-actalog/fixtures/negative/no-server-try-catch.ts",
+    "eslint-plugin-actalog/fixtures/negative/no-server-try-catch.ts",
     "src/routeTree.gen.ts",
   ])("ignores %s through ESLint global ignores", async (filePath) => {
     expect(await linter.isPathIgnored(filePath)).toBe(true);

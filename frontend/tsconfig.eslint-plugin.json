@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.oxlint-plugin.tsbuildinfo",
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.eslint-plugin.tsbuildinfo",
 
     "allowImportingTsExtensions": true,
     "allowJs": false,
@@ -30,5 +30,5 @@
     "types": ["node", "@total-typescript/ts-reset"],
     "verbatimModuleSyntax": true
   },
-  "include": ["oxlint-plugin-actalog/**/*"]
+  "include": ["eslint-plugin-actalog/**/*"]
 }

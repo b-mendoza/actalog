@@ -21,14 +21,14 @@ export const toolingRules = defineConfig(
       "scripts/**/*.ts",
       "vite.config.ts",
       "vitest.config.ts",
-      "oxlint-plugin-actalog/**/*.ts",
+      "eslint-plugin-actalog/**/*.ts",
     ],
     languageOptions: {
       globals: globals.node,
     },
   },
   {
-    files: ["oxlint-plugin-actalog/rules/*.ts"],
+    files: ["eslint-plugin-actalog/rules/*.ts"],
     rules: {
       [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
     },
