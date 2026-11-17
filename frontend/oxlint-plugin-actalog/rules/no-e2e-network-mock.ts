@@ -1,6 +1,7 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import { matchMemberFromModule } from "../type-queries.ts";
 
 export default defineRule({
   meta: {
@@ -18,6 +19,14 @@ export default defineRule({
       "CallExpression[callee.type='MemberExpression']:matches([callee.property.name=/^(route|routeFromHAR|routeWebSocket)$/], [callee.property.value=/^(route|routeFromHAR|routeWebSocket)$/])"(
         node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
       ) {
+        if (
+          matchMemberFromModule(node.callee, context, {
+            moduleName: "@playwright/test",
+            exportNames: ["BrowserContext", "Page"],
+          }) === "no-match"
+        ) {
+          return;
+        }
         context.report({ node, messageId: "policy" });
       },
     };
