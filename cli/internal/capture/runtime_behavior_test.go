@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"path/filepath"
-	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -185,29 +184,35 @@ func mismatchedPeer(connection *net.UnixConn) (uint32, error) {
 func TestFeedbackControlDescriptorReservation(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	entered, release := make(chan struct{}, MaxConnections), make(chan struct{})
+	held, release := make(chan struct{}), make(chan struct{})
 	var enabled atomic.Bool
-	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, before: func(stage string) error {
-		if stage == "control-read" && enabled.Load() {
-			entered <- struct{}{}
-			<-release
+	var reads atomic.Int32
+	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, before: func(stage string) error {
+		if stage == "control-read" && enabled.Load() && reads.Add(1) == 1 {
+			close(held)
+			return receiveSignal(release)
 		}
 		return nil
 	}})
-	client := Client{Directory: dir}
+	client := Client{Directory: dir, waits: patientWait}
 	start := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, start.Outcome)
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *start.Durable.Issued.TaskID, BindingID: *start.Durable.Issued.BindingID}
 	enabled.Store(true)
-	var callers sync.WaitGroup
+	results := make(chan FeedbackResult, 8)
 	for range 8 {
-		callers.Go(func() { client.GetFeedback(context.Background(), query) })
+		go func() { results <- client.GetFeedback(context.Background(), query) }()
 	}
-	callers.Wait()
-	count := len(entered)
+	waitForValue(t, held)
+	// Only the held read keeps its caller, so the other seven callers finish first.
+	for range 7 {
+		waitForValue(t, results)
+	}
+	count := reads.Load()
 	close(release)
+	waitForValue(t, results)
 	owner.stop(t)
-	require.Equal(t, 1, count)
+	require.Equal(t, int32(1), count)
 }
 
 // G15.6/G15.7: only control I/O can hold the hook after cancellation.
