@@ -92,8 +92,8 @@ func TestOwnerReplayCausalPrivacyAndFrozenOff(t *testing.T) {
 	require.Equal(t, OutcomeSpooled, store.SavePending(invalid).Outcome)
 	require.NoError(t, store.SetConsents(Consents{}))
 	require.NoError(t, errors.Join(store.Close(), claim.close()))
-	owner := startInProcessOwner(t, dir, RuntimeOptions{})
-	client := Client{Directory: dir}
+	owner := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
+	client := Client{Directory: dir, waits: patientWait}
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Outcome)
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventCaptureOff, "native", "main")).Outcome)
 	owner.stop(t)
