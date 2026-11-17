@@ -65,9 +65,9 @@ func TestLazyProcessBootstrapTaskAndAction(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	exited := make(chan error, 1)
-	client := Client{Directory: dir, command: func() *exec.Cmd {
+	client := Client{Directory: dir, waits: patientWait, command: func() *exec.Cmd {
 		//nolint:gosec // The test invokes only its own executable with fixture-owned arguments.
-		return exec.Command(os.Args[0], "-test.run=^TestCaptureOwnerProcess$", "--", "--capture-test-owner", dir)
+		return exec.Command(os.Args[0], "-test.run=^TestCaptureOwnerProcess$", "--", "--capture-test-patient-owner", dir)
 	}, launchExit: func(err error) { exited <- err }}
 	bootstrap := storeEvent(EventBootstrap, "", "main")
 	bootstrap.Session.Key = nil
