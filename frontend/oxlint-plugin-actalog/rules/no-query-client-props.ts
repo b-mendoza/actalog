@@ -3,6 +3,8 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { matchValueFromModule } from "../type-queries.ts";
 
 const isProviderAttribute = (
   node: TSESTree.JSXAttribute,
@@ -19,6 +21,27 @@ const getAttributeValue = (node: TSESTree.JSXAttribute) =>
   node.value?.type === AST_NODE_TYPES.JSXExpressionContainer
     ? node.value.expression
     : node.value;
+
+const QUERY_CLIENT = {
+  moduleName: "@tanstack/react-query",
+  exportNames: ["QueryClient"],
+};
+
+// A missing or empty value has no binding or type to check. The name check
+// in the visitor still applies to it.
+const isClientValue = (
+  value: TSESTree.Node | null,
+  context: RuleContext,
+): boolean => {
+  if (value == null) return false;
+  const kind = getQueryBindingKind(value, context.sourceCode);
+  return (
+    kind === "trpc" ||
+    kind === "query-client" ||
+    (value.type !== AST_NODE_TYPES.JSXEmptyExpression &&
+      matchValueFromModule(value, context, QUERY_CLIENT) === "match")
+  );
+};
 
 export default defineRule({
   meta: {
@@ -39,13 +62,10 @@ export default defineRule({
         if (isProviderAttribute(node, sourceCode)) return;
         const attribute = sourceCode.getText(node.name);
         const value = getAttributeValue(node);
-        const kind =
-          value == null ? null : getQueryBindingKind(value, sourceCode);
         if (
           attribute !== "trpc" &&
           attribute !== "queryClient" &&
-          kind !== "trpc" &&
-          kind !== "query-client"
+          !isClientValue(value, context)
         ) {
           return;
         }

@@ -124,6 +124,61 @@ const matchConstituents = (
     : "no-match";
 };
 
+type ValueQuery = Readonly<{
+  checker: ts.TypeChecker;
+  targets: ReadonlySet<ts.Node>;
+  visited: Set<ts.Type>;
+}>;
+
+const hasTargetType = (type: ts.Type, query: ValueQuery): boolean => {
+  if (query.visited.has(type)) return false;
+  query.visited.add(type);
+  if (type.isIntersection()) {
+    return type.types.some((part) => hasTargetType(part, query));
+  }
+  const symbol = type.getSymbol();
+  // A class constructor shares its symbol with the instance type.
+  if (symbol == null || type === query.checker.getTypeOfSymbol(symbol)) {
+    return false;
+  }
+  if (
+    (symbol.declarations ?? []).some((declaration) =>
+      query.targets.has(declaration),
+    )
+  ) {
+    return true;
+  }
+  const declaredType = query.checker.getDeclaredTypeOfSymbol(symbol);
+  return (
+    declaredType.isClassOrInterface() &&
+    query.checker
+      .getBaseTypes(declaredType)
+      .some((base) => hasTargetType(base, query))
+  );
+};
+
+export const matchValueFromModule = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  moduleExports: ModuleExports,
+): TypeMatch => {
+  const services = ESLintUtils.getParserServices(context, true);
+  if (services.program == null) return "inconclusive";
+  const targets = getExportDeclarations(
+    context,
+    services.program,
+    moduleExports,
+  );
+  if (targets == null) return "inconclusive";
+  const checker = services.program.getTypeChecker();
+  return matchConstituents(
+    services.getTypeAtLocation(node),
+    checker,
+    (constituent) =>
+      hasTargetType(constituent, { checker, targets, visited: new Set() }),
+  );
+};
+
 type MemberQuery = Readonly<{
   checker: ts.TypeChecker;
   memberName: string;

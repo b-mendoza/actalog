@@ -19,3 +19,9 @@ export const spread = start(() => ({
   requestMiddleware: [protection],
   ...overrides,
 }));
+
+const wrappedFactory = () => createCsrfMiddleware();
+const wrappedProtection = wrappedFactory();
+export const wrapped = start(() => ({
+  requestMiddleware: [wrappedProtection],
+}));
