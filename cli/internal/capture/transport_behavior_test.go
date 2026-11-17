@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -108,7 +109,10 @@ func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 		require.NoError(t, connection.SetDeadline(time.Now().Add(patientWait)))
 		_, err = connection.Write(body)
 		require.NoError(t, err)
-		require.NoError(t, connection.CloseWrite())
+		// The owner can reject a prefix and close first. Then Darwin refuses the shutdown.
+		if err = connection.CloseWrite(); err != nil {
+			require.ErrorIs(t, err, syscall.ENOTCONN)
+		}
 		buffer := make([]byte, 1)
 		_, err = connection.Read(buffer)
 		require.Error(t, err)
