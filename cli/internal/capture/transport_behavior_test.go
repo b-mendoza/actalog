@@ -76,7 +76,7 @@ func TestConnectionCapWithSlowPeers(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	admitted := make(chan struct{}, MaxConnections)
-	owner := startInProcessOwner(t, dir, RuntimeOptions{peer: func(connection *net.UnixConn) (uint32, error) { admitted <- struct{}{}; return peerUID(connection) }})
+	owner := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait, peer: func(connection *net.UnixConn) (uint32, error) { admitted <- struct{}{}; return peerUID(connection) }})
 	connections := make([]*net.UnixConn, 0, MaxConnections)
 	for range MaxConnections {
 		connection, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: filepath.Join(dir, socketName), Net: "unix"})
