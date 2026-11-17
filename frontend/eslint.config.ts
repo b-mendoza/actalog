@@ -1,8 +1,7 @@
 /**
  * This configuration is the source of the lint policy.
- * The user generates .oxlintrc.json from it after each rule or ignore change.
- * Never edit .oxlintrc.json.
- * A new rule stays undefined in oxlint until the user updates that file.
+ * The generate:oxlintrc script generates .oxlintrc.json from it.
+ * Run the script after each rule or ignore change. Do not edit the generated file.
  * Oxlint has no native no-restricted-syntax rule. Scoped syntax policies use
  * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
  * classes, lifecycle hook names, dynamic Query imports, and IIFEs.
@@ -11,7 +10,7 @@
  * A later severity-only setting keeps earlier options.
  * Separate ids keep each scoped policy independent.
  * eslint-plugin-oxlint turns off only native Oxlint rules.
- * actalog/* stays enabled in ESLint.
+ * actalog/* runs only in ESLint.
  * Keep these rules in ESLint only:
  * promise/prefer-catch: oxlint skips void promise.then(a, b).
  * unicorn/prefer-string-raw: oxlint skips values with identifier property keys.
@@ -19,13 +18,8 @@
  * no-misleading-character-class: oxlint skips RegExp patterns held in constants.
  * unicorn/prefer-regexp-test: oxlint skips match calls on string literals.
  * unicorn/filename-case: oxlint skips directory names. ESLint checks outside src/routes/.
- * neverthrow/must-use-result: this type-aware rule needs ESLint type information.
- * Keep @eslint-community/eslint-plugin-eslint-comments in ESLint:
- * all six enabled rules can throw RangeError in oxlint when they report directives.
- * Keep @eslint-react/eslint-plugin and @tanstack/eslint-plugin-start in ESLint:
- * oxlint's JS-plugin API gives getParserServices no type information, even with
- * --type-aware, so their type-aware rules throw and oxlint exits 1.
- * Oxlint then drops all other JS-plugin diagnostics for that file.
+ * ESLINT_ONLY_PLUGINS in scripts/write-oxlintrc.ts lists excluded plugins and reasons.
+ * The migration tool drops ignores from blocks with files, so Oxlint applies them more widely.
  */
 import e18e from "@e18e/eslint-plugin";
 import eslint from "@eslint/js";
@@ -196,7 +190,7 @@ export default defineConfig(
   ...toolingRules,
   ...testRules,
   // The bridge turns off ESLint rules that map to enabled native Oxlint rules.
-  // actalog/* stays enabled in ESLint.
+  // actalog/* runs only in ESLint.
   ...oxlintConfigs,
   {
     // Keep this block after the bridge, even when .oxlintrc.json enables these rules.
@@ -214,6 +208,8 @@ export default defineConfig(
   {
     // Keep directory checks after the bridge. TanStack route names stay exempt.
     // Unicorn has no directories-only option, so file-name reports can repeat Oxlint.
+    // Without files, the migration tool makes this ignore global and skips all routes.
+    files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     ignores: ["src/routes/**"],
     rules: {
       [`${PLUGIN_NAMES.Unicorn}/filename-case`]: [
