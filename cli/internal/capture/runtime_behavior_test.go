@@ -141,19 +141,15 @@ func TestOffFailureStopsAtFirstFailedBoundary(t *testing.T) {
 
 // G12.2: neither endpoint accepts an injected wrong UID as proof of identity.
 func TestPeerMismatchAtBothEnds(t *testing.T) {
-	for _, server := range []bool{false, true} {
-		t.Run(map[bool]string{false: "client", true: "server"}[server], func(t *testing.T) {
+	for _, test := range []struct {
+		name                   string
+		clientPeer, serverPeer func(*net.UnixConn) (uint32, error)
+	}{{"client", mismatchedPeer, nil}, {"server", nil, mismatchedPeer}} {
+		t.Run(test.name, func(t *testing.T) {
 			dir := runtimeDirectory(t)
 			require.NoError(t, Setup(dir, true))
-			options := RuntimeOptions{waits: patientWait}
-			if server {
-				options.peer = mismatchedPeer
-			}
-			startInProcessOwner(t, dir, options)
-			client := Client{Directory: dir, waits: patientWait}
-			if !server {
-				client.peer = mismatchedPeer
-			}
+			startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait, peer: test.serverPeer})
+			client := Client{Directory: dir, waits: patientWait, peer: test.clientPeer}
 			// Metadata gets one connection attempt and no readiness poll, so only the peer check ends the call.
 			result := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
 			require.Nil(t, result.Durable)
