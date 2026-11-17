@@ -29,7 +29,6 @@ export const typescriptRules = {
   [`${PLUGIN_NAMES.TypescriptESLint}/no-magic-numbers`]: [
     SEVERITY_LEVELS.Error,
     {
-      // eslint-disable-next-line no-magic-numbers -- The user-owned Oxlint configuration does not yet allow these rule option literals.
       ignore: [-1, 0, 1],
       ignoreTypeIndexes: true,
     },
