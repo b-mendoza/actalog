@@ -45,7 +45,7 @@ Request bindings precede request logging, CORS, and routing, so error logs can u
 The service handles SIGINT and SIGTERM with a bounded graceful shutdown.
 It closes telemetry after the HTTP server stops.
 [Dockerfile](../Dockerfile) builds the service and fixes its entrypoint to `serve`. Other container commands require an entrypoint override.
-[Dockerfile.test](../Dockerfile.test) defines the Linux test environment and checks tagged test files with the production Go image. The verification task runs tests in this environment with an init process to reap orphan processes.
+[Dockerfile.test](../Dockerfile.test) defines the Linux test environment and checks tagged test files with the production Go image. The verification task runs tests in this environment with the race detector and with an init process to reap orphan processes.
 
 ## Git recovery
 

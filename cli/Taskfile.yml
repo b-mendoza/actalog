@@ -40,7 +40,7 @@ tasks:
       - docker build -f Dockerfile.test -t actalog-verify-linux-test .
       # The test image has the compiler and headers that the race detector needs.
       # The handoff tests leave orphan processes that need an init process to reap them.
-      - docker run --rm --init --network none actalog-verify-linux-test go test -count=1 -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
+      - docker run --rm --init --network none actalog-verify-linux-test go test -race -count=1 -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
       - docker run --rm --init --network none actalog-verify-linux-test sh -c 'go test -c -tags isolatedroot -o /tmp/capture.test ./internal/capture && cd /app/internal/capture && /tmp/capture.test -test.v -test.count=1 -test.run "^TestLiveDifferentUIDPrivatePathDenial$"'
       - docker build -f Dockerfile -t actalog-verify-linux .
       - docker rm --force actalog-verify-linux-run
