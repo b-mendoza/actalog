@@ -299,25 +299,34 @@ const getNodeSymbol = (
     .getSymbolAtLocation(services.esTreeNodeToTSNodeMap.get(node));
 };
 
+const getExportSymbol = (
+  context: RuleContext,
+  program: ts.Program,
+  { moduleName, exportName }: ModuleExport,
+): ts.Symbol | undefined => {
+  const moduleSymbol = getModuleSymbol(context, program, moduleName);
+  if (moduleSymbol == null) return undefined;
+  const checker = program.getTypeChecker();
+  const exported = checker
+    .getExportsOfModule(moduleSymbol)
+    .find((candidate) => candidate.name === exportName);
+  return exported == null ? undefined : resolveAlias(exported, checker);
+};
+
 // A wrapper or a binding with the same name is a different symbol. A
 // configuration without type information gives `false`.
 export const isModuleExport = (
   node: TSESTree.Node,
   context: RuleContext,
-  { moduleName, exportName }: ModuleExport,
+  moduleExport: ModuleExport,
 ): boolean => {
   const services = ESLintUtils.getParserServices(context, true);
   if (services.program == null) return false;
-  const moduleSymbol = getModuleSymbol(context, services.program, moduleName);
-  if (moduleSymbol == null) return false;
-  const checker = services.program.getTypeChecker();
-  const exported = checker
-    .getExportsOfModule(moduleSymbol)
-    .find((candidate) => candidate.name === exportName);
+  const exported = getExportSymbol(context, services.program, moduleExport);
   const symbol = getNodeSymbol(node, context);
   return (
     exported != null &&
     symbol != null &&
-    resolveAlias(symbol, checker) === resolveAlias(exported, checker)
+    resolveAlias(symbol, services.program.getTypeChecker()) === exported
   );
 };
