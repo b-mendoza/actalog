@@ -15,4 +15,8 @@ export function request(signal: AbortSignal, backendUrl: string, path: string) {
 export function bridged(signal: AbortSignal) {
   bridgedBindings().httpClient.get("https://backend.test", { signal });
   bridge.getAppBindings().httpClient.get("https://backend.test", { signal });
+  const { getAppBindings: viaBridge } = bridge;
+  viaBridge().httpClient.get("https://backend.test", { signal });
+  const { getAppBindings } = bridge;
+  getAppBindings().httpClient.get("https://backend.test", { signal });
 }
