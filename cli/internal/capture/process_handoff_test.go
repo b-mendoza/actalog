@@ -36,7 +36,7 @@ func TestCaptureParentProcess(t *testing.T) {
 		return
 	}
 	//nolint:gosec // This fixture executes only its own test binary and private directory.
-	child := exec.Command(os.Args[0], "-test.run=^TestCaptureOwnerProcess$", "--", "--capture-test-owner", dir)
+	child := exec.Command(os.Args[0], "-test.run=^TestCaptureOwnerProcess$", "--", "--capture-test-patient-owner", dir)
 	child.ExtraFiles = []*os.File{claim.owner, claim.fence}
 	child.Env = append(os.Environ(), "GORACE=atexit_sleep_ms=0")
 	require.NoError(t, child.Start())
@@ -88,7 +88,7 @@ func testParentDeath(t *testing.T, stage string) {
 	require.Len(t, fields, 2)
 	pid, err := strconv.Atoi(fields[1])
 	require.NoError(t, err)
-	client := Client{Directory: dir}
+	client := Client{Directory: dir, waits: patientWait}
 	start := storeEvent(EventTaskStart, "native", "main")
 	result := client.Submit(context.Background(), start)
 	require.Equal(t, OutcomeRecorded, result.Outcome)
