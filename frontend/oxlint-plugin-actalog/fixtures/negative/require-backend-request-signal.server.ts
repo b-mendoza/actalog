@@ -1,5 +1,7 @@
 import type { Options } from "ky";
 import { getAppBindings as readBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import { getAppBindings as bridgedBindings } from "../support/reexports.ts";
+import * as bridge from "../support/reexports.ts";
 
 export function request(signal: AbortSignal, options: Options, key: string) {
   const bindings = readBindings();
@@ -12,4 +14,8 @@ export function request(signal: AbortSignal, options: Options, key: string) {
   client.get("/api/health", { signal, [key]: null });
   const alias = client;
   alias["get"]("/api/health", {});
+}
+export function bridged() {
+  bridgedBindings().httpClient.get("/api/health");
+  bridge.getAppBindings().httpClient.get("/api/health");
 }
