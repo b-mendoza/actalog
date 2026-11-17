@@ -468,3 +468,12 @@ const isBindingsGetter = isModuleExport(definition.name, context, {
   exportName: "getAppBindings",
 });
 ```
+
+Use `hasModuleExportType` when a value must have the exact type of a module export. It accepts object members and typed bindings with that type, not just import symbols. A compatible shape alone does not match. Without type information, or for an inconclusive type, it returns `false`:
+
+```ts
+const isQueryProvider = hasModuleExportType(node.parent.name, context, {
+  moduleName: "@tanstack/react-query",
+  exportName: "QueryClientProvider",
+});
+```

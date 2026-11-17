@@ -1,20 +1,25 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 import type { RuleContext } from "../type-queries.ts";
-import { matchValueFromModule } from "../type-queries.ts";
+import { hasModuleExportType, matchValueFromModule } from "../type-queries.ts";
 
 const isProviderAttribute = (
   node: TSESTree.JSXAttribute,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): boolean => {
   if (node.name.type !== AST_NODE_TYPES.JSXIdentifier) return false;
-  const kind = getQueryBindingKind(node.parent.name, sourceCode);
+  const kind = getQueryBindingKind(node.parent.name, context.sourceCode);
   return kind === "trpc-provider"
     ? node.name.name === "queryClient" || node.name.name === "trpcClient"
-    : kind === "query-provider" && node.name.name === "client";
+    : node.name.name === "client" &&
+        (kind === "query-provider" ||
+          hasModuleExportType(node.parent.name, context, {
+            moduleName: "@tanstack/react-query",
+            exportName: "QueryClientProvider",
+          }));
 };
 
 const getAttributeValue = (node: TSESTree.JSXAttribute) =>
@@ -59,7 +64,7 @@ export default defineRule({
     const { sourceCode } = context;
     return {
       JSXAttribute(node) {
-        if (isProviderAttribute(node, sourceCode)) return;
+        if (isProviderAttribute(node, context)) return;
         const attribute = sourceCode.getText(node.name);
         const value = getAttributeValue(node);
         if (
