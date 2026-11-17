@@ -15,6 +15,7 @@ linters:
     - bidichk
     - bodyclose
     - cyclop
+    - depguard
     - durationcheck
     - errcheck
     - errname
@@ -68,6 +69,41 @@ linters:
       use-builtin-exclusions: false
     cyclop:
       max-complexity: 8
+    depguard:
+      rules:
+        # main() in main.go is the one production site that wires telemetry.
+        telemetry-construction:
+          list-mode: lax
+          files:
+            - "!${config-path}/main.go"
+            - "!${config-path}/internal/telemetry/*.go"
+          deny:
+            - pkg: actalog/internal/telemetry
+              desc: >-
+                This file imports telemetry outside its permitted locations.
+                This can add outbound clients to local paths. Keep runtime
+                construction in main()'s inline factory and internal/telemetry.
+                Remove this import elsewhere.
+        telemetry-sdk:
+          list-mode: lax
+          files:
+            - "!${config-path}/internal/telemetry/*.go"
+          deny:
+            - pkg: github.com/posthog/posthog-go
+              desc: >-
+                This file imports a telemetry SDK client package. A client built
+                here sends data outside the telemetry package and its bounded
+                shutdown. Construct telemetry clients only in internal/telemetry.
+            - pkg: go.opentelemetry.io/otel/exporters
+              desc: >-
+                This file imports a telemetry SDK client package. A client built
+                here sends data outside the telemetry package and its bounded
+                shutdown. Construct telemetry clients only in internal/telemetry.
+            - pkg: go.opentelemetry.io/otel/sdk
+              desc: >-
+                This file imports a telemetry SDK client package. A client built
+                here sends data outside the telemetry package and its bounded
+                shutdown. Construct telemetry clients only in internal/telemetry.
     errcheck:
       check-blank: true
     exhaustive:
