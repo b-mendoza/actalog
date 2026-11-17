@@ -406,7 +406,7 @@ Keep React Doctor checks on the full frontend with the configured ignored paths.
 
 Put each new ESLint rule in the configuration module for its topic. This keeps related policy together.
 
-Register custom rules in `oxlint-plugin-actalog/index.ts`. Enable each rule in `fixture.config.json` for fixture checks. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
+Register custom rules in `oxlint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
 
