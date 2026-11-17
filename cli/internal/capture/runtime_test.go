@@ -71,8 +71,8 @@ func TestRepairRemovesInterruptedPublicationWithoutEnabling(t *testing.T) {
 func TestRelayColdTaskAndImmediateAction(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	startInProcessOwner(t, dir, RuntimeOptions{})
-	client := Client{Directory: dir}
+	startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
+	client := Client{Directory: dir, waits: patientWait}
 	start := storeEvent(EventTaskStart, "native", "main")
 	result := client.Submit(context.Background(), start)
 	require.Equal(t, OutcomeRecorded, result.Outcome)
