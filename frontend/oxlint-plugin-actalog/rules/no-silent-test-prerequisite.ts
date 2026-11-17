@@ -6,6 +6,7 @@ import {
   functionOwner,
   getImportName,
   getReferencedVariable,
+  importedName,
   isFunction,
   isTestFile,
 } from "../utilities.ts";
@@ -21,6 +22,7 @@ const isTestApiCallChain = (
     return isTestApiCallChain(node.callee, sourceCode);
   }
   if (node.type === AST_NODE_TYPES.MemberExpression) {
+    if (isTestApiName(importedName(node, "vitest", sourceCode))) return true;
     return isTestApiCallChain(node.object, sourceCode);
   }
   if (node.type !== AST_NODE_TYPES.Identifier) return false;

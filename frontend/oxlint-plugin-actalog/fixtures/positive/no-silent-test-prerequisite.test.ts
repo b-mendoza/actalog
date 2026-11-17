@@ -69,3 +69,13 @@ test("groups a typeof operand", () => {
 test("groups an array operand", () => {
   expect.assert(!Array.isArray((prepare(), value)));
 });
+
+const local = {
+  test(_name: string, callback: () => void) {
+    callback();
+  },
+};
+local.test("local object is not Vitest", () => {
+  const ready = false;
+  if (!ready) return;
+});

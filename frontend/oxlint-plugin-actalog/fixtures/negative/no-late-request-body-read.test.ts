@@ -25,3 +25,8 @@ void input.json();
 export function readAt(index: number) {
   return handler.mock.calls[index]?.[0].request.json();
 }
+
+const untypedMock = mockApi.fn();
+untypedMock.mock.calls[0]![0].json();
+const optionalRequestMock = mockApi.fn<(value: Request | undefined) => void>();
+optionalRequestMock.mock.calls[0]![0]?.clone();
