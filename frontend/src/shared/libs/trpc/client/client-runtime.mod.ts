@@ -3,6 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import type { TRPCClient } from "@trpc/client";
 import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
+import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import {
   createTRPCContext,
   createTRPCOptionsProxy,
@@ -99,7 +100,14 @@ const initializeTRPCOptionsProxy = createIsomorphicFn()
     });
   });
 
-export function getRouterContext(trpcClient: TRPCClient<AppRouter>) {
+export interface RouterContext {
+  queryClient: QueryClient;
+  trpc: TRPCOptionsProxy<AppRouter>;
+}
+
+export function getRouterContext(
+  trpcClient: TRPCClient<AppRouter>,
+): RouterContext {
   const queryClient = initializeQueryClient();
 
   return {

@@ -5,7 +5,6 @@ import type {
   TanStackDevtoolsReactPlugin,
 } from "@tanstack/react-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
-import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
@@ -15,17 +14,11 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { createServerFn } from "@tanstack/react-start";
-import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import globalStyles from "#/app.css?url";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
 import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
-import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
-
-interface RouterContext {
-  queryClient: QueryClient;
-  trpc: TRPCOptionsProxy<AppRouter>;
-}
+import type { RouterContext } from "#/shared/libs/trpc/client/client-runtime.mod";
 
 const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
   {
