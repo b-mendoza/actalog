@@ -9,8 +9,6 @@ export const typescriptRules = {
       fixStyle: "separate-type-imports",
     },
   ],
-  [`${PLUGIN_NAMES.TypescriptESLint}/explicit-function-return-type`]:
-    SEVERITY_LEVELS.Off,
   // Keep the main arguments positional and put extra values in trailing options.
   // One object for all arguments hides the main arguments at each call site.
   [`${PLUGIN_NAMES.TypescriptESLint}/max-params`]: [
