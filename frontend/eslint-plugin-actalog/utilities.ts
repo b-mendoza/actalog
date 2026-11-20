@@ -1,14 +1,6 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
-const API_ROUTE_PATH_PATTERN = /(?:^|\/)src\/routes\/api\/.*\.tsx?$/v;
-const DOMAIN_SERVER_MODULE_PATH_PATTERN =
-  /(?:^|\/)src\/.*\.mod\.server\.tsx?$/v;
-const SERVER_FIXTURE_PATH_PATTERN = /(?:^|\/)fixtures\/.*server.*\.tsx?$/v;
-const SHARED_DATABASE_SERVER_PATH_PATTERN =
-  /(?:^|\/)src\/shared\/database\/.*\.server\.tsx?$/v;
-const SHARED_MIDDLEWARE_PATH_PATTERN =
-  /(?:^|\/)src\/shared\/middlewares\/.*\.tsx?$/v;
 const TEST_FILE_PATH_PATTERN = /\.test\.[cm]?[jt]sx?$/v;
 
 export const isTransparentExpression = (node: TSESTree.Node) =>
@@ -80,17 +72,6 @@ export const isFunction = (
 
 export const isTestFile = (filename: string): boolean =>
   TEST_FILE_PATH_PATTERN.test(filename.replaceAll("\\", "/"));
-
-export const isServerModule = (filename: string, cwd: string): boolean => {
-  const path = toProjectPath(filename, cwd);
-  return (
-    DOMAIN_SERVER_MODULE_PATH_PATTERN.test(path) ||
-    SHARED_DATABASE_SERVER_PATH_PATTERN.test(path) ||
-    API_ROUTE_PATH_PATTERN.test(path) ||
-    SHARED_MIDDLEWARE_PATH_PATTERN.test(path) ||
-    SERVER_FIXTURE_PATH_PATTERN.test(path)
-  );
-};
 
 export const toProjectPath = (filename: string, cwd: string): string => {
   const normalizedFilename = filename.replaceAll("\\", "/");
