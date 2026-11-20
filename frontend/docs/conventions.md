@@ -493,6 +493,8 @@ const isBindingsGetter = isModuleExport(definition.name, context, {
 Compare type identity when a value must have the exact type of a module export. Accept object members and typed bindings with that type. Reject a compatible shape alone. Return `false` if type information is missing or inconclusive.
 
 ```ts
+const services = ESLintUtils.getParserServices(context, true);
+if (services.program == null) return false;
 const exported = getExportSymbol(context, services.program, {
   moduleName: "@tanstack/react-query",
   exportName: "QueryClientProvider",
