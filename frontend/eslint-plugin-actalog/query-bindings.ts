@@ -4,6 +4,7 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import {
   getConstInitializedDeclarator,
   getPatternPath,
+  getRawPropertyName,
   getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
@@ -70,12 +71,9 @@ const getQueryImportKind = (
   const specifier = definition.node;
   if (specifier.type === AST_NODE_TYPES.ImportNamespaceSpecifier) return kind;
   if (specifier.type !== AST_NODE_TYPES.ImportSpecifier) return null;
-  const { imported } = specifier;
   return getQueryMemberKind(
     kind,
-    imported.type === AST_NODE_TYPES.Identifier
-      ? imported.name
-      : imported.value,
+    getRawPropertyName(specifier.imported, false),
   );
 };
 

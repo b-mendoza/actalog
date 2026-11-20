@@ -5,6 +5,7 @@ import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
 import { isModuleExport } from "../type-queries.ts";
 import {
+  getRawPropertyName,
   getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
@@ -15,13 +16,6 @@ const TESTING_LIBRARY_SOURCES = new Set([
   "@testing-library/react",
   "@testing-library/react/pure",
 ]);
-
-const getImportedName = (specifier: TSESTree.ImportSpecifier): string => {
-  const { imported } = specifier;
-  return imported.type === AST_NODE_TYPES.Identifier
-    ? imported.name
-    : imported.value;
-};
 
 const getTestingLibraryNamespaceImportSource = (
   variable: TSESLint.Scope.Variable,
@@ -57,7 +51,7 @@ const getImportRenderSource = (
   source: string,
 ): string | null => {
   return TESTING_LIBRARY_SOURCES.has(source) &&
-    getImportedName(specifier) === "render"
+    getRawPropertyName(specifier.imported, false) === "render"
     ? source
     : getRenderExportSource(specifier.local, context);
 };
