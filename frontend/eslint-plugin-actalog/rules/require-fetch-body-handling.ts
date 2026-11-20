@@ -157,19 +157,21 @@ export default defineRule({
         }
       }
     };
-    const reportGuardExits = (guard: TSESTree.IfStatement) => {
+    const failedResponse = (guard: TSESTree.IfStatement) => {
       const test = unwrapExpression(guard.test);
       if (
         test.type !== AST_NODE_TYPES.UnaryExpression ||
         test.operator !== "!"
       ) {
-        return;
+        return null;
       }
       const condition = unwrapExpression(test.argument);
-      if (!isMemberNamed(condition, "ok")) {
-        return;
-      }
-      const binding = responseBinding(condition.object);
+      return isMemberNamed(condition, "ok")
+        ? responseBinding(condition.object)
+        : null;
+    };
+    const reportGuardExits = (guard: TSESTree.IfStatement) => {
+      const binding = failedResponse(guard);
       if (
         binding == null ||
         binding.handled.length === EMPTY_COUNT ||
@@ -177,15 +179,9 @@ export default defineRule({
       ) {
         return;
       }
-      reportReturns(guard.consequent, binding);
-    };
-    const reportReturns = (
-      consequent: TSESTree.Node,
-      binding: ResponseBinding,
-    ) => {
       for (const statement of returns) {
         if (
-          isWithin(statement, consequent) &&
+          isWithin(statement, guard.consequent) &&
           functionOwner(statement) === binding.owner &&
           !hasExitCleanup(statement, binding)
         ) {
