@@ -19,7 +19,7 @@ export const trpcContext = createTRPCContext<AppRouter>();
 
 const ONE_MINUTE_STALE_TIME = 60_000;
 
-const createQueryClient = () => {
+const createQueryClient = (): QueryClient => {
   return new QueryClient({
     defaultOptions: {
       queries: {
@@ -60,7 +60,7 @@ export const getBaseTRPCURL = createIsomorphicFn()
   })
   .client(() => new URL(TRPC_PATH, location.origin));
 
-export const initializeTRPCClient = (trpcURL: URL) => {
+export const initializeTRPCClient = (trpcURL: URL): TRPCClient<AppRouter> => {
   return createTRPCClient<AppRouter>({
     links: [
       httpBatchStreamLink({

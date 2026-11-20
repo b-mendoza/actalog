@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/trpc/$")({
   },
 });
 
-async function trpcRequestHandler(request: Request) {
+async function trpcRequestHandler(request: Request): Promise<Response> {
   return fetchRequestHandler({
     createContext: () => createTRPCRequestContext(request),
     endpoint: "/api/trpc",

@@ -9,7 +9,9 @@ import {
   initializeTRPCClient,
 } from "#/shared/libs/trpc/client/client-runtime.mod";
 
-export const getRouter = () => {
+export const getRouter = (): ReturnType<
+  typeof createRouter<typeof routeTree>
+> => {
   const trpcClient = initializeTRPCClient(getBaseTRPCURL());
 
   const routerContext = getRouterContext(trpcClient);
