@@ -25,7 +25,7 @@ interface ResponseBinding {
   node: TSESTree.VariableDeclarator;
   owner: TSESTree.Node;
   isWrapped: boolean;
-  statuses: TSESTree.Node[];
+  firstStatusStart: number;
   handled: TSESTree.Node[];
 }
 
@@ -99,7 +99,7 @@ export default defineRule({
   create(context) {
     const { sourceCode } = context;
     const bindings = new Map<TSESLint.Scope.Variable, ResponseBinding>();
-    const members: TSESTree.MemberExpression[] = [];
+    const statusMembers: TSESTree.MemberExpression[] = [];
     const calls: TSESTree.CallExpression[] = [];
     const returns: TSESTree.ReturnStatement[] = [];
     const guards: TSESTree.IfStatement[] = [];
@@ -118,10 +118,13 @@ export default defineRule({
         : null;
     };
 
-    const trackStatus = (member: TSESTree.MemberExpression) => {
-      const name = getStaticPropertyName(member);
-      if (name === "ok" || name === "status") {
-        responseBinding(member.object)?.statuses.push(member);
+    const recordFirstStatuses = () => {
+      for (const member of statusMembers) {
+        const binding = responseBinding(member.object);
+        const [start] = member.range;
+        if (binding != null) {
+          binding.firstStatusStart = Math.min(binding.firstStatusStart, start);
+        }
       }
     };
     const trackReturn = (statement: TSESTree.ReturnStatement) => {
@@ -151,13 +154,8 @@ export default defineRule({
       const binding = responseBinding(callee.object);
       if (binding == null) return;
       binding.handled.push(call);
-      if (
-        binding.statuses.every((status) => {
-          const [statusStart] = status.range;
-          const [callStart] = call.range;
-          return statusStart >= callStart;
-        })
-      ) {
+      const [start] = call.range;
+      if (start <= binding.firstStatusStart) {
         context.report({ node: call, messageId: "bodyBeforeStatus" });
       }
     };
@@ -210,13 +208,14 @@ export default defineRule({
             node,
             owner: functionOwner(node),
             isWrapped: kind === "wrapped",
-            statuses: [],
+            firstStatusStart: Infinity,
             handled: [],
           });
         }
       },
       MemberExpression(node) {
-        members.push(node);
+        const name = getStaticPropertyName(node);
+        if (name === "ok" || name === "status") statusMembers.push(node);
       },
       CallExpression(node) {
         calls.push(node);
@@ -228,7 +227,7 @@ export default defineRule({
         guards.push(node);
       },
       "Program:exit"() {
-        for (const member of members) trackStatus(member);
+        recordFirstStatuses();
         for (const call of calls) trackCall(call);
         for (const statement of returns) trackReturn(statement);
         for (const binding of bindings.values()) {
