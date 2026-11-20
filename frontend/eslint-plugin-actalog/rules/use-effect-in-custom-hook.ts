@@ -176,7 +176,6 @@ const getDestructuringSource = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description: "Require React Effects to belong to named custom hooks.",
     },

@@ -270,7 +270,6 @@ const getPromiseUse = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Start route queries without waiting and handle discarded query errors.",

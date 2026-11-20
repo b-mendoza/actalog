@@ -2,7 +2,6 @@ import { defineRule } from "../define-rule.ts";
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Reject catch clauses in server code." },
     messages: {
       policy:

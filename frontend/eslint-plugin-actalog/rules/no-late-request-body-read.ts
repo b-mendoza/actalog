@@ -186,7 +186,6 @@ const getRecordKind = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Read request bodies inside handlers, not from later Vitest mock records.",

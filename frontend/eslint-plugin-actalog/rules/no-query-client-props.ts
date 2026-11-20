@@ -50,7 +50,6 @@ const isClientValue = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Read query clients from route context or hooks instead of component props.",

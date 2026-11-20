@@ -5,7 +5,6 @@ import { matchMemberFromModule } from "../type-queries.ts";
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description: "Reject network replacement calls in end-to-end tests.",
     },

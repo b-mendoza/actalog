@@ -80,7 +80,6 @@ const getDirectRenderSource = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description: "Require the shared render helper in tests.",
     },

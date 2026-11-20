@@ -1,20 +1,12 @@
 import type { TSESLint } from "@typescript-eslint/utils";
 import { ESLintUtils } from "@typescript-eslint/utils";
 
-type RuleMeta<MessageIds extends string> = Omit<
-  TSESLint.RuleMetaData<MessageIds>,
-  "defaultOptions" | "schema" | "type"
-> &
-  Partial<Pick<TSESLint.RuleMetaData<MessageIds>, "type">>;
-
 type RuleDefinition<MessageIds extends string> = Readonly<{
-  meta: RuleMeta<MessageIds>;
+  meta: Pick<TSESLint.RuleMetaData<MessageIds>, "docs" | "messages">;
   create: TSESLint.RuleCreateFunction<MessageIds, []>;
 }>;
 
-// No rule takes options, so the wrapper supplies the empty option schema.
-// ESLint does not require meta.type. The typed rule module does, so the
-// wrapper supplies "problem" when a rule omits it.
+// All Actalog rules report problems and take no options.
 export const defineRule = <MessageIds extends string>({
   meta,
   create,

@@ -98,7 +98,6 @@ const isRecursive = (argument: TSESTree.Node | undefined): boolean =>
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Anchor recursive removals to the script location." },
     messages: {
       relative:

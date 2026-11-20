@@ -126,7 +126,6 @@ const getGuardAssertion = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description: "Disallow silent prerequisite guards in test callbacks.",
     },

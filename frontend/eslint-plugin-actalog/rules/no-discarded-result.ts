@@ -105,7 +105,6 @@ const getResultSource = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description: "Require handling of discarded neverthrow results.",
     },

@@ -11,7 +11,6 @@ const EMPTY_COUNT = 0;
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Keep clock reads inside functions." },
     messages: {
       moduleTime:

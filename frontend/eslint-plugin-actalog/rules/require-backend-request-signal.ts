@@ -25,7 +25,6 @@ const hasFinalSignal = (options: TSESTree.ObjectExpression): boolean => {
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Require an explicit cancellation signal on backend requests.",

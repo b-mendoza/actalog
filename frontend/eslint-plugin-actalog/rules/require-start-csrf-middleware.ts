@@ -66,7 +66,6 @@ const callbackResults = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Keep CSRF protection in custom Start middleware." },
     messages: {
       missing:

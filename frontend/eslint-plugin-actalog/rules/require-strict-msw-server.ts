@@ -118,7 +118,6 @@ const GUIDANCE =
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Require strict MSW interception and test lifecycle cleanup.",

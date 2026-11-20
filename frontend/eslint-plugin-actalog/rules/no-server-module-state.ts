@@ -2,7 +2,6 @@ import { defineRule } from "../define-rule.ts";
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Reject module-scope mutable server bindings." },
     messages: {
       policy:
