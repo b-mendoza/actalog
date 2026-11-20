@@ -4,37 +4,18 @@ import process from "node:process";
 
 import migrate from "@oxlint/migrate";
 
-const ESLINT_ONLY_PLUGINS = [
-  {
-    package: "@eslint-community/eslint-plugin-eslint-comments",
-    rulePrefix: "@eslint-community/eslint-comments/",
-    reason:
-      "These rules can throw RangeError in Oxlint when they report directives.",
-  },
-  {
-    package: "@eslint-react/eslint-plugin",
-    rulePrefix: "@eslint-react/",
-    reason:
-      "Oxlint gives JS plugins no type information. Type-aware rules throw.",
-  },
-  {
-    package: "@tanstack/eslint-plugin-start",
-    rulePrefix: "@tanstack/start/",
-    reason:
-      "Oxlint gives JS plugins no type information. Type-aware rules throw.",
-  },
-  {
-    package: "@ninoseki/eslint-plugin-neverthrow",
-    rulePrefix: "@ninoseki/neverthrow/",
-    reason:
-      "Oxlint gives JS plugins no type information. Type-aware rules throw.",
-  },
-  {
-    package: "eslint-plugin-actalog",
-    rulePrefix: "actalog/",
-    reason: "This plugin is ESLint-only. Its rules use type information.",
-  },
-];
+const ESLINT_ONLY_PLUGINS = {
+  // These rules can throw RangeError in Oxlint when they report directives.
+  "@eslint-community/eslint-plugin-eslint-comments":
+    "@eslint-community/eslint-comments/",
+  // Oxlint gives JS plugins no type information. Type-aware rules throw.
+  "@eslint-react/eslint-plugin": "@eslint-react/",
+  "@tanstack/eslint-plugin-start": "@tanstack/start/",
+  "@ninoseki/eslint-plugin-neverthrow": "@ninoseki/neverthrow/",
+  // This plugin is ESLint-only. Its rules use type information.
+  "eslint-plugin-actalog": "actalog/",
+};
+const ESLINT_ONLY_RULE_PREFIXES = Object.values(ESLINT_ONLY_PLUGINS);
 
 const ESLINT_ONLY_OPTIONS = [
   {
@@ -95,8 +76,8 @@ if (await hasConfigFile()) {
       block.rules = Object.fromEntries(
         Object.entries(block.rules)
           .filter(([rule]) =>
-            ESLINT_ONLY_PLUGINS.every(
-              (plugin) => !rule.startsWith(plugin.rulePrefix),
+            ESLINT_ONLY_RULE_PREFIXES.every(
+              (prefix) => !rule.startsWith(prefix),
             ),
           )
           .map(([rule, value]) => {
@@ -118,12 +99,12 @@ if (await hasConfigFile()) {
     if (block.jsPlugins == null) {
       continue;
     }
-    block.jsPlugins = block.jsPlugins.filter((plugin) =>
-      ESLINT_ONLY_PLUGINS.every(
-        (entry) =>
-          entry.package !==
-          (typeof plugin === "string" ? plugin : plugin.specifier),
-      ),
+    block.jsPlugins = block.jsPlugins.filter(
+      (plugin) =>
+        !Object.hasOwn(
+          ESLINT_ONLY_PLUGINS,
+          typeof plugin === "string" ? plugin : plugin.specifier,
+        ),
     );
     if (block.jsPlugins.length === 0) {
       delete block.jsPlugins;
