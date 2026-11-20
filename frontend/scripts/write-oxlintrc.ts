@@ -26,18 +26,16 @@ const ESLINT_ONLY_OPTIONS = new Map<string, string[]>([
 
 const JSON_INDENT = 2;
 
-const removeOptions = (options: unknown[], excluded: string[]) => {
-  const excludedKeys = new Set(excluded);
-  return options.flatMap((option) => {
+const removeOptions = (options: unknown[], excluded: string[]) =>
+  options.flatMap((option) => {
     if (option == null || typeof option !== "object" || Array.isArray(option)) {
       return [option];
     }
     const entries = Object.entries(option).filter(
-      ([key]) => !excludedKeys.has(key),
+      ([key]) => !excluded.includes(key),
     );
     return entries.length === 0 ? [] : [Object.fromEntries(entries)];
   });
-};
 
 const configPath = path.join(import.meta.dirname, "..", ".oxlintrc.json");
 const hasConfigFile = async () => {
