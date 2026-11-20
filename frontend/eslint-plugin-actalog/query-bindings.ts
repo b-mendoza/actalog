@@ -2,7 +2,7 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import {
-  getConstInitializedDeclarator,
+  getConstDeclarator,
   getPatternPath,
   getRawPropertyName,
   getReferencedVariable,
@@ -82,11 +82,11 @@ const getQueryVariableKind = (
   sourceCode: TSESLint.SourceCode,
   seen: Set<TSESLint.Scope.Variable>,
 ): QueryBindingKind | null => {
-  const declaration = getConstInitializedDeclarator(definition);
-  if (declaration == null) return null;
-  const path = getPatternPath(definition.name, declaration.node.id);
+  const declaration = getConstDeclarator(definition);
+  if (declaration?.init == null) return null;
+  const path = getPatternPath(definition.name, declaration.id);
   if (path == null) return null;
-  let kind = getQueryBindingKind(declaration.initializer, sourceCode, seen);
+  let kind = getQueryBindingKind(declaration.init, sourceCode, seen);
   for (const key of path) {
     kind = getQueryMemberKind(kind, key);
   }

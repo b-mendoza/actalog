@@ -4,8 +4,8 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import type { RuleContext } from "./type-queries.ts";
 import { isModuleExport } from "./type-queries.ts";
 import {
+  getConstDeclarator,
   getConstDeclaratorInitializer,
-  getConstInitializedDeclarator,
   getHttpPropertyName,
   getRawPropertyName,
   getReferencedVariable,
@@ -99,14 +99,11 @@ const getDestructuredHttpKind = (
   context: RuleContext,
   seen: Set<TSESLint.Scope.Variable>,
 ): HttpBindingKind | null => {
-  const declaration = getConstInitializedDeclarator(definition);
-  if (declaration == null) return null;
-  const property = getDirectBindingProperty(
-    definition.name,
-    declaration.node.id,
-  );
+  const declaration = getConstDeclarator(definition);
+  if (declaration?.init == null) return null;
+  const property = getDirectBindingProperty(definition.name, declaration.id);
   if (property == null) return null;
-  const objectKind = getHttpBindingKind(declaration.initializer, context, seen);
+  const objectKind = getHttpBindingKind(declaration.init, context, seen);
   if (objectKind === "other-module") {
     return isModuleExport(property.key, context, BINDINGS_GETTER)
       ? "bindings-getter"

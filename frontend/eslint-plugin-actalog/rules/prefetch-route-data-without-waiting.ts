@@ -4,7 +4,7 @@ import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 import {
-  getConstInitializedDeclarator,
+  getConstDeclarator,
   getHttpPropertyName,
   getPatternPath,
   getReferencedVariable,
@@ -128,13 +128,10 @@ const getDefinitionPath = (
       ? null
       : appendPath("input", getPatternPath(definition.name, parameter));
   }
-  const declaration = getConstInitializedDeclarator(definition);
-  if (declaration == null) return null;
-  const source = getContextPath(declaration.initializer, options);
-  return appendPath(
-    source,
-    getPatternPath(definition.name, declaration.node.id),
-  );
+  const declaration = getConstDeclarator(definition);
+  if (declaration?.init == null) return null;
+  const source = getContextPath(declaration.init, options);
+  return appendPath(source, getPatternPath(definition.name, declaration.id));
 };
 
 const getOuterExpression = (

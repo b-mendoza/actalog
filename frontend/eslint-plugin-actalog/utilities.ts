@@ -45,10 +45,9 @@ export const getReferencedVariable = (
 export const getConstDeclaratorInitializer = (
   definition: TSESLint.Scope.Definition,
 ): TSESTree.Expression | null => {
-  const declaration = getConstInitializedDeclarator(definition);
-  return definition.type === TSESLint.Scope.DefinitionType.Variable &&
-    declaration?.node.id.type === AST_NODE_TYPES.Identifier
-    ? declaration.initializer
+  const declaration = getConstDeclarator(definition);
+  return declaration?.id.type === AST_NODE_TYPES.Identifier
+    ? declaration.init
     : null;
 };
 
@@ -172,23 +171,11 @@ export const getImportName = (
     : null;
 };
 
-export const getConstInitializedDeclarator = (
-  definition: TSESLint.Scope.Definition,
-): {
-  node: TSESTree.VariableDeclarator;
-  initializer: TSESTree.Expression;
-} | null => {
-  const { node, parent } = definition;
-  if (
-    node.type !== AST_NODE_TYPES.VariableDeclarator ||
-    parent?.type !== AST_NODE_TYPES.VariableDeclaration ||
-    parent.kind !== "const" ||
-    node.init == null
-  ) {
-    return null;
-  }
-  return { node, initializer: node.init };
-};
+export const getConstDeclarator = (definition: TSESLint.Scope.Definition) =>
+  definition.type === TSESLint.Scope.DefinitionType.Variable &&
+  definition.parent.kind === "const"
+    ? definition.node
+    : null;
 
 export const getPatternPath = (
   identifier: TSESTree.Node,
