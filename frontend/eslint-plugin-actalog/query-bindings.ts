@@ -12,10 +12,8 @@ import {
 
 type QueryBindingKind =
   | "router-module"
-  | "file-route-factory"
-  | "root-route-factory"
-  | "context-route-factory"
-  | "route-options-factory"
+  | "curried-factory"
+  | "options-factory"
   | "route"
   | "route-context"
   | "query-module"
@@ -40,9 +38,9 @@ const QUERY_MEMBER_KINDS: Partial<
   Record<QueryBindingKind, Readonly<Record<string, QueryBindingKind>>>
 > = {
   "router-module": {
-    createFileRoute: "file-route-factory",
-    createRootRoute: "root-route-factory",
-    createRootRouteWithContext: "context-route-factory",
+    createFileRoute: "curried-factory",
+    createRootRoute: "options-factory",
+    createRootRouteWithContext: "curried-factory",
   },
   route: { useRouteContext: "route-context" },
   "route-context": { queryClient: "query-client", trpc: "trpc" },
@@ -98,10 +96,8 @@ const getQueryVariableKind = (
 };
 
 const QUERY_CALL_KINDS: Partial<Record<QueryBindingKind, QueryBindingKind>> = {
-  "file-route-factory": "route-options-factory",
-  "context-route-factory": "route-options-factory",
-  "root-route-factory": "route",
-  "route-options-factory": "route",
+  "curried-factory": "options-factory",
+  "options-factory": "route",
   "query-hook": "query-client",
   "trpc-hook": "trpc",
   "route-context": "route-context",
