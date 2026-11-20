@@ -9,9 +9,7 @@ type RuleMeta<MessageIds extends string> = Omit<
 
 type RuleDefinition<MessageIds extends string> = Readonly<{
   meta: RuleMeta<MessageIds>;
-  create: (
-    context: Readonly<TSESLint.RuleContext<MessageIds, []>>,
-  ) => TSESLint.RuleListener;
+  create: TSESLint.RuleCreateFunction<MessageIds, []>;
 }>;
 
 // No rule takes options, so the wrapper supplies the empty option schema.
