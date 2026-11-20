@@ -115,6 +115,9 @@ const IGNORED_TYPE_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined;
 const INCONCLUSIVE_TYPE_FLAGS =
   ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Instantiable;
 
+const isInconclusiveType = (type: ts.Type): boolean =>
+  (type.flags & INCONCLUSIVE_TYPE_FLAGS) !== 0;
+
 const matchConstituents = (
   type: ts.Type,
   checker: ts.TypeChecker,
@@ -125,9 +128,7 @@ const matchConstituents = (
     constraint.isUnion() ? constraint.types : [constraint]
   ).filter((constituent) => (constituent.flags & IGNORED_TYPE_FLAGS) === 0);
   if (constituents.some((constituent) => isMatch(constituent))) return "match";
-  return constituents.some(
-    (constituent) => (constituent.flags & INCONCLUSIVE_TYPE_FLAGS) !== 0,
-  )
+  return constituents.some((part) => isInconclusiveType(part))
     ? "inconclusive"
     : "no-match";
 };
@@ -152,7 +153,7 @@ export const matchAssignableToGlobalType = (
     services.getTypeAtLocation(node),
     checker,
     (constituent) =>
-      (constituent.flags & INCONCLUSIVE_TYPE_FLAGS) === 0 &&
+      !isInconclusiveType(constituent) &&
       checker.isTypeAssignableTo(constituent, target),
   );
 };
@@ -315,7 +316,7 @@ export const hasModuleExportType = (
   if (exported == null) return false;
   const type = services.getTypeAtLocation(node);
   return (
-    (type.flags & INCONCLUSIVE_TYPE_FLAGS) === 0 &&
+    !isInconclusiveType(type) &&
     type === services.program.getTypeChecker().getTypeOfSymbol(exported)
   );
 };
