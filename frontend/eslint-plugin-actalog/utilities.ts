@@ -167,11 +167,9 @@ export const getImportName = (
   if (definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier) {
     return "*";
   }
-  if (definition.node.type !== AST_NODE_TYPES.ImportSpecifier) return null;
-  const { imported } = definition.node;
-  return imported.type === AST_NODE_TYPES.Identifier
-    ? imported.name
-    : imported.value;
+  return definition.node.type === AST_NODE_TYPES.ImportSpecifier
+    ? getRawPropertyName(definition.node.imported, false)
+    : null;
 };
 
 export const getConstInitializedDeclarator = (

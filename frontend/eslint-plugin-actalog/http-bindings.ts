@@ -7,6 +7,7 @@ import {
   getConstDeclaratorInitializer,
   getConstInitializedDeclarator,
   getHttpPropertyName,
+  getRawPropertyName,
   getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
@@ -50,18 +51,6 @@ const getHttpMemberKind = (
   return HTTP_MEMBER_KINDS[objectKind]?.[property] ?? null;
 };
 
-const getImportedName = (
-  specifier: TSESLint.Scope.Definition["node"],
-): string => {
-  const member =
-    specifier.type === AST_NODE_TYPES.ImportSpecifier
-      ? specifier.imported
-      : null;
-  const name =
-    member?.type === AST_NODE_TYPES.Identifier ? member.name : member?.value;
-  return name ?? "default";
-};
-
 // An import from another module can be a re-export of the bindings getter.
 // Only TypeScript symbols can resolve it.
 const getHttpImportKind = (
@@ -75,7 +64,11 @@ const getHttpImportKind = (
     return moduleKind ?? "other-module";
   }
   if (moduleKind != null) {
-    return getHttpMemberKind(moduleKind, getImportedName(definition.node));
+    const name =
+      definition.node.type === AST_NODE_TYPES.ImportSpecifier
+        ? getRawPropertyName(definition.node.imported, false)
+        : "default";
+    return getHttpMemberKind(moduleKind, name);
   }
   return isModuleExport(definition.name, context, BINDINGS_GETTER)
     ? "bindings-getter"
