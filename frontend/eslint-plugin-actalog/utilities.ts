@@ -1,5 +1,5 @@
 import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ASTUtils, TSESLint } from "@typescript-eslint/utils";
 
 const TEST_FILE_PATH_PATTERN = /\.test\.[cm]?[jt]sx?$/v;
 
@@ -59,16 +59,6 @@ export const getStaticPropertyName = (
   node?.type === AST_NODE_TYPES.MemberExpression
     ? getRawPropertyName(node.property, node.computed)
     : null;
-
-export const isFunction = (
-  node: TSESTree.Node | null | undefined,
-): node is
-  | TSESTree.ArrowFunctionExpression
-  | TSESTree.FunctionDeclaration
-  | TSESTree.FunctionExpression =>
-  node?.type === AST_NODE_TYPES.ArrowFunctionExpression ||
-  node?.type === AST_NODE_TYPES.FunctionDeclaration ||
-  node?.type === AST_NODE_TYPES.FunctionExpression;
 
 export const isTestFile = (filename: string): boolean =>
   TEST_FILE_PATH_PATTERN.test(filename.replaceAll("\\", "/"));
@@ -178,7 +168,7 @@ export const getPatternPath = (
 export const firstParameterOwner = (definition: TSESLint.Scope.Definition) => {
   if (
     definition.type !== TSESLint.Scope.DefinitionType.Parameter ||
-    !isFunction(definition.node)
+    !ASTUtils.isFunction(definition.node)
   ) {
     return null;
   }
@@ -188,7 +178,10 @@ export const firstParameterOwner = (definition: TSESLint.Scope.Definition) => {
 
 export const functionOwner = (node: TSESTree.Node) => {
   let current = node;
-  while (current.type !== AST_NODE_TYPES.Program && !isFunction(current)) {
+  while (
+    current.type !== AST_NODE_TYPES.Program &&
+    !ASTUtils.isFunction(current)
+  ) {
     current = current.parent;
   }
   return current;

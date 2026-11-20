@@ -1,5 +1,5 @@
 import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ASTUtils, TSESLint } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
@@ -10,7 +10,6 @@ import {
   getPatternPath,
   getReferencedVariable,
   getStaticPropertyName,
-  isFunction,
   isTransparentExpression,
   unwrapHttpExpression,
 } from "../utilities.ts";
@@ -63,7 +62,7 @@ const getQueryLoader = (
     return null;
   }
   const loader = functionOwner(node);
-  if (!isFunction(loader) || !isRouteLoader(loader, sourceCode)) {
+  if (!ASTUtils.isFunction(loader) || !isRouteLoader(loader, sourceCode)) {
     return null;
   }
   const path = getContextPath(callee.object, {
