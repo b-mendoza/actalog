@@ -20,37 +20,26 @@ export default defineRule({
   },
   create(context) {
     return {
-      ImportDeclaration(node) {
-        if (
-          node.source.value.trim() !== "vitest" ||
-          node.importKind === "type"
-        ) {
-          return;
-        }
-        for (const specifier of node.specifiers) {
+      ImportDeclaration({ source, importKind, specifiers }) {
+        const moduleName = source.value.trim();
+        if (moduleName !== "vitest" || importKind === "type") return;
+        for (const node of specifiers) {
           if (
-            specifier.type === AST_NODE_TYPES.ImportNamespaceSpecifier ||
-            (specifier.type === AST_NODE_TYPES.ImportSpecifier &&
-              specifier.importKind !== "type" &&
-              isRestrictedName(specifier.imported))
+            node.type === AST_NODE_TYPES.ImportNamespaceSpecifier ||
+            (node.type === AST_NODE_TYPES.ImportSpecifier &&
+              node.importKind !== "type" &&
+              isRestrictedName(node.imported))
           ) {
-            context.report({ node: specifier, messageId: "policy" });
+            context.report({ node, messageId: "policy" });
           }
         }
       },
-      ExportNamedDeclaration(node) {
-        if (
-          node.source?.value.trim() !== "vitest" ||
-          node.exportKind === "type"
-        ) {
-          return;
-        }
-        for (const specifier of node.specifiers) {
-          if (
-            specifier.exportKind !== "type" &&
-            isRestrictedName(specifier.local)
-          ) {
-            context.report({ node: specifier, messageId: "policy" });
+      ExportNamedDeclaration({ source, exportKind, specifiers }) {
+        const moduleName = source?.value.trim();
+        if (moduleName !== "vitest" || exportKind === "type") return;
+        for (const node of specifiers) {
+          if (node.exportKind !== "type" && isRestrictedName(node.local)) {
+            context.report({ node, messageId: "policy" });
           }
         }
       },
