@@ -446,6 +446,9 @@ if (!isKyJson) return;
 Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive.
 
 ```ts
+const services = ESLintUtils.getParserServices(context, true);
+if (services.program == null) return true;
+const checker = services.program.getTypeChecker();
 const symbol = checker.resolveName(
   "Request",
   undefined,
