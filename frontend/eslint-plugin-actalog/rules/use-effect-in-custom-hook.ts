@@ -8,9 +8,10 @@ import {
   functionOwner,
   getConstDeclaratorInitializer,
   getImportName,
+  getRawPropertyName,
   getReferencedVariable,
   getRuntimeImportDeclaration,
-  getStaticPropertyName,
+  getTemplatePrefix,
   isTransparentExpression,
   unwrapExpression,
 } from "../utilities.ts";
@@ -95,8 +96,7 @@ const isEffectMember = (
   node: TSESTree.MemberExpression,
   context: RuleContext,
 ): boolean => {
-  const propertyName =
-    getStaticPropertyName(node) ?? getStaticKeyValue(node.property);
+  const propertyName = getStaticKeyName(node.property, node.computed);
   return (
     (propertyName === "useEffect" &&
       isReactNamespace(node.object, context.sourceCode, new Set())) ||
@@ -138,27 +138,18 @@ const hasHookOwner = (node: TSESTree.CallExpression): boolean => {
     : owner.id != null && HOOK_NAME_PATTERN.test(owner.id.name);
 };
 
-const getStaticKeyValue = (node: TSESTree.Node): string | null => {
-  const key = unwrapExpression(node);
-  if (key.type === AST_NODE_TYPES.Literal && typeof key.value === "string") {
-    return key.value;
-  }
-  if (
-    key.type !== AST_NODE_TYPES.TemplateLiteral ||
-    key.expressions.length > NO_TEMPLATE_EXPRESSIONS
-  ) {
-    return null;
-  }
-  const [quasi] = key.quasis;
-  return quasi?.value.cooked ?? null;
-};
-
-const getDestructuredPropertyName = (
-  node: TSESTree.Property,
+const getStaticKeyName = (
+  rawKey: TSESTree.Node,
+  isComputed: boolean,
 ): string | null => {
-  return !node.computed && node.key.type === AST_NODE_TYPES.Identifier
-    ? node.key.name
-    : getStaticKeyValue(node.key);
+  if (!isComputed && rawKey.type === AST_NODE_TYPES.Identifier) {
+    return rawKey.name;
+  }
+  const key = unwrapExpression(rawKey);
+  return key.type === AST_NODE_TYPES.TemplateLiteral &&
+    key.expressions.length === NO_TEMPLATE_EXPRESSIONS
+    ? getTemplatePrefix(key)
+    : getRawPropertyName(key, true);
 };
 
 const getDestructuringSource = (
@@ -239,7 +230,7 @@ export default defineRule({
         for (const property of node.properties) {
           if (
             property.type !== AST_NODE_TYPES.Property ||
-            getDestructuredPropertyName(property) !== "useEffect"
+            getStaticKeyName(property.key, property.computed) !== "useEffect"
           ) {
             continue;
           }
