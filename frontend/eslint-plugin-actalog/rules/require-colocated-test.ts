@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
@@ -22,10 +23,12 @@ const getModuleStem = (filename: string): string => {
 
 const findModule = (
   testStem: string,
-  filenames: readonly string[],
+  entries: readonly Dirent[],
   isServerTest: boolean,
 ): string | undefined => {
-  const [module] = filenames
+  const [module] = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
     .filter(
       (filename) =>
         TYPESCRIPT_EXTENSION_PATTERN.test(filename) &&
@@ -90,9 +93,7 @@ export default defineRule({
           try {
             const nearbyModule = findModule(
               matchingStem,
-              readdirSync(directory, { withFileTypes: true })
-                .filter((entry) => entry.isFile())
-                .map((entry) => path.join(directory, entry.name)),
+              readdirSync(directory, { withFileTypes: true }),
               isServerTest,
             );
             const module =
@@ -102,9 +103,7 @@ export default defineRule({
                 readdirSync(sourceDirectory, {
                   recursive: true,
                   withFileTypes: true,
-                })
-                  .filter((entry) => entry.isFile())
-                  .map((entry) => path.join(entry.parentPath, entry.name)),
+                }),
                 isServerTest,
               );
             return { module };
