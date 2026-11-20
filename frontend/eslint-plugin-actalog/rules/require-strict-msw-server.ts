@@ -4,11 +4,11 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { defineRule } from "../define-rule.ts";
 import {
   directImportName,
+  functionOwner,
   getConstDeclaratorInitializer,
   getRawPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
-  isFunction,
   isTestFile,
 } from "../utilities.ts";
 
@@ -43,30 +43,22 @@ const isStrictListen = (node: TSESTree.CallExpression): boolean => {
   );
 };
 
-const isCallArgument = (
-  call: TSESTree.CallExpression,
-  node: TSESTree.Node,
-): boolean => {
-  const callArguments: readonly TSESTree.Node[] = call.arguments;
-  return callArguments.includes(node);
-};
-
 const getEnclosingHook = (
-  node: TSESTree.Node,
+  node: TSESTree.CallExpression,
   sourceCode: TSESLint.SourceCode,
 ): string | null => {
-  let { parent } = node;
-  while (parent != null) {
-    if (isFunction(parent)) {
-      const call = parent.parent;
-      return call.type === AST_NODE_TYPES.CallExpression &&
-        isCallArgument(call, parent)
-        ? getImportedApi(call.callee, "vitest", sourceCode)
-        : null;
-    }
-    ({ parent } = parent);
+  const owner = functionOwner(node);
+  if (
+    owner.type !== AST_NODE_TYPES.ArrowFunctionExpression &&
+    owner.type !== AST_NODE_TYPES.FunctionExpression
+  ) {
+    return null;
   }
-  return null;
+  const call = owner.parent;
+  return call.type === AST_NODE_TYPES.CallExpression &&
+    call.arguments.some((argument) => argument === owner)
+    ? getImportedApi(call.callee, "vitest", sourceCode)
+    : null;
 };
 
 const getLifecycleCalls = (

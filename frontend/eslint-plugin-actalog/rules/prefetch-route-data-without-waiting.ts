@@ -4,6 +4,7 @@ import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 import {
+  functionOwner,
   getConstDeclarator,
   getHttpPropertyName,
   getPatternPath,
@@ -35,6 +36,21 @@ interface ContextPathOptions {
 }
 const EMPTY_DEFINITION_COUNT = 0;
 
+const isRouteLoader = (
+  loader: Loader,
+  sourceCode: TSESLint.SourceCode,
+): boolean => {
+  const property = loader.parent;
+  const options = property.parent;
+  return (
+    property.type === AST_NODE_TYPES.Property &&
+    getHttpPropertyName(property) === "loader" &&
+    options?.type === AST_NODE_TYPES.ObjectExpression &&
+    options.parent.type === AST_NODE_TYPES.CallExpression &&
+    getQueryBindingKind(options.parent, sourceCode) === "route"
+  );
+};
+
 const getQueryLoader = (
   node: TSESTree.CallExpression,
   sourceCode: TSESLint.SourceCode,
@@ -46,46 +62,16 @@ const getQueryLoader = (
   ) {
     return null;
   }
-  for (
-    let owner: TSESTree.Node | undefined = node.parent;
-    owner != null;
-    owner = owner.parent
-  ) {
-    if (!isFunction(owner)) continue;
-    const loader = getRouteLoader(owner, sourceCode);
-    return loader != null &&
-      getContextPath(callee.object, {
-        loader,
-        sourceCode,
-        seen: new Set<TSESLint.Scope.Variable>(),
-      }) === "input.context.queryClient"
-      ? loader
-      : null;
-  }
-  return null;
-};
-
-const getRouteLoader = (
-  owner: Loader,
-  sourceCode: TSESLint.SourceCode,
-): Loader | null => {
-  const property = owner.parent;
-  if (
-    property.type !== AST_NODE_TYPES.Property ||
-    getHttpPropertyName(property) !== "loader"
-  ) {
+  const loader = functionOwner(node);
+  if (!isFunction(loader) || !isRouteLoader(loader, sourceCode)) {
     return null;
   }
-  const options = property.parent;
-  if (
-    options.type !== AST_NODE_TYPES.ObjectExpression ||
-    options.parent.type !== AST_NODE_TYPES.CallExpression
-  ) {
-    return null;
-  }
-  return getQueryBindingKind(options.parent, sourceCode) === "route"
-    ? owner
-    : null;
+  const path = getContextPath(callee.object, {
+    loader,
+    sourceCode,
+    seen: new Set(),
+  });
+  return path === "input.context.queryClient" ? loader : null;
 };
 
 const appendPath = (

@@ -186,7 +186,7 @@ export const firstParameterOwner = (definition: TSESLint.Scope.Definition) => {
   return first === definition.name ? definition.node : null;
 };
 
-export const functionOwner = (node: TSESTree.Node): TSESTree.Node => {
+export const functionOwner = (node: TSESTree.Node) => {
   let current = node;
   while (current.type !== AST_NODE_TYPES.Program && !isFunction(current)) {
     current = current.parent;
