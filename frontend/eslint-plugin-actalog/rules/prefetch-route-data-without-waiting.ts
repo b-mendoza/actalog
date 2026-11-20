@@ -88,30 +88,23 @@ const getRouteLoader = (
     : null;
 };
 
-const getDefinitionPath = (
-  definition: TSESLint.Scope.Definition,
-  options: ContextPathOptions,
-): string | null => {
-  const [parameter] = options.loader.params;
-  if (
-    parameter != null &&
-    definition.type === TSESLint.Scope.DefinitionType.Parameter &&
-    definition.node === options.loader
-  ) {
-    const path = getPatternPath(definition.name, parameter);
-    return path == null ? null : ["input", ...path].join(".");
-  }
-  const declaration = getConstInitializedDeclarator(definition);
-  if (declaration == null) return null;
-  const path = getPatternPath(definition.name, declaration.node.id);
-  const source = getContextPath(declaration.initializer, options);
-  return path == null || source == null ? null : [source, ...path].join(".");
-};
+const appendPath = (
+  source: string | null,
+  keys: readonly string[] | null,
+): string | null =>
+  source == null || keys == null ? null : [source, ...keys].join(".");
 
-const getContextReferencePath = (
-  node: Extract<TSESTree.Node, { type: "Identifier" }>,
+const getContextPath = (
+  expression: TSESTree.Node,
   options: ContextPathOptions,
 ): string | null => {
+  const node = unwrapHttpExpression(expression);
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
+    const source = getContextPath(node.object, options);
+    const key = getStaticPropertyName(node);
+    return key == null ? null : appendPath(source, [key]);
+  }
+  if (node.type !== AST_NODE_TYPES.Identifier) return null;
   const variable = getReferencedVariable(node, options.sourceCode);
   if (variable == null || options.seen.has(variable)) return null;
   options.seen.add(variable);
@@ -122,19 +115,26 @@ const getContextReferencePath = (
   return null;
 };
 
-const getContextPath = (
-  expression: TSESTree.Node,
+const getDefinitionPath = (
+  definition: TSESLint.Scope.Definition,
   options: ContextPathOptions,
 ): string | null => {
-  const node = unwrapHttpExpression(expression);
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    const source = getContextPath(node.object, options);
-    const key = getStaticPropertyName(node);
-    return source == null || key == null ? null : `${source}.${key}`;
+  if (
+    definition.type === TSESLint.Scope.DefinitionType.Parameter &&
+    definition.node === options.loader
+  ) {
+    const [parameter] = options.loader.params;
+    return parameter == null
+      ? null
+      : appendPath("input", getPatternPath(definition.name, parameter));
   }
-  return node.type === AST_NODE_TYPES.Identifier
-    ? getContextReferencePath(node, options)
-    : null;
+  const declaration = getConstInitializedDeclarator(definition);
+  if (declaration == null) return null;
+  const source = getContextPath(declaration.initializer, options);
+  return appendPath(
+    source,
+    getPatternPath(definition.name, declaration.node.id),
+  );
 };
 
 const getOuterExpression = (
