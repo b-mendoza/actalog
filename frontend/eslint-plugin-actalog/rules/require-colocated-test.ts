@@ -89,15 +89,14 @@ export default defineRule({
       : "src/<module>/<module>.mod.test.ts";
     return {
       Program(node) {
-        const findReadableModule = () => {
+        const findModuleOrReport = () => {
           try {
-            const nearbyModule = findModule(
-              matchingStem,
-              readdirSync(directory, { withFileTypes: true }),
-              isServerTest,
-            );
-            const module =
-              nearbyModule ??
+            const match =
+              findModule(
+                matchingStem,
+                readdirSync(directory, { withFileTypes: true }),
+                isServerTest,
+              ) ??
               findModule(
                 matchingStem,
                 readdirSync(sourceDirectory, {
@@ -106,7 +105,7 @@ export default defineRule({
                 }),
                 isServerTest,
               );
-            return { module };
+            if (match != null) return match;
           } catch (error) {
             // The rule reports the directory failure with stable text instead of OS-specific details.
             context.report({
@@ -116,21 +115,15 @@ export default defineRule({
             });
             return null;
           }
-        };
-        const search = findReadableModule();
-        if (search == null) return;
-        const { module } = search;
-        if (module == null) {
           context.report({
             node,
             messageId: "missingModule",
-            data: {
-              filename,
-              example,
-            },
+            data: { filename, example },
           });
-          return;
-        }
+          return null;
+        };
+        const module = findModuleOrReport();
+        if (module == null) return;
         const modulePath = toProjectPath(module, context.cwd);
         const isServer = SERVER_MODULE_PATTERN.test(module);
         const replacementName = isServer
