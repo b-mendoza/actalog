@@ -33,7 +33,6 @@ const isKyInstanceFactory = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Keep HTTP client creation inside request scope." },
     messages: {
       moduleClient:

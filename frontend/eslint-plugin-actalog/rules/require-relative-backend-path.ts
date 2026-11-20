@@ -31,7 +31,6 @@ const isRelativePrefix = (text: string | null): boolean =>
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Require relative backend paths after app bindings set the base URL.",

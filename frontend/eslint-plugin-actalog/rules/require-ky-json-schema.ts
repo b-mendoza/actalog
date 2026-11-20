@@ -10,7 +10,6 @@ const RESPONSE_PROMISE = { moduleName: "ky", exportNames: ["ResponsePromise"] };
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Require a response schema on Ky JSON requests." },
     messages: {
       missingSchema:

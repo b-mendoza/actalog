@@ -6,7 +6,6 @@ import { importedName } from "../utilities.ts";
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Require narrowing assertions before checks on narrowed values.",

@@ -2,7 +2,6 @@ import { defineRule } from "../define-rule.ts";
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Report files selected for a module-name repair." },
     messages: {
       policy:

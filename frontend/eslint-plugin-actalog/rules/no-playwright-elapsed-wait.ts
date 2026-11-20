@@ -73,7 +73,6 @@ const getResolverSleep = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Reject elapsed-time waits in Playwright tests." },
     messages: {
       elapsed:

@@ -101,7 +101,6 @@ const hasExitCleanup = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Check fetch status and release response bodies." },
     messages: {
       unhandled:

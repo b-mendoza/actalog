@@ -48,7 +48,6 @@ const findModule = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: {
       description:
         "Require tests beside their source modules and run server tests in Node.",

@@ -12,7 +12,6 @@ const isRestrictedName = (
 
 export default defineRule({
   meta: {
-    type: "problem",
     docs: { description: "Reject runtime Vitest static type assertions." },
     messages: {
       policy:
