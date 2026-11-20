@@ -173,7 +173,19 @@ export const getPatternPath = (
   return path == null ? null : [...path, key];
 };
 
-export const firstParameterOwner = (definition: TSESLint.Scope.Definition) => {
+type FunctionOwner = Extract<
+  TSESTree.Node,
+  {
+    type:
+      | "ArrowFunctionExpression"
+      | "FunctionDeclaration"
+      | "FunctionExpression";
+  }
+>;
+
+export const firstParameterOwner = (
+  definition: TSESLint.Scope.Definition,
+): FunctionOwner | null => {
   if (
     definition.type !== TSESLint.Scope.DefinitionType.Parameter ||
     !ASTUtils.isFunction(definition.node)
@@ -184,7 +196,9 @@ export const firstParameterOwner = (definition: TSESLint.Scope.Definition) => {
   return first === definition.name ? definition.node : null;
 };
 
-export const functionOwner = (node: TSESTree.Node) => {
+export const functionOwner = (
+  node: TSESTree.Node,
+): FunctionOwner | TSESTree.Program => {
   let current = node;
   while (
     current.type !== AST_NODE_TYPES.Program &&
