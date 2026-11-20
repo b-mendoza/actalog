@@ -2,7 +2,6 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import type { RuleContext } from "../type-queries.ts";
 import { isModuleExport } from "../type-queries.ts";
 import {
   getRawPropertyName,
@@ -16,28 +15,6 @@ const TESTING_LIBRARY_SOURCES = new Set([
   "@testing-library/react",
   "@testing-library/react/pure",
 ]);
-
-const getRenderExportSource = (
-  node: TSESTree.Node,
-  context: RuleContext,
-): string | null =>
-  isModuleExport(node, context, {
-    moduleName: "@testing-library/react",
-    exportName: "render",
-  })
-    ? "@testing-library/react"
-    : null;
-
-const getImportRenderSource = (
-  specifier: TSESTree.ImportSpecifier,
-  context: RuleContext,
-  source: string,
-): string | null => {
-  return TESTING_LIBRARY_SOURCES.has(source) &&
-    getRawPropertyName(specifier.imported, false) === "render"
-    ? source
-    : getRenderExportSource(specifier.local, context);
-};
 
 const getDirectRenderSource = (
   callee: TSESTree.MemberExpression,
@@ -79,46 +56,55 @@ export default defineRule({
   create(context) {
     if (!isTestFile(context.filename)) return {};
 
+    const reportRender = (
+      node: TSESTree.ImportSpecifier | TSESTree.MemberExpression,
+      directSource: string | null,
+    ): void => {
+      const reference =
+        node.type === AST_NODE_TYPES.ImportSpecifier ? node.local : node;
+      if (
+        directSource == null &&
+        !isModuleExport(reference, context, {
+          moduleName: "@testing-library/react",
+          exportName: "render",
+        })
+      ) {
+        return;
+      }
+      context.report({
+        node,
+        messageId: "directTestingLibraryRender",
+        data: {
+          renderReference:
+            reference.type === AST_NODE_TYPES.Identifier
+              ? reference.name
+              : context.sourceCode.getText(reference),
+          source: directSource ?? "@testing-library/react",
+        },
+      });
+    };
+
     return {
-      ImportDeclaration(node) {
-        if (node.importKind === "type") return;
-        for (const specifier of node.specifiers) {
+      ImportDeclaration({ importKind, source, specifiers }) {
+        if (importKind === "type") return;
+        for (const specifier of specifiers) {
           if (
             specifier.type !== AST_NODE_TYPES.ImportSpecifier ||
             specifier.importKind === "type"
           ) {
             continue;
           }
-          const source = getImportRenderSource(
-            specifier,
-            context,
-            node.source.value,
-          );
-          if (source == null) continue;
-          context.report({
-            node: specifier,
-            messageId: "directTestingLibraryRender",
-            data: {
-              renderReference: specifier.local.name,
-              source,
-            },
-          });
+          const directSource =
+            TESTING_LIBRARY_SOURCES.has(source.value) &&
+            getRawPropertyName(specifier.imported, false) === "render"
+              ? source.value
+              : null;
+          reportRender(specifier, directSource);
         }
       },
-      CallExpression(node) {
-        if (node.callee.type !== AST_NODE_TYPES.MemberExpression) return;
-        const source =
-          getDirectRenderSource(node.callee, context.sourceCode) ??
-          getRenderExportSource(node.callee, context);
-        if (source == null) return;
-        context.report({
-          node: node.callee,
-          messageId: "directTestingLibraryRender",
-          data: {
-            renderReference: context.sourceCode.getText(node.callee),
-            source,
-          },
-        });
+      CallExpression({ callee }) {
+        if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
+        reportRender(callee, getDirectRenderSource(callee, context.sourceCode));
       },
     };
   },
