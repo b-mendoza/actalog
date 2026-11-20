@@ -9,7 +9,7 @@ const TERMINAL_WALKTHROUGH_CAPTION =
   "Walkthrough of the planned wrap, snapshot, and undo.";
 const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned signed log.";
 
-export function ProposedTerminal() {
+export function ProposedTerminal(): React.JSX.Element {
   const [panel, setPanel] = useState<"terminal" | "record">(TERMINAL_PANEL);
   const isRecord = panel === RECORD_PANEL;
   const captionId = isRecord ? "record-caption" : "terminal-caption";

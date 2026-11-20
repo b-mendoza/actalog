@@ -1,6 +1,6 @@
 const TABLE_TAB_INDEX = 0;
 
-export function LandingComparison() {
+export function LandingComparison(): React.JSX.Element {
   const rows = [
     {
       name: (

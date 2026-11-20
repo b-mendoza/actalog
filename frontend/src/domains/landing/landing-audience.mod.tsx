@@ -1,4 +1,4 @@
-export function LandingAudience() {
+export function LandingAudience(): React.JSX.Element {
   return (
     <section
       aria-labelledby="audience-heading"

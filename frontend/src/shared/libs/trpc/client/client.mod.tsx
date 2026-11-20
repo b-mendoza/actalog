@@ -9,7 +9,7 @@ interface TRPCProviderProps extends React.PropsWithChildren {
   trpcClient: TRPCClient<AppRouter>;
 }
 
-export const TRPCProvider = (props: TRPCProviderProps) => {
+export const TRPCProvider = (props: TRPCProviderProps): React.JSX.Element => {
   const { queryClient, trpcClient, children } = props;
 
   return (

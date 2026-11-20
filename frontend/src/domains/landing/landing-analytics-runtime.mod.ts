@@ -28,7 +28,7 @@ const LANDING_SCROLL_MARKS: readonly LandingScrollDepth[] = [
   SCROLL_DEPTH_THREE_QUARTERS,
   SCROLL_DEPTH_END,
 ];
-export function LandingAnalyticsRuntime() {
+export function LandingAnalyticsRuntime(): null {
   useLandingPageSignals();
   return null;
 }

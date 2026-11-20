@@ -2,7 +2,7 @@ const HOW_IT_WORKS_COMMAND = "actalog run -- <your-agent>";
 const HOW_IT_WORKS_UNDO_COMMAND = "actalog undo <snapshot-id>";
 const HOW_IT_WORKS_PRE_TAB_INDEX = 0;
 
-export function LandingStory() {
+export function LandingStory(): React.JSX.Element {
   const events = [
     {
       title: "What happened",

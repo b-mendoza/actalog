@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   shellComponent: DocumentShell,
 });
 
-export function RootComponent() {
+export function RootComponent(): React.JSX.Element {
   const config = Route.useLoaderData();
   if (config == null) {
     return <Outlet />;
@@ -128,7 +128,7 @@ const PLUGINS: TanStackDevtoolsReactPlugin[] = [
 
 type DocumentShellProps = React.PropsWithChildren;
 
-function DocumentShell(props: Readonly<DocumentShellProps>) {
+function DocumentShell(props: Readonly<DocumentShellProps>): React.JSX.Element {
   const { children } = props;
 
   return (

@@ -13,7 +13,9 @@ import {
 } from "#/domains/landing/early-access-form.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
-export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
+export function WaitlistForm(
+  props: Readonly<{ privacyContactEmail: string }>,
+): React.JSX.Element {
   const {
     register,
     handleSubmit,

@@ -1,6 +1,6 @@
 const TABLE_TAB_INDEX = 0;
 
-export function LandingLimits() {
+export function LandingLimits(): React.JSX.Element {
   const rows = [
     { name: "Local files in the project", status: "Planned" },
     { name: "Git state", status: "Planned" },

@@ -17,7 +17,7 @@ import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
-) {
+): React.JSX.Element {
   const {
     register,
     handleSubmit,

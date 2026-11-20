@@ -1,6 +1,6 @@
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
-export function LandingThemeToggle() {
+export function LandingThemeToggle(): React.JSX.Element {
   return (
     <fieldset className="flex gap-2">
       <legend className="sr-only">Theme</legend>

@@ -1,4 +1,4 @@
-export function LandingNotFound() {
+export function LandingNotFound(): React.JSX.Element {
   return (
     <div className="landing min-h-dvh">
       <main

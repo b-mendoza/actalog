@@ -18,7 +18,9 @@ const WaitlistForm = lazy(async () => {
   return { default: module.WaitlistForm };
 });
 
-export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
+export function LandingPage(
+  props: Readonly<Omit<LandingPageData, "siteUrl">>,
+): React.JSX.Element {
   return (
     <div className="landing min-h-dvh">
       <Suspense fallback={null}>

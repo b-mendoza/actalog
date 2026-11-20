@@ -25,7 +25,7 @@ export const Route = createFileRoute("/")({
   },
 });
 
-function IndexRoute() {
+function IndexRoute(): React.JSX.Element {
   const data = Route.useLoaderData();
   return (
     <LandingPage

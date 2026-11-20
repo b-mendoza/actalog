@@ -1,4 +1,4 @@
-export function LandingAbout() {
+export function LandingAbout(): React.JSX.Element {
   const questions = [
     {
       id: "framework_checkpoints",
