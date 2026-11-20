@@ -132,24 +132,16 @@ export default defineRule({
         responseBinding(statement.argument)?.handled.push(statement);
       }
     };
-    const trackCancellation = (
+    const trackMemberCall = (
       call: TSESTree.CallExpression,
       callee: TSESTree.MemberExpression,
     ) => {
       const name = getStaticPropertyName(callee);
-      const body = unwrapExpression(callee.object);
-      if (name === "cancel" && isMemberNamed(body, "body")) {
-        responseBinding(body.object)?.handled.push(call);
+      const receiver = unwrapExpression(callee.object);
+      if (name === "cancel" && isMemberNamed(receiver, "body")) {
+        responseBinding(receiver.object)?.handled.push(call);
+        return;
       }
-    };
-    const trackCall = (call: TSESTree.CallExpression) => {
-      for (const argument of call.arguments) {
-        responseBinding(argument)?.handled.push(call);
-      }
-      const callee = unwrapExpression(call.callee);
-      if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
-      const name = getStaticPropertyName(callee);
-      trackCancellation(call, callee);
       if (name == null || !BODY_METHODS.has(name)) return;
       const binding = responseBinding(callee.object);
       if (binding == null) return;
@@ -157,6 +149,17 @@ export default defineRule({
       const [start] = call.range;
       if (start <= binding.firstStatusStart) {
         context.report({ node: call, messageId: "bodyBeforeStatus" });
+      }
+    };
+    const trackCalls = () => {
+      for (const call of calls) {
+        for (const argument of call.arguments) {
+          responseBinding(argument)?.handled.push(call);
+        }
+        const callee = unwrapExpression(call.callee);
+        if (callee.type === AST_NODE_TYPES.MemberExpression) {
+          trackMemberCall(call, callee);
+        }
       }
     };
     const reportGuardExits = (guard: TSESTree.IfStatement) => {
@@ -228,7 +231,7 @@ export default defineRule({
       },
       "Program:exit"() {
         recordFirstStatuses();
-        for (const call of calls) trackCall(call);
+        trackCalls();
         for (const statement of returns) trackReturn(statement);
         for (const binding of bindings.values()) {
           if (binding.handled.length === EMPTY_COUNT) {
