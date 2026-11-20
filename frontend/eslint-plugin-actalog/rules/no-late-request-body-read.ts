@@ -6,6 +6,7 @@ import { matchAssignableToGlobalType } from "../type-queries.ts";
 import {
   getConstDeclarator,
   getImportName,
+  getRawPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
   isTestFile,
@@ -54,16 +55,10 @@ const getMemberKind = (
 const getPropertyKey = (
   key: TSESTree.Node,
   isComputed: boolean,
-): string | null => {
-  if (!isComputed && key.type === AST_NODE_TYPES.Identifier) return key.name;
-  if (
-    key.type === AST_NODE_TYPES.Literal &&
-    (typeof key.value === "string" || typeof key.value === "number")
-  ) {
-    return String(key.value);
-  }
-  return null;
-};
+): string | null =>
+  key.type === AST_NODE_TYPES.Literal && typeof key.value === "number"
+    ? String(key.value)
+    : getRawPropertyName(key, isComputed);
 
 const getPatternKind = (
   pattern: TSESTree.BindingName,
