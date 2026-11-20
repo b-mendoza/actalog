@@ -1,8 +1,10 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
+import ts from "typescript";
 
 import { defineRule } from "../define-rule.ts";
-import { matchAssignableToGlobalType } from "../type-queries.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { constituentsOf, isInconclusiveType } from "../type-queries.ts";
 import {
   getConstDeclarator,
   getImportName,
@@ -174,6 +176,24 @@ const getMethodResult = (
     : null;
 };
 
+const canBeRequest = (node: TSESTree.Node, context: RuleContext): boolean => {
+  const services = ESLintUtils.getParserServices(context, true);
+  if (services.program == null) return true;
+  const checker = services.program.getTypeChecker();
+  const symbol = checker.resolveName(
+    "Request",
+    undefined,
+    ts.SymbolFlags.Type,
+    false,
+  );
+  if (symbol == null) return true;
+  const target = checker.getDeclaredTypeOfSymbol(symbol);
+  return constituentsOf(services.getTypeAtLocation(node)).some(
+    (part) =>
+      isInconclusiveType(part) || checker.isTypeAssignableTo(part, target),
+  );
+};
+
 export default defineRule({
   meta: {
     docs: {
@@ -197,15 +217,7 @@ export default defineRule({
         }
         const kind = getRecordKind(node.callee.object, context.sourceCode);
         if (kind !== "request" && kind !== "argument") return;
-        if (
-          matchAssignableToGlobalType(
-            node.callee.object,
-            context,
-            "Request",
-          ) === "no-match"
-        ) {
-          return;
-        }
+        if (!canBeRequest(node.callee.object, context)) return;
         context.report({
           node,
           messageId: "lateBodyRead",

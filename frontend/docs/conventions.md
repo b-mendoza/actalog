@@ -443,11 +443,21 @@ const isKyJson =
 if (!isKyJson) return;
 ```
 
-Use `matchAssignableToGlobalType` when structural compatibility with a global type is sufficient:
+Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive.
 
 ```ts
-const request = matchAssignableToGlobalType(receiver, context, "Request");
-if (request === "no-match") return;
+const symbol = checker.resolveName(
+  "Request",
+  undefined,
+  ts.SymbolFlags.Type,
+  false,
+);
+if (symbol == null) return true;
+const target = checker.getDeclaredTypeOfSymbol(symbol);
+return constituentsOf(services.getTypeAtLocation(node)).some(
+  (part) =>
+    isInconclusiveType(part) || checker.isTypeAssignableTo(part, target),
+);
 ```
 
 Identify a class or interface instance with `matchValueFromModule`. It follows the type declaration and base types, not a compatible shape:

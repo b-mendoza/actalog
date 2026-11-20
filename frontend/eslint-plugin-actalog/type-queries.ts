@@ -115,14 +115,14 @@ const IGNORED_TYPE_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined;
 const INCONCLUSIVE_TYPE_FLAGS =
   ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Instantiable;
 
-const constituentsOf = (type: ts.Type) => {
+export const constituentsOf = (type: ts.Type) => {
   const constraint = type.getConstraint() ?? type;
   return (constraint.isUnion() ? constraint.types : [constraint]).filter(
     (part) => (part.flags & IGNORED_TYPE_FLAGS) === 0,
   );
 };
 
-const isInconclusiveType = (type: ts.Type): boolean =>
+export const isInconclusiveType = (type: ts.Type): boolean =>
   (type.flags & INCONCLUSIVE_TYPE_FLAGS) !== 0;
 
 const matchConstituents = (
@@ -134,30 +134,6 @@ const matchConstituents = (
   return constituents.some((part) => isInconclusiveType(part))
     ? "inconclusive"
     : "no-match";
-};
-
-export const matchAssignableToGlobalType = (
-  node: TSESTree.Node,
-  context: RuleContext,
-  typeName: string,
-): TypeMatch => {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return "inconclusive";
-  const checker = services.program.getTypeChecker();
-  const symbol = checker.resolveName(
-    typeName,
-    undefined,
-    ts.SymbolFlags.Type,
-    false,
-  );
-  if (symbol == null) return "inconclusive";
-  const target = checker.getDeclaredTypeOfSymbol(symbol);
-  return matchConstituents(
-    services.getTypeAtLocation(node),
-    (constituent) =>
-      !isInconclusiveType(constituent) &&
-      checker.isTypeAssignableTo(constituent, target),
-  );
 };
 
 type ValueQuery = Readonly<{
