@@ -1,8 +1,14 @@
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
-export type LandingPageData = ReturnType<typeof getLandingPageData>;
+type LandingEnvironment = ReturnType<typeof getAppBindings>["environment"];
 
-export function getLandingPageData() {
+export interface LandingPageData {
+  contactUrl: LandingEnvironment["CONTACT_URL"];
+  privacyContactEmail: LandingEnvironment["PRIVACY_CONTACT_EMAIL"];
+  siteUrl: LandingEnvironment["SITE_URL"];
+}
+
+export function getLandingPageData(): LandingPageData {
   const { environment } = getAppBindings();
   const {
     CONTACT_URL: contactUrl,
