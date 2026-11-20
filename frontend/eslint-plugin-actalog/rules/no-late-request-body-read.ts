@@ -126,7 +126,13 @@ const getRecordReferenceKind = (
   return null;
 };
 
-const isRecordWrapper = (node: TSESTree.Node) =>
+const isRecordWrapper = (
+  node: TSESTree.Node,
+): node is
+  | TSESTree.ChainExpression
+  | TSESTree.TSAsExpression
+  | TSESTree.TSNonNullExpression
+  | TSESTree.TSSatisfiesExpression =>
   node.type === AST_NODE_TYPES.ChainExpression ||
   node.type === AST_NODE_TYPES.TSAsExpression ||
   node.type === AST_NODE_TYPES.TSNonNullExpression ||

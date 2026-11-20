@@ -3,7 +3,15 @@ import { AST_NODE_TYPES, ASTUtils, TSESLint } from "@typescript-eslint/utils";
 
 const TEST_FILE_PATH_PATTERN = /\.test\.[cm]?[jt]sx?$/v;
 
-export const isTransparentExpression = (node: TSESTree.Node) =>
+export const isTransparentExpression = (
+  node: TSESTree.Node,
+): node is
+  | TSESTree.ChainExpression
+  | TSESTree.TSAsExpression
+  | TSESTree.TSInstantiationExpression
+  | TSESTree.TSNonNullExpression
+  | TSESTree.TSSatisfiesExpression
+  | TSESTree.TSTypeAssertion =>
   node.type === AST_NODE_TYPES.TSAsExpression ||
   node.type === AST_NODE_TYPES.TSSatisfiesExpression ||
   node.type === AST_NODE_TYPES.TSNonNullExpression ||
