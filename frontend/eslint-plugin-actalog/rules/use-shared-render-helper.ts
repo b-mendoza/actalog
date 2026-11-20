@@ -17,23 +17,6 @@ const TESTING_LIBRARY_SOURCES = new Set([
   "@testing-library/react/pure",
 ]);
 
-const getTestingLibraryNamespaceImportSource = (
-  variable: TSESLint.Scope.Variable,
-): string | null => {
-  for (const definition of variable.defs) {
-    const declaration = getRuntimeImportDeclaration(definition);
-    if (
-      declaration == null ||
-      definition.node.type !== AST_NODE_TYPES.ImportNamespaceSpecifier
-    ) {
-      continue;
-    }
-    const source = declaration.source.value;
-    if (TESTING_LIBRARY_SOURCES.has(source)) return source;
-  }
-  return null;
-};
-
 const getRenderExportSource = (
   node: TSESTree.Node,
   context: RuleContext,
@@ -67,9 +50,20 @@ const getDirectRenderSource = (
     return null;
   }
   const variable = getReferencedVariable(callee.object, sourceCode);
-  return variable == null
-    ? null
-    : getTestingLibraryNamespaceImportSource(variable);
+  if (variable == null) return null;
+  for (const definition of variable.defs) {
+    if (definition.node.type !== AST_NODE_TYPES.ImportNamespaceSpecifier) {
+      continue;
+    }
+    const declaration = getRuntimeImportDeclaration(definition);
+    if (
+      declaration != null &&
+      TESTING_LIBRARY_SOURCES.has(declaration.source.value)
+    ) {
+      return declaration.source.value;
+    }
+  }
+  return null;
 };
 
 export default defineRule({
