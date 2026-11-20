@@ -42,7 +42,11 @@ const isProviderAttribute = (
           isQueryClientProvider(node.parent.name, context));
 };
 
-const getAttributeValue = (node: TSESTree.JSXAttribute) =>
+const getAttributeValue = (
+  node: TSESTree.JSXAttribute,
+):
+  | TSESTree.JSXExpressionContainer["expression"]
+  | Exclude<TSESTree.JSXAttribute["value"], TSESTree.JSXExpressionContainer> =>
   node.value?.type === AST_NODE_TYPES.JSXExpressionContainer
     ? node.value.expression
     : node.value;

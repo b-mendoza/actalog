@@ -107,7 +107,7 @@ const getHttpImportModuleKind = (source: string): HttpBindingKind | null => {
 const getDirectBindingProperty = (
   binding: TSESTree.Node,
   pattern: TSESTree.BindingName,
-) => {
+): TSESTree.Property | null => {
   const property = binding.parent;
   return pattern.type === AST_NODE_TYPES.ObjectPattern &&
     property?.type === AST_NODE_TYPES.Property &&

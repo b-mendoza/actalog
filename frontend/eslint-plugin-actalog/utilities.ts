@@ -139,7 +139,7 @@ export const getRuntimeImportDeclaration = (
 export const getImportName = (
   definition: TSESLint.Scope.Definition,
   source: string,
-) => {
+): string | null => {
   const declaration = getRuntimeImportDeclaration(definition);
   if (declaration?.source.value !== source) return null;
   if (definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier) {
@@ -150,7 +150,12 @@ export const getImportName = (
     : null;
 };
 
-export const getConstDeclarator = (definition: TSESLint.Scope.Definition) =>
+export const getConstDeclarator = (
+  definition: TSESLint.Scope.Definition,
+):
+  | TSESTree.VariableDeclaratorDefiniteAssignment
+  | TSESTree.VariableDeclaratorMaybeInit
+  | null =>
   definition.type === TSESLint.Scope.DefinitionType.Variable &&
   definition.parent.kind === "const"
     ? definition.node

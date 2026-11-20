@@ -198,7 +198,7 @@ const isNeededByLaterQuery = (
 const getPromiseChain = (
   call: TSESTree.CallExpression,
   sourceCode: TSESLint.SourceCode,
-) => {
+): { expression: TSESTree.Expression; hasCatch: boolean } => {
   let expression = getOuterExpression(call);
   let hasCatch = false;
   while (

@@ -65,7 +65,12 @@ const getLifecycleCalls = (
   calls: TSESTree.CallExpression[],
   server: TSESLint.Scope.Variable,
   sourceCode: TSESLint.SourceCode,
-) => {
+): {
+  unsafeListens: TSESTree.CallExpression[];
+  hasStrictListen: boolean;
+  hasReset: boolean;
+  hasClose: boolean;
+} => {
   const isServerReference = (
     node: TSESTree.Node,
     seen = new Set<TSESLint.Scope.Variable>(),
@@ -87,7 +92,7 @@ const getLifecycleCalls = (
   const recordLifecycleCall = (
     call: TSESTree.CallExpression,
     method: string | null,
-  ) => {
+  ): void => {
     if (method === "listen") {
       if (isStrictListen(call)) hasStrictListen = true;
       else unsafeListens.push(call);

@@ -118,7 +118,7 @@ export default defineRule({
         : null;
     };
 
-    const recordFirstStatuses = () => {
+    const recordFirstStatuses = (): void => {
       for (const member of statusMembers) {
         const binding = responseBinding(member.object);
         const [start] = member.range;
@@ -130,7 +130,7 @@ export default defineRule({
     const trackMemberCall = (
       call: TSESTree.CallExpression,
       callee: TSESTree.MemberExpression,
-    ) => {
+    ): void => {
       const name = getStaticPropertyName(callee);
       const receiver = unwrapExpression(callee.object);
       if (name === "cancel" && isMemberNamed(receiver, "body")) {
@@ -146,7 +146,7 @@ export default defineRule({
         context.report({ node: call, messageId: "bodyBeforeStatus" });
       }
     };
-    const trackCalls = () => {
+    const trackCalls = (): void => {
       for (const call of calls) {
         for (const argument of call.arguments) {
           responseBinding(argument)?.handled.push(call);
@@ -157,7 +157,9 @@ export default defineRule({
         }
       }
     };
-    const failedResponse = (guard: TSESTree.IfStatement) => {
+    const failedResponse = (
+      guard: TSESTree.IfStatement,
+    ): ResponseBinding | null => {
       const test = unwrapExpression(guard.test);
       if (
         test.type !== AST_NODE_TYPES.UnaryExpression ||
@@ -170,7 +172,7 @@ export default defineRule({
         ? responseBinding(condition.object)
         : null;
     };
-    const reportGuardExits = (guard: TSESTree.IfStatement) => {
+    const reportGuardExits = (guard: TSESTree.IfStatement): void => {
       const binding = failedResponse(guard);
       if (
         binding == null ||

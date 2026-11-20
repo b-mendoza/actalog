@@ -89,7 +89,7 @@ export default defineRule({
       : "src/<module>/<module>.mod.test.ts";
     return {
       Program(node) {
-        const findModuleOrReport = () => {
+        const findModuleOrReport = (): string | null => {
           try {
             const match =
               findModule(

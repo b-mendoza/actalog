@@ -113,7 +113,7 @@ const IGNORED_TYPE_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined;
 const INCONCLUSIVE_TYPE_FLAGS =
   ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Instantiable;
 
-export const constituentsOf = (type: ts.Type) => {
+export const constituentsOf = (type: ts.Type): ts.Type[] => {
   const constraint = type.getConstraint() ?? type;
   return (constraint.isUnion() ? constraint.types : [constraint]).filter(
     (part) => (part.flags & IGNORED_TYPE_FLAGS) === 0,
