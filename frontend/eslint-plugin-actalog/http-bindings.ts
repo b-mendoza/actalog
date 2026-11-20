@@ -81,28 +81,31 @@ const getHttpImportModuleKind = (source: string): HttpBindingKind | null => {
   return source.startsWith("#/shared/libs/ky/") ? "factory-module" : null;
 };
 
-const getDestructuredHttpKind = ({
-  definition,
-  context,
-  seen,
-}: {
-  definition: TSESLint.Scope.Definition;
-  context: RuleContext;
-  seen: Set<TSESLint.Scope.Variable>;
-}): HttpBindingKind | null => {
-  const declaration = getConstInitializedDeclarator(definition);
-  if (declaration?.node.id.type !== AST_NODE_TYPES.ObjectPattern) {
-    return null;
-  }
-  const binding = definition.name;
+const getDirectBindingProperty = (
+  binding: TSESTree.Node,
+  pattern: TSESTree.BindingName,
+) => {
   const property = binding.parent;
-  if (
-    property.type !== AST_NODE_TYPES.Property ||
-    property.value !== binding ||
-    property.parent !== declaration.node.id
-  ) {
-    return null;
-  }
+  return pattern.type === AST_NODE_TYPES.ObjectPattern &&
+    property?.type === AST_NODE_TYPES.Property &&
+    property.value === binding &&
+    property.parent === pattern
+    ? property
+    : null;
+};
+
+const getDestructuredHttpKind = (
+  definition: TSESLint.Scope.Definition,
+  context: RuleContext,
+  seen: Set<TSESLint.Scope.Variable>,
+): HttpBindingKind | null => {
+  const declaration = getConstInitializedDeclarator(definition);
+  if (declaration == null) return null;
+  const property = getDirectBindingProperty(
+    definition.name,
+    declaration.node.id,
+  );
+  if (property == null) return null;
   const objectKind = getHttpBindingKind(declaration.initializer, context, seen);
   if (objectKind === "other-module") {
     return isModuleExport(property.key, context, BINDINGS_GETTER)
@@ -124,11 +127,7 @@ const getHttpVariableKind = (
     if (initializer != null) {
       return getHttpBindingKind(initializer, context, seen);
     }
-    const destructured = getDestructuredHttpKind({
-      definition,
-      context,
-      seen,
-    });
+    const destructured = getDestructuredHttpKind(definition, context, seen);
     if (destructured != null) return destructured;
   }
   return null;
