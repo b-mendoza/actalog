@@ -80,24 +80,33 @@ const getLifecycleCalls = (
       return initializer != null && isServerReference(initializer, seen);
     });
   };
-  const listens: TSESTree.CallExpression[] = [];
+  const unsafeListens: TSESTree.CallExpression[] = [];
+  let hasStrictListen = false;
   let hasReset = false;
   let hasClose = false;
-  const serverCalls = calls.filter(
-    (call) =>
-      call.callee.type === AST_NODE_TYPES.MemberExpression &&
-      isServerReference(call.callee.object),
-  );
-  for (const call of serverCalls) {
-    const method = getStaticPropertyName(call.callee);
-    if (method === "listen") listens.push(call);
-    else if (method === "resetHandlers") {
+  const recordLifecycleCall = (
+    call: TSESTree.CallExpression,
+    method: string | null,
+  ) => {
+    if (method === "listen") {
+      if (isStrictListen(call)) hasStrictListen = true;
+      else unsafeListens.push(call);
+    } else if (method === "resetHandlers") {
       hasReset ||= getEnclosingHook(call, sourceCode) === "afterEach";
     } else if (method === "close") {
       hasClose ||= getEnclosingHook(call, sourceCode) === "afterAll";
     }
+  };
+  for (const call of calls) {
+    const { callee } = call;
+    if (
+      callee.type === AST_NODE_TYPES.MemberExpression &&
+      isServerReference(callee.object)
+    ) {
+      recordLifecycleCall(call, getStaticPropertyName(callee));
+    }
   }
-  return { listens, hasReset, hasClose };
+  return { unsafeListens, hasStrictListen, hasReset, hasClose };
 };
 
 const GUIDANCE =
@@ -152,17 +161,9 @@ export default defineRule({
       },
       "Program:exit"() {
         for (const [server, binding] of servers) {
-          const { listens, hasReset, hasClose } = getLifecycleCalls(
-            calls,
-            server,
-            context.sourceCode,
-          );
-          const unsafeListens = listens.filter((call) => !isStrictListen(call));
-          if (
-            !hasReset ||
-            !hasClose ||
-            unsafeListens.length === listens.length
-          ) {
+          const { unsafeListens, hasStrictListen, hasReset, hasClose } =
+            getLifecycleCalls(calls, server, context.sourceCode);
+          if (!hasStrictListen || !hasReset || !hasClose) {
             context.report({
               node: binding,
               messageId: "missingLifecycle",
