@@ -17,22 +17,22 @@ const ESLINT_ONLY_PLUGINS = {
 };
 const ESLINT_ONLY_RULE_PREFIXES = Object.values(ESLINT_ONLY_PLUGINS);
 
-const ESLINT_ONLY_OPTIONS = new Map<string, string[]>([
+const ESLINT_ONLY_OPTIONS = new Map<string, ReadonlySet<string>>([
   // Oxlint rejects these directory-check options as unknown fields.
-  ["unicorn/filename-case", ["checkDirectories", "directoryRoots"]],
+  ["unicorn/filename-case", new Set(["checkDirectories", "directoryRoots"])],
   // The Oxlint rule does not accept configuration options.
-  ["vitest/no-focused-tests", ["fixable"]],
+  ["vitest/no-focused-tests", new Set(["fixable"])],
 ]);
 
 const JSON_INDENT = 2;
 
-const removeOptions = (options: unknown[], excluded: string[]) =>
+const removeOptions = (options: unknown[], excluded: ReadonlySet<string>) =>
   options.flatMap((option) => {
     if (option == null || typeof option !== "object" || Array.isArray(option)) {
       return [option];
     }
     const entries = Object.entries(option).filter(
-      ([key]) => !excluded.includes(key),
+      ([key]) => !excluded.has(key),
     );
     return entries.length === 0 ? [] : [Object.fromEntries(entries)];
   });
