@@ -1,16 +1,16 @@
 import path from "node:path";
 
-import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import {
   constValue,
+  firstParameterOwner,
   getHttpPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
   importedName,
-  isFunction,
 } from "../utilities.ts";
 
 const FILESYSTEM_MODULES = ["node:fs", "node:fs/promises", "fs", "fs/promises"];
@@ -38,10 +38,7 @@ const isRelativeLiteral = (node: TSESTree.Node): boolean => {
 };
 
 const hasRelativeCallbackInput = (
-  callback:
-    | TSESTree.ArrowFunctionExpression
-    | TSESTree.FunctionDeclaration
-    | TSESTree.FunctionExpression,
+  callback: TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression,
   sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const call = callback.parent;
@@ -52,7 +49,6 @@ const hasRelativeCallbackInput = (
     return false;
   }
   const [argument] = call.arguments;
-  // eslint-disable-next-line sonarjs/different-types-comparison -- The callback type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match.
   if (argument !== callback) return false;
   const method = getStaticPropertyName(call.callee);
   if (method !== "map" && method !== "forEach") return false;
@@ -63,27 +59,6 @@ const hasRelativeCallbackInput = (
       (element) => element != null && isRelativeLiteral(element),
     )
   );
-};
-
-const isRelativeCallbackParameter = (
-  node: Extract<TSESTree.Node, { type: "Identifier" }>,
-  sourceCode: TSESLint.SourceCode,
-): boolean => {
-  const variable = getReferencedVariable(node, sourceCode);
-  const definitions = variable?.defs ?? [];
-  for (const definition of definitions) {
-    const callback = definition.node;
-    if (
-      definition.type !== TSESLint.Scope.DefinitionType.Parameter ||
-      !isFunction(callback)
-    ) {
-      continue;
-    }
-    const [parameter] = callback.params;
-    if (parameter !== definition.name) continue;
-    if (hasRelativeCallbackInput(callback, sourceCode)) return true;
-  }
-  return false;
 };
 
 const isRecursive = (argument: TSESTree.Node | undefined): boolean =>
@@ -118,7 +93,16 @@ export default defineRule({
         if (
           isRelativeLiteral(value) ||
           (value.type === AST_NODE_TYPES.Identifier &&
-            isRelativeCallbackParameter(value, context.sourceCode))
+            getReferencedVariable(value, context.sourceCode)?.defs.some(
+              (definition) => {
+                const owner = firstParameterOwner(definition);
+                return (
+                  owner != null &&
+                  owner.type !== AST_NODE_TYPES.FunctionDeclaration &&
+                  hasRelativeCallbackInput(owner, context.sourceCode)
+                );
+              },
+            ) === true)
         ) {
           context.report({ node, messageId: "relative" });
         }

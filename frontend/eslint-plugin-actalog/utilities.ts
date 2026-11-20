@@ -175,6 +175,17 @@ export const getPatternPath = (
   return path == null ? null : [...path, key];
 };
 
+export const firstParameterOwner = (definition: TSESLint.Scope.Definition) => {
+  if (
+    definition.type !== TSESLint.Scope.DefinitionType.Parameter ||
+    !isFunction(definition.node)
+  ) {
+    return null;
+  }
+  const [first] = definition.node.params;
+  return first === definition.name ? definition.node : null;
+};
+
 export const functionOwner = (node: TSESTree.Node): TSESTree.Node => {
   let current = node;
   while (current.type !== AST_NODE_TYPES.Program && !isFunction(current)) {
