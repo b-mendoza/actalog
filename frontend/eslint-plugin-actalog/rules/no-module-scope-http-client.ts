@@ -6,8 +6,8 @@ import { compactSource, getHttpBindingKind } from "../http-bindings.ts";
 import type { RuleContext } from "../type-queries.ts";
 import { matchMemberFromModule } from "../type-queries.ts";
 import {
+  functionOwner,
   getStaticPropertyName,
-  isFunction,
   isTestFile,
   unwrapHttpExpression,
 } from "../utilities.ts";
@@ -43,11 +43,7 @@ export default defineRule({
     if (isTestFile(context.filename)) return {};
     return {
       CallExpression(node) {
-        let { parent } = node;
-        while (parent.type !== AST_NODE_TYPES.Program) {
-          if (isFunction(parent)) return;
-          ({ parent } = parent);
-        }
+        if (functionOwner(node).type !== AST_NODE_TYPES.Program) return;
         if (
           getHttpBindingKind(node.callee, context) !== "factory" &&
           !isKyInstanceFactory(node.callee, context)

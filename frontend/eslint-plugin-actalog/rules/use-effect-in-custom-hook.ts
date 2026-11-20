@@ -5,6 +5,7 @@ import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
 import { isModuleExport } from "../type-queries.ts";
 import {
+  functionOwner,
   getConstDeclaratorInitializer,
   getImportName,
   getReferencedVariable,
@@ -128,10 +129,9 @@ const isTypePosition = (node: TSESTree.Node): boolean => {
   return false;
 };
 
-const hasHookOwner = (node: TSESTree.Node): boolean => {
-  let owner: TSESTree.Node | undefined = node.parent;
-  while (owner != null && !isFunction(owner)) owner = owner.parent;
-  if (owner == null) return false;
+const hasHookOwner = (node: TSESTree.CallExpression): boolean => {
+  const owner = functionOwner(node);
+  if (!isFunction(owner)) return false;
   const { parent } = getOutermostExpression(owner);
   return parent?.type === AST_NODE_TYPES.VariableDeclarator &&
     parent.id.type === AST_NODE_TYPES.Identifier
