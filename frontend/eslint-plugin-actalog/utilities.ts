@@ -246,6 +246,19 @@ export const constValue = (
   return node;
 };
 
+export const directImportName = (
+  identifier: TSESTree.Identifier,
+  source: string,
+  sourceCode: TSESLint.SourceCode,
+): string | null => {
+  const definitions = getReferencedVariable(identifier, sourceCode)?.defs ?? [];
+  for (const definition of definitions) {
+    const name = getImportName(definition, source);
+    if (name != null) return name;
+  }
+  return null;
+};
+
 export const importedName = (
   expression: TSESTree.Node,
   source: string,
@@ -257,14 +270,9 @@ export const importedName = (
       ? getStaticPropertyName(node)
       : null;
   }
-  if (node.type !== AST_NODE_TYPES.Identifier) return null;
-  const variable = getReferencedVariable(node, sourceCode);
-  const definitions = variable?.defs ?? [];
-  for (const definition of definitions) {
-    const name = getImportName(definition, source);
-    if (name != null) return name;
-  }
-  return null;
+  return node.type === AST_NODE_TYPES.Identifier
+    ? directImportName(node, source, sourceCode)
+    : null;
 };
 
 export const isWithin = (

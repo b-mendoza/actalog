@@ -3,8 +3,7 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import {
-  getImportName,
-  getReferencedVariable,
+  directImportName,
   getStaticPropertyName,
   unwrapExpression,
 } from "../utilities.ts";
@@ -33,25 +32,13 @@ const RESULT_METHODS = new Set([
   "orTee",
 ]);
 
-const getNeverthrowReference = (
-  node: Extract<TSESTree.Node, { type: "Identifier" }>,
-  sourceCode: TSESLint.SourceCode,
-): string | null => {
-  const binding = getReferencedVariable(node, sourceCode);
-  return (
-    (binding?.defs ?? [])
-      .map((definition) => getImportName(definition, "neverthrow"))
-      .find((api) => api != null) ?? null
-  );
-};
-
 const getNeverthrowApi = (
   node: TSESTree.Node,
   sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const expression = unwrapExpression(node);
   if (expression.type === AST_NODE_TYPES.Identifier) {
-    return getNeverthrowReference(expression, sourceCode);
+    return directImportName(expression, "neverthrow", sourceCode);
   }
   if (expression.type !== AST_NODE_TYPES.MemberExpression) return null;
   const owner = getNeverthrowApi(expression.object, sourceCode);

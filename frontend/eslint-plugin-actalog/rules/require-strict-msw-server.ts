@@ -3,8 +3,8 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import {
+  directImportName,
   getConstDeclaratorInitializer,
-  getImportName,
   getRawPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
@@ -20,12 +20,7 @@ const getImportedApi = (
   const reference =
     node.type === AST_NODE_TYPES.MemberExpression ? node.object : node;
   if (reference.type !== AST_NODE_TYPES.Identifier) return null;
-  const variable = getReferencedVariable(reference, sourceCode);
-  const definition = variable?.defs.find(
-    (candidate) => getImportName(candidate, source) != null,
-  );
-  if (definition == null) return null;
-  const imported = getImportName(definition, source);
+  const imported = directImportName(reference, source, sourceCode);
   if (imported === "*") return getStaticPropertyName(node);
   return node.type === AST_NODE_TYPES.Identifier ? imported : null;
 };
