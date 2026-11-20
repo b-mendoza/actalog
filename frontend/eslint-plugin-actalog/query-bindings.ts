@@ -120,48 +120,32 @@ const getQueryReferenceKind = (
   return null;
 };
 
-const getQueryMemberBindingKind = (
-  node: TSESTree.MemberExpression | TSESTree.JSXMemberExpression,
-  sourceCode: TSESLint.SourceCode,
-  seen: Set<TSESLint.Scope.Variable>,
-): QueryBindingKind | null => {
-  const kind = getQueryBindingKind(node.object, sourceCode, seen);
-  const key =
-    node.type === AST_NODE_TYPES.JSXMemberExpression
-      ? node.property.name
-      : getStaticPropertyName(node);
-  return getQueryMemberKind(kind, key);
-};
-
-const getQueryCallBindingKind = (
-  node: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
-  seen: Set<TSESLint.Scope.Variable>,
-): QueryBindingKind | null => {
-  const kind = getQueryBindingKind(node.callee, sourceCode, seen);
-  return kind == null ? null : (QUERY_CALL_KINDS[kind] ?? null);
-};
-
 export const getQueryBindingKind = (
   expression: TSESTree.Node,
   sourceCode: TSESLint.SourceCode,
   seen = new Set<TSESLint.Scope.Variable>(),
 ): QueryBindingKind | null => {
   const node = unwrapHttpExpression(expression);
-  if (node.type === AST_NODE_TYPES.CallExpression) {
-    return getQueryCallBindingKind(node, sourceCode, seen);
+  switch (node.type) {
+    case AST_NODE_TYPES.CallExpression: {
+      const kind = getQueryBindingKind(node.callee, sourceCode, seen);
+      return kind == null ? null : (QUERY_CALL_KINDS[kind] ?? null);
+    }
+    case AST_NODE_TYPES.MemberExpression:
+    case AST_NODE_TYPES.JSXMemberExpression: {
+      const kind = getQueryBindingKind(node.object, sourceCode, seen);
+      const key =
+        node.type === AST_NODE_TYPES.JSXMemberExpression
+          ? node.property.name
+          : getStaticPropertyName(node);
+      return getQueryMemberKind(kind, key);
+    }
+    case AST_NODE_TYPES.Identifier:
+    case AST_NODE_TYPES.JSXIdentifier: {
+      return getQueryReferenceKind(node, sourceCode, seen);
+    }
+    default: {
+      return null;
+    }
   }
-  if (
-    node.type === AST_NODE_TYPES.MemberExpression ||
-    node.type === AST_NODE_TYPES.JSXMemberExpression
-  ) {
-    return getQueryMemberBindingKind(node, sourceCode, seen);
-  }
-  if (
-    node.type !== AST_NODE_TYPES.Identifier &&
-    node.type !== AST_NODE_TYPES.JSXIdentifier
-  ) {
-    return null;
-  }
-  return getQueryReferenceKind(node, sourceCode, seen);
 };
