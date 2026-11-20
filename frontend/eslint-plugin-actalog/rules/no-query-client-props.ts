@@ -1,10 +1,32 @@
 import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 import type { RuleContext } from "../type-queries.ts";
-import { hasModuleExportType, matchValueFromModule } from "../type-queries.ts";
+import {
+  getExportSymbol,
+  isInconclusiveType,
+  matchValueFromModule,
+} from "../type-queries.ts";
+
+const isQueryClientProvider = (
+  node: TSESTree.JSXOpeningElement["name"],
+  context: RuleContext,
+): boolean => {
+  const services = ESLintUtils.getParserServices(context, true);
+  if (services.program == null) return false;
+  const exported = getExportSymbol(context, services.program, {
+    moduleName: "@tanstack/react-query",
+    exportName: "QueryClientProvider",
+  });
+  if (exported == null) return false;
+  const type = services.getTypeAtLocation(node);
+  return (
+    !isInconclusiveType(type) &&
+    type === services.program.getTypeChecker().getTypeOfSymbol(exported)
+  );
+};
 
 const isProviderAttribute = (
   node: TSESTree.JSXAttribute,
@@ -16,10 +38,7 @@ const isProviderAttribute = (
     ? node.name.name === "queryClient" || node.name.name === "trpcClient"
     : node.name.name === "client" &&
         (kind === "query-provider" ||
-          hasModuleExportType(node.parent.name, context, {
-            moduleName: "@tanstack/react-query",
-            exportName: "QueryClientProvider",
-          }));
+          isQueryClientProvider(node.parent.name, context));
 };
 
 const getAttributeValue = (node: TSESTree.JSXAttribute) =>

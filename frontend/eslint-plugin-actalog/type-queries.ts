@@ -77,7 +77,7 @@ const resolveAlias = (symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol =>
     ? symbol
     : checker.getAliasedSymbol(symbol);
 
-const getExportSymbol = (
+export const getExportSymbol = (
   context: RuleContext,
   program: ts.Program,
   { moduleName, exportName }: ModuleExport,
@@ -277,22 +277,6 @@ const getNodeSymbol = (
     return services.getTypeAtLocation(property.parent).getProperty(node.name);
   }
   return services.getSymbolAtLocation(node);
-};
-
-export const hasModuleExportType = (
-  node: TSESTree.Node,
-  context: RuleContext,
-  moduleExport: ModuleExport,
-): boolean => {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return false;
-  const exported = getExportSymbol(context, services.program, moduleExport);
-  if (exported == null) return false;
-  const type = services.getTypeAtLocation(node);
-  return (
-    !isInconclusiveType(type) &&
-    type === services.program.getTypeChecker().getTypeOfSymbol(exported)
-  );
 };
 
 // A wrapper or a binding with the same name is a different symbol. A
