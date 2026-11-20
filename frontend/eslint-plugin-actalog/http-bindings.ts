@@ -11,6 +11,8 @@ import {
   getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
+  isServerModule,
+  isTestFile,
   unwrapHttpExpression,
 } from "./utilities.ts";
 
@@ -183,3 +185,33 @@ export const compactSource = (
   node: TSESTree.Node,
   sourceCode: TSESLint.SourceCode,
 ): string => sourceCode.getText(node).replaceAll(/\s+/gv, "");
+
+export const backendRequestListener = <MessageId extends string>(
+  context: Readonly<TSESLint.RuleContext<MessageId, []>>,
+  messageId: MessageId,
+  hasValidArguments: (
+    requestArguments: TSESTree.CallExpression["arguments"],
+  ) => boolean,
+): TSESLint.RuleListener => {
+  if (
+    isTestFile(context.filename) ||
+    !isServerModule(context.filename, context.cwd)
+  ) {
+    return {};
+  }
+  return {
+    CallExpression(node) {
+      if (
+        getHttpRequestKind(node, context) !== "backend-client" ||
+        hasValidArguments(node.arguments)
+      ) {
+        return;
+      }
+      context.report({
+        node,
+        messageId,
+        data: { source: compactSource(node.callee, context.sourceCode) },
+      });
+    },
+  };
+};

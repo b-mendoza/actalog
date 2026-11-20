@@ -2,13 +2,8 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { compactSource, getHttpRequestKind } from "../http-bindings.ts";
-import {
-  getHttpPropertyName,
-  isServerModule,
-  isTestFile,
-  unwrapHttpExpression,
-} from "../utilities.ts";
+import { backendRequestListener } from "../http-bindings.ts";
+import { getHttpPropertyName, unwrapHttpExpression } from "../utilities.ts";
 
 const hasFinalSignal = (options: TSESTree.ObjectExpression): boolean => {
   let hasSignal = false;
@@ -35,32 +30,12 @@ export default defineRule({
     },
   },
   create(context) {
-    if (
-      isTestFile(context.filename) ||
-      !isServerModule(context.filename, context.cwd)
-    ) {
-      return {};
-    }
-    return {
-      CallExpression(node) {
-        if (getHttpRequestKind(node, context) !== "backend-client") {
-          return;
-        }
-        const [, argument] = node.arguments;
-        const options =
-          argument == null ? null : unwrapHttpExpression(argument);
-        if (
-          options?.type === AST_NODE_TYPES.ObjectExpression &&
-          hasFinalSignal(options)
-        ) {
-          return;
-        }
-        context.report({
-          node,
-          messageId: "missingSignal",
-          data: { source: compactSource(node.callee, context.sourceCode) },
-        });
-      },
-    };
+    return backendRequestListener(context, "missingSignal", ([, argument]) => {
+      const options = argument == null ? null : unwrapHttpExpression(argument);
+      return (
+        options?.type === AST_NODE_TYPES.ObjectExpression &&
+        hasFinalSignal(options)
+      );
+    });
   },
 });
