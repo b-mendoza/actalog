@@ -2,7 +2,7 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { getHttpBindingKind } from "../http-bindings.ts";
+import { compactSource, getHttpBindingKind } from "../http-bindings.ts";
 import type { RuleContext } from "../type-queries.ts";
 import { matchMemberFromModule } from "../type-queries.ts";
 import {
@@ -57,11 +57,7 @@ export default defineRule({
         context.report({
           node,
           messageId: "moduleClient",
-          data: {
-            source: context.sourceCode
-              .getText(node.callee)
-              .replaceAll(/\s+/gv, ""),
-          },
+          data: { source: compactSource(node.callee, context.sourceCode) },
         });
       },
     };

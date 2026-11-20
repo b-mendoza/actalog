@@ -178,3 +178,8 @@ export const getHttpRequestKind = (
   const kind = getHttpBindingKind(callee.object, context);
   return kind === "backend-client" || kind === "ky" ? kind : null;
 };
+
+export const compactSource = (
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+): string => sourceCode.getText(node).replaceAll(/\s+/gv, "");

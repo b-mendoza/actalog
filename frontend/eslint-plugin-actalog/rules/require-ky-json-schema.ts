@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { getHttpRequestKind } from "../http-bindings.ts";
+import { compactSource, getHttpRequestKind } from "../http-bindings.ts";
 import { matchMemberFromModule } from "../type-queries.ts";
 import { getStaticPropertyName, unwrapHttpExpression } from "../utilities.ts";
 
@@ -42,9 +42,10 @@ export default defineRule({
           node,
           messageId: "missingSchema",
           data: {
-            source: context.sourceCode
-              .getText(isRequestCall ? request.callee : request)
-              .replaceAll(/\s+/gv, ""),
+            source: compactSource(
+              isRequestCall ? request.callee : request,
+              context.sourceCode,
+            ),
           },
         });
       },
