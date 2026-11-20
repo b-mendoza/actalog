@@ -127,11 +127,6 @@ export default defineRule({
         }
       }
     };
-    const trackReturn = (statement: TSESTree.ReturnStatement) => {
-      if (statement.argument != null) {
-        responseBinding(statement.argument)?.handled.push(statement);
-      }
-    };
     const trackMemberCall = (
       call: TSESTree.CallExpression,
       callee: TSESTree.MemberExpression,
@@ -232,7 +227,11 @@ export default defineRule({
       "Program:exit"() {
         recordFirstStatuses();
         trackCalls();
-        for (const statement of returns) trackReturn(statement);
+        for (const statement of returns) {
+          if (statement.argument != null) {
+            responseBinding(statement.argument)?.handled.push(statement);
+          }
+        }
         for (const binding of bindings.values()) {
           if (binding.handled.length === EMPTY_COUNT) {
             context.report({ node: binding.node, messageId: "unhandled" });
