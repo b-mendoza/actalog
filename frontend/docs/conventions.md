@@ -466,6 +466,11 @@ return constituentsOf(services.getTypeAtLocation(node)).some(
 Identify a class or interface instance by its declaration. If the declaration does not match, check its base types. A compatible shape alone does not identify an instance. Without type information, add no report to the syntax result.
 
 ```ts
+const symbol = type.getSymbol();
+// A class constructor shares its symbol with the instance type.
+if (symbol == null || type === checker.getTypeOfSymbol(symbol)) {
+  return false;
+}
 if (
   symbol.declarations?.some((declaration) => targets.includes(declaration)) ===
   true
