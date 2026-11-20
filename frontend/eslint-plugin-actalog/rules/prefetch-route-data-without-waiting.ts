@@ -225,9 +225,8 @@ const getPromiseUse = (
     chained = getChainedCall(expression);
   }
   const { parent } = expression;
-  if (isWaitedExpression(expression, loader)) {
-    return isNeededByLaterQuery(expression, loader, sourceCode) ? null : "wait";
-  }
+  if (isNeededByLaterQuery(expression, loader, sourceCode)) return null;
+  if (isWaitedExpression(expression, loader)) return "wait";
   return !hasCatch &&
     parent.type === AST_NODE_TYPES.UnaryExpression &&
     parent.operator === "void"
