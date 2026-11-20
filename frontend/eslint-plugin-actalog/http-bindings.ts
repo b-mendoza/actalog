@@ -104,12 +104,7 @@ const getDestructuredHttpKind = (
   const property = getDirectBindingProperty(definition.name, declaration.id);
   if (property == null) return null;
   const objectKind = getHttpBindingKind(declaration.init, context, seen);
-  if (objectKind === "other-module") {
-    return isModuleExport(property.key, context, BINDINGS_GETTER)
-      ? "bindings-getter"
-      : null;
-  }
-  return getHttpMemberKind(objectKind, getHttpPropertyName(property));
+  return readHttpProperty(objectKind, property, context);
 };
 
 const getHttpVariableKind = (
@@ -130,18 +125,22 @@ const getHttpVariableKind = (
   return null;
 };
 
-const getHttpMemberExpressionKind = (
-  node: TSESTree.MemberExpression,
+const readHttpProperty = (
+  objectKind: HttpBindingKind | null,
+  node: TSESTree.MemberExpression | TSESTree.Property,
   context: RuleContext,
-  seen: Set<TSESLint.Scope.Variable>,
 ): HttpBindingKind | null => {
-  const objectKind = getHttpBindingKind(node.object, context, seen);
-  if (objectKind !== "other-module") {
-    return getHttpMemberKind(objectKind, getStaticPropertyName(node));
+  const isMember = node.type === AST_NODE_TYPES.MemberExpression;
+  if (objectKind === "other-module") {
+    const key = isMember ? node.property : node.key;
+    return isModuleExport(key, context, BINDINGS_GETTER)
+      ? "bindings-getter"
+      : null;
   }
-  return isModuleExport(node.property, context, BINDINGS_GETTER)
-    ? "bindings-getter"
-    : null;
+  const name = isMember
+    ? getStaticPropertyName(node)
+    : getHttpPropertyName(node);
+  return getHttpMemberKind(objectKind, name);
 };
 
 // Follow local const aliases only. Cross-file and mutable data flow need type analysis.
@@ -157,7 +156,8 @@ export const getHttpBindingKind = (
       : null;
   }
   if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return getHttpMemberExpressionKind(node, context, seen);
+    const objectKind = getHttpBindingKind(node.object, context, seen);
+    return readHttpProperty(objectKind, node, context);
   }
   if (node.type !== AST_NODE_TYPES.Identifier) return null;
   const variable = getReferencedVariable(node, context.sourceCode);
