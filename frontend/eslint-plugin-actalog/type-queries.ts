@@ -77,6 +77,21 @@ const resolveAlias = (symbol: ts.Symbol, checker: ts.TypeChecker): ts.Symbol =>
     ? symbol
     : checker.getAliasedSymbol(symbol);
 
+const getExportSymbol = (
+  context: RuleContext,
+  program: ts.Program,
+  { moduleName, exportName }: ModuleExport,
+): ts.Symbol | undefined => {
+  const moduleSymbol = getModuleSymbol(context, program, moduleName);
+  if (moduleSymbol == null) return undefined;
+  const checker = program.getTypeChecker();
+  const exported = checker.tryGetMemberInModuleExports(
+    exportName,
+    moduleSymbol,
+  );
+  return exported == null ? undefined : resolveAlias(exported, checker);
+};
+
 // Returns the declarations of the exports after re-exports, or `undefined`
 // when one export does not resolve.
 const getExportDeclarations = (
@@ -84,15 +99,11 @@ const getExportDeclarations = (
   program: ts.Program,
   { moduleName, exportNames }: ModuleExports,
 ): ReadonlySet<ts.Node> | undefined => {
-  const moduleSymbol = getModuleSymbol(context, program, moduleName);
-  if (moduleSymbol == null) return undefined;
-  const checker = program.getTypeChecker();
-  const exports = checker.getExportsOfModule(moduleSymbol);
-  const declarations = exportNames.map((exportName) => {
-    const exported = exports.find((candidate) => candidate.name === exportName);
-    if (exported == null) return [];
-    return resolveAlias(exported, checker).declarations ?? [];
-  });
+  const declarations = exportNames.map(
+    (exportName) =>
+      getExportSymbol(context, program, { moduleName, exportName })
+        ?.declarations ?? [],
+  );
   return declarations.some((group) => group.length === 0)
     ? undefined
     : new Set(declarations.flat());
@@ -291,20 +302,6 @@ const getNodeSymbol = (
     return services.getTypeAtLocation(property.parent).getProperty(node.name);
   }
   return services.getSymbolAtLocation(node);
-};
-
-const getExportSymbol = (
-  context: RuleContext,
-  program: ts.Program,
-  { moduleName, exportName }: ModuleExport,
-): ts.Symbol | undefined => {
-  const moduleSymbol = getModuleSymbol(context, program, moduleName);
-  if (moduleSymbol == null) return undefined;
-  const checker = program.getTypeChecker();
-  const exported = checker
-    .getExportsOfModule(moduleSymbol)
-    .find((candidate) => candidate.name === exportName);
-  return exported == null ? undefined : resolveAlias(exported, checker);
 };
 
 export const hasModuleExportType = (
