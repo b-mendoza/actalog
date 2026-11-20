@@ -26,7 +26,10 @@ const ESLINT_ONLY_OPTIONS = new Map<string, ReadonlySet<string>>([
 
 const JSON_INDENT = 2;
 
-const removeOptions = (options: unknown[], excluded: ReadonlySet<string>) =>
+const removeOptions = (
+  options: unknown[],
+  excluded: ReadonlySet<string>,
+): unknown[] =>
   options.flatMap((option) => {
     if (option == null || typeof option !== "object" || Array.isArray(option)) {
       return [option];
@@ -38,7 +41,7 @@ const removeOptions = (options: unknown[], excluded: ReadonlySet<string>) =>
   });
 
 const configPath = path.join(import.meta.dirname, "..", ".oxlintrc.json");
-const hasConfigFile = async () => {
+const hasConfigFile = async (): Promise<boolean> => {
   try {
     await access(configPath);
     return true;
