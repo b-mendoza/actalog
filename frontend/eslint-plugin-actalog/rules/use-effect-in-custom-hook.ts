@@ -107,26 +107,13 @@ const isEffectMember = (
   );
 };
 
-const isTypeOnlyExport = (node: TSESTree.Node): boolean =>
-  (node.type === AST_NODE_TYPES.ExportNamedDeclaration ||
+const isTypeContext = (node: TSESTree.Node): boolean =>
+  node.type === AST_NODE_TYPES.TSTypeQuery ||
+  node.type === AST_NODE_TYPES.TSTypeReference ||
+  node.type === AST_NODE_TYPES.TSTypeAnnotation ||
+  ((node.type === AST_NODE_TYPES.ExportNamedDeclaration ||
     node.type === AST_NODE_TYPES.ExportSpecifier) &&
-  node.exportKind === "type";
-
-const isTypePosition = (node: TSESTree.Node): boolean => {
-  let ancestor: TSESTree.Node | undefined = node.parent;
-  while (ancestor != null) {
-    if (
-      ancestor.type === AST_NODE_TYPES.TSTypeQuery ||
-      ancestor.type === AST_NODE_TYPES.TSTypeReference ||
-      ancestor.type === AST_NODE_TYPES.TSTypeAnnotation ||
-      isTypeOnlyExport(ancestor)
-    ) {
-      return true;
-    }
-    ancestor = ancestor.parent;
-  }
-  return false;
-};
+    node.exportKind === "type");
 
 const hasHookOwner = (node: TSESTree.CallExpression): boolean => {
   const owner = functionOwner(node);
@@ -179,7 +166,14 @@ export default defineRule({
   create(context) {
     const { sourceCode } = context;
     const checkEffectReference = (node: TSESTree.Node): void => {
-      if (isTypePosition(node) || isWriteOnlyTarget(node)) return;
+      if (
+        sourceCode
+          .getAncestors(node)
+          .some((ancestor) => isTypeContext(ancestor)) ||
+        isWriteOnlyTarget(node)
+      ) {
+        return;
+      }
       const expression = getOutermostExpression(node);
       const { parent } = expression;
       const isDirectCall =
