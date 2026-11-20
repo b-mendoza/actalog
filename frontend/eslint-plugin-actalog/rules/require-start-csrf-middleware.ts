@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
@@ -9,7 +9,6 @@ import {
   functionOwner,
   getHttpPropertyName,
   importedName,
-  isFunction,
 } from "../utilities.ts";
 
 const EMPTY_COUNT = 0;
@@ -55,7 +54,7 @@ const callbackResults = (
 ): Array<TSESTree.Node | null> => {
   if (argument == null) return [];
   const callback = constValue(argument, sourceCode);
-  if (!isFunction(callback)) return [];
+  if (!ASTUtils.isFunction(callback)) return [];
   if (callback.body.type !== AST_NODE_TYPES.BlockStatement) {
     return [callback.body];
   }

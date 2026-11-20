@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { matchMemberFromModule } from "../type-queries.ts";
@@ -9,7 +9,6 @@ import {
   functionOwner,
   getReferencedVariable,
   getStaticPropertyName,
-  isFunction,
   isGlobal,
   isWithin,
 } from "../utilities.ts";
@@ -42,7 +41,10 @@ const getResolverSleep = (
   if (!isGlobal(call.callee, "setTimeout", sourceCode)) return null;
   const [resolver] = call.arguments;
   const owner = functionOwner(call);
-  if (!isFunction(owner) || resolver?.type !== AST_NODE_TYPES.Identifier) {
+  if (
+    !ASTUtils.isFunction(owner) ||
+    resolver?.type !== AST_NODE_TYPES.Identifier
+  ) {
     return null;
   }
   const variable = getReferencedVariable(resolver, sourceCode);

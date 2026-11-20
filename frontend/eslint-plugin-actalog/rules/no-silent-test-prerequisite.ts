@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import {
@@ -7,7 +7,6 @@ import {
   getImportName,
   getReferencedVariable,
   importedName,
-  isFunction,
   isTestFile,
 } from "../utilities.ts";
 
@@ -39,12 +38,13 @@ const getEnclosingTestApi = (
   sourceCode: TSESLint.SourceCode,
 ): string | null => {
   const owner = functionOwner(node);
-  if (!isFunction(owner)) return null;
+  if (!ASTUtils.isFunction(owner)) return null;
   const call = owner.parent;
   if (
     call.type !== AST_NODE_TYPES.CallExpression ||
     // eslint-disable-next-line sonarjs/different-types-comparison -- The owner type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match.
-    call.arguments.find((argument) => isFunction(argument)) !== owner ||
+    call.arguments.find((argument) => ASTUtils.isFunction(argument)) !==
+      owner ||
     (call.parent.type === AST_NODE_TYPES.CallExpression &&
       call.parent.callee === call) ||
     !isTestApiCallChain(call.callee, sourceCode)

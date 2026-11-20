@@ -1,5 +1,5 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
@@ -11,7 +11,6 @@ import {
   getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
-  isFunction,
   isTransparentExpression,
   unwrapExpression,
 } from "../utilities.ts";
@@ -131,7 +130,7 @@ const isTypePosition = (node: TSESTree.Node): boolean => {
 
 const hasHookOwner = (node: TSESTree.CallExpression): boolean => {
   const owner = functionOwner(node);
-  if (!isFunction(owner)) return false;
+  if (!ASTUtils.isFunction(owner)) return false;
   const { parent } = getOutermostExpression(owner);
   return parent?.type === AST_NODE_TYPES.VariableDeclarator &&
     parent.id.type === AST_NODE_TYPES.Identifier
