@@ -10,8 +10,6 @@ import { getStaticPropertyName } from "./utilities.ts";
 
 export type RuleContext = Readonly<TSESLint.RuleContext<string, []>>;
 
-type TypeMatch = "inconclusive" | "match" | "no-match";
-
 type ModuleExports = Readonly<{
   moduleName: string;
   exportNames: readonly string[];
@@ -125,17 +123,6 @@ export const constituentsOf = (type: ts.Type) => {
 export const isInconclusiveType = (type: ts.Type): boolean =>
   (type.flags & INCONCLUSIVE_TYPE_FLAGS) !== 0;
 
-const matchConstituents = (
-  type: ts.Type,
-  isMatch: (constituent: ts.Type) => boolean,
-): TypeMatch => {
-  const constituents = constituentsOf(type);
-  if (constituents.some((constituent) => isMatch(constituent))) return "match";
-  return constituents.some((part) => isInconclusiveType(part))
-    ? "inconclusive"
-    : "no-match";
-};
-
 type MemberQuery = Readonly<{
   checker: ts.TypeChecker;
   memberName: string;
@@ -185,7 +172,7 @@ export const matchMemberFromModule = (
   node: TSESTree.MemberExpression,
   context: RuleContext,
   moduleExports: ModuleExports,
-): TypeMatch => {
+): "inconclusive" | "match" | "no-match" => {
   // A configuration without type information keeps the syntactic result.
   const services = ESLintUtils.getParserServices(context, true);
   if (services.program == null) return "inconclusive";
@@ -197,16 +184,22 @@ export const matchMemberFromModule = (
   );
   if (memberName == null || targets == null) return "inconclusive";
   const checker = services.program.getTypeChecker();
-  return matchConstituents(
-    services.getTypeAtLocation(node.object),
-    (constituent) =>
-      hasTargetMember(constituent, {
+  const parts = constituentsOf(services.getTypeAtLocation(node.object));
+  if (
+    parts.some((part) =>
+      hasTargetMember(part, {
         checker,
         memberName,
         targets,
         visited: new Set(),
       }),
-  );
+    )
+  ) {
+    return "match";
+  }
+  return parts.some((part) => isInconclusiveType(part))
+    ? "inconclusive"
+    : "no-match";
 };
 
 const getNodeSymbol = (
