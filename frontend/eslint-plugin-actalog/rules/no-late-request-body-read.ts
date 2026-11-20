@@ -124,32 +124,6 @@ const getRecordReferenceKind = (
   return null;
 };
 
-const getCallKind = (
-  node: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
-  seen: Set<TSESLint.Scope.Variable>,
-): RecordKind | null => {
-  if (getRecordKind(node.callee, sourceCode, new Set(seen)) === "factory") {
-    return "mock";
-  }
-  if (node.callee.type !== AST_NODE_TYPES.MemberExpression) return null;
-  const kind = getRecordKind(node.callee.object, sourceCode, seen);
-  const method = getStaticPropertyName(node.callee);
-  if (kind === "calls" && method === "at") return "call";
-  return kind === "mock" && method?.startsWith("mock") === true ? "mock" : null;
-};
-
-const getRecordMemberKind = (
-  node: TSESTree.MemberExpression,
-  sourceCode: TSESLint.SourceCode,
-  seen: Set<TSESLint.Scope.Variable>,
-): RecordKind | null => {
-  const kind = getRecordKind(node.object, sourceCode, seen);
-  const property = getPropertyKey(node.property, node.computed);
-  if (property == null && kind === "calls" && node.computed) return "call";
-  return getMemberKind(kind, property);
-};
-
 const isRecordWrapper = (node: TSESTree.Node) =>
   node.type === AST_NODE_TYPES.ChainExpression ||
   node.type === AST_NODE_TYPES.TSAsExpression ||
@@ -164,14 +138,40 @@ const getRecordKind = (
   if (isRecordWrapper(node)) {
     return getRecordKind(node.expression, sourceCode, seen);
   }
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return getRecordMemberKind(node, sourceCode, seen);
+  if (node.type === AST_NODE_TYPES.Identifier) {
+    return getRecordReferenceKind(node, sourceCode, seen);
   }
-  if (node.type === AST_NODE_TYPES.CallExpression) {
-    return getCallKind(node, sourceCode, seen);
+  const isCall = node.type === AST_NODE_TYPES.CallExpression;
+  const member = isCall ? node.callee : node;
+  if (member.type !== AST_NODE_TYPES.MemberExpression) {
+    return isCall && getRecordKind(member, sourceCode, seen) === "factory"
+      ? "mock"
+      : null;
   }
-  if (node.type !== AST_NODE_TYPES.Identifier) return null;
-  return getRecordReferenceKind(node, sourceCode, seen);
+  const kind = getRecordKind(member.object, sourceCode, seen);
+  return getMemberResult(kind, member, isCall);
+};
+
+const getMemberResult = (
+  kind: RecordKind | null,
+  member: TSESTree.MemberExpression,
+  isCall: boolean,
+): RecordKind | null => {
+  const property = getPropertyKey(member.property, member.computed);
+  if (isCall) return getMethodResult(kind, property);
+  if (property == null && kind === "calls" && member.computed) return "call";
+  return getMemberKind(kind, property);
+};
+
+const getMethodResult = (
+  kind: RecordKind | null,
+  property: string | null,
+): RecordKind | null => {
+  if (getMemberKind(kind, property) === "factory") return "mock";
+  if (kind === "calls" && property === "at") return "call";
+  return kind === "mock" && property?.startsWith("mock") === true
+    ? "mock"
+    : null;
 };
 
 export default defineRule({
