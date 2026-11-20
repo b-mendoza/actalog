@@ -10,6 +10,7 @@ import {
   getPatternPath,
   getReferencedVariable,
   getStaticPropertyName,
+  isGlobal,
   isTransparentExpression,
   isWithin,
   unwrapHttpExpression,
@@ -34,7 +35,6 @@ interface ContextPathOptions {
   sourceCode: TSESLint.SourceCode;
   seen: Set<TSESLint.Scope.Variable>;
 }
-const EMPTY_DEFINITION_COUNT = 0;
 
 const isRouteLoader = (
   loader: Loader,
@@ -152,14 +152,6 @@ const getChainedCall = (
     : null;
 };
 
-const isGlobalUndefined = (
-  node: Extract<TSESTree.Node, { type: "Identifier" }>,
-  sourceCode: TSESLint.SourceCode,
-): boolean =>
-  node.name === "undefined" &&
-  (getReferencedVariable(node, sourceCode)?.defs.length ??
-    EMPTY_DEFINITION_COUNT) === EMPTY_DEFINITION_COUNT;
-
 const hasRejectionHandler = (
   node: TSESTree.CallExpression,
   sourceCode: TSESLint.SourceCode,
@@ -171,10 +163,7 @@ const hasRejectionHandler = (
   if (expression.type === AST_NODE_TYPES.Literal && expression.value == null) {
     return false;
   }
-  return (
-    expression.type !== AST_NODE_TYPES.Identifier ||
-    !isGlobalUndefined(expression, sourceCode)
-  );
+  return !isGlobal(expression, "undefined", sourceCode);
 };
 
 const isWaitedExpression = (
