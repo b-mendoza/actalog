@@ -98,13 +98,6 @@ const getExportDeclarations = (
     : new Set(declarations.flat());
 };
 
-const isWithinAny = (
-  node: ts.Node,
-  containers: ReadonlySet<ts.Node>,
-): boolean =>
-  containers.has(node) ||
-  (!ts.isSourceFile(node) && isWithinAny(node.parent, containers));
-
 const IGNORED_TYPE_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined;
 // The checker gives an error type the `any` flag. An instantiable type stays
 // after the constraint step only when it has no constraint.
@@ -225,7 +218,7 @@ const hasTargetMember = (type: ts.Type, query: MemberQuery): boolean => {
   );
   return (property?.declarations ?? []).some(
     (declaration) =>
-      isWithinAny(declaration, query.targets) ||
+      ts.findAncestor(declaration, (node) => query.targets.has(node)) != null ||
       doesOverrideTargetMember(declaration, query),
   );
 };
