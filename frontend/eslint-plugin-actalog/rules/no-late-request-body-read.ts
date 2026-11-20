@@ -1,10 +1,10 @@
-import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { matchAssignableToGlobalType } from "../type-queries.ts";
 import {
-  getConstInitializedDeclarator,
+  getConstDeclarator,
   getImportName,
   getReferencedVariable,
   getStaticPropertyName,
@@ -118,17 +118,12 @@ const getRecordReferenceKind = (
   for (const definition of variable.defs) {
     const imported = getImportKind(definition);
     if (imported != null) return imported;
-    const declaration = getConstInitializedDeclarator(definition);
-    if (
-      declaration == null ||
-      definition.type !== TSESLint.Scope.DefinitionType.Variable
-    ) {
-      continue;
-    }
+    const declaration = getConstDeclarator(definition);
+    if (declaration?.init == null) continue;
     return getPatternKind(
-      declaration.node.id,
+      declaration.id,
       definition.name,
-      getRecordKind(declaration.initializer, sourceCode, seen),
+      getRecordKind(declaration.init, sourceCode, seen),
     );
   }
   return null;
