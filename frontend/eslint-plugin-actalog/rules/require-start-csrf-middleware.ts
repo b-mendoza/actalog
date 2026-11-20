@@ -1,4 +1,4 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
@@ -47,20 +47,25 @@ const hasCsrfMiddleware = (
   });
 };
 
-const callbackResults = (
+const hasCsrfCallback = (
   argument: TSESTree.Node | undefined,
   returns: TSESTree.ReturnStatement[],
-  sourceCode: TSESLint.SourceCode,
-): Array<TSESTree.Node | null> => {
-  if (argument == null) return [];
-  const callback = constValue(argument, sourceCode);
-  if (!ASTUtils.isFunction(callback)) return [];
+  context: RuleContext,
+): boolean => {
+  if (argument == null) return false;
+  const callback = constValue(argument, context.sourceCode);
+  if (!ASTUtils.isFunction(callback)) return false;
   if (callback.body.type !== AST_NODE_TYPES.BlockStatement) {
-    return [callback.body];
+    return hasCsrfMiddleware(callback.body, context);
   }
-  return returns
-    .filter((node) => functionOwner(node) === callback)
-    .map((node) => node.argument);
+  const ownReturns = returns.filter((node) => functionOwner(node) === callback);
+  return (
+    ownReturns.length > EMPTY_COUNT &&
+    ownReturns.every(
+      (node) =>
+        node.argument != null && hasCsrfMiddleware(node.argument, context),
+    )
+  );
 };
 
 export default defineRule({
@@ -89,17 +94,7 @@ export default defineRule({
       "Program:exit"() {
         for (const start of starts) {
           const [argument] = start.arguments;
-          const results = callbackResults(
-            argument,
-            returns,
-            context.sourceCode,
-          );
-          if (
-            results.length === EMPTY_COUNT ||
-            results.some(
-              (result) => result == null || !hasCsrfMiddleware(result, context),
-            )
-          ) {
+          if (!hasCsrfCallback(argument, returns, context)) {
             context.report({ node: start, messageId: "missing" });
           }
         }
