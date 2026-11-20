@@ -115,18 +115,21 @@ const IGNORED_TYPE_FLAGS = ts.TypeFlags.Null | ts.TypeFlags.Undefined;
 const INCONCLUSIVE_TYPE_FLAGS =
   ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Instantiable;
 
+const constituentsOf = (type: ts.Type) => {
+  const constraint = type.getConstraint() ?? type;
+  return (constraint.isUnion() ? constraint.types : [constraint]).filter(
+    (part) => (part.flags & IGNORED_TYPE_FLAGS) === 0,
+  );
+};
+
 const isInconclusiveType = (type: ts.Type): boolean =>
   (type.flags & INCONCLUSIVE_TYPE_FLAGS) !== 0;
 
 const matchConstituents = (
   type: ts.Type,
-  checker: ts.TypeChecker,
   isMatch: (constituent: ts.Type) => boolean,
 ): TypeMatch => {
-  const constraint = checker.getBaseConstraintOfType(type) ?? type;
-  const constituents = (
-    constraint.isUnion() ? constraint.types : [constraint]
-  ).filter((constituent) => (constituent.flags & IGNORED_TYPE_FLAGS) === 0);
+  const constituents = constituentsOf(type);
   if (constituents.some((constituent) => isMatch(constituent))) return "match";
   return constituents.some((part) => isInconclusiveType(part))
     ? "inconclusive"
@@ -151,7 +154,6 @@ export const matchAssignableToGlobalType = (
   const target = checker.getDeclaredTypeOfSymbol(symbol);
   return matchConstituents(
     services.getTypeAtLocation(node),
-    checker,
     (constituent) =>
       !isInconclusiveType(constituent) &&
       checker.isTypeAssignableTo(constituent, target),
@@ -205,11 +207,8 @@ export const matchValueFromModule = (
   );
   if (targets == null) return "inconclusive";
   const checker = services.program.getTypeChecker();
-  return matchConstituents(
-    services.getTypeAtLocation(node),
-    checker,
-    (constituent) =>
-      hasTargetType(constituent, { checker, targets, visited: new Set() }),
+  return matchConstituents(services.getTypeAtLocation(node), (constituent) =>
+    hasTargetType(constituent, { checker, targets, visited: new Set() }),
   );
 };
 
@@ -276,7 +275,6 @@ export const matchMemberFromModule = (
   const checker = services.program.getTypeChecker();
   return matchConstituents(
     services.getTypeAtLocation(node.object),
-    checker,
     (constituent) =>
       hasTargetMember(constituent, {
         checker,
