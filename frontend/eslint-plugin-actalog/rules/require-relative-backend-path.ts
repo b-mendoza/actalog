@@ -2,13 +2,8 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { compactSource, getHttpRequestKind } from "../http-bindings.ts";
-import {
-  getTemplatePrefix,
-  isServerModule,
-  isTestFile,
-  unwrapHttpExpression,
-} from "../utilities.ts";
+import { backendRequestListener } from "../http-bindings.ts";
+import { getTemplatePrefix, unwrapHttpExpression } from "../utilities.ts";
 
 const hasRelativePath = (argument: TSESTree.Node | undefined): boolean => {
   if (argument == null) return false;
@@ -41,25 +36,8 @@ export default defineRule({
     },
   },
   create(context) {
-    if (
-      isTestFile(context.filename) ||
-      !isServerModule(context.filename, context.cwd)
-    ) {
-      return {};
-    }
-    return {
-      CallExpression(node) {
-        if (getHttpRequestKind(node, context) !== "backend-client") {
-          return;
-        }
-        const [argument] = node.arguments;
-        if (hasRelativePath(argument)) return;
-        context.report({
-          node,
-          messageId: "relativePath",
-          data: { source: compactSource(node.callee, context.sourceCode) },
-        });
-      },
-    };
+    return backendRequestListener(context, "relativePath", ([argument]) =>
+      hasRelativePath(argument),
+    );
   },
 });
