@@ -1,4 +1,8 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import type {
+  ParserServicesWithTypeInformation,
+  TSESLint,
+  TSESTree,
+} from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
 import ts from "typescript";
 
@@ -280,9 +284,8 @@ export const matchMemberFromModule = (
 
 const getNodeSymbol = (
   node: TSESTree.Node,
-  context: RuleContext,
+  services: ParserServicesWithTypeInformation,
 ): ts.Symbol | undefined => {
-  const services = ESLintUtils.getParserServices(context);
   const property = node.parent;
   // A shorthand key shares its TypeScript node with the local binding.
   if (
@@ -294,9 +297,7 @@ const getNodeSymbol = (
   ) {
     return services.getTypeAtLocation(property.parent).getProperty(node.name);
   }
-  return services.program
-    .getTypeChecker()
-    .getSymbolAtLocation(services.esTreeNodeToTSNodeMap.get(node));
+  return services.getSymbolAtLocation(node);
 };
 
 const getExportSymbol = (
@@ -339,7 +340,7 @@ export const isModuleExport = (
   const services = ESLintUtils.getParserServices(context, true);
   if (services.program == null) return false;
   const exported = getExportSymbol(context, services.program, moduleExport);
-  const symbol = getNodeSymbol(node, context);
+  const symbol = getNodeSymbol(node, services);
   return (
     exported != null &&
     symbol != null &&
