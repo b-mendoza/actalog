@@ -29,14 +29,20 @@ interface ResponseBinding {
   handled: TSESTree.Node[];
 }
 
+const isMemberNamed = (
+  node: TSESTree.Node,
+  name: string,
+): node is TSESTree.MemberExpression =>
+  node.type === AST_NODE_TYPES.MemberExpression &&
+  getStaticPropertyName(node) === name;
+
 const isWrappedFetch = (
   call: TSESTree.CallExpression,
   sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const callee = unwrapExpression(call.callee);
   if (
-    callee.type !== AST_NODE_TYPES.MemberExpression ||
-    getStaticPropertyName(callee) !== "fromPromise" ||
+    !isMemberNamed(callee, "fromPromise") ||
     importedName(callee.object, "neverthrow", sourceCode) !== "ResultAsync"
   ) {
     return false;
@@ -66,9 +72,7 @@ const responseBinding = (
   sourceCode: TSESLint.SourceCode,
 ): ResponseBinding | null => {
   const node = unwrapExpression(expression);
-  const isWrapped =
-    node.type === AST_NODE_TYPES.MemberExpression &&
-    getStaticPropertyName(node) === "value";
+  const isWrapped = isMemberNamed(node, "value");
   const identifier = isWrapped ? node.object : node;
   if (identifier.type !== AST_NODE_TYPES.Identifier) return null;
   const variable = getReferencedVariable(identifier, sourceCode);
@@ -140,11 +144,7 @@ export default defineRule({
     ) => {
       const name = getStaticPropertyName(callee);
       const body = unwrapExpression(callee.object);
-      if (
-        name === "cancel" &&
-        body.type === AST_NODE_TYPES.MemberExpression &&
-        getStaticPropertyName(body) === "body"
-      ) {
+      if (name === "cancel" && isMemberNamed(body, "body")) {
         responseBinding(
           body.object,
           bindings,
@@ -189,10 +189,7 @@ export default defineRule({
         return;
       }
       const condition = unwrapExpression(test.argument);
-      if (
-        condition.type !== AST_NODE_TYPES.MemberExpression ||
-        getStaticPropertyName(condition) !== "ok"
-      ) {
+      if (!isMemberNamed(condition, "ok")) {
         return;
       }
       const binding = responseBinding(
