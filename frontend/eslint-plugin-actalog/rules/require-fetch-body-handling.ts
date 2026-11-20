@@ -66,23 +66,6 @@ const fetchKind = (
   return isWrappedFetch(call, sourceCode) ? "wrapped" : null;
 };
 
-const responseBinding = (
-  expression: TSESTree.Node,
-  bindings: Map<TSESLint.Scope.Variable, ResponseBinding>,
-  sourceCode: TSESLint.SourceCode,
-): ResponseBinding | null => {
-  const node = unwrapExpression(expression);
-  const isWrapped = isMemberNamed(node, "value");
-  const identifier = isWrapped ? node.object : node;
-  if (identifier.type !== AST_NODE_TYPES.Identifier) return null;
-  const variable = getReferencedVariable(identifier, sourceCode);
-  const binding = variable == null ? null : bindings.get(variable);
-  return binding?.isWrapped === isWrapped &&
-    binding.owner === functionOwner(expression)
-    ? binding
-    : null;
-};
-
 const hasExitCleanup = (
   node: TSESTree.Node,
   binding: ResponseBinding,
@@ -114,28 +97,36 @@ export default defineRule({
     },
   },
   create(context) {
+    const { sourceCode } = context;
     const bindings = new Map<TSESLint.Scope.Variable, ResponseBinding>();
     const members: TSESTree.MemberExpression[] = [];
     const calls: TSESTree.CallExpression[] = [];
     const returns: TSESTree.ReturnStatement[] = [];
     const guards: TSESTree.IfStatement[] = [];
+    const responseBinding = (
+      expression: TSESTree.Node,
+    ): ResponseBinding | null => {
+      const node = unwrapExpression(expression);
+      const isWrapped = isMemberNamed(node, "value");
+      const identifier = isWrapped ? node.object : node;
+      if (identifier.type !== AST_NODE_TYPES.Identifier) return null;
+      const variable = getReferencedVariable(identifier, sourceCode);
+      const binding = variable == null ? null : bindings.get(variable);
+      return binding?.isWrapped === isWrapped &&
+        binding.owner === functionOwner(expression)
+        ? binding
+        : null;
+    };
+
     const trackStatus = (member: TSESTree.MemberExpression) => {
       const name = getStaticPropertyName(member);
       if (name === "ok" || name === "status") {
-        responseBinding(
-          member.object,
-          bindings,
-          context.sourceCode,
-        )?.statuses.push(member);
+        responseBinding(member.object)?.statuses.push(member);
       }
     };
     const trackReturn = (statement: TSESTree.ReturnStatement) => {
       if (statement.argument != null) {
-        responseBinding(
-          statement.argument,
-          bindings,
-          context.sourceCode,
-        )?.handled.push(statement);
+        responseBinding(statement.argument)?.handled.push(statement);
       }
     };
     const trackCancellation = (
@@ -145,29 +136,19 @@ export default defineRule({
       const name = getStaticPropertyName(callee);
       const body = unwrapExpression(callee.object);
       if (name === "cancel" && isMemberNamed(body, "body")) {
-        responseBinding(
-          body.object,
-          bindings,
-          context.sourceCode,
-        )?.handled.push(call);
+        responseBinding(body.object)?.handled.push(call);
       }
     };
     const trackCall = (call: TSESTree.CallExpression) => {
       for (const argument of call.arguments) {
-        responseBinding(argument, bindings, context.sourceCode)?.handled.push(
-          call,
-        );
+        responseBinding(argument)?.handled.push(call);
       }
       const callee = unwrapExpression(call.callee);
       if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
       const name = getStaticPropertyName(callee);
       trackCancellation(call, callee);
       if (name == null || !BODY_METHODS.has(name)) return;
-      const binding = responseBinding(
-        callee.object,
-        bindings,
-        context.sourceCode,
-      );
+      const binding = responseBinding(callee.object);
       if (binding == null) return;
       binding.handled.push(call);
       if (
@@ -192,11 +173,7 @@ export default defineRule({
       if (!isMemberNamed(condition, "ok")) {
         return;
       }
-      const binding = responseBinding(
-        condition.object,
-        bindings,
-        context.sourceCode,
-      );
+      const binding = responseBinding(condition.object);
       if (
         binding == null ||
         binding.handled.length === EMPTY_COUNT ||
@@ -225,9 +202,9 @@ export default defineRule({
         if (node.id.type !== AST_NODE_TYPES.Identifier || node.init == null) {
           return;
         }
-        const kind = fetchKind(node.init, context.sourceCode);
+        const kind = fetchKind(node.init, sourceCode);
         if (kind == null) return;
-        const [variable] = context.sourceCode.getDeclaredVariables(node);
+        const [variable] = sourceCode.getDeclaredVariables(node);
         if (variable != null) {
           bindings.set(variable, {
             node,
