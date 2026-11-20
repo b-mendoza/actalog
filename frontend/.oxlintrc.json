@@ -1199,6 +1199,7 @@
         "zod/no-number-schema-with-step": "error",
         "zod/no-optional-and-default-together": "error",
         "zod/no-promise-schema": "error",
+        "zod/no-reshape-on-refined-object": "error",
         "zod/no-schema-with-is-nullable": "error",
         "zod/no-schema-with-is-optional": "error",
         "zod/no-throw-in-refine": "error",
