@@ -11,6 +11,7 @@ import {
   getReferencedVariable,
   getStaticPropertyName,
   isTransparentExpression,
+  isWithin,
   unwrapHttpExpression,
 } from "../utilities.ts";
 
@@ -203,26 +204,21 @@ const isNeededByLaterQuery = (
   const [variable] = sourceCode.getDeclaredVariables(declaration);
   const [, queryEnd] = expression.range;
   return (
-    variable?.references.some((reference) => {
-      if (!reference.isRead()) return false;
-      let child: TSESTree.Node = reference.identifier;
-      let { parent }: { parent: TSESTree.Node | undefined } = child;
-      while (parent != null && parent !== loader) {
-        const argumentNode = child;
-        const [parentStart] = parent.range;
-        if (
-          parent.type === AST_NODE_TYPES.CallExpression &&
-          parent.arguments.some((argument) => argument === argumentNode) &&
-          parentStart > queryEnd &&
-          getQueryLoader(parent, sourceCode) === loader
-        ) {
-          return true;
-        }
-        child = parent;
-        ({ parent } = child);
-      }
-      return false;
-    }) ?? false
+    variable?.references.some(
+      (reference) =>
+        reference.isRead() &&
+        sourceCode.getAncestors(reference.identifier).some((ancestor) => {
+          const [start] = ancestor.range;
+          return (
+            ancestor.type === AST_NODE_TYPES.CallExpression &&
+            start > queryEnd &&
+            ancestor.arguments.some((argument) =>
+              isWithin(reference.identifier, argument),
+            ) &&
+            getQueryLoader(ancestor, sourceCode) === loader
+          );
+        }),
+    ) ?? false
   );
 };
 
