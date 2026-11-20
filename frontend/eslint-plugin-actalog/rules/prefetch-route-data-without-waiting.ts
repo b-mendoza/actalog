@@ -136,22 +136,6 @@ const getOuterExpression = (
   return expression;
 };
 
-const getChainedCall = (
-  node: TSESTree.Expression,
-): TSESTree.CallExpression | null => {
-  const { parent } = node;
-  if (
-    parent.type !== AST_NODE_TYPES.MemberExpression ||
-    parent.object !== node
-  ) {
-    return null;
-  }
-  return parent.parent.type === AST_NODE_TYPES.CallExpression &&
-    parent.parent.callee === parent
-    ? parent.parent
-    : null;
-};
-
 const hasRejectionHandler = (
   node: TSESTree.CallExpression,
   sourceCode: TSESLint.SourceCode,
@@ -211,19 +195,36 @@ const isNeededByLaterQuery = (
   );
 };
 
+const getPromiseChain = (
+  call: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
+) => {
+  let expression = getOuterExpression(call);
+  let hasCatch = false;
+  while (
+    expression.parent.type === AST_NODE_TYPES.MemberExpression &&
+    expression.parent.object === expression
+  ) {
+    const member = expression.parent;
+    const chained = member.parent;
+    if (
+      chained.type !== AST_NODE_TYPES.CallExpression ||
+      chained.callee !== member
+    ) {
+      break;
+    }
+    hasCatch ||= hasRejectionHandler(chained, sourceCode);
+    expression = getOuterExpression(chained);
+  }
+  return { expression, hasCatch };
+};
+
 const getPromiseUse = (
   call: TSESTree.CallExpression,
   loader: Loader,
   sourceCode: TSESLint.SourceCode,
 ): "wait" | "uncaught" | null => {
-  let expression = getOuterExpression(call);
-  let hasCatch = false;
-  let chained = getChainedCall(expression);
-  while (chained != null) {
-    hasCatch ||= hasRejectionHandler(chained, sourceCode);
-    expression = getOuterExpression(chained);
-    chained = getChainedCall(expression);
-  }
+  const { expression, hasCatch } = getPromiseChain(call, sourceCode);
   const { parent } = expression;
   if (isNeededByLaterQuery(expression, loader, sourceCode)) return null;
   if (isWaitedExpression(expression, loader)) return "wait";
