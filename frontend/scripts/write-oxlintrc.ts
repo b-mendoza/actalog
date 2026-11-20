@@ -17,18 +17,12 @@ const ESLINT_ONLY_PLUGINS = {
 };
 const ESLINT_ONLY_RULE_PREFIXES = Object.values(ESLINT_ONLY_PLUGINS);
 
-const ESLINT_ONLY_OPTIONS = [
-  {
-    rule: "unicorn/filename-case",
-    options: ["checkDirectories", "directoryRoots"],
-    reason: "Oxlint rejects these directory-check options as unknown fields.",
-  },
-  {
-    rule: "vitest/no-focused-tests",
-    options: ["fixable"],
-    reason: "The Oxlint rule does not accept configuration options.",
-  },
-];
+const ESLINT_ONLY_OPTIONS = new Map<string, string[]>([
+  // Oxlint rejects these directory-check options as unknown fields.
+  ["unicorn/filename-case", ["checkDirectories", "directoryRoots"]],
+  // The Oxlint rule does not accept configuration options.
+  ["vitest/no-focused-tests", ["fixable"]],
+]);
 
 const JSON_INDENT = 2;
 
@@ -81,14 +75,12 @@ if (await hasConfigFile()) {
             ),
           )
           .map(([rule, value]) => {
-            const exclusion = ESLINT_ONLY_OPTIONS.find(
-              (entry) => entry.rule === rule,
-            );
-            if (exclusion == null || !Array.isArray(value)) {
+            const excluded = ESLINT_ONLY_OPTIONS.get(rule);
+            if (excluded == null || !Array.isArray(value)) {
               return [rule, value];
             }
             const [severity, ...options] = value;
-            const remaining = removeOptions(options, exclusion.options);
+            const remaining = removeOptions(options, excluded);
             return [
               rule,
               remaining.length === 0 ? severity : [severity, ...remaining],
