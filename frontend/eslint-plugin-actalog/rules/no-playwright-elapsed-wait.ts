@@ -1,10 +1,11 @@
-import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { matchMemberFromModule } from "../type-queries.ts";
 import {
   constValue,
+  firstParameterOwner,
   functionOwner,
   getReferencedVariable,
   getStaticPropertyName,
@@ -20,26 +21,6 @@ const isClockRead = (
   getStaticPropertyName(node) === "now" &&
   (isGlobal(node.object, "Date", sourceCode) ||
     isGlobal(node.object, "performance", sourceCode));
-
-const isResolveParameter = (
-  resolver: Extract<TSESTree.Node, { type: "Identifier" }>,
-  owner:
-    | TSESTree.ArrowFunctionExpression
-    | TSESTree.FunctionDeclaration
-    | TSESTree.FunctionExpression,
-  sourceCode: TSESLint.SourceCode,
-): boolean => {
-  const variable = getReferencedVariable(resolver, sourceCode);
-  const [parameter] = owner.params;
-  return (
-    variable?.defs.some(
-      (definition) =>
-        definition.type === TSESLint.Scope.DefinitionType.Parameter &&
-        definition.node === owner &&
-        definition.name === parameter,
-    ) === true
-  );
-};
 
 const awaitedPromise = (
   node: TSESTree.Node,
@@ -61,14 +42,15 @@ const getResolverSleep = (
   if (!isGlobal(call.callee, "setTimeout", sourceCode)) return null;
   const [resolver] = call.arguments;
   const owner = functionOwner(call);
-  if (
-    !isFunction(owner) ||
-    resolver?.type !== AST_NODE_TYPES.Identifier ||
-    !isResolveParameter(resolver, owner, sourceCode)
-  ) {
+  if (!isFunction(owner) || resolver?.type !== AST_NODE_TYPES.Identifier) {
     return null;
   }
-  return awaitedPromise(owner.parent, sourceCode);
+  const variable = getReferencedVariable(resolver, sourceCode);
+  return variable?.defs.some(
+    (definition) => firstParameterOwner(definition) === owner,
+  ) === true
+    ? awaitedPromise(owner.parent, sourceCode)
+    : null;
 };
 
 export default defineRule({
