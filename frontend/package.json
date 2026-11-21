@@ -82,7 +82,7 @@
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/utils": "8.72.2",
     "@vitejs/plugin-react": "6.3.0",
-    "@vitest/coverage-istanbul": "5.1.0",
+    "@vitest/coverage-istanbul": "5.1.1",
     "@vitest/eslint-plugin": "1.6.28",
     "daisyui": "5.8.1",
     "eslint": "10.15.0",
@@ -116,7 +116,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.2",
     "vite": "8.3.8",
-    "vitest": "5.1.0",
+    "vitest": "5.1.1",
     "zod-compiler": "2.0.8"
   },
   "devEngines": {
