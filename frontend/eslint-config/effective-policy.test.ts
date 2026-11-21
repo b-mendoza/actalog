@@ -212,6 +212,7 @@ describe("effective ESLint policy", () => {
       [RULE_IDS.RestrictedImports],
     ],
     ["scripts/hard-clean.ts", 'import { rm } from "node:fs/promises";', []],
+    ["scripts/hard-clean.ts", 'import "vite";', [RULE_IDS.RestrictedImports]],
     [
       "scripts/soft-clean.ts",
       'import path from "path";',
