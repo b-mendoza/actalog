@@ -89,6 +89,12 @@ describe("effective ESLint policy", () => {
       [RULE_IDS.RestrictedImports],
     ],
 
+    [
+      "src/policy.mod.ts",
+      'import "./other.mod";',
+      [RULE_IDS.RestrictedImports],
+    ],
+
     // Server imports permit neverthrow, but server tests use the source policy.
     [
       "src/policy.mod.server.test.ts",
@@ -292,6 +298,16 @@ describe("effective ESLint policy", () => {
       [RULE_IDS.TestInstanceofAssertion],
     ],
     [
+      "src/policy.mod.test.tsx",
+      "expect(value instanceof Error);",
+      [RULE_IDS.TestInstanceofAssertion],
+    ],
+    [
+      "eslint-config/policy.test.ts",
+      "expect(value instanceof Error);",
+      [RULE_IDS.TestInstanceofAssertion],
+    ],
+    [
       "eslint-plugin-actalog/policy.test.ts",
       "expect(value instanceof Error);",
       [RULE_IDS.TestInstanceofAssertion],
@@ -395,6 +411,7 @@ describe("effective ESLint policy", () => {
       [RULE_IDS.FilenameCase],
     ],
     ["src/routes/BadFolder/index.mod.tsx", "export {};", []],
+    ["src/routes/BadFolder/index.tsx", "export {};", []],
 
     // The state policy covers specific server entry points, not every .server.ts file.
     [
