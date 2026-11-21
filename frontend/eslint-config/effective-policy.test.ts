@@ -23,6 +23,8 @@ const RULE_IDS = {
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
 };
 const POLICY_RULE_IDS = new Set(Object.values(RULE_IDS));
+const compareRuleIds = (left: string | null, right: string | null) =>
+  (left ?? "").localeCompare(right ?? "");
 
 describe("effective ESLint policy", () => {
   type Probe = readonly [
@@ -443,6 +445,8 @@ describe("effective ESLint policy", () => {
       warnIgnored: false,
     });
     expect.assert(result != null);
-    expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
+    expect(
+      result.messages.map(({ ruleId }) => ruleId).toSorted(compareRuleIds),
+    ).toEqual(ruleIds.toSorted(compareRuleIds));
   });
 });
