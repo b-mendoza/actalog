@@ -24,3 +24,18 @@ export async function local(fetch: any) {
   const response = await fetch("/");
   return response.ok;
 }
+
+export async function cleanupOnExit() {
+  const response = await fetch("/");
+  try {
+    if (!response.ok) return;
+  } finally {
+    await response.body?.cancel();
+  }
+}
+
+export async function readAfterStatus() {
+  const response = await fetch("/");
+  const status = response.status;
+  return { status, body: await response.text() };
+}
