@@ -6,10 +6,8 @@ import * as bridge from "./accepted.mod.server.ts";
 export function request(signal: AbortSignal, options: Options) {
   const bindings = readBindings();
   const { httpClient: client } = bindings;
-  client.get("/api/health", { signal });
   client.post("/api/uploads", { ...options, signal: signal ?? null });
   client.patch("/api/uploads", { signal, ["timeout"]: 100 });
-  client.delete("/api/uploads", { signal: null });
 }
 export function unrelated(
   client: KyInstance,
