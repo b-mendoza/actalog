@@ -27,7 +27,6 @@ const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "head"]);
 const API_ROUTE_PATH_PATTERN = /(?:^|\/)src\/routes\/api\/.*\.tsx?$/v;
 const DOMAIN_SERVER_MODULE_PATH_PATTERN =
   /(?:^|\/)src\/.*\.mod\.server\.tsx?$/v;
-const SERVER_FIXTURE_PATH_PATTERN = /(?:^|\/)fixtures\/.*server.*\.tsx?$/v;
 const SHARED_DATABASE_SERVER_PATH_PATTERN =
   /(?:^|\/)src\/shared\/database\/.*\.server\.tsx?$/v;
 const SHARED_MIDDLEWARE_PATH_PATTERN =
@@ -40,8 +39,7 @@ const isBackendRequestFile = (filename: string, cwd: string): boolean => {
     DOMAIN_SERVER_MODULE_PATH_PATTERN.test(path) ||
     SHARED_DATABASE_SERVER_PATH_PATTERN.test(path) ||
     API_ROUTE_PATH_PATTERN.test(path) ||
-    SHARED_MIDDLEWARE_PATH_PATTERN.test(path) ||
-    SERVER_FIXTURE_PATH_PATTERN.test(path)
+    SHARED_MIDDLEWARE_PATH_PATTERN.test(path)
   );
 };
 
