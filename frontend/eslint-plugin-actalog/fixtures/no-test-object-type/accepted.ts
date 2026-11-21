@@ -1,1 +1,1 @@
-export type Handler = (input: string) => void;
+export type Payload = string | { value: string };
