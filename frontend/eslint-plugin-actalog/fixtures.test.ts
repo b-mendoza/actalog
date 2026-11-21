@@ -1,92 +1,75 @@
-import { statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
-import { beforeAll, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
-import { fixtureCases } from "./fixture-cases.ts";
 import actalog from "./index.ts";
 
-const TYPED_LINT_SETUP_TIMEOUT_MS = 30_000;
-const FILE_ORDER = new Intl.Collator("en");
+const TYPED_LINT_TIMEOUT_MS = 30_000;
 const frontendDirectory = path.join(import.meta.dirname, "..");
-
-const rules = Object.fromEntries(
-  Object.keys(actalog.rules)
-    .filter((ruleId) => ruleId !== "require-module-file-name")
-    .map((ruleId) => [`actalog/${ruleId}`, "error"] as const),
+const fixtureRules = Object.entries(actalog.rules).filter(
+  // This rule reports every file in its scope. It has no accepted code.
+  ([ruleId]) => ruleId !== "require-module-file-name",
 );
 
-const lintOptions: ESLint.Options = {
-  overrideConfigFile: true,
-  overrideConfig: [
-    {
-      files: ["**/*.{ts,tsx}"],
-      languageOptions: {
-        parser: tseslint.parser,
-        parserOptions: {
-          projectService: true,
-          tsconfigRootDir: frontendDirectory,
+it.each(fixtureRules)(
+  "checks the %s fixtures",
+  async (ruleId, rule) => {
+    const linter = new ESLint({
+      cwd: path.join(import.meta.dirname, "fixtures", ruleId),
+      overrideConfigFile: true,
+      overrideConfig: [
+        {
+          files: ["**/*.{ts,tsx,mts,cts}"],
+          languageOptions: {
+            parser: tseslint.parser,
+            parserOptions: {
+              projectService: true,
+              tsconfigRootDir: frontendDirectory,
+            },
+          },
+          linterOptions: { reportUnusedDisableDirectives: "error" },
+          plugins: {
+            // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
+            actalog,
+          },
+          rules: { [`actalog/${ruleId}`]: "error" },
         },
-      },
-      plugins: {
-        // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
-        actalog,
-      },
-      rules,
-    },
-  ],
-};
-
-beforeAll(async () => {
-  const linter = new ESLint({ ...lintOptions, cwd: frontendDirectory });
-  // Build the TypeScript program before the first test starts.
-  await linter.lintFiles(import.meta.filename);
-}, TYPED_LINT_SETUP_TIMEOUT_MS);
-
-it.each(fixtureCases)(
-  "checks %s %s",
-  async (ruleId, fixtureFile, expectedNegativeMessages) => {
-    const fixtures =
-      expectedNegativeMessages.length === 0
-        ? [["positive", []] as const]
-        : [
-            ["positive", []] as const,
-            ["negative", expectedNegativeMessages] as const,
-          ];
-
-    await Promise.all(
-      fixtures.map(async ([kind, expectedMessages]) => {
-        const fixturePath = path.join(
-          import.meta.dirname,
-          "fixtures",
-          kind,
-          fixtureFile,
+      ],
+    });
+    const results = await linter.lintFiles(".");
+    const templates = new Map(Object.entries(rule.meta.messages));
+    for (const { filePath, messages, suppressedMessages } of results) {
+      expect({ filePath, messages }).toEqual({ filePath, messages: [] });
+      const source = readFileSync(filePath, "utf-8");
+      const directiveCount = source.split("eslint-disable").length - 1;
+      expect(suppressedMessages).toHaveLength(directiveCount);
+      for (const {
+        line,
+        message,
+        messageId,
+        suppressions,
+      } of suppressedMessages) {
+        const [expectedId, ...text] = (
+          suppressions[0]?.justification ?? ""
+        ).split(" ");
+        expect(messageId).toBe(expectedId);
+        const template = templates.get(messageId ?? "");
+        expect.assert(template != null);
+        const computedText = text.join(" ").trim();
+        const requiresText = template.includes("{{");
+        expect.assert(
+          requiresText === (computedText !== ""),
+          `${filePath}:${line}: ${messageId} ${requiresText ? "requires" : "must not have"} computed text.`,
         );
-        const isDirectory = statSync(fixturePath).isDirectory();
-        const linter = new ESLint({
-          ...lintOptions,
-          cwd: isDirectory ? fixturePath : frontendDirectory,
-        });
-        const results = await linter.lintFiles(isDirectory ? "." : fixturePath);
-
-        expect(results.length).toBeGreaterThan(0);
-        const messages = results
-          .toSorted((left, right) =>
-            FILE_ORDER.compare(left.filePath, right.filePath),
-          )
-          .flatMap((result) => result.messages);
-
-        expect(messages.filter((message) => message.ruleId == null)).toEqual(
-          [],
-        );
-        expect(
-          messages
-            .filter((message) => message.ruleId === `actalog/${ruleId}`)
-            .map((message) => message.message),
-        ).toEqual(expectedMessages);
-      }),
+        expect(message).toContain(computedText);
+      }
+    }
+    expect(results.flatMap((result) => result.suppressedMessages)).not.toEqual(
+      [],
     );
   },
+  TYPED_LINT_TIMEOUT_MS,
 );

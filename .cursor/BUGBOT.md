@@ -87,10 +87,10 @@ Report as a blocking bug.
     that rule's `testdata/src/`.
   - A new analyzer requires a case in `cli/lint/cmd/analyzers/main_test.go`.
   - A change in `frontend/eslint-plugin-actalog/rules/` requires fixtures in
-    `frontend/eslint-plugin-actalog/fixtures/` and expectations in
-    `frontend/eslint-plugin-actalog/fixture-cases.ts`.
+    `frontend/eslint-plugin-actalog/fixtures/<rule-id>/`. Check the directives
+    against the [fixture conventions](../frontend/docs/conventions.md#lint-rules-and-checks).
   - A rule that reports every file in its scope has no fixtures. Require a
-    check of its message in `frontend/eslint-config/*.test.ts`.
+    check of its file scopes in `frontend/eslint-config/*.test.ts`.
   - A change to ESLint configuration behavior requires a change in
     `frontend/eslint-config/*.test.ts`.
 - For a behavior change in a tooling script in `scripts/`, `frontend/scripts/`,

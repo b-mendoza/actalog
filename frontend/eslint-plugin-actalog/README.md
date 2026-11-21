@@ -4,9 +4,9 @@
 
 The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`. Oxlint does not load this plugin because its JS plugins receive no type information.
 
-`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It builds the enabled rule list from the plugin. Positive fixtures expect no messages from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The fixture check excludes this rule. The ESLint configuration test checks its message and file scopes. The fixture check compares exact messages in source-position order within each file. It fails on parser or project-service errors and on empty lint results. It runs in `pnpm test`.
+`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It lints each `fixtures/<rule-id>/` tree from its own working directory and enables only that registered rule. It skips `require-module-file-name`. The ESLint configuration test checks that rule's file scopes.
 
-Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures run from the frontend root. The check sorts file results by file path with the English locale. It keeps ESLint's message order within each file.
+The runner rejects unsuppressed messages and unused directives. It requires at least one suppressed report per rule. It checks that each file has one report per directive. It checks each message ID. It requires computed text when the message has interpolated data and checks that the report contains that text. Otherwise, it accepts only the message ID. See [the fixture conventions](../docs/conventions.md#lint-rules-and-checks) for the directive format.
 
 [index.ts](index.ts) lists the rules. Rule messages explain each repair. [source-rules.ts](../eslint-config/source-rules.ts) defines file-name exemptions.
 

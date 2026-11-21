@@ -217,7 +217,7 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     "coverage/index.ts",
     "playwright-report/index.js",
     "test-results/result.js",
-    "eslint-plugin-actalog/fixtures/negative/no-server-try-catch.ts",
+    "eslint-plugin-actalog/fixtures/no-server-try-catch/rejected.ts",
     "src/routeTree.gen.ts",
   ])("ignores %s through ESLint global ignores", async (filePath) => {
     expect(await linter.isPathIgnored(filePath)).toBe(true);

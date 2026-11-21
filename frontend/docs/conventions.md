@@ -410,13 +410,26 @@ Keep React Doctor checks on the full frontend with the configured ignored paths.
 
 Put each new ESLint rule in the configuration module for its topic. This keeps related policy together.
 
-Register custom rules in `eslint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
+Register custom rules in `eslint-plugin-actalog/index.ts`. The fixture runner lints each `eslint-plugin-actalog/fixtures/<rule-id>/` tree from its own working directory. It enables only that registered rule and skips `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
 
 Name the `create` parameter of each custom rule `context`. The rule-contract check finds `context.report` calls only by that name.
 
-Add a positive fixture and a negative fixture for each custom rule. A rule that reports every file in its scope has no accepted shape. Add no fixtures for that rule. Check its message in the ESLint configuration test. Keep the exact count and ordered messages in `eslint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
+Leave accepted code unmarked. Put an `eslint-disable-next-line` directive before each rejected line. For a file-level report, use a block `eslint-disable` directive on line 1. Enable the rule again on line 2 so that it still checks the code below. Use one directive for each expected report. Give the directive the justification `<messageId> [computed text]`. Include computed text when the message has interpolated data. Otherwise, give only the message ID.
+
+The runner rejects unsuppressed messages and unused directives. It requires at least one suppressed report per rule. It checks that each file has one report per directive. It matches the message ID. It checks that the report contains the required computed text.
+
+For `no-module-scope-http-client`, quote the callee as it appears in the report:
+
+```ts
+import request from "ky";
+
+// eslint-disable-next-line actalog/no-module-scope-http-client -- moduleClient `request.extend`
+export const extended = request.extend({});
+```
+
+A rule that reports every file in its scope has no accepted shape. Add no fixtures for that rule. Check its file scopes in the ESLint configuration test.
 
 Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
 
