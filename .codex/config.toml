@@ -25,9 +25,6 @@ enabled = true
 [plugins."context7@context7-marketplace"]
 enabled = true
 
-[plugins."notion@openai-curated"]
-enabled = true
-
 [plugins."posthog@posthog"]
 enabled = true
 
