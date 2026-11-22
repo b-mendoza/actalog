@@ -29,6 +29,8 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 
 ## Model topology
 
+Follow this section only in the Claude Code harness. The `Agent` tool and its parameters belong to that harness.
+
 The orchestrator selects a model and an effort level for each child task. Match the model to the task difficulty. When the difficulty is not clear, start with `gpt-6.2-sol`.
 
 |                   | `claude-haiku-5-5`                                       | `gpt-6.2-sol`                                                        | `gpt-6.2-astra`                                                                                              | `claude-fable-5-2`                                                                                                            |
