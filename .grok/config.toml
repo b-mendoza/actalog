@@ -5,3 +5,7 @@ enabled = true
 [mcp_servers.linear]
 url = "https://mcp.linear.app/mcp"
 enabled = true
+
+[mcp_servers.notion]
+url = "https://mcp.notion.com/mcp"
+enabled = true
