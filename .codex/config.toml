@@ -22,5 +22,8 @@ enabled = true
 [plugins."context7@context7-marketplace"]
 enabled = true
 
+[plugins."linear@openai-curated"]
+enabled = true
+
 [plugins."posthog@posthog"]
 enabled = true
