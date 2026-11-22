@@ -3,3 +3,10 @@ memories = false
 
 [skills.bundled]
 enabled = false
+
+[marketplaces.cloudflare]
+source_type = "git"
+source = "https://github.com/cloudflare/skills.git"
+
+[plugins."cloudflare@cloudflare"]
+enabled = true
