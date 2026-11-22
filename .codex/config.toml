@@ -30,3 +30,6 @@ enabled = true
 
 [plugins."posthog@posthog"]
 enabled = true
+
+[plugins."vercel@openai-curated"]
+enabled = true
