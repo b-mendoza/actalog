@@ -9,3 +9,8 @@ enabled = true
 [mcp_servers.notion]
 url = "https://mcp.notion.com/mcp"
 enabled = true
+
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@latest"]
+enabled = true
