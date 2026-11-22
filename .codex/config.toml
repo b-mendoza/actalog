@@ -12,8 +12,15 @@ source = "https://github.com/cloudflare/skills.git"
 source_type = "git"
 source = "https://github.com/upstash/context7.git"
 
+[marketplaces.posthog]
+source_type = "git"
+source = "https://github.com/PostHog/ai-plugin.git"
+
 [plugins."cloudflare@cloudflare"]
 enabled = true
 
 [plugins."context7@context7-marketplace"]
+enabled = true
+
+[plugins."posthog@posthog"]
 enabled = true
