@@ -2,7 +2,6 @@
 
 # Local tool configs
 *.bak
-/.codex/
 opencode.jsonc
 
 # Local environment files
