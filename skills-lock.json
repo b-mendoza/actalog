@@ -164,10 +164,10 @@
     },
     "responding-to-pr-review-comments": {
       "source": "b-mendoza/agent-skills",
-      "commit": "e5965f79e27e84c1007c32e63101427d355d0d6c",
+      "commit": "a8d52d220125e7a6c0d5c74f6dbd4930b6e619c1",
       "sourceType": "github",
       "skillPath": "skills/responding-to-pr-review-comments/SKILL.md",
-      "computedHash": "da3f76f7f4bbc53ed665c26c9fb889a9ae4bad20c7f41c60999cd98c5d67f061"
+      "computedHash": "048d2c6edbf40b79cab814f771abf65aff3625821bf8accde25dcf90bd34d20c"
     },
     "review-pull-request": {
       "source": "b-mendoza/agent-skills",
