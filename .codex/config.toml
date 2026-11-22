@@ -1,3 +1,5 @@
+service_tier = "ultrafast"
+
 [features]
 memories = false
 
