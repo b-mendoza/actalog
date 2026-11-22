@@ -8,5 +8,12 @@ enabled = false
 source_type = "git"
 source = "https://github.com/cloudflare/skills.git"
 
+[marketplaces.context7-marketplace]
+source_type = "git"
+source = "https://github.com/upstash/context7.git"
+
 [plugins."cloudflare@cloudflare"]
+enabled = true
+
+[plugins."context7@context7-marketplace"]
 enabled = true
