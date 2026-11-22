@@ -28,9 +28,6 @@ enabled = true
 [plugins."posthog@posthog"]
 enabled = true
 
-[plugins."vercel@openai-curated"]
-enabled = true
-
 [mcp_servers.chrome-devtools]
 command = "npx"
 args = ["-y", "chrome-devtools-mcp@latest"]
