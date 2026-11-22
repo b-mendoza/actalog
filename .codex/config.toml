@@ -1,3 +1,4 @@
+model_context_window = 1_000_000
 service_tier = "ultrafast"
 
 [features]
