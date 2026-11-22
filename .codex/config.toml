@@ -1,2 +1,5 @@
 [features]
 memories = false
+
+[skills.bundled]
+enabled = false
