@@ -73,10 +73,10 @@
     },
     "executing-work-item-task": {
       "source": "b-mendoza/agent-skills",
-      "commit": "e5965f79e27e84c1007c32e63101427d355d0d6c",
+      "commit": "a8d52d220125e7a6c0d5c74f6dbd4930b6e619c1",
       "sourceType": "github",
       "skillPath": "skills/executing-work-item-task/SKILL.md",
-      "computedHash": "43302b7ba96b86fcc8f59ab070456e39801c11ff5196d011af7cac20609f4d09"
+      "computedHash": "c673fa17bd3c45f91350c8d8c5e8cfa9dac1dd5a3460a8f623deb0d3d54d1ff2"
     },
     "fetching-work-item": {
       "source": "b-mendoza/agent-skills",
