@@ -42,7 +42,7 @@ const getEnclosingTestApi = (
   const call = owner.parent;
   if (
     call.type !== AST_NODE_TYPES.CallExpression ||
-    // eslint-disable-next-line sonarjs/different-types-comparison -- The owner type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match.
+    // eslint-disable-next-line sonarjs/different-types-comparison -- The owner type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match. Upstream report of the same check, closed with no rule fix: https://community.sonarsource.com/t/84851
     call.arguments.find((argument) => ASTUtils.isFunction(argument)) !==
       owner ||
     (call.parent.type === AST_NODE_TYPES.CallExpression &&
