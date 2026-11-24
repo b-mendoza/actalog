@@ -5,6 +5,8 @@ import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod"
 
 const STORE_TIMEOUT_MS = 5000;
 
+const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
+
 export async function saveEarlyAccess(
   data: unknown,
   endpoint: string,
@@ -23,9 +25,7 @@ export async function saveEarlyAccess(
   const responseResult = await ResultAsync.fromPromise(
     fetch(endpoint, {
       body: JSON.stringify(record),
-      headers: {
-        "content-type": "application/json",
-      },
+      headers: JSON_REQUEST_HEADERS,
       method: "POST",
       signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
     }),
