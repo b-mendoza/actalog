@@ -72,6 +72,11 @@ const BASE_LINKS: Array<React.ComponentProps<"link">> = [
   },
 ];
 
+const buildProductionLinks = (baseLinks = BASE_LINKS) => [
+  ...PRELOAD_LINKS,
+  ...baseLinks,
+];
+
 const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
   getPostHogBrowserConfig(),
 );
@@ -82,9 +87,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   loader: async () => loadPostHogBrowserConfig(),
   head() {
     return {
-      links: import.meta.env.DEV
-        ? BASE_LINKS
-        : [...PRELOAD_LINKS, ...BASE_LINKS],
+      links: import.meta.env.DEV ? BASE_LINKS : buildProductionLinks(),
 
       meta: [
         {
