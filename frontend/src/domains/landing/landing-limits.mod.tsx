@@ -1,16 +1,32 @@
 const TABLE_TAB_INDEX = 0;
 
-export function LandingLimits() {
-  const rows = [
-    { name: "Local files in the project", status: "Planned" },
-    { name: "Git state", status: "Planned" },
-    { name: "Postgres databases on Neon or Supabase", status: "Planned" },
-    { name: "Objects in S3 or Cloudflare R2", status: "Planned" },
-    {
-      name: "Sent emails, payments, calls to external APIs",
-      status: "Planned: held for approval, then logged. Not undone.",
-    },
-  ];
+type LimitRows = ReadonlyArray<
+  Readonly<{ id: string; name: string; status: string }>
+>;
+
+const DEFAULT_LIMIT_ROWS: LimitRows = [
+  { id: "local_files", name: "Local files in the project", status: "Planned" },
+  { id: "git_state", name: "Git state", status: "Planned" },
+  {
+    id: "postgres_databases",
+    name: "Postgres databases on Neon or Supabase",
+    status: "Planned",
+  },
+  {
+    id: "object_storage",
+    name: "Objects in S3 or Cloudflare R2",
+    status: "Planned",
+  },
+  {
+    id: "outside_effects",
+    name: "Sent emails, payments, calls to external APIs",
+    status: "Planned: held for approval, then logged. Not undone.",
+  },
+];
+
+export function LandingLimits({
+  rows = DEFAULT_LIMIT_ROWS,
+}: Readonly<{ rows?: LimitRows }>) {
   return (
     <>
       <section
@@ -51,7 +67,7 @@ export function LandingLimits() {
             <tbody>
               {rows.map((row) => (
                 <tr
-                  key={row.name}
+                  key={row.id}
                   className="border-actalog-divider border-b last:border-b-0"
                 >
                   <th className="p-3 align-top font-medium" scope="row">
