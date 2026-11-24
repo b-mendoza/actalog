@@ -9,6 +9,10 @@ const INVALID_RESULT = {
   reason: "invalid",
   stored: false,
 } satisfies EarlyAccessResult;
+const NETWORK_RESULT = {
+  reason: "network",
+  stored: false,
+} satisfies EarlyAccessResult;
 const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
 
 export async function saveEarlyAccess(
@@ -36,7 +40,7 @@ export async function saveEarlyAccess(
     (cause: unknown) => cause,
   );
   if (responseResult.isErr()) {
-    return { reason: "network", stored: false };
+    return structuredClone(NETWORK_RESULT);
   }
   const isStored = responseResult.value.ok;
   // Releasing the body cannot change whether the sink stored the row.
