@@ -8,3 +8,6 @@ export const earlier = (p: string, x = [p]) => x;
 export function collect(_first: string, values = [arguments[0]]) {
   return values;
 }
+export const pick = ({
+  [["app", "label"].join(".")]: value,
+}: Record<string, string>) => value;
