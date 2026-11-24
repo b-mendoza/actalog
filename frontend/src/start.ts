@@ -11,6 +11,8 @@ const csrfMiddleware = createCsrfMiddleware({
     handlerType === "serverFn" || !SAFE_REQUEST_METHODS.has(request.method),
 });
 
-export const startInstance = createStart(() => ({
-  requestMiddleware: [csrfMiddleware, appBindingsMiddleware],
-}));
+export const startInstance = createStart(
+  (bindings = appBindingsMiddleware) => ({
+    requestMiddleware: [csrfMiddleware, bindings],
+  }),
+);
