@@ -31,3 +31,4 @@ export const factory = {
     return [K];
   },
 };
+export const keyed = () => ({ arguments: K });
