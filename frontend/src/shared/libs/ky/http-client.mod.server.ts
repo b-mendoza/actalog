@@ -7,15 +7,17 @@ export const HTTP_CLIENT_RETRY_LIMIT = 1;
 const HTTP_CLIENT_RETRY_MAX_RETRY_AFTER_MS = 250;
 const HTTP_CLIENT_RETRY_BACKOFF_LIMIT_MS = 250;
 
+const HTTP_CLIENT_RETRY_OPTIONS = {
+  backoffLimit: HTTP_CLIENT_RETRY_BACKOFF_LIMIT_MS,
+  limit: HTTP_CLIENT_RETRY_LIMIT,
+  maxRetryAfter: HTTP_CLIENT_RETRY_MAX_RETRY_AFTER_MS,
+  retryOnTimeout: false,
+};
+
 export const createHttpClient = (baseUrl: URL): KyInstance => {
   return ky.create({
     baseUrl,
-    retry: {
-      backoffLimit: HTTP_CLIENT_RETRY_BACKOFF_LIMIT_MS,
-      limit: HTTP_CLIENT_RETRY_LIMIT,
-      maxRetryAfter: HTTP_CLIENT_RETRY_MAX_RETRY_AFTER_MS,
-      retryOnTimeout: false,
-    },
+    retry: HTTP_CLIENT_RETRY_OPTIONS,
     timeout: HTTP_CLIENT_ATTEMPT_TIMEOUT_MS,
     totalTimeout: HTTP_CLIENT_TOTAL_TIMEOUT_MS,
   });
