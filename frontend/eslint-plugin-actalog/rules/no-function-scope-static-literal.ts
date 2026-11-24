@@ -95,7 +95,7 @@ export default defineRule({
     },
     messages: {
       placement:
-        "This function defines an object or array literal that uses no enclosing function binding. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to code that keeps it, give the receiver a copy when the receiver can change it.",
+        "This function defines an object or array literal that uses no enclosing function binding. The function creates a new object or array each time it evaluates the literal. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to code that keeps it, give the receiver a copy when the receiver can change it.",
     },
   },
   create(context) {
