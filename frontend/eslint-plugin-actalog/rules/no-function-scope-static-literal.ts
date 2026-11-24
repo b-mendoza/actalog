@@ -10,6 +10,7 @@ import {
 
 type Literal = TSESTree.ObjectExpression | TSESTree.ArrayExpression;
 const EMPTY_COUNT = 0;
+const ARGUMENTS_NAME = "arguments";
 
 const isInParameterDefault = (
   literal: Literal,
@@ -58,9 +59,22 @@ const isEnclosingBinding = (
 };
 
 const isImplicitArguments = (variable: TSESLint.Scope.Variable) =>
-  variable.name === "arguments" &&
+  variable.name === ARGUMENTS_NAME &&
   variable.scope.type === TSESLint.Scope.ScopeType.function &&
   variable.defs.length === EMPTY_COUNT;
+
+// The scope manager can leave implicit arguments unresolved in a parameter default.
+const isUnresolvedArgumentsRead = (
+  node: TSESTree.Identifier | TSESTree.JSXIdentifier,
+  sourceCode: TSESLint.SourceCode,
+) =>
+  node.name === ARGUMENTS_NAME &&
+  sourceCode.scopeManager?.globalScope?.through.some(
+    (reference) =>
+      reference.identifier === node &&
+      reference.isValueReference &&
+      reference.isRead(),
+  ) === true;
 
 // The parser gives `this` in `<this />` and `<this.Item />` as a JSX identifier, not as ThisExpression.
 // An attribute name and a member property with that name do not read the receiver.
@@ -118,7 +132,10 @@ export default defineRule({
     ) => {
       if (open.size === EMPTY_COUNT) return;
       const variable = getReferencedVariable(node, context.sourceCode);
-      if (variable == null) return;
+      if (variable == null) {
+        if (isUnresolvedArgumentsRead(node, context.sourceCode)) blockOpen();
+        return;
+      }
       if (isImplicitArguments(variable)) {
         blockOpen();
         return;
