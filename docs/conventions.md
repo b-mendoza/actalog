@@ -278,7 +278,7 @@ This preference applies to data. It does not apply to dependencies such as the R
 
 If the function returns the shared value or passes it to other code, give the receiver a copy when it can change the value. Copy each nested part that the receiver can change. A new outer container does not protect shared nested values.
 
-Do not share one object between calls if the receiver compares objects by identity or uses them as keys. Build the object in the function for each call, even if it contains only fixed data. Keep only the fixed inputs at module scope.
+Do not share one object if the receiver compares objects by identity or uses them as keys. Build a new object each time the function needs one, even if the object contains only fixed data. Keep only the fixed inputs at module scope.
 
 Do not put fixed data in the function body:
 
