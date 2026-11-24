@@ -77,6 +77,16 @@ const buildProductionLinks = (baseLinks = BASE_LINKS) => [
   ...baseLinks,
 ];
 
+const ROOT_META = [
+  {
+    charSet: "utf-8",
+  },
+  {
+    name: "viewport",
+    content: "width=device-width, initial-scale=1.0",
+  },
+];
+
 const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
   getPostHogBrowserConfig(),
 );
@@ -86,18 +96,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   staleTime: Infinity,
   loader: async () => loadPostHogBrowserConfig(),
   head() {
+    const meta = structuredClone(ROOT_META);
     return {
       links: import.meta.env.DEV ? BASE_LINKS : buildProductionLinks(),
 
-      meta: [
-        {
-          charSet: "utf-8",
-        },
-        {
-          name: "viewport",
-          content: "width=device-width, initial-scale=1.0",
-        },
-      ],
+      meta,
     };
   },
   component: RootComponent,
