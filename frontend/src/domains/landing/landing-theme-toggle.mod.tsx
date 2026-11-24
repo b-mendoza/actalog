@@ -1,5 +1,7 @@
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
+const LIGHT_THEME_PROPERTIES = { theme: "light" } as const;
+
 export function LandingThemeToggle() {
   return (
     <fieldset className="flex gap-2">
@@ -11,7 +13,7 @@ export function LandingThemeToggle() {
           type="radio"
           value="light"
           onChange={() => {
-            trackLandingEvent("theme_changed", { theme: "light" });
+            trackLandingEvent("theme_changed", LIGHT_THEME_PROPERTIES);
           }}
         />
         Light
