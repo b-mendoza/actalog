@@ -20,6 +20,7 @@ import {
 
 const SECTION_VIEW_START = 0;
 const CAPTURE_OPTIONS = { capture: true };
+const SECTION_OBSERVER_OPTIONS = { threshold: [SECTION_VIEW_START] };
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
 const SCROLL_PERCENT_BASE = 100;
 const ZERO_SCROLL = 0;
@@ -117,23 +118,20 @@ function onLandingFaqToggle(event: Event): void {
 
 function observeLandingSections(): () => void {
   const seen = new Set<LandingSectionId>();
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
-          continue;
-        }
-        const sectionId = entry.target.dataset["landingSection"];
-        const section = LANDING_SECTION_IDS.find((id) => id === sectionId);
-        if (section == null || seen.has(section)) {
-          continue;
-        }
-        seen.add(section);
-        trackLandingEvent("section_viewed", { section });
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) {
+        continue;
       }
-    },
-    { threshold: [SECTION_VIEW_START] },
-  );
+      const sectionId = entry.target.dataset["landingSection"];
+      const section = LANDING_SECTION_IDS.find((id) => id === sectionId);
+      if (section == null || seen.has(section)) {
+        continue;
+      }
+      seen.add(section);
+      trackLandingEvent("section_viewed", { section });
+    }
+  }, SECTION_OBSERVER_OPTIONS);
   const sections = document.querySelectorAll("[data-landing-section]");
   for (const section of sections) {
     observer.observe(section);
