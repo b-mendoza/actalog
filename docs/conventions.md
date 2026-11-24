@@ -264,6 +264,70 @@ func logStarted(ctx context.Context, logger *slog.Logger) {
 }
 ```
 
+## Fixed data in functions
+
+Keep fixed object and array data outside the function that uses it. Give the data a constant name at module scope. In Go, use a package-level `var` for a fixed slice or map. Treat it as read-only.
+
+A static literal has content. It uses no parameter, prop, state, or other binding from an enclosing function. Module constants, imports, and fixed JSX can supply its values. This placement rule does not apply to empty arrays or objects.
+
+Fixed data is an input to the function. Prefer a parameter or prop with the named module constant as its default. In Go, have the caller pass the package value. A direct read of the constant in the function body is not injection. The caller cannot supply a different value through that input.
+
+Keep data that depends on the call inside the function. If the function computes or changes the value, pass it in or build it for that call. Do not move a clock read or a mutable work buffer to module scope to move its enclosing literal.
+
+This preference applies to data. It does not apply to dependencies such as the React Query client and the tRPC client. Follow an existing lint rule if it requires a different pattern.
+
+If the function returns the shared value or passes it to code that keeps it, give the receiver a copy when it can change the value. Copy each nested part that the receiver can change. A new outer container does not protect shared nested values.
+
+Do not put fixed data in the function body:
+
+```ts
+export const labelText = (): string => ["active", "archived"].join(", ");
+```
+
+```go
+func DefaultLabelText() string {
+	labels := []string{"active", "archived"}
+	return strings.Join(labels, ", ")
+}
+```
+
+Pass the fixed data as an input:
+
+```ts
+const DEFAULT_LABELS: readonly string[] = ["active", "archived"];
+
+export const labelText = (labels: readonly string[] = DEFAULT_LABELS): string =>
+  labels.join(", ");
+```
+
+```go
+var defaultLabels = []string{"active", "archived"}
+
+func LabelText(labels []string) string {
+	return strings.Join(labels, ", ")
+}
+
+func DefaultLabelText() string {
+	return LabelText(defaultLabels)
+}
+```
+
+Give the caller a copy when it can change the returned labels:
+
+```ts
+const DEFAULT_LABELS = ["active", "archived"];
+
+export const copyLabels = (): string[] => structuredClone(DEFAULT_LABELS);
+```
+
+```go
+var defaultLabels = []string{"active", "archived"}
+
+func CopyLabels() []string {
+	return slices.Clone(defaultLabels)
+}
+```
+
 ## Issue titles
 
 Start the title of each environment gap issue and each lint rule defect issue with the kind of issue and its effect in parentheses. Follow that with a colon, then the item and the problem. A fixed start lets a maintainer find these issues with one search and order them by effect.
