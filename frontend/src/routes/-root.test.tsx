@@ -1,13 +1,20 @@
+import geistSansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import { QueryClient } from "@tanstack/react-query";
+import { createRouter } from "@tanstack/react-router";
 import { screen } from "@testing-library/react";
+import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import posthog from "posthog-js";
-import { memo } from "react";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
+import globalStyles from "#/app.css?url";
 import { RootComponent, Route } from "#/routes/__root";
+import { routeTree } from "#/routeTree.gen";
 import type { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
+import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
+  const { memo } = await import("react");
   const original = await importOriginal();
   return {
     ...original,
@@ -45,4 +52,71 @@ test("the root renders without analytics when the loader has no configuration", 
 
   expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
   expect(init).not.toHaveBeenCalled();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+const baseLinks = [
+  { rel: "stylesheet", href: globalStyles },
+  { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+  { rel: "icon", href: "/favicon.ico" },
+  { rel: "icon", type: "image/png", sizes: "192x192", href: "/logo192.png" },
+  { rel: "apple-touch-icon", href: "/logo192.png" },
+  { rel: "manifest", href: "/manifest.json" },
+];
+
+const rootHeadInput = () => {
+  const queryClient = new QueryClient();
+  const client = initializeTRPCClient(
+    new URL("https://frontend.test/api/trpc"),
+  );
+  const router = createRouter({
+    routeTree,
+    context: {
+      queryClient,
+      trpc: createTRPCOptionsProxy({ queryClient, client }),
+    },
+  });
+  const match = router
+    .matchRoutes("/")
+    .find((item) => item.routeId === "__root__");
+  expect.assert(match != null);
+  return { match, matches: [match], params: match.params };
+};
+
+test("the development root publishes the expected links", async () => {
+  vi.stubEnv("DEV", true);
+  const input = rootHeadInput();
+  const links = baseLinks;
+  const { head } = Route.options;
+  expect.assert(head != null);
+  const first = await head(input);
+  const second = await head(input);
+  expect(first.links).toStrictEqual(links);
+  expect(second.links).toStrictEqual(links);
+});
+
+test("the production root publishes the expected links", async () => {
+  vi.stubEnv("DEV", false);
+  const input = rootHeadInput();
+  const links = [
+    { rel: "preload", as: "style", href: globalStyles },
+    {
+      rel: "preload",
+      as: "font",
+      type: "font/woff2",
+      href: geistSansFont,
+      crossOrigin: "anonymous",
+    },
+    ...baseLinks,
+  ];
+  const { head } = Route.options;
+  expect.assert(head != null);
+  const first = await head(input);
+  const second = await head(input);
+  expect(first.links).toStrictEqual(links);
+  expect(second.links).toStrictEqual(links);
+  expect(second.links).not.toBe(first.links);
 });
