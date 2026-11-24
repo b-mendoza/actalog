@@ -2,7 +2,7 @@ import neverthrow from "@ninoseki/eslint-plugin-neverthrow";
 import { defineConfig } from "eslint/config";
 import globals from "globals";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
 // The plugin message steers fixes to match() or _unsafeUnwrap(). Replace it
 // with the isErr() guard from docs/conventions.md. The rule logic is unchanged.
@@ -43,6 +43,15 @@ export const sourceRules = defineConfig(
     ignores: ["src/**/*.test.{ts,tsx}"],
     rules: {
       [`${PLUGIN_NAMES.Actalog}/no-module-scope-time`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  // Select the audited source paths with files. Exclude tests with ignores.
+  {
+    files: ["src/**/*.{ts,tsx,mts,cts}"],
+    ignores: testFiles,
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-function-scope-static-literal`]:
+        SEVERITY_LEVELS.Error,
     },
   },
   {
