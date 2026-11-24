@@ -21,6 +21,7 @@ import {
 const SECTION_VIEW_START = 0;
 const CAPTURE_OPTIONS = { capture: true };
 const SECTION_OBSERVER_OPTIONS = { threshold: [SECTION_VIEW_START] };
+const PASSIVE_SCROLL_OPTIONS = { passive: true };
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
 const SCROLL_PERCENT_BASE = 100;
 const ZERO_SCROLL = 0;
@@ -162,7 +163,7 @@ function observeLandingScroll(): () => void {
   };
   const armId = setTimeout(() => {
     // eslint-disable-next-line unicorn/prefer-observer-apis -- Scroll percent is a document metric. IntersectionObserver watches elements.
-    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, PASSIVE_SCROLL_OPTIONS);
     onScroll();
   }, SCROLL_LOAD_DEBOUNCE_MS);
   return () => {
