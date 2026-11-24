@@ -23,6 +23,7 @@ const DESIGN_PARTNER_FORM_OPTIONS = {
   },
   reValidateMode: "onSubmit",
 } as const;
+const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
 
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
@@ -127,7 +128,7 @@ export function DesignPartnerForm(
           return;
         }
         hasStartedRef.current = true;
-        trackLandingEvent("form_started", { form: "design_partner" });
+        trackLandingEvent("form_started", FORM_STARTED_PROPERTIES);
       }}
       onSubmit={onSubmit}
     >
