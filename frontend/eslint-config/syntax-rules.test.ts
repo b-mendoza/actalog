@@ -2,9 +2,15 @@ import path from "node:path";
 
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
+import * as z from "zod";
 
-import { PLUGIN_NAMES } from "./constants.ts";
+import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
+const PLACEMENT_RULE = `${PLUGIN_NAMES.Actalog}/no-function-scope-static-literal`;
+const placementSettingSchema = z.tuple([z.number()]).optional();
+const placementConfigSchema = z.object({
+  rules: z.object({ [PLACEMENT_RULE]: placementSettingSchema }),
+});
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
@@ -210,6 +216,27 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
   beforeAll(async () => {
     await linter.calculateConfigForFile("eslint.config.ts");
   }, CONFIG_LOAD_TIMEOUT_MS);
+
+  it("enables fixed data placement only in non-test source files", async () => {
+    const paths = [
+      ["src/start.ts", SEVERITY_LEVELS.Error],
+      ["src/start.mod.server.test.ts", 0],
+      ["scripts/hard-clean.ts", 0],
+      ["eslint-plugin-actalog/rules/no-function-scope-static-literal.ts", 0],
+      ["eslint-config/source-rules.ts", 0],
+      ["vite.config.ts", 0],
+    ] as const;
+    await Promise.all(
+      paths.map(async ([filePath, expected]) => {
+        const config = placementConfigSchema.parse(
+          await linter.calculateConfigForFile(filePath),
+        );
+        expect({ [filePath]: config.rules[PLACEMENT_RULE]?.[0] ?? 0 }).toEqual({
+          [filePath]: expected,
+        });
+      }),
+    );
+  });
 
   it.each([
     ".output/server/index.mjs",
