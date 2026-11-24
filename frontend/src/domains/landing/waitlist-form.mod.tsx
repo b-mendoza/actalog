@@ -21,6 +21,7 @@ const WAITLIST_FORM_OPTIONS = {
   },
   reValidateMode: "onSubmit",
 } as const;
+const FORM_STARTED_PROPERTIES = { form: "waitlist" } as const;
 
 export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
   const defaultValues = structuredClone(WAITLIST_FORM_OPTIONS.defaultValues);
@@ -112,7 +113,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
           return;
         }
         hasStartedRef.current = true;
-        trackLandingEvent("form_started", { form: "waitlist" });
+        trackLandingEvent("form_started", FORM_STARTED_PROPERTIES);
       }}
       onSubmit={onSubmit}
     >
