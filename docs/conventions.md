@@ -268,7 +268,7 @@ func logStarted(ctx context.Context, logger *slog.Logger) {
 
 Keep fixed object and array data outside the function that uses it. Give the data a constant name at module scope. In Go, use a package-level `var` for a fixed slice or map. Treat it as read-only.
 
-A static literal has content. It uses no parameter, prop, state, or other binding from an enclosing function. Module constants, imports, and fixed JSX can supply its values. This placement rule does not apply to empty arrays or objects.
+A static literal has content. It uses no parameter, prop, state, or other binding from an enclosing function or block. Module constants, imports, and fixed JSX can supply its values. This placement rule does not apply to empty arrays or objects.
 
 Fixed data is an input to the function. Prefer a parameter or prop with the named module constant as its default. In Go, have the caller pass the package value. A direct read of the constant in the function body is not injection. The caller cannot supply a different value through that input.
 
