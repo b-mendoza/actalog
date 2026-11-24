@@ -7,6 +7,11 @@ export type EarlyAccessResult =
   | { stored: true }
   | { stored: false; reason: "invalid" | "network" | "server" };
 
+const NETWORK_RESULT = {
+  reason: "network",
+  stored: false,
+} satisfies EarlyAccessResult;
+
 const submitEarlyAccess = createServerFn({ method: "POST" })
   .validator((data: EarlyAccessInput) => data)
   .handler(async ({ data }) => {
@@ -25,6 +30,6 @@ export async function requestEarlyAccess(
     return await submitEarlyAccess({ data: input });
     // eslint-disable-next-line preserve-caught-error -- This adapter resolves transport failures to a network result without exposing their cause.
   } catch {
-    return { reason: "network", stored: false };
+    return structuredClone(NETWORK_RESULT);
   }
 }
