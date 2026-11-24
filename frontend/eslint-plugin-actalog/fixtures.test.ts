@@ -68,7 +68,7 @@ const placementLocations = {
     { line: 5, column: 45, endColumn: 61 },
   ],
   "no-function-scope-static-literal-nesting.ts": [
-    { line: 1, column: 58, endColumn: 64 },
+    { line: 1, column: 51, endColumn: 57 },
     { line: 2, column: 29, endColumn: 46 },
   ],
 };
