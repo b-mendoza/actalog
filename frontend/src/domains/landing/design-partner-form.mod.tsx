@@ -25,6 +25,7 @@ const DESIGN_PARTNER_FORM_OPTIONS = {
 } as const;
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
 const FRAMEWORK_ERROR_PROPS = { "aria-describedby": "partner-framework-error" };
+const INCIDENT_ERROR_PROPS = { "aria-describedby": "partner-incident-error" };
 
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
@@ -251,9 +252,7 @@ export function DesignPartnerForm(
           {...incidentField}
           ref={incidentRef}
           readOnly={isReadOnly}
-          {...(incidentError == null
-            ? {}
-            : { "aria-describedby": "partner-incident-error" })}
+          {...(incidentError == null ? {} : INCIDENT_ERROR_PROPS)}
         />
         {incidentError != null && (
           <p
