@@ -10,6 +10,7 @@ import {
 } from "#/domains/landing/early-access-form.mod";
 import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
 
+const SUBMISSION_COUNT = 2;
 const HTTP_UNAVAILABLE = 503;
 
 const server = setupServer();
@@ -200,4 +201,25 @@ test("a caller cannot change the next invalid result", async () => {
     stored: false,
   });
   expect(respond).not.toHaveBeenCalled();
+});
+
+test("a caller cannot change the next network result", async () => {
+  const endpoint = "https://lists.invalid/early-access";
+  const respond = vi.fn(() => HttpResponse.error());
+  server.use(http.post(endpoint, respond));
+  const input: EarlyAccessInput = {
+    email: "reader@example.com",
+    form: "waitlist",
+    companyWebsite: "",
+    framework: "",
+  };
+  const first = await saveEarlyAccess(input, endpoint);
+  expect(first).toStrictEqual({ reason: "network", stored: false });
+  expect.assert(!first.stored);
+  first.reason = "server";
+  await expect(saveEarlyAccess(input, endpoint)).resolves.toStrictEqual({
+    reason: "network",
+    stored: false,
+  });
+  expect(respond).toHaveBeenCalledTimes(SUBMISSION_COUNT);
 });
