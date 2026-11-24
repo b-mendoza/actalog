@@ -39,7 +39,15 @@ const lintOptions: ESLint.Options = {
   ],
 };
 
-const placementLocations = {
+const placementLocations: Record<
+  string,
+  ReadonlyArray<{
+    line: number;
+    column: number;
+    endLine?: number;
+    endColumn: number;
+  }>
+> = {
   "no-function-scope-static-literal.ts": [
     { line: 8, column: 16, endColumn: 19 },
     { line: 12, column: 10, endColumn: 20 },
@@ -94,10 +102,10 @@ it.each(Object.entries(placementLocations))(
         endColumn,
       ]);
     expect(locations).toEqual(
-      expectedLocations.map(({ line, column, endColumn }) => [
+      expectedLocations.map(({ line, column, endLine = line, endColumn }) => [
         line,
         column,
-        line,
+        endLine,
         endColumn,
       ]),
     );
