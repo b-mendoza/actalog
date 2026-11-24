@@ -5,6 +5,10 @@ import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod"
 
 const STORE_TIMEOUT_MS = 5000;
 
+const INVALID_RESULT = {
+  reason: "invalid",
+  stored: false,
+} satisfies EarlyAccessResult;
 const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
 
 export async function saveEarlyAccess(
@@ -13,7 +17,7 @@ export async function saveEarlyAccess(
 ): Promise<EarlyAccessResult> {
   const parsed = earlyAccessInputSchema.safeParse(data);
   if (!parsed.success) {
-    return { reason: "invalid", stored: false };
+    return structuredClone(INVALID_RESULT);
   }
   const { email, form, framework } = parsed.data;
   const record = {
