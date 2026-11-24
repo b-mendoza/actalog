@@ -2,6 +2,7 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import { compactSource } from "../http-bindings.ts";
 import {
   functionOwner,
   getReferencedVariable,
@@ -11,6 +12,8 @@ import {
 type Literal = TSESTree.ObjectExpression | TSESTree.ArrayExpression;
 const EMPTY_COUNT = 0;
 const ARGUMENTS_NAME = "arguments";
+const MAX_SOURCE_LENGTH = 40;
+const ELLIPSIS = "...";
 
 const isInParameterDefault = (
   literal: Literal,
@@ -106,7 +109,7 @@ export default defineRule({
     },
     messages: {
       placement:
-        "This function defines an object or array literal that uses no enclosing function binding. The function creates a new object or array each time it evaluates the literal. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to code that keeps it, give the receiver a copy when the receiver can change it.",
+        "This function defines the literal `{{ source }}`. The literal uses no binding from an enclosing function or block. The function creates a new object or array each time it evaluates the literal. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to other code, give the receiver a copy when the receiver can change it. If the receiver compares objects by identity or uses them as keys, keep only the fixed inputs at module scope. Pass them in as arguments and build a new object for each call.",
     },
   },
   create(context) {
@@ -166,9 +169,19 @@ export default defineRule({
       "Program:exit"() {
         // An enclosing literal can still read a local after its static child ends.
         for (const node of staticNodes) {
-          if (!hasStaticAncestor(node, staticNodes)) {
-            context.report({ node, messageId: "placement" });
-          }
+          if (hasStaticAncestor(node, staticNodes)) continue;
+          const source = compactSource(node, context.sourceCode);
+          context.report({
+            node,
+            messageId: "placement",
+            data: {
+              source:
+                source.length > MAX_SOURCE_LENGTH
+                  ? source.slice(0, MAX_SOURCE_LENGTH - ELLIPSIS.length) +
+                    ELLIPSIS
+                  : source,
+            },
+          });
         }
       },
     };
