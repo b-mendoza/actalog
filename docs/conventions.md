@@ -278,6 +278,8 @@ This preference applies to data. It does not apply to dependencies such as the R
 
 If the function returns the shared value or passes it to code that keeps it, give the receiver a copy when it can change the value. Copy each nested part that the receiver can change. A new outer container does not protect shared nested values.
 
+Do not share one object between calls if the receiver compares objects by identity or uses them as keys. Build the object in the function for each call, even if it contains only fixed data. Keep only the fixed inputs at module scope.
+
 Do not put fixed data in the function body:
 
 ```ts
@@ -325,6 +327,30 @@ var defaultLabels = []string{"active", "archived"}
 
 func CopyLabels() []string {
 	return slices.Clone(defaultLabels)
+}
+```
+
+Build a label key for each call so two calls return distinct keys:
+
+```ts
+const DEFAULT_LABEL_KIND = "label";
+
+export const newLabelKey = (kind: string = DEFAULT_LABEL_KIND) => ({ kind });
+```
+
+```go
+const defaultLabelKind = "label"
+
+type labelKey struct {
+	kind string
+}
+
+func newLabelKey(kind string) *labelKey {
+	return &labelKey{kind: kind}
+}
+
+func defaultLabelKey() *labelKey {
+	return newLabelKey(defaultLabelKind)
 }
 ```
 
