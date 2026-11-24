@@ -1,7 +1,9 @@
 import { expect, test, vi } from "vitest";
 
+import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 import { startInstance } from "#/start";
 
+const MIDDLEWARE_COUNT = 2;
 const FORBIDDEN = 403;
 
 test("Start checks server functions even for safe methods", async () => {
@@ -77,3 +79,20 @@ test.each(["GET", "HEAD", "OPTIONS"])(
     ).rejects.toBe(completed);
   },
 );
+
+test("Start creates fresh options and retains the middleware order", async () => {
+  const first = await startInstance.getOptions();
+  const second = await startInstance.getOptions();
+  expect(first).not.toBe(second);
+  expect.assert(
+    first.requestMiddleware != null && second.requestMiddleware != null,
+  );
+  expect(second.requestMiddleware).not.toBe(first.requestMiddleware);
+  expect(first.requestMiddleware).toHaveLength(MIDDLEWARE_COUNT);
+  const [csrf, bindings] = first.requestMiddleware;
+  expect(csrf).not.toBe(appBindingsMiddleware);
+  expect(bindings).toBe(appBindingsMiddleware);
+  expect(second.requestMiddleware).toHaveLength(MIDDLEWARE_COUNT);
+  expect(second.requestMiddleware[0]).toBe(csrf);
+  expect(second.requestMiddleware[1]).toBe(bindings);
+});
