@@ -19,6 +19,7 @@ import {
 } from "#/domains/landing/landing-analytics.mod";
 
 const SECTION_VIEW_START = 0;
+const CAPTURE_OPTIONS = { capture: true };
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
 const SCROLL_PERCENT_BASE = 100;
 const ZERO_SCROLL = 0;
@@ -36,14 +37,16 @@ export function LandingAnalyticsRuntime() {
 function useLandingPageSignals(): void {
   useEffect(() => {
     document.addEventListener("click", onLandingClick);
-    document.addEventListener("toggle", onLandingFaqToggle, { capture: true });
+    document.addEventListener("toggle", onLandingFaqToggle, CAPTURE_OPTIONS);
     const stopSections = observeLandingSections();
     const stopScroll = observeLandingScroll();
     return () => {
       document.removeEventListener("click", onLandingClick);
-      document.removeEventListener("toggle", onLandingFaqToggle, {
-        capture: true,
-      });
+      document.removeEventListener(
+        "toggle",
+        onLandingFaqToggle,
+        CAPTURE_OPTIONS,
+      );
       stopSections();
       stopScroll();
     };
