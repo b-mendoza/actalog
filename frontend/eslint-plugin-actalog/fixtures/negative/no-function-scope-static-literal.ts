@@ -38,3 +38,7 @@ export function* emitted() {
 export function labelStates() {
   return ["active", "archived", "scheduled", "completed"];
 }
+
+export const progress = () => ({
+  kind: "in progress" as const,
+});
