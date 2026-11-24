@@ -39,6 +39,68 @@ const lintOptions: ESLint.Options = {
   ],
 };
 
+const placementLocations = {
+  "no-function-scope-static-literal.ts": [
+    { line: 8, column: 16, endColumn: 19 },
+    { line: 12, column: 10, endColumn: 20 },
+    { line: 14, column: 30, endColumn: 33 },
+    { line: 15, column: 56, endColumn: 69 },
+    { line: 16, column: 43, endColumn: 54 },
+    { line: 17, column: 42, endColumn: 45 },
+    { line: 18, column: 44, endColumn: 47 },
+    { line: 19, column: 33, endColumn: 38 },
+    { line: 20, column: 35, endColumn: 49 },
+    { line: 21, column: 32, endColumn: 63 },
+    { line: 22, column: 29, endColumn: 48 },
+    { line: 23, column: 36, endColumn: 44 },
+    { line: 25, column: 16, endColumn: 19 },
+    { line: 29, column: 38, endColumn: 41 },
+  ],
+  "no-function-scope-static-literal-jsx.tsx": [
+    { line: 1, column: 42, endColumn: 58 },
+    { line: 2, column: 31, endColumn: 41 },
+  ],
+  "no-function-scope-static-literal-defaults.ts": [
+    { line: 3, column: 34, endColumn: 37 },
+    { line: 4, column: 37, endColumn: 53 },
+    { line: 5, column: 45, endColumn: 61 },
+  ],
+  "no-function-scope-static-literal-nesting.ts": [
+    { line: 1, column: 58, endColumn: 64 },
+    { line: 2, column: 29, endColumn: 46 },
+  ],
+};
+
+it.each(Object.entries(placementLocations))(
+  "reports the static literal ranges in %s",
+  async (fixtureFile, expectedLocations) => {
+    const linter = new ESLint({ ...lintOptions, cwd: frontendDirectory });
+    const results = await linter.lintFiles(
+      path.join(import.meta.dirname, "fixtures", "negative", fixtureFile),
+    );
+    const locations = results
+      .flatMap((result) => result.messages)
+      .filter(
+        (message) =>
+          message.ruleId === "actalog/no-function-scope-static-literal",
+      )
+      .map(({ line, column, endLine, endColumn }) => [
+        line,
+        column,
+        endLine,
+        endColumn,
+      ]);
+    expect(locations).toEqual(
+      expectedLocations.map(({ line, column, endColumn }) => [
+        line,
+        column,
+        line,
+        endColumn,
+      ]),
+    );
+  },
+);
+
 beforeAll(async () => {
   const linter = new ESLint({ ...lintOptions, cwd: frontendDirectory });
   // Build the TypeScript program before the first test starts.

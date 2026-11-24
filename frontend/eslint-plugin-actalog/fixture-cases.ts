@@ -49,7 +49,45 @@ const REQUIRE_KY_JSON_SCHEMA_GUIDANCE =
 const REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE =
   'App bindings set the base URL; pass a relative path such as `"/api/health"` as the first argument.';
 
+const PLACEMENT_GUIDANCE =
+  "This function defines an object or array literal that uses no enclosing function binding. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to code that keeps it, give the receiver a copy when the receiver can change it.";
+
 export const fixtureCases: readonly FixtureCase[] = [
+  [
+    "no-function-scope-static-literal",
+    "no-function-scope-static-literal.ts",
+    [
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
+    ],
+  ],
+  [
+    "no-function-scope-static-literal",
+    "no-function-scope-static-literal-jsx.tsx",
+    [PLACEMENT_GUIDANCE, PLACEMENT_GUIDANCE],
+  ],
+  [
+    "no-function-scope-static-literal",
+    "no-function-scope-static-literal-defaults.ts",
+    [PLACEMENT_GUIDANCE, PLACEMENT_GUIDANCE, PLACEMENT_GUIDANCE],
+  ],
+  [
+    "no-function-scope-static-literal",
+    "no-function-scope-static-literal-nesting.ts",
+    [PLACEMENT_GUIDANCE, PLACEMENT_GUIDANCE],
+  ],
   [
     "require-start-csrf-middleware",
     "require-start-csrf-middleware.ts",
