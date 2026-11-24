@@ -66,6 +66,7 @@ const placementLocations: Record<
     { line: 34, column: 29, endColumn: 45 },
     { line: 36, column: 9, endColumn: 12 },
     { line: 39, column: 10, endColumn: 58 },
+    { line: 42, column: 32, endLine: 44, endColumn: 2 },
   ],
   "no-function-scope-static-literal-jsx.tsx": [
     { line: 1, column: 42, endColumn: 58 },

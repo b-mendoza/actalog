@@ -2,7 +2,6 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { compactSource } from "../http-bindings.ts";
 import {
   functionOwner,
   getReferencedVariable,
@@ -14,6 +13,7 @@ const EMPTY_COUNT = 0;
 const ARGUMENTS_NAME = "arguments";
 const MAX_SOURCE_LENGTH = 40;
 const ELLIPSIS = "...";
+const LINE_BREAK = /[\r\n\u{2028}\u{2029}]/v;
 
 const isInParameterDefault = (
   literal: Literal,
@@ -170,7 +170,11 @@ export default defineRule({
         // An enclosing literal can still read a local after its static child ends.
         for (const node of staticNodes) {
           if (hasStaticAncestor(node, staticNodes)) continue;
-          const source = compactSource(node, context.sourceCode);
+          const source = context.sourceCode
+            .getText(node)
+            .replaceAll(/\s+/gv, (whitespace) =>
+              LINE_BREAK.test(whitespace) ? " " : whitespace,
+            );
           context.report({
             node,
             messageId: "placement",
