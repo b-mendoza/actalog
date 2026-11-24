@@ -2,24 +2,39 @@ const HOW_IT_WORKS_COMMAND = "actalog run -- <your-agent>";
 const HOW_IT_WORKS_UNDO_COMMAND = "actalog undo <snapshot-id>";
 const HOW_IT_WORKS_PRE_TAB_INDEX = 0;
 
-export function LandingStory() {
-  const events = [
-    {
-      title: "What happened",
-      icon: "● ",
-      text: "Data was deleted during a code freeze.",
-    },
-    {
-      title: "What the agent said",
-      icon: "✗ ",
-      text: "The agent said rollback would not work.",
-    },
-    {
-      title: "What happened next",
-      icon: "↺ ",
-      text: "Rollback worked and the data was restored.",
-    },
-  ];
+type Events = ReadonlyArray<
+  Readonly<{
+    id: string;
+    title: string;
+    icon: string;
+    text: string;
+  }>
+>;
+
+const DEFAULT_STORY_EVENTS: Events = [
+  {
+    id: "data_deleted",
+    title: "What happened",
+    icon: "● ",
+    text: "Data was deleted during a code freeze.",
+  },
+  {
+    id: "agent_response",
+    title: "What the agent said",
+    icon: "✗ ",
+    text: "The agent said rollback would not work.",
+  },
+  {
+    id: "data_restored",
+    title: "What happened next",
+    icon: "↺ ",
+    text: "Rollback worked and the data was restored.",
+  },
+];
+
+export function LandingStory({
+  events = DEFAULT_STORY_EVENTS,
+}: Readonly<{ events?: Events }>) {
   return (
     <>
       <section
@@ -61,7 +76,7 @@ export function LandingStory() {
         <ol className="mt-8 grid gap-4 md:grid-cols-3">
           {events.map((event) => (
             <li
-              key={event.title}
+              key={event.id}
               className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6"
             >
               <p className="font-geist-mono text-actalog-text-secondary text-[length:0.875rem] leading-[1.57]">
