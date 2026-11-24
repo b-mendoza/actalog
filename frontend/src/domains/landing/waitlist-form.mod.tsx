@@ -22,6 +22,9 @@ const WAITLIST_FORM_OPTIONS = {
   reValidateMode: "onSubmit",
 } as const;
 const FORM_STARTED_PROPERTIES = { form: "waitlist" } as const;
+const FRAMEWORK_ERROR_PROPS = {
+  "aria-describedby": "waitlist-framework-error",
+};
 
 export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
   const defaultValues = structuredClone(WAITLIST_FORM_OPTIONS.defaultValues);
@@ -196,9 +199,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
         </label>
         <input
           aria-invalid={frameworkError != null}
-          {...(frameworkError == null
-            ? {}
-            : { "aria-describedby": "waitlist-framework-error" })}
+          {...(frameworkError == null ? {} : FRAMEWORK_ERROR_PROPS)}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-framework"
           maxLength={FRAMEWORK_MAX_LENGTH}
