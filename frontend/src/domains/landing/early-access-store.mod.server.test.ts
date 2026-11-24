@@ -223,3 +223,45 @@ test("a caller cannot change the next network result", async () => {
   });
   expect(respond).toHaveBeenCalledTimes(SUBMISSION_COUNT);
 });
+
+test("a caller cannot change the next stored result", async () => {
+  const endpoint = "https://lists.invalid/early-access";
+  const respond = vi.fn(() => new HttpResponse());
+  server.use(http.post(endpoint, respond));
+  const input: EarlyAccessInput = {
+    email: "reader@example.com",
+    form: "waitlist",
+    companyWebsite: "",
+    framework: "",
+  };
+  const first = await saveEarlyAccess(input, endpoint);
+  expect(first).toStrictEqual({ stored: true });
+  first.stored = false;
+  await expect(saveEarlyAccess(input, endpoint)).resolves.toStrictEqual({
+    stored: true,
+  });
+  expect(respond).toHaveBeenCalledTimes(SUBMISSION_COUNT);
+});
+
+test("a caller cannot change the next server result", async () => {
+  const endpoint = "https://lists.invalid/early-access";
+  const respond = vi.fn(
+    () => new HttpResponse(null, { status: HTTP_UNAVAILABLE }),
+  );
+  server.use(http.post(endpoint, respond));
+  const input: EarlyAccessInput = {
+    email: "reader@example.com",
+    form: "waitlist",
+    companyWebsite: "",
+    framework: "",
+  };
+  const first = await saveEarlyAccess(input, endpoint);
+  expect(first).toStrictEqual({ reason: "server", stored: false });
+  expect.assert(!first.stored);
+  first.reason = "invalid";
+  await expect(saveEarlyAccess(input, endpoint)).resolves.toStrictEqual({
+    reason: "server",
+    stored: false,
+  });
+  expect(respond).toHaveBeenCalledTimes(SUBMISSION_COUNT);
+});
