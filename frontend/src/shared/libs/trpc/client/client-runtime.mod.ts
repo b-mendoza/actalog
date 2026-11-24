@@ -61,6 +61,8 @@ export const getBaseTRPCURL = createIsomorphicFn()
   })
   .client(() => new URL(TRPC_PATH, location.origin));
 
+const TRPC_TRANSFORMER = { deserialize: parse, serialize: stringify };
+
 export const initializeTRPCClient = (trpcURL: URL) => {
   return createTRPCClient<AppRouter>({
     links: [
@@ -74,10 +76,7 @@ export const initializeTRPCClient = (trpcURL: URL) => {
             "X-POSTHOG-SESSION-ID": posthog.get_session_id(),
           });
         },
-        transformer: {
-          deserialize: parse,
-          serialize: stringify,
-        },
+        transformer: TRPC_TRANSFORMER,
         url: trpcURL,
       }),
     ],
