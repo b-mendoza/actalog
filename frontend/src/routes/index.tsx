@@ -12,6 +12,8 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
   getLandingPageData(),
 );
 
+const buildFallbackHead = (meta = LANDING_STATIC_META) => ({ meta });
+
 export const Route = createFileRoute("/")({
   component: IndexRoute,
   async loader() {
@@ -19,7 +21,7 @@ export const Route = createFileRoute("/")({
   },
   head({ loaderData }) {
     if (loaderData == null) {
-      return { meta: LANDING_STATIC_META };
+      return buildFallbackHead();
     }
     return buildLandingHead(loaderData.siteUrl);
   },
