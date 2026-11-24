@@ -26,4 +26,8 @@ export function changed(input: string) {
   tags.push(input);
   return tags;
 }
-export const factory = { make: () => [K] };
+export const factory = {
+  make() {
+    return [K];
+  },
+};
