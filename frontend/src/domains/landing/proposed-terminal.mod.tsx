@@ -9,18 +9,28 @@ const TERMINAL_WALKTHROUGH_CAPTION =
   "Walkthrough of the planned wrap, snapshot, and undo.";
 const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned signed log.";
 
-export function ProposedTerminal() {
+const DEFAULT_TABS = [
+  { panel: TERMINAL_PANEL, label: "Terminal" },
+  { panel: RECORD_PANEL, label: "Log" },
+] as const;
+
+type Tab<Panel extends typeof TERMINAL_PANEL | typeof RECORD_PANEL> = Readonly<{
+  label: string;
+  panel: Panel;
+}>;
+type Tabs =
+  | readonly [Tab<typeof TERMINAL_PANEL>, Tab<typeof RECORD_PANEL>]
+  | readonly [Tab<typeof RECORD_PANEL>, Tab<typeof TERMINAL_PANEL>];
+
+export function ProposedTerminal({
+  tabs = DEFAULT_TABS,
+}: Readonly<{ tabs?: Tabs }>) {
   const [panel, setPanel] = useState<"terminal" | "record">(TERMINAL_PANEL);
   const isRecord = panel === RECORD_PANEL;
   const captionId = isRecord ? "record-caption" : "terminal-caption";
   const walkthroughCaption = isRecord
     ? RECORD_WALKTHROUGH_CAPTION
     : TERMINAL_WALKTHROUGH_CAPTION;
-
-  const tabs = [
-    { panel: TERMINAL_PANEL, label: "Terminal" },
-    { panel: RECORD_PANEL, label: "Log" },
-  ] as const;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
