@@ -180,3 +180,24 @@ test("saveEarlyAccess reports sink rejection even when unused body cleanup fails
     saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "server", stored: false });
 });
+
+test("a caller cannot change the next invalid result", async () => {
+  const endpoint = "https://lists.invalid/early-access";
+  const respond = vi.fn(() => new HttpResponse());
+  server.use(http.post(endpoint, respond));
+  const input: EarlyAccessInput = {
+    email: "not-an-email",
+    form: "waitlist",
+    companyWebsite: "",
+    framework: "",
+  };
+  const first = await saveEarlyAccess(input, endpoint);
+  expect(first).toStrictEqual({ reason: "invalid", stored: false });
+  expect.assert(!first.stored);
+  first.reason = "server";
+  await expect(saveEarlyAccess(input, endpoint)).resolves.toStrictEqual({
+    reason: "invalid",
+    stored: false,
+  });
+  expect(respond).not.toHaveBeenCalled();
+});
