@@ -43,7 +43,7 @@ When the harness does not offer `claude-haiku-5-5`, use `gpt-6.2-sol` at `low` e
 
 ### Dispatch
 
-- Run each model in the table in the Claude Code harness. Use the native `Agent` tool for these models, not `delegate_task`.
+- Use the native `Agent` tool for each model in the table, not `delegate_task`.
 - For `claude-haiku-5-5` and `claude-fable-5-2`, set the `model` parameter to `haiku` or `fable`.
 - For `gpt-6.2-astra`, set `subagent_type` to `gpt-6.2-astra` and do not set the `model` parameter. The `gpt-6.2-astra` agent definition sets the model. The `model` parameter does not accept this model, and a `model` value replaces the model of the definition.
 - For `gpt-6.2-sol`, do not set the `model` parameter. The `CLAUDE_CODE_SUBAGENT_MODEL` environment variable makes `gpt-6.2-sol` the default subagent model. The `model` parameter does not accept this model.
