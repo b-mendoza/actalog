@@ -24,6 +24,7 @@ const DESIGN_PARTNER_FORM_OPTIONS = {
   reValidateMode: "onSubmit",
 } as const;
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
+const FRAMEWORK_ERROR_PROPS = { "aria-describedby": "partner-framework-error" };
 
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
@@ -223,9 +224,7 @@ export function DesignPartnerForm(
           placeholder="Claude Code, Cursor, Codex"
           readOnly={isReadOnly}
           type="text"
-          {...(frameworkError == null
-            ? {}
-            : { "aria-describedby": "partner-framework-error" })}
+          {...(frameworkError == null ? {} : FRAMEWORK_ERROR_PROPS)}
         />
         {frameworkError != null && (
           <p
