@@ -35,3 +35,6 @@ export const keyed = () => ({ arguments: K });
 export function* emitted() {
   yield [K];
 }
+export function labelStates() {
+  return ["active", "archived", "scheduled", "completed"];
+}
