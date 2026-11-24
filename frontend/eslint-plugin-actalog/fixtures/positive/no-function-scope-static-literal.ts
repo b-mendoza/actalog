@@ -51,3 +51,8 @@ export function typed() {
 export function* resumed(): Generator<undefined, string[], string> {
   return [yield];
 }
+const locales = ["en", "es"];
+export const handlers: (() => { locale: string })[] = [];
+for (const locale of locales) {
+  handlers.push(() => ({ locale }));
+}

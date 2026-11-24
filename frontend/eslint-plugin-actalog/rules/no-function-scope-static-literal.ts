@@ -49,10 +49,7 @@ const isEnclosingBinding = (
   variable: TSESLint.Scope.Variable,
   literal: Literal,
 ) => {
-  const owner = functionOwner(variable.scope.block);
-  if (owner.type === AST_NODE_TYPES.Program || !isWithin(literal, owner)) {
-    return false;
-  }
+  if (variable.scope.block.type === AST_NODE_TYPES.Program) return false;
   return variable.defs.some(
     (definition) => !isWithin(definition.name, literal),
   );
