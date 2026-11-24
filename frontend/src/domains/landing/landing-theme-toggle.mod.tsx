@@ -1,6 +1,7 @@
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const LIGHT_THEME_PROPERTIES = { theme: "light" } as const;
+const DARK_THEME_PROPERTIES = { theme: "dark" } as const;
 
 export function LandingThemeToggle() {
   return (
@@ -25,7 +26,7 @@ export function LandingThemeToggle() {
           type="radio"
           value="dark"
           onChange={() => {
-            trackLandingEvent("theme_changed", { theme: "dark" });
+            trackLandingEvent("theme_changed", DARK_THEME_PROPERTIES);
           }}
         />
         Dark
