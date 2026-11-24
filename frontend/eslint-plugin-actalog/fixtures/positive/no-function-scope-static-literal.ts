@@ -48,3 +48,6 @@ export function typed() {
   type LocalType = "x";
   return ["x" as LocalType];
 }
+export function* resumed(): Generator<undefined, string[], string> {
+  return [yield];
+}

@@ -56,6 +56,7 @@ const placementLocations = {
     { line: 25, column: 16, endColumn: 19 },
     { line: 31, column: 12, endColumn: 15 },
     { line: 34, column: 29, endColumn: 45 },
+    { line: 36, column: 9, endColumn: 12 },
   ],
   "no-function-scope-static-literal-jsx.tsx": [
     { line: 1, column: 42, endColumn: 58 },
