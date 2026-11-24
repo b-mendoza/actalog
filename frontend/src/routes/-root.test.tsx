@@ -86,7 +86,7 @@ const rootHeadInput = () => {
   return { match, matches: [match], params: match.params };
 };
 
-test("the development root publishes the expected links", async () => {
+test("the development root publishes the expected links and fresh document metadata", async () => {
   vi.stubEnv("DEV", true);
   const input = rootHeadInput();
   const links = baseLinks;
@@ -94,11 +94,21 @@ test("the development root publishes the expected links", async () => {
   expect.assert(head != null);
   const first = await head(input);
   const second = await head(input);
+  const meta = [
+    { charSet: "utf-8" },
+    { name: "viewport", content: "width=device-width, initial-scale=1.0" },
+  ];
+  expect(first.meta).toStrictEqual(meta);
+  expect(second.meta).toStrictEqual(meta);
+  expect(second).not.toBe(first);
+  expect(second.meta).not.toBe(first.meta);
+  expect(second.meta?.[0]).not.toBe(first.meta?.[0]);
+  expect(second.meta?.[1]).not.toBe(first.meta?.[1]);
   expect(first.links).toStrictEqual(links);
   expect(second.links).toStrictEqual(links);
 });
 
-test("the production root publishes the expected links", async () => {
+test("the production root publishes the expected links and fresh document metadata", async () => {
   vi.stubEnv("DEV", false);
   const input = rootHeadInput();
   const links = [
@@ -116,6 +126,16 @@ test("the production root publishes the expected links", async () => {
   expect.assert(head != null);
   const first = await head(input);
   const second = await head(input);
+  const meta = [
+    { charSet: "utf-8" },
+    { name: "viewport", content: "width=device-width, initial-scale=1.0" },
+  ];
+  expect(first.meta).toStrictEqual(meta);
+  expect(second.meta).toStrictEqual(meta);
+  expect(second).not.toBe(first);
+  expect(second.meta).not.toBe(first.meta);
+  expect(second.meta?.[0]).not.toBe(first.meta?.[0]);
+  expect(second.meta?.[1]).not.toBe(first.meta?.[1]);
   expect(first.links).toStrictEqual(links);
   expect(second.links).toStrictEqual(links);
   expect(second.links).not.toBe(first.links);
