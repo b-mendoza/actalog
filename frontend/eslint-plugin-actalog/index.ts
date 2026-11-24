@@ -1,6 +1,7 @@
 import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
 import noDiscardedResult from "./rules/no-discarded-result.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
+import noFunctionScopeStaticLiteral from "./rules/no-function-scope-static-literal.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
 import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noModuleScopeTime from "./rules/no-module-scope-time.ts";
@@ -38,6 +39,7 @@ export default {
 
     "no-discarded-result": noDiscardedResult,
     "no-e2e-network-mock": noE2ENetworkMock,
+    "no-function-scope-static-literal": noFunctionScopeStaticLiteral,
     "no-late-request-body-read": noLateRequestBodyRead,
     "no-module-scope-http-client": noModuleScopeHttpClient,
     "no-playwright-web-server": noPlaywrightWebServer,
