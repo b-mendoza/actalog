@@ -13,6 +13,11 @@ const NETWORK_RESULT = {
   reason: "network",
   stored: false,
 } satisfies EarlyAccessResult;
+const STORED_RESULT = { stored: true } satisfies EarlyAccessResult;
+const SERVER_RESULT = {
+  reason: "server",
+  stored: false,
+} satisfies EarlyAccessResult;
 const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
 
 export async function saveEarlyAccess(
@@ -48,5 +53,7 @@ export async function saveEarlyAccess(
     Promise.resolve(responseResult.value.body?.cancel()),
     (cause: unknown) => cause,
   ).unwrapOr(null);
-  return isStored ? { stored: true } : { reason: "server", stored: false };
+  return isStored
+    ? structuredClone(STORED_RESULT)
+    : structuredClone(SERVER_RESULT);
 }
