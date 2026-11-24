@@ -158,6 +158,7 @@ export default defineRule({
       JSXIdentifier: checkJsxIdentifier,
       ThisExpression: blockOpen,
       Super: blockOpen,
+      YieldExpression: blockOpen,
       MetaProperty(node) {
         if (node.meta.name === "new" && node.property.name === "target") {
           blockOpen();

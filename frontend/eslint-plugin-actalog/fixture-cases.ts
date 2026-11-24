@@ -72,6 +72,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       PLACEMENT_GUIDANCE,
       PLACEMENT_GUIDANCE,
       PLACEMENT_GUIDANCE,
+      PLACEMENT_GUIDANCE,
     ],
   ],
   [

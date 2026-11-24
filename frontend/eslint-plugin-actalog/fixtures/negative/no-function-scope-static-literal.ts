@@ -32,3 +32,6 @@ export const factory = {
   },
 };
 export const keyed = () => ({ arguments: K });
+export function* emitted() {
+  yield [K];
+}
