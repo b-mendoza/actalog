@@ -36,13 +36,6 @@
         "source": "github"
       }
     },
-    "notion-plugin-marketplace": {
-      "autoUpdate": true,
-      "source": {
-        "repo": "makenotion/claude-code-notion-plugin",
-        "source": "github"
-      }
-    },
     "posthog": {
       "autoUpdate": true,
       "source": {
