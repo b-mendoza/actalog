@@ -51,7 +51,6 @@
       }
     }
   },
-  "skillListingBudgetFraction": 0.02,
   "syncClaudeAiSkills": false,
   "workflowSizeGuideline": "medium"
 }
