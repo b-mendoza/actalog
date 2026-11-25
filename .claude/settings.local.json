@@ -11,7 +11,6 @@
     "cloudflare@cloudflare": true,
     "context7@context7-marketplace": true,
     "linear@claude-plugins-official": true,
-    "notion-workspace-plugin@notion-plugin-marketplace": true,
     "posthog@posthog": true,
     "vercel-plugin@vercel": true
   },
