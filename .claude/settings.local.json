@@ -4,6 +4,7 @@
     "commit": "",
     "pr": ""
   },
+  "autoCompactWindow": 500000,
   "autoMemoryEnabled": false,
   "disableBundledSkills": true,
   "enabledPlugins": {
