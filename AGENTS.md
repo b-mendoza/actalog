@@ -27,6 +27,7 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 ## Subagents
 
 - Delegate broad searches, multi-file audits, self-contained investigations, parallel subtasks, and tasks that require delegation. Keep intermediate file dumps out of the main thread and conclusions in it. Give each agent a bounded goal, definition of done, scope, and result format. Ask before dispatch when unsure.
+- Reject a subagent result if it does not give the evidence that [Task evidence](docs/agent/verification.md#task-evidence) requires.
 
 ## Model topology
 
