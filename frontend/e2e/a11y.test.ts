@@ -162,6 +162,7 @@ test("the 404 page has no detectable WCAG A or AA violations", async ({
 }) => {
   const response = await page.goto("/missing-page");
   expect(response?.status()).toBe(HTTP_NOT_FOUND);
+  await expect(page).toHaveTitle("Page not found · Actalog");
   await expect(
     page.getByRole("heading", { level: 1, name: "Page not found" }),
   ).toBeVisible();
