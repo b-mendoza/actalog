@@ -6,7 +6,6 @@ See [product decisions](docs/product-decisions.md) for scope and [architecture](
 ## Demo
 
 The demos do not need a secret or token.
-Local commands do not create telemetry clients or start HTTP.
 
 Run `go -C cli tool task demo` from the repository root.
 See [Git recovery](cli/docs/architecture.md#git-recovery) for recovery limits.
