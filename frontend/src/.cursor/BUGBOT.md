@@ -65,7 +65,6 @@ Report as a non-blocking bug.
 Report as a non-blocking bug.
 
 - Report unclear or needless abstractions.
-- Check that the change solves the stated problem with the smallest clear design.
 
 ## Names
 
