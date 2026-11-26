@@ -22,12 +22,22 @@ State what the checks cannot detect. Report each part of the change that you can
 - An edge case is an input or a state at a limit of what the code accepts. Use [Test organization](testing.md#test-organization) to classify each case.
 - A change with no runtime behavior needs no runtime check. State that, and run the check that fits the change.
 
+## Task evidence
+
+- Give the evidence in each task result, not only in a pull request.
+- Save evidence files in a location that git ignores. Give each path in the result.
+- For a page or an interaction in a browser, give a screenshot of each state. Also give a video for a flow with more than one step.
+- For a command, give the command and its output as text. A recording is optional.
+- For an HTTP endpoint, give the request and the response as text.
+- For a change with no runtime behavior, give the output of the check that fits the change.
+- If you cannot run a surface, report an [environment gap](#environment-gaps). Give the best evidence that you can get below that level.
+- Do not give evidence from a lower level in place of evidence from a higher surface that you can run. A passing test is not evidence of browser behavior.
+
 ## Pull request evidence
 
 - Put the `Verification` section in each pull request description that you write. The pull request template holds its headings.
 - Under `Checks`, list each check that you ran and its result for the head commit.
-- Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check. Include its evidence.
-- Fit the evidence to the surface. Browser behavior needs a screenshot or a video. Terminal behavior needs the command and its output as text. A recording is optional. An HTTP endpoint needs the request and the response as text.
+- Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check. Include the evidence that [Task evidence](#task-evidence) requires.
 - For a change with no runtime behavior, write `No runtime behavior` under the scenario headings. Show the fitting check under `Checks`.
 - Under `Known gaps`, list each part of the change that you could not exercise. Link each environment gap issue.
 - Remove secrets, tokens, and personal data from the evidence before you publish it.
