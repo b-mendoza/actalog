@@ -11,8 +11,7 @@
     "chrome-devtools-mcp@chrome-devtools-plugins": true,
     "context7@context7-marketplace": true,
     "linear@claude-plugins-official": true,
-    "posthog@posthog": true,
-    "vercel-plugin@vercel": true
+    "posthog@posthog": true
   },
   "extraKnownMarketplaces": {
     "chrome-devtools-plugins": {
@@ -33,13 +32,6 @@
       "autoUpdate": true,
       "source": {
         "repo": "PostHog/ai-plugin",
-        "source": "github"
-      }
-    },
-    "vercel": {
-      "autoUpdate": true,
-      "source": {
-        "repo": "vercel/vercel-plugin",
         "source": "github"
       }
     }
