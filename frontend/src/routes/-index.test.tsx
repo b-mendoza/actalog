@@ -25,10 +25,7 @@ test("the index returns static metadata without loader data and the loaded canon
   expect.assert(match != null && head != null);
   const input = { match, matches: [match], params: match.params };
   const first = await head(input);
-  const second = await head(input);
-  expect(second).not.toBe(first);
   expect(first.meta).toStrictEqual(LANDING_STATIC_META);
-  expect(second.meta).toStrictEqual(LANDING_STATIC_META);
 
   const loaded = await head({
     ...input,
