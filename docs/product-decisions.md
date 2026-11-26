@@ -49,17 +49,9 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery), the [JSON result c
 7. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
 8. Limit Postgres demo targets to `actalog_demo_*` databases. Refuse database-level attributes that the demo cannot restore. This limits destructive tests to named demo targets and avoids silent loss of those attributes.
 
-## Names and terms
-
-The public name is Actalog. "Bedrock" was the codename.
-
-- Write "signed log". Do not write "signed record".
-- Write "identity and permissions layer". Do not write "identity and access layer".
-- Write "signed log specification". Do not write "signed records specification".
-- Call an Actalog extension package an "extension". Do not call it a "plugin".
-
 ## Text rules
 
+- Use the terms in the [glossary](../GLOSSARY.md). Do not write a word that the glossary lists under _Avoid_.
 - Pitch and application text describes what Actalog does and what Actalog builds. Describe the validation outcome.
 - Do not write that Actalog has no code. Do not write that undo works before it works.
 - Do not write that human approval gates are the main control.
