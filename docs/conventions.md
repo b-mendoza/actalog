@@ -192,37 +192,38 @@ require.NoError(t, err)
 
 Define environment variables only in the [frontend schema](../frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](../cli/internal/config/config.go). Reject missing or invalid values there.
 
-Read raw environment values only in frontend app-bindings middleware or backend `config.Load()`. Pass validated values through `getAppBindings()`, parameters, or request bindings. Add no later checks, defaults, or fallbacks.
+Read raw environment values only in frontend app-bindings middleware or in backend `config.LoadHealth()` and `config.LoadDataDir()`. Pass validated values through `getAppBindings()`, parameters, or request bindings. Add no later checks, defaults, or fallbacks.
 
 Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
 
 Do not read raw environment values or add defaults in application functions:
 
 ```ts
-const backendUrl = new URL(process.env.BACKEND_URL ?? "http://localhost:8080");
+const siteUrl = new URL(process.env.SITE_URL ?? "http://localhost:8080");
 ```
 
 ```go
-func address() string {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	return ":" + port
+port := os.Getenv("PORT")
+if port == "" {
+	port = "8080"
 }
 ```
 
-Use the validated configuration:
+Use the validated frontend bindings:
 
 ```ts
 const { environment } = getAppBindings();
-const backendUrl = environment.BACKEND_URL;
+const { SITE_URL: siteUrl } = environment;
 ```
 
+Pass the validated port from `config.Health` to the server:
+
 ```go
-func address(cfg config.Config) string {
-	return fmt.Sprintf(":%d", cfg.Port)
+cfg, err := config.LoadHealth()
+if err != nil {
+	return err
 }
+server := newServer(cfg.Port, runtime.logger)
 ```
 
 ## Dependency injection
