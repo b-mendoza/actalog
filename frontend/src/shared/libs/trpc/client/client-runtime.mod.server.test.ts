@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createServerEntry } from "@tanstack/react-start/server-entry";
+import { stringify } from "devalue";
 import { expect, test } from "vitest";
 
 import {
@@ -36,5 +37,7 @@ test("each server request owns its query and hydration defaults", async () => {
   const deserialize = defaults.hydrate?.deserializeData;
   expect.assert(serialize != null && deserialize != null);
   const date = new Date("2026-01-01T00:00:00Z");
-  expect(deserialize(serialize(date))).toStrictEqual(date);
+  const serializedDate = stringify(date);
+  expect(serialize(date)).toBe(serializedDate);
+  expect(deserialize(serializedDate)).toStrictEqual(date);
 });
