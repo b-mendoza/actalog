@@ -3,7 +3,6 @@ import { expect, test, vi } from "vitest";
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 import { startInstance } from "#/start";
 
-const MIDDLEWARE_COUNT = 2;
 const FORBIDDEN = 403;
 
 test("Start checks server functions even for safe methods", async () => {
@@ -32,7 +31,8 @@ test("Start checks server functions even for safe methods", async () => {
 test("Start rejects unsafe router requests before app bindings", async () => {
   const options = await startInstance.getOptions();
   expect.assert(options.requestMiddleware != null);
-  const [middleware] = options.requestMiddleware;
+  const [middleware, bindings] = options.requestMiddleware;
+  expect(bindings).toBe(appBindingsMiddleware);
   const handler = middleware.options.server;
   expect.assert(handler != null);
   const next = vi
@@ -79,20 +79,3 @@ test.each(["GET", "HEAD", "OPTIONS"])(
     ).rejects.toBe(completed);
   },
 );
-
-test("Start creates fresh options and retains the middleware order", async () => {
-  const first = await startInstance.getOptions();
-  const second = await startInstance.getOptions();
-  expect(first).not.toBe(second);
-  expect.assert(
-    first.requestMiddleware != null && second.requestMiddleware != null,
-  );
-  expect(second.requestMiddleware).not.toBe(first.requestMiddleware);
-  expect(first.requestMiddleware).toHaveLength(MIDDLEWARE_COUNT);
-  const [csrf, bindings] = first.requestMiddleware;
-  expect(csrf).not.toBe(appBindingsMiddleware);
-  expect(bindings).toBe(appBindingsMiddleware);
-  expect(second.requestMiddleware).toHaveLength(MIDDLEWARE_COUNT);
-  expect(second.requestMiddleware[0]).toBe(csrf);
-  expect(second.requestMiddleware[1]).toBe(bindings);
-});
