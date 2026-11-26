@@ -26,6 +26,7 @@ State what the checks cannot detect. Report each part of the change that you can
 ## Task evidence
 
 - Give the evidence in each task result, not only in a pull request.
+- Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence.
 - Save evidence files in a location that git ignores. Give each path in the result.
 - For a page or an interaction in a browser, give a screenshot of each state. Also give a video for a flow with more than one step.
 - For a command, give the command and its output as text. A recording is optional.
@@ -41,7 +42,6 @@ State what the checks cannot detect. Report each part of the change that you can
 - Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check. Include the evidence that [Task evidence](#task-evidence) requires.
 - For a change with no runtime behavior, write `No runtime behavior` under the scenario headings. Show the fitting check under `Checks`.
 - Under `Known gaps`, list each part of the change that you could not exercise. Link each environment gap issue.
-- Remove secrets, tokens, and personal data from the evidence before you publish it.
 - Attach media to the pull request. Do not commit evidence files.
 
 ## Environment gaps
