@@ -14,6 +14,7 @@ These are general work practices. For facts, the code is the source of truth.
 ## Safe execution
 
 - Use the same target for a check and the step that depends on it. Run a dependent step only after its check, branch switch, or directory change succeeds. Stop if the check or change fails.
+- Before you delete a branch, worktree, or directory, check what the deletion will remove. Include files that Git ignores. Keep each file that has no other copy unless the user approves its deletion. Check that you can delete the target before you ask for confirmation. State only the effects that the deletion will have.
 
 ## Review
 
