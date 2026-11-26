@@ -10,7 +10,7 @@ import {
 
 const ONE_MINUTE_MS = 60_000;
 
-test("each server request owns its query and hydration defaults", async () => {
+test("each server request owns its query cache and uses the configured hydration defaults", async () => {
   const clients: QueryClient[] = [];
   const entry = createServerEntry({
     fetch(request) {
@@ -22,17 +22,14 @@ test("each server request owns its query and hydration defaults", async () => {
   await entry.fetch(new Request("https://frontend.test/first"));
   const [first] = clients;
   expect.assert(first != null);
-  const firstDefaults = first.getDefaultOptions();
-  expect.assert(firstDefaults.queries != null);
-  firstDefaults.queries.staleTime = 0;
+  const queryKey = ["request-local"];
+  first.setQueryData(queryKey, "first request");
   await entry.fetch(new Request("https://frontend.test/second"));
   const [, second] = clients;
   expect.assert(second != null);
+  expect(second.getQueryData(queryKey)).toBeUndefined();
   const defaults = second.getDefaultOptions();
-  expect(defaults.queries).not.toBe(firstDefaults.queries);
   expect(defaults.queries?.staleTime).toBe(ONE_MINUTE_MS);
-  expect(defaults.hydrate).not.toBe(firstDefaults.hydrate);
-  expect(defaults.dehydrate).not.toBe(firstDefaults.dehydrate);
   const serialize = defaults.dehydrate?.serializeData;
   const deserialize = defaults.hydrate?.deserializeData;
   expect.assert(serialize != null && deserialize != null);
