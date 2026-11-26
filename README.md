@@ -13,8 +13,7 @@ The Git demo also needs Git.
 The Postgres demo needs Docker installed and running.
 Allow network access if Go must download modules or Docker must pull the Postgres image.
 
-Run `go -C cli tool task demo` from the repository root.
-See [Git recovery](cli/docs/architecture.md#git-recovery) for recovery limits.
+Run these commands from the repository root:
 
-Run `go -C cli tool task demo:postgres` for the Postgres demo.
-See the [Postgres demo reference](cli/docs/architecture.md#postgres-recovery-demo) for details and limits.
+- Git: `go -C cli tool task demo`. See [Git recovery](cli/docs/architecture.md#git-recovery) for limits.
+- Postgres: `go -C cli tool task demo:postgres`. See the [Postgres demo reference](cli/docs/architecture.md#postgres-recovery-demo) for limits.
