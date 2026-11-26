@@ -36,7 +36,7 @@ Use these general test practices in every service and language. For facts, the c
 
 - Write the required test first. Run it. Confirm that it fails for the expected reason. Then write the code.
 - If the code exists before its test, break or revert the change. For a bug fix, run the test without the fix. Confirm that the test fails for the expected reason.
-- Before a refactor, break the code that you will change. Confirm that a test fails. For a browser surface, an end-to-end test must fail. If no test at the required layer fails, add a test at that layer. Repeat the check before you refactor.
+- Before a refactor, use [Test layers](#test-layers) to find the layers that the affected behavior requires. If it requires none, run the existing suites. Otherwise, break the code that you will change. Confirm that a test fails at each required layer. If no test fails at a required layer, add one at that layer and repeat the check before you refactor.
 - Before you keep or delete a test, break the code that it claims to guard. Confirm that the test fails.
 - Run each temporary check in a scratch copy outside the shared worktree.
 - If the test is wrong, change it in a separate step and explain that change.
