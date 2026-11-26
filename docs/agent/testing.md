@@ -25,6 +25,7 @@ Use these general test practices in every service and language. For facts, the c
 ## Test environment
 
 - Run each test in the runtime that runs the code in production.
+- Make each test pass alone and in any order. Share no state between tests. Assert each test's result in that test.
 
 ## Assertions
 
