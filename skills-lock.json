@@ -190,13 +190,6 @@
       "skillPath": "skills/rewriting-code-strictly/SKILL.md",
       "computedHash": "b96dfdf93cf7b20535d4f7d477f36eb8c5d3d454414d9bd26a3b3fb77215b2f6"
     },
-    "stop-slop": {
-      "source": "hardikpandya/stop-slop",
-      "commit": "8da1f030185bdfe8471220585162991eaeb970e9",
-      "sourceType": "github",
-      "skillPath": "SKILL.md",
-      "computedHash": "02a5b429945020ed8a5ed4024d57384258c2596f09ab42c3e7498a8a43ec1c36"
-    },
     "subagent-driven-development": {
       "source": "obra/superpowers",
       "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
@@ -210,14 +203,6 @@
       "sourceType": "github",
       "skillPath": "skills/test-driven-development/SKILL.md",
       "computedHash": "2782702b2cf69ace085ed30d067b6f8bfd2d777ad51770fc5bdae9cb5c1b5c04"
-    },
-    "unslop": {
-      "source": "cursor/plugins",
-      "ref": "99559f2f52047978602ef365589275831e76af07",
-      "commit": "99559f2f52047978602ef365589275831e76af07",
-      "sourceType": "github",
-      "skillPath": "pstack/skills/unslop/SKILL.md",
-      "computedHash": "41e6144b38608880c06090a10f0d6ed922d670d5f7661df40af75f2e39628fc4"
     },
     "validate-implementation-plan": {
       "source": "b-mendoza/agent-skills",
