@@ -16,6 +16,7 @@ State what the checks cannot detect. Report each part of the change that you can
 - Passing automated checks do not complete verification. After they pass, run the application and use the changed behavior as its user does.
 - Use a browser for a page or an interaction. Use a terminal for a command. Send a request for an HTTP endpoint. Use another tool when the behavior needs it.
 - Use the production build when the development runtime does not have the changed behavior.
+- List each user flow that uses the changed code. Exercise each flow in the runtime check.
 - Exercise each happy path, each edge case, and each error case that the change affects.
 - An edge case is an input or a state at a limit of what the code accepts. Use [Test organization](testing.md#test-organization) to classify each case.
 - A change with no runtime behavior needs no runtime check. State that, and run the check that fits the change.
