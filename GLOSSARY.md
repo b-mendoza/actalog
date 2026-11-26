@@ -9,7 +9,7 @@ The public name of the product. "Bedrock" was the codename.
 _Avoid_: Bedrock
 
 **Signed log**:
-The log of what happened in one agent session. Each entry is signed.
+The append-only, hash-chained log of what happened in one agent session. Each entry is signed.
 _Avoid_: signed record
 
 **Signed log specification**:
