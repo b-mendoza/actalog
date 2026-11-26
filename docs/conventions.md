@@ -199,7 +199,7 @@ Tests may set environment values to test schemas. Vite build constants such as `
 Do not read raw environment values or add defaults in application functions:
 
 ```ts
-const siteUrl = new URL(process.env.SITE_URL ?? "http://localhost:8080");
+const siteUrl = new URL(process.env.SITE_URL ?? "http://localhost:8080").origin;
 ```
 
 ```go
