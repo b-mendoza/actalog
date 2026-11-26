@@ -11,6 +11,13 @@ These are general work practices. For facts, the code is the source of truth.
 - Keep each diff limited to the task requirements. A reviewer must be able to map each hunk to the stated goal. Exclude unrelated refactors and reformatting. Do not add documentation, a helper script, an abstraction, or a test file when the task does not require it. Extend the canonical file when the task does not require a new file and the canonical file can hold the change. Report unrelated bugs and cleanup options to the maintainer instead of adding them to the diff.
 - Build compatibility code for real consumers. Add a compatibility shim, deprecation path, or fallback when an actual contract requires it. Actual contracts include a published API, persisted data, and deployed clients. If no contract requires the old path, make the change and delete that path.
 
+## Review
+
+- Read the pull request description and the linked issue before you read the diff. Review the change against the stated intent.
+- Separate each required repair from each suggestion.
+- Give a verdict.
+- Check the CI status of the head commit. A local check does not replace it.
+
 ## Task management
 
 - Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to an [environment gap issue](verification.md#environment-gaps) or a [lint rule defect issue](verification.md#lint-rule-defects).

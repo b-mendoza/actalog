@@ -14,7 +14,7 @@
     },
     {
       "path": "docs/agent/workflow.md",
-      "description": "General practices for simplicity and task scope."
+      "description": "General practices for simplicity, task scope, and review."
     },
     {
       "path": "docs/agent/verification.md",
