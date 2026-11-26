@@ -8,33 +8,12 @@
       "skillPath": "skills/api-security-best-practices/SKILL.md",
       "computedHash": "37a80c0cbf22d07762159adbe81ee7e6cf34f82ce7583e2169cf2093d47de19c"
     },
-    "architecture-patterns": {
-      "source": "wshobson/agents",
-      "commit": "1eecf4b58eb380ff7ddc258a11c6586381d67b95",
-      "sourceType": "github",
-      "skillPath": "plugins/backend-development/skills/architecture-patterns/SKILL.md",
-      "computedHash": "bfd02e3b52c08838d3a93ac17def96318a41a00f77798f162bfb78669d38e713"
-    },
     "clarifying-assumptions": {
       "source": "b-mendoza/agent-skills",
       "commit": "a8d52d220125e7a6c0d5c74f6dbd4930b6e619c1",
       "sourceType": "github",
       "skillPath": "skills/clarifying-assumptions/SKILL.md",
       "computedHash": "1cd836a7c3bed4f00c319726f7beff7986b9c0c1e3d4fa36e83a6748915ef09c"
-    },
-    "clean-code": {
-      "source": "sickn33/agentic-awesome-skills",
-      "commit": "a99b3d3bb6db184e75020f26714bce1951629356",
-      "sourceType": "github",
-      "skillPath": "skills/clean-code/SKILL.md",
-      "computedHash": "12447e66c9334fa608ab29b45ea8076770590d1ccbf2ee705c24cdf24496643d"
-    },
-    "code-review-excellence": {
-      "source": "wshobson/agents",
-      "commit": "1eecf4b58eb380ff7ddc258a11c6586381d67b95",
-      "sourceType": "github",
-      "skillPath": "plugins/developer-essentials/skills/code-review-excellence/SKILL.md",
-      "computedHash": "1cc17f0cc82c1bcf1282b7a2de968ed9509f93c78f01fe511b2b4a36a79ffa08"
     },
     "committing-scoped-changes": {
       "source": "b-mendoza/agent-skills",
