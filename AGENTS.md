@@ -7,6 +7,7 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 - Review the request before acting. Explain wrong premises and give a reason for each objection. Propose a simpler approach when one exists. Help the user learn. Follow the request when no objection remains.
 - Before code edits, read the shared [conventions](docs/conventions.md). Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`.
 - Read the relevant shared guide: [code design](docs/agent/code-design.md), [testing](docs/agent/testing.md), [workflow](docs/agent/workflow.md), or [verification](docs/agent/verification.md).
+- When a skill and a project guide disagree, follow the project guide.
 - Use each service's lint configuration as its style standard.
 - Run the affected service's lint check after substantive changes and its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
 - Complete [verification](docs/agent/verification.md) before you report a task as done. Do the [runtime check](docs/agent/verification.md#runtime-checks). Put the [evidence](docs/agent/verification.md#pull-request-evidence) in each pull request description that you write.
