@@ -138,7 +138,7 @@ Actalog targets validation before action, plus a readable, cross-vendor log with
 
 ## Interview plan
 
-The interview gate is not met. ACT-6 may proceed before the interviews. Its first experimental users are individuals using CLI harnesses, ADEs, and AI assistants. Complete 10 to 15 interviews before other build work.
+Interviews do not gate build work. Build a small, scoped, useful product that works. Then approach people with that product and do the interviews in this plan. The first experimental users of ACT-6 are individuals using CLI harnesses, ADEs, and AI assistants.
 
 These segments are hypotheses, in the proposed order. Choose one through this interview plan. Developers expect near-free tools. Test price with interviews rather than treat a pricing model as decided.
 
