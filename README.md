@@ -6,11 +6,10 @@ See [product decisions](docs/product-decisions.md) for scope and [architecture](
 ## Demo
 
 The demos do not need a secret or token.
+Use the demos only with disposable data.
 
 Run `go -C cli tool task demo` from the repository root.
 See [Git recovery](cli/docs/architecture.md#git-recovery) for recovery limits.
 
 Run `go -C cli tool task demo:postgres` for the Postgres demo. Docker must be running.
 See the [Postgres demo reference](cli/docs/architecture.md#postgres-recovery-demo) for details and limits.
-
-Use the Postgres demo only for disposable data.
