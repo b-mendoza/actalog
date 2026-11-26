@@ -5,8 +5,7 @@ See [product decisions](docs/product-decisions.md) for scope and [architecture](
 
 ## Demo
 
-Both demos require a valid `POSTHOG_PROJECT_TOKEN` in the caller's environment.
-The CLI uses the same configuration loader for local commands and HTTP.
+The demos do not need a secret or token.
 Local commands do not create telemetry clients or start HTTP.
 
 Run `go -C cli tool task demo` from the repository root.
