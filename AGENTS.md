@@ -1,6 +1,6 @@
 # Agent guide for Actalog
 
-Follow [product decisions](docs/product-decisions.md) for product intent, scope, and product text. [Planned design](docs/design.md) defines technical requirements. See [architecture](docs/architecture.md) for the current code layout.
+Follow [product decisions](docs/product-decisions.md) for product intent, scope, and product text. Use the terms in the [glossary](GLOSSARY.md). [Planned design](docs/design.md) defines technical requirements. See [architecture](docs/architecture.md) for the current code layout.
 
 ## Work
 
