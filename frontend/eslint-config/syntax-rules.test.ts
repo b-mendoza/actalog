@@ -221,6 +221,8 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     const paths = [
       ["src/start.ts", SEVERITY_LEVELS.Error],
       ["src/start.mod.server.test.ts", 0],
+      ["src/domains/landing/landing-page.mod.tsx", SEVERITY_LEVELS.Error],
+      ["src/domains/landing/landing-page.mod.test.tsx", 0],
       ["scripts/hard-clean.ts", 0],
       ["eslint-plugin-actalog/rules/no-function-scope-static-literal.ts", 0],
       ["eslint-config/source-rules.ts", 0],
