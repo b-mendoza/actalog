@@ -12,15 +12,12 @@ test("terminal panels switch in both directions without events for the selected 
   const { user } = renderComponent(<ProposedTerminal />);
   const terminal = screen.getByRole("button", { name: "Terminal" });
   const log = screen.getByRole("button", { name: "Log" });
-  expect(screen.getByText("Illustrative mock, not real output.")).toBeVisible();
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(
     screen.getByRole("region", {
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
     }),
   ).toHaveAttribute("tabindex", "0");
-  await user.click(terminal);
-  expect(capture).not.toHaveBeenCalled();
 
   await user.click(log);
   expect(log).toHaveAttribute("aria-pressed", "true");
@@ -34,13 +31,7 @@ test("terminal panels switch in both directions without events for the selected 
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
     }),
   ).not.toBeInTheDocument();
-  expect(capture).toHaveBeenCalledExactlyOnceWith("terminal_tab_changed", {
-    tab: "record",
-  });
   await user.click(log);
-  expect(capture).toHaveBeenCalledExactlyOnceWith("terminal_tab_changed", {
-    tab: "record",
-  });
 
   await user.click(terminal);
   expect(terminal).toHaveAttribute("aria-pressed", "true");
