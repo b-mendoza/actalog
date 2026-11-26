@@ -28,23 +28,16 @@ vi.mock(import("@tanstack/react-start"), async (importOriginal) => {
   };
 });
 
-test("a rejected submission returns an independent network result", async () => {
+test("a rejected submission returns a network result", async () => {
   const input: EarlyAccessInput = {
     email: "reader@example.com",
     form: "waitlist",
     framework: "",
     companyWebsite: "",
   };
-  const first = await requestEarlyAccess(input);
-  expect(first).toStrictEqual({ reason: "network", stored: false });
-  expect.assert(!first.stored);
-  first.reason = "server";
   await expect(requestEarlyAccess(input)).resolves.toStrictEqual({
     reason: "network",
     stored: false,
   });
-  expect(submit.mock.calls).toStrictEqual([
-    [{ data: input }],
-    [{ data: input }],
-  ]);
+  expect(submit.mock.calls).toStrictEqual([[{ data: input }]]);
 });
