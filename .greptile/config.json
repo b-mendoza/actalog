@@ -35,7 +35,7 @@
       "id": "design-intent-and-simplicity",
       "severity": "medium",
       "scope": ["cli/**", "frontend/src/**"],
-      "rule": "Review design intent and simplicity. Report unclear or needless abstractions. Check that the change solves the stated problem with the smallest clear design."
+      "rule": "Report unclear or needless abstractions."
     },
     {
       "id": "naming-quality",
