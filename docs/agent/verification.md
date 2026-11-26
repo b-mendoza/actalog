@@ -4,6 +4,7 @@ These are general verification practices. For facts, the code is the source of t
 
 - Read the project manifest before choosing a check. Report a configured check that is missing or broken as an [environment gap](#environment-gaps). For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#lint-rule-defects) instead. Do not guess a replacement.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
+- When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
 - Confirm on disk each file, path, or symbol that you reference. Do not point documentation or code to an item that you did not verify.
 - Let the owning tool change generated and tooling-managed files. Change the source or generator. Regenerate the managed file. Let the tool produce the diff.
