@@ -87,3 +87,13 @@ For `**/*.md`, report violations of the following rules as non-blocking bugs:
 - Require removal of conventions that lint rules enforce or that no longer match
   the project's choice.
 - Keep command inventories in project manifests.
+
+## Shared CLI and frontend rules
+
+This section applies only to changed files in `cli/**` or `frontend/src/**`.
+Each service's `BUGBOT.md` adds the rules for that service.
+
+Report as a blocking bug.
+
+- **Boundary contracts:** Do not accept silent coercion, default values, or
+  dropped input. Prefer construction that removes invalid states.
