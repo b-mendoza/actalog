@@ -59,10 +59,10 @@
     },
     "fetching-work-item": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/fetching-work-item/SKILL.md",
-      "computedHash": "b251a3ea11530da993890981fe80da47ebb504720e81b342c756f779000f9344"
+      "computedHash": "1581826d891302261fc681e0b061e2e8d06c592703736474574a74fc436e652a"
     },
     "finishing-a-development-branch": {
       "source": "obra/superpowers",
