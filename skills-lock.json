@@ -136,10 +136,10 @@
     },
     "refactoring-code": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/refactoring-code/SKILL.md",
-      "computedHash": "458b83db5ae5ea2d3ec10486af2e091993f1821ce3a1654547f69bae7045d6af"
+      "computedHash": "320bd4a4c10c4936b6a1d60165d0218d00816485c6776c81887d78b046560a6e"
     },
     "reporting-skill-issues": {
       "source": "b-mendoza/agent-skills",
