@@ -164,7 +164,7 @@
     },
     "rewriting-code-strictly": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/rewriting-code-strictly/SKILL.md",
       "computedHash": "b96dfdf93cf7b20535d4f7d477f36eb8c5d3d454414d9bd26a3b3fb77215b2f6"
