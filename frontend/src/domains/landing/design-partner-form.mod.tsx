@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import type * as z from "zod";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
@@ -16,13 +15,6 @@ import {
 import type { LandingEventProperties } from "#/domains/landing/landing-analytics.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
-const DESIGN_PARTNER_FORM_OPTIONS = {
-  resolver: zodResolver(designPartnerFormSchema),
-  defaultValues: {
-    form: "design_partner",
-  },
-  reValidateMode: "onSubmit",
-} as const;
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
 
 export function DesignPartnerForm(
@@ -33,11 +25,14 @@ export function DesignPartnerForm(
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isSubmitSuccessful },
-  } = useForm<
-    z.input<typeof designPartnerFormSchema>,
-    unknown,
-    z.output<typeof designPartnerFormSchema>
-  >(DESIGN_PARTNER_FORM_OPTIONS);
+    // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
+  } = useForm({
+    resolver: zodResolver(designPartnerFormSchema),
+    defaultValues: {
+      form: "design_partner",
+    },
+    reValidateMode: "onSubmit",
+  });
   const emailError = errors.email;
   const frameworkError = errors.framework;
   const incidentError = errors.incident;
