@@ -72,11 +72,6 @@ const BASE_LINKS: Array<React.ComponentProps<"link">> = [
   },
 ];
 
-const buildProductionLinks = (baseLinks = BASE_LINKS) => [
-  ...PRELOAD_LINKS,
-  ...baseLinks,
-];
-
 const ROOT_META = [
   {
     charSet: "utf-8",
@@ -87,6 +82,12 @@ const ROOT_META = [
   },
 ];
 
+const DEVELOPMENT_HEAD = { links: BASE_LINKS, meta: ROOT_META };
+const PRODUCTION_HEAD = {
+  links: [...PRELOAD_LINKS, ...BASE_LINKS],
+  meta: ROOT_META,
+};
+
 const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
   getPostHogBrowserConfig(),
 );
@@ -96,12 +97,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   staleTime: Infinity,
   loader: async () => loadPostHogBrowserConfig(),
   head() {
-    const meta = structuredClone(ROOT_META);
-    return {
-      links: import.meta.env.DEV ? BASE_LINKS : buildProductionLinks(),
-
-      meta,
-    };
+    return import.meta.env.DEV ? DEVELOPMENT_HEAD : PRODUCTION_HEAD;
   },
   component: RootComponent,
   notFoundComponent: LandingNotFound,
