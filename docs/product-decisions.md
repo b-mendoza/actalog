@@ -137,12 +137,10 @@ Interviews do not gate build work. Build a small, scoped, useful product that wo
 
 Developers expect near-free tools. Pricing remains open. Use interviews to test price and answer one question: which single paying segment should Actalog serve first? These segments are hypotheses, in the proposed order:
 
-| Segment                                                                         | Problem                                                               | Proposed role                                      |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
-| Solo developers and side projects using Claude Code, Codex, or Cursor           | Lost files, git history, and local databases                          | Adoption and community                             |
-| Startups with 2 to 50 engineers that give agents cloud and database credentials | Deleted production data and leaked secrets                            | First paying segment                               |
-| Agent platform builders, including sandboxes and agent SaaS                     | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering          |
-| Media, fintech, and regulated organizations                                     | Irreplaceable assets and compliance audits                            | Later, high-value contracts with long sales cycles |
+1. Solo developers and side projects using Claude Code, Codex, or Cursor. Problem: Lost files, git history, and local databases. Proposed role: Adoption and community.
+2. Startups with 2 to 50 engineers that give agents cloud and database credentials. Problem: Deleted production data and leaked secrets. Proposed role: First paying segment.
+3. Agent platform builders, including sandboxes and agent SaaS. Problem: Their customers' agents break things and the platform takes the blame. Proposed role: Embedded API and usage-based OEM offering.
+4. Media, fintech, and regulated organizations. Problem: Irreplaceable assets and compliance audits. Proposed role: Later, high-value contracts with long sales cycles.
 
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
