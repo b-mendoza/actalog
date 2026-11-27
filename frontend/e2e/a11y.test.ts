@@ -70,6 +70,10 @@ test("light theme interactive states have no detectable WCAG A or AA violations"
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   const waitlist = page.locator("#waitlist");
+  await expect(waitlist.getByLabel("Email (required)")).toHaveJSProperty(
+    "required",
+    true,
+  );
   await waitlist
     .getByRole("button", { name: "Tell me when it is ready" })
     .click();
@@ -78,6 +82,18 @@ test("light theme interactive states have no detectable WCAG A or AA violations"
     "true",
   );
   const partner = page.locator("#design-partner");
+  await expect(partner.getByLabel("Email (required)")).toHaveJSProperty(
+    "required",
+    true,
+  );
+  await expect(partner.getByLabel(FRAMEWORK_FIELD_NAME)).toHaveJSProperty(
+    "required",
+    true,
+  );
+  await expect(partner.getByLabel(INCIDENT_FIELD_NAME)).toHaveJSProperty(
+    "required",
+    true,
+  );
   await partner
     .getByRole("button", { name: "Talk about your last incident" })
     .click();

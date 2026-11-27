@@ -136,6 +136,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
         </label>
         <input
           {...register("email")}
+          required
           aria-describedby={emailDescribedBy}
           aria-invalid={emailError != null}
           autoComplete="email"
