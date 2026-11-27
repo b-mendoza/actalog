@@ -2,7 +2,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import type * as z from "zod";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
@@ -14,13 +13,6 @@ import {
 } from "#/domains/landing/early-access-form.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
-const WAITLIST_FORM_OPTIONS = {
-  resolver: zodResolver(waitlistFormSchema),
-  defaultValues: {
-    form: "waitlist",
-  },
-  reValidateMode: "onSubmit",
-} as const;
 const FORM_STARTED_PROPERTIES = { form: "waitlist" } as const;
 
 export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
@@ -29,11 +21,14 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isSubmitSuccessful },
-  } = useForm<
-    z.input<typeof waitlistFormSchema>,
-    unknown,
-    z.output<typeof waitlistFormSchema>
-  >(WAITLIST_FORM_OPTIONS);
+    // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
+  } = useForm({
+    resolver: zodResolver(waitlistFormSchema),
+    defaultValues: {
+      form: "waitlist",
+    },
+    reValidateMode: "onSubmit",
+  });
   const { email: emailError, framework: frameworkError } = errors;
   const { ref: emailRef, ...emailField } = register("email");
   const { ref: companyWebsiteRef, ...companyWebsiteField } =
