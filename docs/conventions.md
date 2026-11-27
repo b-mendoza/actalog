@@ -171,3 +171,11 @@ Use the first effect that applies in the order shown. Give the other effects in 
 Environment gap (blocks): browser cannot start
 Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a module initializer
 ```
+
+## Pull request evidence
+
+Upload media to a secret gist because an agent can upload to it without a browser. Anyone with the link can open a secret gist, so follow the [task evidence rules](agent/verification.md#task-evidence) for secrets and personal data before you upload.
+
+The GitHub command line rejects media files for a gist. Add each media file to the gist with git.
+
+Embed each image in its scenario. Link to each video in its scenario.
