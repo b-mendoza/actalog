@@ -7,10 +7,10 @@ These rules apply to the whole repository.
 - Keep this review advisory. Do not provide the only merge approval.
 - For factual references, the code is the source of truth. If a factual reference
   and the code disagree, follow the code and report the stale reference.
-- Read `frontend/docs/conventions.md` and `cli/docs/conventions.md` for each
-  service's decided conventions. Require new and changed code to follow its
-  service's conventions. Report a mismatch instead of copying code that
-  disagrees.
+- Read the [frontend conventions](../frontend/docs/conventions.md) and
+  [CLI conventions](../cli/docs/conventions.md) for each service's decided
+  conventions. Require new and changed code to follow its service's conventions.
+  Report a mismatch instead of copying code that disagrees.
 
 ## Deterministic checks
 
@@ -97,5 +97,3 @@ For `**/*.md`, report a violation of this section as a non-blocking bug.
 - [Workflow and task scoping](../docs/agent/workflow.md)
 - [Verification](../docs/agent/verification.md)
 - [Frontend design practices](../frontend/docs/agent/code-conventions.md)
-- [Decided frontend conventions](../frontend/docs/conventions.md)
-- [Decided backend conventions](../cli/docs/conventions.md)
