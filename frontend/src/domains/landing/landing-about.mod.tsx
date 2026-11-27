@@ -1,12 +1,4 @@
-type Questions = ReadonlyArray<
-  Readonly<{
-    id: string;
-    question: string;
-    answer: React.ReactNode;
-  }>
->;
-
-const DEFAULT_QUESTIONS: Questions = [
+const QUESTIONS = [
   {
     id: "framework_checkpoints",
     question: "My framework already has checkpoints.",
@@ -84,9 +76,7 @@ const DEFAULT_QUESTIONS: Questions = [
   },
 ];
 
-export function LandingAbout({
-  questions = DEFAULT_QUESTIONS,
-}: Readonly<{ questions?: Questions }>) {
+export function LandingAbout() {
   return (
     <>
       <section
@@ -102,7 +92,7 @@ export function LandingAbout({
           Questions we expect
         </h2>
         <div className="mt-8 flex max-w-[760px] flex-col gap-3">
-          {questions.map((question) => (
+          {QUESTIONS.map((question) => (
             <details
               key={question.id}
               className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-4"
