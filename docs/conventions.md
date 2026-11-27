@@ -62,7 +62,7 @@ _, writeErr := file.Write(data)
 return errors.Join(writeErr, file.Chmod(privateMode), file.Sync(), file.Close())
 ```
 
-Limit an exception to one line and state the reason:
+This example shows a line-level suppression for a diagnostic that supports it:
 
 ```ts
 // eslint-disable-next-line unicorn/prefer-observer-apis -- Scroll percent is a document metric. IntersectionObserver watches elements.
