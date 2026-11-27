@@ -10,11 +10,7 @@ Report as a blocking bug.
   client-facing messages that include backend response bodies, service URLs,
   schema issues, or dependency error text.
 
-## Partial call assertions
-
 Report as a non-blocking bug.
 
-- Review test call assertions. Require a partial matcher when the code controls
+- **Partial call assertions:** Require a partial matcher when the code controls
   only part of a value.
-- Do not require an exact full-structure assertion unless the code controls the
-  complete value.
