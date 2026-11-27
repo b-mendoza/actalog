@@ -20,7 +20,7 @@ State what the checks cannot detect. Report each part of the change that you can
 
 Give the evidence in each task result, not only in a pull request:
 
-- For a page or interaction, use a browser. Give a screenshot of each state. Also give a video for a flow with more than one step.
+- For a page or interaction, use a browser. Give a screenshot of each state. Also give a video for a flow with more than one step and for a change to motion or timing.
 - For a command, run it in a terminal. Give the command and its output as text. A recording is optional.
 - For an HTTP endpoint, send a request. Give the request and response as text.
 - Use another tool when the behavior needs it.
