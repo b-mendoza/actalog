@@ -1,6 +1,7 @@
 ---
 name: "review-pull-request"
 description: "Reviews one GitHub pull request and prepares a verified local review or posts its exact approved contents. Use when the user asks to review a PR, audit a pull request, draft review comments or request-changes feedback, write a PR review file, or optionally post approved review comments. Handles exactly one PR."
+disable-model-invocation: true
 ---
 
 # Review pull request
@@ -9,13 +10,13 @@ Review one PR of any size through independent dimension review, one canonical re
 
 ## Inputs
 
-| Input | Required | Value |
-| --- | --- | --- |
-| `PR_URL` | Yes | One GitHub pull request URL, normalized to `https://github.com/<owner>/<repo>/pull/<number>` |
-| `OUTPUT_FILE` | No | `pr-<number>-review.md` by default; create-only workspace-relative Markdown path |
-| `POSTING_MODE` | No | `draft-only` by default; `post-after-confirmation` only on user opt-in |
-| `REVIEW_FOCUS` | No | `full` by default, or `security`, `correctness`, `tests` |
-| `LANGUAGE_STYLE` | No | Free-form prose guidance; default natural, direct English |
+| Input            | Required | Value                                                                                        |
+| ---------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `PR_URL`         | Yes      | One GitHub pull request URL, normalized to `https://github.com/<owner>/<repo>/pull/<number>` |
+| `OUTPUT_FILE`    | No       | `pr-<number>-review.md` by default; create-only workspace-relative Markdown path             |
+| `POSTING_MODE`   | No       | `draft-only` by default; `post-after-confirmation` only on user opt-in                       |
+| `REVIEW_FOCUS`   | No       | `full` by default, or `security`, `correctness`, `tests`                                     |
+| `LANGUAGE_STYLE` | No       | Free-form prose guidance; default natural, direct English                                    |
 
 Keep `OUTPUT_FILE` workspace-relative. Require `.md`, no `..` or `.git` component, no symlink component or path escape. An existing output, including a default-name rerun, stops this run; ask for an unused path next run. No saved-review re-entry. In-run verified revisions and receipt updates alone may replace this run's own draft using its last observed SHA-256.
 
@@ -43,12 +44,12 @@ Payload line 1 is exactly `<TOKEN>: <STATUS>`; the remainder is one JSON object.
 
 ## Subagent registry
 
-| Subagent | Path | Purpose |
-| --- | --- | --- |
-| `pr-context-collector` | [pr-context-collector.md](./subagents/pr-context-collector.md) | Pin context, history, collection-time CI and dimension order |
-| `chunk-reviewer` | [chunk-reviewer.md](./subagents/chunk-reviewer.md) | Inspect one dimension and report candidates, coverage and risks |
-| `review-author` | [review-author.md](./subagents/review-author.md) | Confirm or drop candidates, deduplicate and author exact review text |
-| `review-verifier` | [review-verifier.md](./subagents/review-verifier.md) | Independently verify the final package against evidence |
+| Subagent               | Path                                                           | Purpose                                                              |
+| ---------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `pr-context-collector` | [pr-context-collector.md](./subagents/pr-context-collector.md) | Pin context, history, collection-time CI and dimension order         |
+| `chunk-reviewer`       | [chunk-reviewer.md](./subagents/chunk-reviewer.md)             | Inspect one dimension and report candidates, coverage and risks      |
+| `review-author`        | [review-author.md](./subagents/review-author.md)               | Confirm or drop candidates, deduplicate and author exact review text |
+| `review-verifier`      | [review-verifier.md](./subagents/review-verifier.md)           | Independently verify the final package against evidence              |
 
 Load only the dispatched prompt. Roles load [external review resources](./references/external-review-resources.md) for current factual claims or needed guidance. Fetch only listed sources, linked project records through authenticated read connectors, or current official dependency documentation; keep fetched pages out of the orchestrator.
 
@@ -56,12 +57,12 @@ Load only the dispatched prompt. Roles load [external review resources](./refere
 
 Run scripts from the workspace root. The renderer and poster take workspace-relative `RUN_DIR`/`OUTPUT_FILE` arguments; absolute paths and `..` components are refused. Quote paths and use literal mode/identifier arguments. Bracketed arguments below are optional CLI syntax, not literal shell arguments. All helpers accept `-h`; help exits 0 without effects.
 
-| Script | Exact invocation | Exits and side effects |
-| --- | --- | --- |
-| Validator | `python3 -I "${SKILL_DIR}/scripts/validate-output.py" <context\|chunk\|author\|verify> < "$PAYLOAD_FILE"` | 0 valid; 1 invalid; 2 usage. No network or workspace writes. |
-| History collector | `sh "${SKILL_DIR}/scripts/collect-pr-review-comments.sh" [--dry-run] <owner> <repo> <number>` | 0 complete; 3 truncated inner history; 2 missing `gh`; 4 auth; 1 API/shape failure; 64 usage. Read-only GitHub calls; dry-run prints a replayable command without network. |
-| Renderer | `python3 -I "${SKILL_DIR}/scripts/render-review.py" "$RUN_DIR" "$OUTPUT_FILE" [--replace <sha256>]` | 0 written; 1 refused/invalid; 2 usage. Reads PASS payloads and optional `receipts.json`; if present with `complete` not true, Posting warns that posting is incomplete and unreceipted actions may have taken effect. Creates exclusively or replaces only a regular non-symlink file matching the supplied hash. Prints `sha256: <hex>`. |
-| Poster | `python3 -I "${SKILL_DIR}/scripts/post-review.py" --dry-run "$RUN_DIR"`; `python3 -I "${SKILL_DIR}/scripts/post-review.py" --approved <sha256> "$RUN_DIR"` | 0 preview/all posted; 1 failure after possible effect; 2 usage; 3 refused before effects. Dry-run has no effects. Read-only `--snapshot <owner/repo> <number> <head_sha>` prints `{posting_basis,evidence}` (exit 0/3); basis is `{viewer,history_sha256,approval_urls}`, evidence holds transient `{threads,reviews,discussion}` arrays. The collector derives its digest and summaries from this same snapshot; never save raw evidence. It collects full history and account, never CI. Approval also binds `base`/`base_sha`. Approved mode preflights auth, current account, complete history, live head/state/base and merge-base against pins; mismatch/read failure exits 3 before effects. Creates `receipts.json` with boolean `complete: false`, posts one review then replies, updates receipts after each effect, sets `complete: true` only on the all-posted exit-0 path, never retries. |
+| Script            | Exact invocation                                                                                                                                           | Exits and side effects                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validator         | `python3 -I "${SKILL_DIR}/scripts/validate-output.py" <context\|chunk\|author\|verify> < "$PAYLOAD_FILE"`                                                  | 0 valid; 1 invalid; 2 usage. No network or workspace writes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| History collector | `sh "${SKILL_DIR}/scripts/collect-pr-review-comments.sh" [--dry-run] <owner> <repo> <number>`                                                              | 0 complete; 3 truncated inner history; 2 missing `gh`; 4 auth; 1 API/shape failure; 64 usage. Read-only GitHub calls; dry-run prints a replayable command without network.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Renderer          | `python3 -I "${SKILL_DIR}/scripts/render-review.py" "$RUN_DIR" "$OUTPUT_FILE" [--replace <sha256>]`                                                        | 0 written; 1 refused/invalid; 2 usage. Reads PASS payloads and optional `receipts.json`; if present with `complete` not true, Posting warns that posting is incomplete and unreceipted actions may have taken effect. Creates exclusively or replaces only a regular non-symlink file matching the supplied hash. Prints `sha256: <hex>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Poster            | `python3 -I "${SKILL_DIR}/scripts/post-review.py" --dry-run "$RUN_DIR"`; `python3 -I "${SKILL_DIR}/scripts/post-review.py" --approved <sha256> "$RUN_DIR"` | 0 preview/all posted; 1 failure after possible effect; 2 usage; 3 refused before effects. Dry-run has no effects. Read-only `--snapshot <owner/repo> <number> <head_sha>` prints `{posting_basis,evidence}` (exit 0/3); basis is `{viewer,history_sha256,approval_urls}`, evidence holds transient `{threads,reviews,discussion}` arrays. The collector derives its digest and summaries from this same snapshot; never save raw evidence. It collects full history and account, never CI. Approval also binds `base`/`base_sha`. Approved mode preflights auth, current account, complete history, live head/state/base and merge-base against pins; mismatch/read failure exits 3 before effects. Creates `receipts.json` with boolean `complete: false`, posts one review then replies, updates receipts after each effect, sets `complete: true` only on the all-posted exit-0 path, never retries. |
 
 ## Execution
 

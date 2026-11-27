@@ -157,10 +157,10 @@
     },
     "review-pull-request": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/review-pull-request/SKILL.md",
-      "computedHash": "85206afbb277f77655e03daa81f2d907948a09dc537ec31bb5864dbe9c5ad31f"
+      "computedHash": "3e9fd00beb8abb2dffa0eb670817b3400577f94902cae3fad4cfe07ed9f768d3"
     },
     "rewriting-code-strictly": {
       "source": "b-mendoza/agent-skills",
