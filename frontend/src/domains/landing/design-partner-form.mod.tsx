@@ -151,7 +151,6 @@ export function DesignPartnerForm(
         </label>
         <input
           {...register("email")}
-          required
           aria-describedby={emailDescribedBy}
           aria-invalid={emailError != null}
           autoComplete="email"
@@ -199,7 +198,6 @@ export function DesignPartnerForm(
         </label>
         <input
           {...register("framework")}
-          required
           aria-invalid={frameworkError != null}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="partner-framework"
@@ -229,7 +227,6 @@ export function DesignPartnerForm(
         </label>
         <textarea
           {...register("incident")}
-          required
           aria-invalid={incidentError != null}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-24 w-full rounded-[6px] border px-3 py-2"
           id="partner-incident"
