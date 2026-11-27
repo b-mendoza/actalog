@@ -94,10 +94,10 @@
     },
     "planning-codebase-restructuring": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/planning-codebase-restructuring/SKILL.md",
-      "computedHash": "a7c7da5959df67f407d344ba1145d8bd8f6572e8c250ca0c8dedbd93364bcf4b"
+      "computedHash": "10efdb45ac9d5037467aceaf1cf164b4959a5a28918e1b527de59609e995abe9"
     },
     "planning-task-execution": {
       "source": "b-mendoza/agent-skills",
