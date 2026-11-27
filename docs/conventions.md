@@ -159,33 +159,13 @@ func (g Gap) valid() bool {
 
 ## Issue titles
 
-Start the title of each environment gap issue and each lint rule defect issue with the kind of issue and its effect in parentheses. Follow that with a colon, then the item and the problem. A fixed start lets a maintainer find these issues with one search and order them by effect.
+Give the title of each environment gap issue and each lint rule defect issue the form `<kind> (<effect>): <item> <problem>`. Use the rule name as the item for a lint rule defect. The fixed start lets maintainers find these issues with one search and order them by effect.
 
-Use these forms:
+For `Environment gap`, use `blocks` when the verification step cannot run. Use `limits` when the step runs but checks less than it must.
 
-```text
-Environment gap (blocks): <item> <problem>
-Environment gap (limits): <item> <problem>
-Lint rule defect (false negative): <rule name> <problem>
-Lint rule defect (error): <rule name> <problem>
-Lint rule defect (false positive): <rule name> <problem>
-Lint rule defect (message): <rule name> <problem>
-```
+For `Lint rule defect`, use `false negative` when the rule accepts code that it must reject. Use `error` when the rule stops with an error. Use `false positive` when the rule rejects correct code. Use `message` when the message does not state the problem and the fix.
 
-Use `blocks` when the verification step cannot run. Use `limits` when the step runs but checks less than it must.
-
-Use `false negative` when the rule accepts code that it must reject. Use `error` when the rule stops with an error. Use `false positive` when the rule rejects correct code. Use `message` when the message does not state the problem and the fix.
-
-When more than one value applies to an issue, use the value that comes first in the list of forms. Give the other effects in the issue.
-
-Do not use titles that hide the kind and the effect:
-
-```text
-Browser broken
-Lint check missed a problem
-```
-
-Name the kind, the effect, the item, and the problem:
+Use the first effect that applies in the order shown. Give the other effects in the issue body.
 
 ```text
 Environment gap (blocks): browser cannot start
