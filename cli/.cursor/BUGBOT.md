@@ -1,18 +1,11 @@
 These rules apply to `cli/**`.
 
-## Boundary contracts
-
 Report as a blocking bug.
 
-- Require each boundary to declare and validate its input before domain logic
-  runs. This includes external input.
-- Require contract violations and unknown values to return an explicit error.
-
-## Failed checks
-
-Report as a blocking bug.
-
-- Keep an exception only where an external API forces it.
+- **Boundary contracts:** Require each boundary to declare and validate its
+  input before domain logic runs. This includes external input. Require contract
+  violations and unknown values to return an explicit error.
+- **Failed checks:** Keep an exception only where an external API forces it.
 
 ## Partial call assertions
 
