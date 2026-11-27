@@ -36,15 +36,13 @@ The source boundary is decided. The license is not.
 
 ## Recovery decisions
 
-These decisions define the recovery product.
-See [Git recovery](../cli/docs/architecture.md#git-recovery), the [JSON result contract](../cli/docs/architecture.md#json-result-contract), and the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) for current behavior and limits.
+See the [architecture decision records](adr/) and the [JSON result contract](../cli/docs/architecture.md#json-result-contract).
+See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavior and limits.
 
-The [architecture decision records](adr/) hold the decisions on snapshot format, rollback behavior, snapshot location, snapshot identity, and the result contract.
-
-1. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name.
+1. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name. See [capture rules](../cli/docs/architecture.md#supported-repositories-and-safety).
 2. Add paid remote or cloud storage later so users can restore on another device. Remote storage is planned, not built.
 3. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
-4. Limit Postgres demo targets to `actalog_demo_*` databases. Refuse database-level attributes that the demo cannot restore. This limits destructive tests to named demo targets and avoids silent loss of those attributes.
+4. Accept only `actalog_demo_*` databases in the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) to limit destructive tests to named targets. Refuse targets with database-level attributes the demo cannot restore to prevent silent loss.
 
 ## Text rules
 
