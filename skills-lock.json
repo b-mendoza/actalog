@@ -199,10 +199,10 @@
     },
     "validate-implementation-plan": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/validate-implementation-plan/SKILL.md",
-      "computedHash": "3a99327e270da924c05f75e2951f2457619ec0c51af8030bebe9c1fd942d8f68"
+      "computedHash": "b384811776d8ae57b03db4afc0309c2eeee322c16d3bebb307218e3293ebe51e"
     },
     "verification-before-completion": {
       "source": "obra/superpowers",
