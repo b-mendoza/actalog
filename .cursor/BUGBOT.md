@@ -83,7 +83,8 @@ For `**/*.md`, report violations of the following rules as non-blocking bugs:
   `cli/docs/conventions.md` when two or more patterns are valid. Require a
   reason for each choice in these files.
 - Verify that each identifier in these convention files exists in the code.
-  Reject versions, file inventories, and commands in these files.
+  Reject versions, file inventories, and command inventories in these files.
+  Accept a command as the concrete example of a convention.
 - Require removal of conventions that lint rules enforce or that no longer match
   the project's choice.
 - Keep command inventories in project manifests.
