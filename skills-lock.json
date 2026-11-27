@@ -73,10 +73,10 @@
     },
     "improving-test-suites": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/improving-test-suites/SKILL.md",
-      "computedHash": "c920e22465e24740a36aa527b88f3a51ecbbc32d0a45638932bfc0abd08aa677"
+      "computedHash": "3bdf4af510bbde5acd38e7b213fda4ffd02775fbc8a4809d7e072a3a8ac3f742"
     },
     "interview-me": {
       "source": "addyosmani/agent-skills",
