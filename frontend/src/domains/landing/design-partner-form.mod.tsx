@@ -30,9 +30,6 @@ const INCIDENT_ERROR_PROPS = { "aria-describedby": "partner-incident-error" };
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
 ) {
-  const defaultValues = structuredClone(
-    DESIGN_PARTNER_FORM_OPTIONS.defaultValues,
-  );
   const {
     register,
     handleSubmit,
@@ -42,7 +39,7 @@ export function DesignPartnerForm(
     z.input<typeof designPartnerFormSchema>,
     unknown,
     z.output<typeof designPartnerFormSchema>
-  >({ ...DESIGN_PARTNER_FORM_OPTIONS, defaultValues });
+  >(DESIGN_PARTNER_FORM_OPTIONS);
   const emailError = errors.email;
   const frameworkError = errors.framework;
   const incidentError = errors.incident;
