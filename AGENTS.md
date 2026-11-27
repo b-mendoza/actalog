@@ -57,19 +57,12 @@ When a model does not solve a task, follow these steps in order:
 2. Raise the effort level one step. Stop at `high`.
 3. Move to the next model in the table at `medium`. For code work, if the next model is `claude-fable-5-2` and neither condition below holds, retry `gpt-6.2-astra` at `high` with the same check.
 
-### `claude-fable-5-2` conditions
+For code work, use `claude-fable-5-2` only under one of these conditions. Send large tasks with a settled design to `gpt-6.2-astra`.
 
-For code work, use `claude-fable-5-2` only when one of these conditions is true.
+- **Design decision:** The brief asks the model to make or review a decision that no spec, plan, or convention makes. The decision selects an architecture, a service or module boundary, a data model, or a migration strategy.
+- **Failed check:** `gpt-6.2-astra` fails the same verification check twice. The last attempt used `high` effort.
 
-- **Design decision:** The brief must ask the model to make or review a design decision, and no spec, plan, or convention makes that decision. A design decision selects an architecture, a service or module boundary, a data model, or a migration strategy.
-- **Failed check:** `gpt-6.2-astra` fails the same verification check two times, and the last attempt used `high` effort.
-
-Send a large task that has a settled design to `gpt-6.2-astra`.
-
-For a design decision, do these steps in order.
-
-1. Ask `claude-fable-5-2` for a written plan. State the scope in the brief, and ask for the simplest design that satisfies the requirements.
-2. Delegate the implementation of the plan to `gpt-6.2-astra` or `gpt-6.2-sol`.
+For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for a written plan with the simplest design that satisfies the requirements. Then delegate implementation to `gpt-6.2-astra` or `gpt-6.2-sol`.
 
 ### External harnesses
 
