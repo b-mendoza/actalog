@@ -8,13 +8,6 @@ Report as a blocking bug.
   runs.
 - Require contract violations and unknown values to fail with a clear error.
 
-## Failed checks
-
-Report as a blocking bug.
-
-- Require a fix for the cause of a failed check.
-- Accept a narrow exception with a stated reason. Reject broad exceptions.
-
 ## Test payloads
 
 Report as a non-blocking bug.

@@ -103,3 +103,5 @@ Report as a blocking bug.
   at each call site instead. Accept duplication in application code.
 - **Generic constraints:** Require every generic type parameter to declare an
   explicit, meaningful constraint.
+- **Failed checks:** Require a fix for the cause of a failed check. Accept a
+  narrow exception with a stated reason. Reject broad exceptions.
