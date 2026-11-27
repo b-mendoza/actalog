@@ -102,39 +102,16 @@ server := newServer(cfg.Port, runtime.logger)
 
 Read dependencies through request-scoped application bindings or pass them as parameters. Do not store dependencies in mutable module-level state.
 
-Do not use a module-level variable to select a dependency:
+Inside a request handler, read the client from the bindings:
 
 ```ts
-import type { KyInstance } from "ky";
-
-let httpClient: KyInstance;
-export const setHttpClient = (client: KyInstance) => {
-  httpClient = client;
-};
-export const loadHealth = () => httpClient.get("/api/health");
+const { httpClient } = getAppBindings();
 ```
+
+In `runHTTPServer`, use the `logger` parameter:
 
 ```go
-var logger *slog.Logger
-
-func logStarted(ctx context.Context) {
-	logger.InfoContext(ctx, "started")
-}
-```
-
-Read the request's bindings or accept the dependency as a parameter:
-
-```ts
-export const loadHealth = () => {
-  const { httpClient } = getAppBindings();
-  return httpClient.get("/api/health");
-};
-```
-
-```go
-func logStarted(ctx context.Context, logger *slog.Logger) {
-	logger.InfoContext(ctx, "started")
-}
+logger.InfoContext(ctx, "actalog listening", slog.String(logKeyAddr, server.Addr))
 ```
 
 ## Fixed data in functions
