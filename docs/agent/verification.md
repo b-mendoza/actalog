@@ -4,7 +4,7 @@ Passing tests do not prove that a change is correct. Complete these steps after 
 
 - Read the project manifest before choosing a check. Report a configured check that is missing or broken as an [environment gap](#verification-issues). For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
-- When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
+- When a check reports no failures or no findings, confirm that it selected at least one item. If the output gives a result for each item, match each selected item to its own result. If the output does not, confirm the selection separately. For example, run a command that lists the selected items. Report the check as inconclusive if the selection is empty, if you cannot confirm the selection, or if an expected result for a selected item is missing.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
 - Confirm on disk each file, path, or symbol that you reference. Do not point documentation or code to an item that you did not verify.
 - Let the owning tool change generated and tooling-managed files. Change the source or generator. Regenerate the managed file. Let the tool produce the diff.
