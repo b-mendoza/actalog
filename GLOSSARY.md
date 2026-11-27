@@ -1,6 +1,6 @@
 # Actalog
 
-The broader product goal is to validate AI agent actions before they run, with a signed log of what happened. Mistakes can cause permanent loss.
+This glossary defines the terms for Actalog product text and design, including the [product decisions](docs/product-decisions.md#purpose-and-problem).
 
 ## Language
 
