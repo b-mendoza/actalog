@@ -46,8 +46,7 @@ Report as a blocking bug.
     or wiring.
 - When the shared guide requires a test, require coverage of success, each new or
   changed limit, and each new or changed failure.
-- Use these paths when the shared guide requires a test. Do not require a
-  test because of the changed path alone.
+- Use these paths to find required tests, not to require a test because of the changed path alone.
   - Find browser tests in `frontend/e2e/`. For frontend HTTP route handlers,
     check HTTP request and response assertions there, not in a colocated test.
   - Find component and client logic unit tests next to the code. For changes
