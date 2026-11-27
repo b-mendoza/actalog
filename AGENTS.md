@@ -18,10 +18,9 @@ Follow [product decisions](docs/product-decisions.md) for product intent, scope,
 
 Use ASD-STE100 in user messages and Markdown edits. Write short, active sentences with one idea each. Use simple, consistent words. Keep technical names, identifiers, commands, and code exact.
 
-- Use general guides for general practices, not specific use cases or implementations. Put code patterns and their code examples in conventions files.
-- Keep shared conventions in `docs/conventions.md`. Keep service conventions in `<service>/docs/conventions.md`. Use these files as the canonical source for conventions, patterns, and best practices. Delete copies from other files. Check that named identifiers exist. Exclude versions, file inventories, and commands. Remove rules that lint fully enforces. Keep the parts that lint does not enforce. Update conventions when project choices change.
-- Show each convention with a concrete code example. Do not link to source code segments to explain a pattern.
-- Keep command and environment inventories in their manifests and schemas, not guides.
+- Use general guides for general practices, not specific use cases or implementations. Use `docs/conventions.md` for shared conventions and `<service>/docs/conventions.md` for service conventions. These files own code patterns and best practices. Show each convention with a concrete code example. Do not link to source code segments to explain a pattern.
+- Delete copies of conventions from other files. Update conventions when project choices change. Remove rules that lint fully enforces. Keep the parts that lint does not enforce.
+- Exclude versions, file inventories, and commands from conventions. Keep command and environment inventories in their manifests and schemas, not guides.
 - Keep guidance only when it changes agent behavior. Turn observed failures into general practices or decided conventions. Remove duplicate guidance. Remove case-specific fixes that state neither a general practice nor a decided convention. Tie each line to an action. Prefer required actions; use standalone prohibitions for repeated failures.
 
 ## Subagents
