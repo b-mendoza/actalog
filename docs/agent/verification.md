@@ -36,8 +36,7 @@ If you cannot run a surface, report an [environment gap](#verification-issues). 
 ## Pull request evidence
 
 - In each pull request description that you write, use the template's `Verification` section. Under `Checks`, list each check that you ran and its result for the head commit.
-- Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check. Include the evidence that [Task evidence](#task-evidence) requires.
-- For a change with no runtime behavior, write `No runtime behavior` under the scenario headings. Show the fitting check under `Checks`.
+- Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check, with its [task evidence](#task-evidence). For a change with no runtime behavior, write `No runtime behavior` under each scenario heading. Show the fitting check under `Checks`.
 - Under `Known gaps`, list each part of the change that you could not exercise. Attach media to the pull request. Do not commit evidence files.
 
 ## Verification issues
