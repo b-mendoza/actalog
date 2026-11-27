@@ -101,3 +101,5 @@ Report as a blocking bug.
   for each use case. Do not accept one general function for many use cases.
   Require deletion of a helper that only avoids repeated code. Require the code
   at each call site instead. Accept duplication in application code.
+- **Generic constraints:** Require every generic type parameter to declare an
+  explicit, meaningful constraint.

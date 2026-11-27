@@ -8,13 +8,6 @@ Report as a blocking bug.
   runs. This includes external input.
 - Require contract violations and unknown values to return an explicit error.
 
-## Generic constraints
-
-Report as a blocking bug.
-
-- Require every generic type parameter to declare an explicit, meaningful
-  constraint.
-
 ## Failed checks
 
 Report as a blocking bug.
