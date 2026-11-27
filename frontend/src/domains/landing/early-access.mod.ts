@@ -4,13 +4,16 @@ import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 export type EarlyAccessResult =
-  | { stored: true }
-  | { stored: false; reason: "invalid" | "network" | "server" };
+  | { readonly stored: true }
+  | {
+      readonly stored: false;
+      readonly reason: "invalid" | "network" | "server";
+    };
 
-const NETWORK_RESULT = {
+const NETWORK_RESULT = Object.freeze({
   reason: "network",
   stored: false,
-} satisfies EarlyAccessResult;
+} satisfies EarlyAccessResult);
 
 const submitEarlyAccess = createServerFn({ method: "POST" })
   .validator((data: EarlyAccessInput) => data)

@@ -5,19 +5,21 @@ import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod"
 
 const STORE_TIMEOUT_MS = 5000;
 
-const INVALID_RESULT = {
+const INVALID_RESULT = Object.freeze({
   reason: "invalid",
   stored: false,
-} satisfies EarlyAccessResult;
-const NETWORK_RESULT = {
+} satisfies EarlyAccessResult);
+const NETWORK_RESULT = Object.freeze({
   reason: "network",
   stored: false,
-} satisfies EarlyAccessResult;
-const STORED_RESULT = { stored: true } satisfies EarlyAccessResult;
-const SERVER_RESULT = {
+} satisfies EarlyAccessResult);
+const STORED_RESULT = Object.freeze({
+  stored: true,
+} satisfies EarlyAccessResult);
+const SERVER_RESULT = Object.freeze({
   reason: "server",
   stored: false,
-} satisfies EarlyAccessResult;
+} satisfies EarlyAccessResult);
 const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
 
 export async function saveEarlyAccess(
