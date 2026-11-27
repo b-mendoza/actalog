@@ -18,23 +18,15 @@ export const trpcContext = createTRPCContext<AppRouter>();
 
 const ONE_MINUTE_STALE_TIME = 60_000;
 
-const QUERY_CLIENT_DEFAULTS = {
-  queries: { staleTime: ONE_MINUTE_STALE_TIME },
-  dehydrate: {},
-  hydrate: {},
+const QUERY_CLIENT_OPTIONS = {
+  defaultOptions: {
+    queries: { staleTime: ONE_MINUTE_STALE_TIME },
+    dehydrate: { serializeData: stringify },
+    hydrate: { deserializeData: parse },
+  },
 };
 
-const createQueryClient = () => {
-  // Add the callbacks after the copy because structuredClone cannot copy functions.
-  const defaults = structuredClone(QUERY_CLIENT_DEFAULTS);
-  return new QueryClient({
-    defaultOptions: {
-      queries: defaults.queries,
-      dehydrate: { ...defaults.dehydrate, serializeData: stringify },
-      hydrate: { ...defaults.hydrate, deserializeData: parse },
-    },
-  });
-};
+const createQueryClient = () => new QueryClient(QUERY_CLIENT_OPTIONS);
 
 const browserQueryClient: { current: QueryClient | null } = { current: null };
 
