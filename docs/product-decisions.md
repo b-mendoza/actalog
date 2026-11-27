@@ -88,11 +88,11 @@ One constraint remains open: which surfaces let Actalog capture state before an 
 
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
-1. **Session and interception, week 1.** Build the [interception flow](design.md#interception) for Cursor and Claude Code, including Claude Code shell hooks and [session identity](design.md#agent-identity). Write every intercepted action to a local log. An unsigned log is enough at this milestone.
-2. **Policy engine, week 2.** Build the [settings hierarchy](design.md#settings-hierarchy) and [policy rules and defaults](design.md#policy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
-3. **Local filesystem and git snapshots, week 3.** Build [local snapshots and git protection](design.md#local-filesystem-and-git) and [CLI rollback](design.md#timeline-and-rollback) for these targets.
-4. **Postgres and S3/R2, weeks 4 to 5.** Build the [database](design.md#postgres) and [object storage](design.md#s3--r2) snapshot and restore mechanisms.
-5. **Signed log, timeline, and demo, weeks 5 to 6.** Complete the [signed log](design.md#signed-log), local verify command, and [timeline UI](design.md#timeline-and-rollback). Add Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. A planned local cutover design for that replay is in the [hot-swap database demo](hot-swap-database-demo.md).
+1. **[Session identity](design.md#agent-identity) and [interception](design.md#interception), week 1.** Support Cursor and Claude Code, including Claude Code shell hooks. Write every intercepted action to a local log. An unsigned log is enough at this milestone.
+2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
+3. **[Local filesystem and git snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
+4. **[Postgres](design.md#postgres) and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support snapshots and restores for both targets.
+5. **[Signed log](design.md#signed-log), [timeline UI](design.md#timeline-and-rollback), and [demo](hot-swap-database-demo.md), weeks 5 to 6.** Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. The demo design specifies the planned local cutover.
 
 Exit the broader MVP only when every in-scope harness and target works, including reversal of destructive actions. This is not an ACT-6 exit requirement. Check the [local verification guarantees and limits](design.md#local-verification-mvp).
 
