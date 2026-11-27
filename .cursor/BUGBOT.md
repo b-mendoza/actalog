@@ -12,6 +12,13 @@ These rules apply to the whole repository.
   conventions. Require new and changed code to follow its service's conventions.
   Report a mismatch instead of copying code that disagrees.
 
+Guides: [Repository](../AGENTS.md), [CLI](../cli/AGENTS.md), [Frontend](../frontend/AGENTS.md).
+
+Review context: [Code design](../docs/agent/code-design.md),
+[Verification](../docs/agent/verification.md),
+[Workflow](../docs/agent/workflow.md),
+[Frontend design practices](../frontend/docs/agent/code-conventions.md).
+
 ## Deterministic checks
 
 - Review only concerns that deterministic checks cannot enforce.
@@ -86,14 +93,3 @@ For `**/*.md`, report a violation of this section as a non-blocking bug.
 ## Markdown design
 
 - For `**/*.md`, review design intent, clarity, and simplicity.
-
-## Review context
-
-- [Repository guide](../AGENTS.md)
-- [Backend guide](../cli/AGENTS.md)
-- [Frontend guide](../frontend/AGENTS.md)
-- [Code design](../docs/agent/code-design.md)
-- [Testing principles](../docs/agent/testing.md)
-- [Workflow and task scoping](../docs/agent/workflow.md)
-- [Verification](../docs/agent/verification.md)
-- [Frontend design practices](../frontend/docs/agent/code-conventions.md)
