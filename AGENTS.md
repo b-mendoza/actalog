@@ -43,17 +43,15 @@ Follow this section only in the Claude Code harness. Use the native `Agent` tool
 - Omit `model` for both GPT models. The parameter does not accept them. `CLAUDE_CODE_SUBAGENT_MODEL` sets the default to `gpt-6.2-sol`. A model in the agent definition overrides the default. A `model` argument overrides the definition.
 - Do not use `fork`. It always uses the orchestrator's model. For `Explore` and `Plan`, set `model` to `haiku` or `fable`. These built-in types do not use the default and cannot run either GPT model.
 
-### Effort
+### Effort and escalation
 
-- Set the effort level on each child task to fit the task. Use the `effort` parameter of the `Agent` tool. Do not rely on an inherited or default level.
-- Use only `low`, `medium`, and `high`. Never use a higher level.
-- Use `low` for mechanical work that has one correct result, such as a search, a read, or a rename.
-- Use `medium` for work that needs judgment. Start here when you are not sure.
-- Use `high` for work that needs long reasoning, many tool calls, or many self-checks.
+Set `Agent`'s `effort` for each child task. Do not inherit a level or use a default. Use only these levels:
 
-### Escalation
+- `low`: Mechanical work with one correct result, such as a search, a read, or a rename.
+- `medium`: Work that needs judgment. Start here when you are not sure.
+- `high`: Work that needs long reasoning, many tool calls, or many self-checks.
 
-When a model does not solve a task, do these steps in order.
+When a model does not solve a task, follow these steps in order:
 
 1. Give the model a way to verify its work, such as a test, a build, or a script.
 2. Raise the effort level one step. Stop at `high`.
