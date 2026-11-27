@@ -178,6 +178,16 @@ Use the attach option of the GitHub command line when you create or edit the pul
 
 Refer to each image by its local path in the pull request description. The GitHub command line replaces the local path with the attachment URL. In a description file, use paths relative to that file's directory.
 
+This command attaches two images and one video to the description of pull request 123:
+
+```shell
+gh pr edit 123 \
+  --body-file .handoffs/pr-evidence/body.md \
+  --attach .handoffs/pr-evidence/before.png \
+  --attach .handoffs/pr-evidence/after.png \
+  --attach .handoffs/pr-evidence/after.mp4
+```
+
 Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request.
 
 For a page or interaction, use a table with Before and After columns in the scenario. The table lets readers compare both states in one place. Put the short commit for each side in its column heading. The short commit identifies the code for that state. Put the image in each cell. Add a caption below each image. The caption tells readers what the image shows.
