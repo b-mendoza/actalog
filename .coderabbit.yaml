@@ -4,7 +4,7 @@
 reviews:
   profile: assertive
   request_changes_workflow: true
-  # Bugbot writes the summary into the PR description.
+  # Bugbot posts the summary as a PR comment.
   high_level_summary: false
   auto_review:
     auto_incremental_review: false
