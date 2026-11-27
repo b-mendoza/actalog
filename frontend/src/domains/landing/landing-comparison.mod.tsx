@@ -1,16 +1,6 @@
 const TABLE_TAB_INDEX = 0;
 
-type ComparisonRows = ReadonlyArray<
-  Readonly<{
-    id: string;
-    name: React.ReactNode;
-    strength: string;
-    limit: string;
-    need: string;
-  }>
->;
-
-const DEFAULT_COMPARISON_ROWS: ComparisonRows = [
+const COMPARISON_ROWS = [
   {
     id: "git",
     name: (
@@ -123,9 +113,7 @@ const DEFAULT_COMPARISON_ROWS: ComparisonRows = [
   },
 ];
 
-export function LandingComparison({
-  rows = DEFAULT_COMPARISON_ROWS,
-}: Readonly<{ rows?: ComparisonRows }>) {
+export function LandingComparison() {
   return (
     <section
       aria-labelledby="comparison-heading"
@@ -174,7 +162,7 @@ export function LandingComparison({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {COMPARISON_ROWS.map((row) => (
               <tr
                 key={row.id}
                 className="border-actalog-divider border-b last:border-b-0"
