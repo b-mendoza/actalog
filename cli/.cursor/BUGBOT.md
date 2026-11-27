@@ -14,15 +14,6 @@ Report as a blocking bug.
 
 - Keep an exception only where an external API forces it.
 
-## Test payloads
-
-Report as a non-blocking bug.
-
-- Require each test to build request and response payloads from the concrete typed
-  contracts at the call site.
-- Require serialization at that call site and a check of each error.
-- Accept raw wire literals only in dedicated wire-contract tests.
-
 ## Partial call assertions
 
 Report as a non-blocking bug.
