@@ -87,21 +87,6 @@ Read raw environment values only in frontend app-bindings middleware or in backe
 
 Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
 
-Do not read raw environment values or add defaults in application functions:
-
-```ts
-const siteUrl = new URL(process.env.SITE_URL ?? "http://localhost:8080").origin;
-```
-
-```go
-port := os.Getenv("PORT")
-if port == "" {
-	port = "8080"
-}
-```
-
-Use the validated frontend bindings:
-
 ```ts
 const { environment } = getAppBindings();
 const { SITE_URL: siteUrl } = environment;
@@ -110,10 +95,6 @@ const { SITE_URL: siteUrl } = environment;
 Pass the validated port from `config.Health` to the server:
 
 ```go
-cfg, err := config.LoadHealth()
-if err != nil {
-	return err
-}
 server := newServer(cfg.Port, runtime.logger)
 ```
 
