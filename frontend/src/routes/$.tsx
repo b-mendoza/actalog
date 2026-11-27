@@ -16,7 +16,7 @@ export const Route = createFileRoute("/$")({
     throw notFound();
   },
   head() {
-    return structuredClone(NOT_FOUND_HEAD);
+    return NOT_FOUND_HEAD;
   },
   notFoundComponent: LandingNotFound,
 });
