@@ -129,7 +129,7 @@
     },
     "recency-guard": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/recency-guard/SKILL.md",
       "computedHash": "e195197c12bf454fd709533c51129c20c0081b320210568ea7763df4bb4cbf42"
