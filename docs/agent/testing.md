@@ -6,6 +6,7 @@
 - Make the test input reach the branch under test. Satisfy all other guards so that only the condition under test decides the result.
 - Test current behavior. Do not test possible future logic.
 - Add a test case only if it detects at least one plausible regression that all other cases miss.
+- Classify each test by its effect on application behavior. Place a test for one of two branches in core logic with the core behavior tests. It is not an edge case. An edge case is an input or a state at a limit of what the code accepts.
 - Do not test a dependency's contracts or internals. The dependency's maintainers own those tests. Do not assert that code returns a value supplied by a mock when the code passes that value through without a change. That test checks a direct return instead of an application decision. Do not make test infrastructure copy a library's internal structure. Such tests break after an internal library change even when application behavior stays the same. Validate a configuration file for an external tool with that tool's validator or with the behavior that the configuration produces. The validator can be a lint, check, or dry-run command. Do not copy the configuration contents into a test.
 
 ## Test layers
@@ -37,7 +38,3 @@
 - Before you keep or delete a test, break the code that it claims to guard. Confirm that the test fails.
 - Run each temporary check in a scratch copy outside the shared worktree.
 - If the test is wrong, change it in a separate step and explain that change.
-
-## Test organization
-
-- Classify a test by its effect on application behavior. A test for one of two branches in core logic covers core behavior. Place it with the core behavior tests. Do not classify it as an "edge case".
