@@ -133,9 +133,9 @@ Actalog targets validation before action, plus a readable, cross-vendor log with
 
 ## Interview plan
 
-Interviews do not gate build work. Build a small, scoped, useful product that works. Then approach people with that product and do the interviews in this plan. The first experimental users of ACT-6 are individuals using CLI harnesses, ADEs, and AI assistants.
+Interviews do not gate build work. Build a small, scoped, useful product that works. Then approach people with that product and do the interviews in this plan. The first ACT-6 experimental users are individuals using CLI harnesses, ADEs, and AI assistants. The startup segment remains the commercial hypothesis, not the ACT-6 experimental audience.
 
-These segments are hypotheses, in the proposed order. Choose one through this interview plan. Developers expect near-free tools. Test price with interviews rather than treat a pricing model as decided.
+Developers expect near-free tools. Pricing remains open. Use interviews to test price and answer one question: which single paying segment should Actalog serve first? These segments are hypotheses, in the proposed order:
 
 | Segment                                                                         | Problem                                                               | Proposed role                                      |
 | ------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
@@ -143,8 +143,6 @@ These segments are hypotheses, in the proposed order. Choose one through this in
 | Startups with 2 to 50 engineers that give agents cloud and database credentials | Deleted production data and leaked secrets                            | First paying segment                               |
 | Agent platform builders, including sandboxes and agent SaaS                     | Their customers' agents break things and the platform takes the blame | Embedded API and usage-based OEM offering          |
 | Media, fintech, and regulated organizations                                     | Irreplaceable assets and compliance audits                            | Later, high-value contracts with long sales cycles |
-
-The startup segment remains the commercial hypothesis, not the ACT-6 experimental audience. Which single paying segment should Actalog serve first?
 
 - Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
 - A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
