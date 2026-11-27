@@ -73,8 +73,8 @@ For `**/*.md`, review design intent, clarity, and simplicity.
 
 For `**/*.md`, report violations of the following rules as non-blocking bugs:
 
-- Review Markdown for ASD-STE100 Simplified Technical English.
-- Require short sentences in active voice. Require one idea in each sentence.
+- Require ASD-STE100 Simplified Technical English. Require short sentences in
+  active voice. Require one idea in each sentence.
 - Prefer the simplest word that keeps the meaning. Require one consistent word
   for one concept. Keep technical names, identifiers, commands, and code exact.
 - Require general guides to describe general practices, not specific
