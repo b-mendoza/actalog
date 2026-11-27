@@ -174,15 +174,15 @@ Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a 
 
 ## Pull request evidence
 
-Upload media to a secret gist because an agent can upload to it without a browser. Anyone with the link can open a secret gist, so follow the [task evidence rules](agent/verification.md#task-evidence) for secrets and personal data before you upload.
+Use the attach option of the GitHub command line when you create or edit the pull request description. The attach option uploads media without a browser. GitHub hosts the attachments. On a private repository, only people with access can open the attachments. Your account needs push access to the repository. Follow the [task evidence rules](agent/verification.md#task-evidence) to remove secrets and personal data before upload.
 
-The GitHub command line rejects media files for a gist. Add each media file to the gist with git.
+Refer to each image by its local path in the pull request description. The GitHub command line replaces the local path with the attachment URL. In a description file, use paths relative to that file's directory.
 
-Embed each image in its scenario. Link to each video in its scenario.
+Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request.
 
-For a page or interaction, use a table with Before and After columns in the scenario. Put the short commit for each side in its column heading. Put the image in each cell with a caption below it that describes what it shows. The table lets the reader compare both sides in one place and see which code each side shows.
+For a page or interaction, use a table with Before and After columns in the scenario. The table lets readers compare both states in one place. Put the short commit for each side in its column heading. The short commit identifies the code for that state. Put the image in each cell. Add a caption below each image. The caption tells readers what the image shows.
 
-For a command or endpoint, label the two outputs Before and After and give the short commit with each label. Put each output in its own code block because output does not fit in a table cell.
+For a command or endpoint, label the outputs Before and After. Give the short commit with each label. Put each output in its own code block. Output does not fit in a table cell.
 
 ````markdown
 ### Happy paths
@@ -192,9 +192,11 @@ For a command or endpoint, label the two outputs Before and After and give the s
   1. Open the list page with no items.
   2. Read the message below the list title.
 
-  | Before (`1a2b3c4`)                                                                            | After (`5d6e7f8`)                                                                                   |
-  | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-  | ![Before screenshot](PLACEHOLDER_BEFORE_SCREENSHOT_URL)<br>The area below the title is blank. | ![After screenshot](PLACEHOLDER_AFTER_SCREENSHOT_URL)<br>The page shows “No items” below the title. |
+  | Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
+  | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+  | ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
+
+  ![](./after.mp4)
 
 - Request an empty list
 
