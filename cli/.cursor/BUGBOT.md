@@ -8,15 +8,6 @@ Report as a blocking bug.
   runs. This includes external input.
 - Require contract violations and unknown values to return an explicit error.
 
-## Specific application code
-
-Report as a blocking bug.
-
-- Require specific and explicit application code for each use case.
-- Do not accept one general function for many use cases.
-- Require deletion of a helper that only avoids repeated code. Require the code at
-  each call site instead. Accept duplication in application code.
-
 ## Generic constraints
 
 Report as a blocking bug.
