@@ -26,7 +26,7 @@ export async function saveEarlyAccess(
 ): Promise<EarlyAccessResult> {
   const parsed = earlyAccessInputSchema.safeParse(data);
   if (!parsed.success) {
-    return structuredClone(INVALID_RESULT);
+    return INVALID_RESULT;
   }
   const { email, form, framework } = parsed.data;
   const record = {
@@ -45,7 +45,7 @@ export async function saveEarlyAccess(
     (cause: unknown) => cause,
   );
   if (responseResult.isErr()) {
-    return structuredClone(NETWORK_RESULT);
+    return NETWORK_RESULT;
   }
   const isStored = responseResult.value.ok;
   // Releasing the body cannot change whether the sink stored the row.
@@ -53,7 +53,5 @@ export async function saveEarlyAccess(
     Promise.resolve(responseResult.value.body?.cancel()),
     (cause: unknown) => cause,
   ).unwrapOr(null);
-  return isStored
-    ? structuredClone(STORED_RESULT)
-    : structuredClone(SERVER_RESULT);
+  return isStored ? STORED_RESULT : SERVER_RESULT;
 }
