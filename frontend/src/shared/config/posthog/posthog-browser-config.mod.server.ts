@@ -22,6 +22,6 @@ export const getPostHogBrowserConfig = () => {
 
   return {
     apiKey: environment.POSTHOG_PROJECT_TOKEN,
-    options: structuredClone(POSTHOG_BROWSER_OPTIONS),
+    options: POSTHOG_BROWSER_OPTIONS,
   };
 };
