@@ -67,9 +67,11 @@ Report as a blocking bug.
 - In each finding, report the changed path, the missing kind of test, and the
   test path that must change.
 
-## Markdown language and documentation
+## Markdown
 
-For `**/*.md`, report a violation of this section as a non-blocking bug.
+For `**/*.md`, review design intent, clarity, and simplicity.
+
+For `**/*.md`, report violations of the following rules as non-blocking bugs:
 
 - Review Markdown for ASD-STE100 Simplified Technical English.
 - Require short sentences in active voice. Require one idea in each sentence.
@@ -86,7 +88,3 @@ For `**/*.md`, report a violation of this section as a non-blocking bug.
 - Require removal of conventions that lint rules enforce or that no longer match
   the project's choice.
 - Keep command inventories in project manifests.
-
-## Markdown design
-
-- For `**/*.md`, review design intent, clarity, and simplicity.
