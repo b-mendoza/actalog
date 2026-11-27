@@ -242,4 +242,15 @@ For a scenario with no state before the change, give evidence for the head commi
   **After (`5d6e7f8`)**
 
   ![](./menu-after.mp4)
+
+- Request the item count
+
+  1. With no items, send a GET request to `/items/count`.
+  2. Read the response body.
+
+  **Head commit (`5d6e7f8`)**
+
+  ```json
+  { "count": 0 }
+  ```
 ````
