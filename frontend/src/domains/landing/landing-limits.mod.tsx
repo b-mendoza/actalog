@@ -1,10 +1,6 @@
 const TABLE_TAB_INDEX = 0;
 
-type LimitRows = ReadonlyArray<
-  Readonly<{ id: string; name: string; status: string }>
->;
-
-const DEFAULT_LIMIT_ROWS: LimitRows = [
+const LIMIT_ROWS = [
   { id: "local_files", name: "Local files in the project", status: "Planned" },
   { id: "git_state", name: "Git state", status: "Planned" },
   {
@@ -24,9 +20,7 @@ const DEFAULT_LIMIT_ROWS: LimitRows = [
   },
 ];
 
-export function LandingLimits({
-  rows = DEFAULT_LIMIT_ROWS,
-}: Readonly<{ rows?: LimitRows }>) {
+export function LandingLimits() {
   return (
     <>
       <section
@@ -65,7 +59,7 @@ export function LandingLimits({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {LIMIT_ROWS.map((row) => (
                 <tr
                   key={row.id}
                   className="border-actalog-divider border-b last:border-b-0"
