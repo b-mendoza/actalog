@@ -87,10 +87,10 @@
     },
     "orchestrating-workflow": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/orchestrating-workflow/SKILL.md",
-      "computedHash": "97c1c971494dc56ee1c8db36461dbae1395c85373e12e2cd2ff07a66e7da10c5"
+      "computedHash": "1ff01ec38834927d45e36903214f0ff2b109d65f168a3f8695fe88418a21e556"
     },
     "planning-codebase-restructuring": {
       "source": "b-mendoza/agent-skills",
