@@ -2,16 +2,7 @@ const HOW_IT_WORKS_COMMAND = "actalog run -- <your-agent>";
 const HOW_IT_WORKS_UNDO_COMMAND = "actalog undo <snapshot-id>";
 const HOW_IT_WORKS_PRE_TAB_INDEX = 0;
 
-type Events = ReadonlyArray<
-  Readonly<{
-    id: string;
-    title: string;
-    icon: string;
-    text: string;
-  }>
->;
-
-const DEFAULT_STORY_EVENTS: Events = [
+const STORY_EVENTS = [
   {
     id: "data_deleted",
     title: "What happened",
@@ -32,9 +23,7 @@ const DEFAULT_STORY_EVENTS: Events = [
   },
 ];
 
-export function LandingStory({
-  events = DEFAULT_STORY_EVENTS,
-}: Readonly<{ events?: Events }>) {
+export function LandingStory() {
   return (
     <>
       <section
@@ -74,7 +63,7 @@ export function LandingStory({
           </p>
         </div>
         <ol className="mt-8 grid gap-4 md:grid-cols-3">
-          {events.map((event) => (
+          {STORY_EVENTS.map((event) => (
             <li
               key={event.id}
               className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-6"
