@@ -24,8 +24,4 @@
 ## Task management
 
 - Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to an [environment gap issue](verification.md#environment-gaps) or a [lint rule defect issue](verification.md#lint-rule-defects).
-
-## Task decomposition
-
-- Split a large task into smaller units. Developers must be able to merge and test each unit without another unit.
-- Give each subtask a clear definition of done. Make it possible to review the subtask by itself. Scope the subtask to avoid dependencies that block its work.
+- Split a large task into units that developers can merge, test, and review independently. Give each unit a clear definition of done. Avoid dependencies that block its work.
