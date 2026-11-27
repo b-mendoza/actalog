@@ -21,11 +21,11 @@ test("terminal panels switch in both directions without events for the selected 
 
   await user.click(log);
   expect(log).toHaveAttribute("aria-pressed", "true");
-  expect(
-    screen.getByRole("region", {
-      name: "Walkthrough of the planned signed log.",
-    }),
-  ).toBeVisible();
+  const logRegion = screen.getByRole("region", {
+    name: "Walkthrough of the planned signed log.",
+  });
+  expect(logRegion).toBeVisible();
+  expect(logRegion).toHaveTextContent("run_7f3a");
   expect(
     screen.queryByRole("region", {
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
@@ -35,11 +35,11 @@ test("terminal panels switch in both directions without events for the selected 
 
   await user.click(terminal);
   expect(terminal).toHaveAttribute("aria-pressed", "true");
-  expect(
-    screen.getByRole("region", {
-      name: "Walkthrough of the planned wrap, snapshot, and undo.",
-    }),
-  ).toBeVisible();
+  const terminalRegion = screen.getByRole("region", {
+    name: "Walkthrough of the planned wrap, snapshot, and undo.",
+  });
+  expect(terminalRegion).toBeVisible();
+  expect(terminalRegion).toHaveTextContent("$ actalog run -- claude");
   expect(
     screen.queryByRole("region", {
       name: "Walkthrough of the planned signed log.",
