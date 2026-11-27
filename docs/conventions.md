@@ -141,6 +141,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 Do not share one object if the receiver compares objects by identity or uses them as keys. Build a new object each time the function needs one, even if the object contains only fixed data. Keep only the fixed inputs at module scope.
 
+```ts
+const buildFallbackHead = (meta = LANDING_STATIC_META) => ({ meta });
+```
+
 Do not put fixed data in the function body:
 
 ```ts
@@ -172,30 +176,6 @@ func LabelText(labels []string) string {
 
 func DefaultLabelText() string {
 	return LabelText(defaultLabels)
-}
-```
-
-Build a label key for each call so two calls return distinct keys:
-
-```ts
-const DEFAULT_LABEL_KIND = "label";
-
-export const newLabelKey = (kind: string = DEFAULT_LABEL_KIND) => ({ kind });
-```
-
-```go
-const defaultLabelKind = "label"
-
-type labelKey struct {
-	kind string
-}
-
-func newLabelKey(kind string) *labelKey {
-	return &labelKey{kind: kind}
-}
-
-func defaultLabelKey() *labelKey {
-	return newLabelKey(defaultLabelKind)
 }
 ```
 
