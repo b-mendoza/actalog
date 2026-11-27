@@ -2,8 +2,7 @@
 
 ## Test scope
 
-- Test the decisions that application code makes. Cover branching logic, routing, wiring, and code-owned transformations. A change needs a test when it adds or changes a decision, or when [Test layers](#test-layers) requires a test for the surface that it changes.
-- A change needs no new test when it adds or changes no decision and Test layers requires none. A pass-through, a getter, and a guarantee from the type system are not decisions.
+- Test the decisions that application code makes. A change needs a test if it adds or changes an application decision or if [Test layers](#test-layers) requires one for the changed surface. Otherwise, it needs no new test. Decisions include branching logic, routing, wiring, and code-owned transformations. A pass-through, a getter, and a guarantee from the type system are not decisions.
 - Make the test input reach the branch under test. Satisfy all other guards so that only the condition under test decides the result.
 - Test current behavior. Do not test possible future logic.
 - Add a test case only if it detects at least one plausible regression that all other cases miss.
