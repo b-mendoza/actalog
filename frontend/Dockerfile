@@ -4,7 +4,7 @@ FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43dd
 ENV PNPM_HOME="/pnpm"
 ENV PATH="/opt/pnpm:$PATH"
 WORKDIR /app
-COPY --from=ghcr.io/pnpm/pnpm:12.22.0-alpine@sha256:54164442d1219cc54b6d16af9d52d15a6fa710e7e724024956487b7fc84416eb /opt/pnpm /opt/pnpm
+COPY --from=ghcr.io/pnpm/pnpm:12.24.0-alpine@sha256:be6ceded242afcd0bfc9343fc26791ba159b869053a1ec58bd360d0590908671 /opt/pnpm /opt/pnpm
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile
