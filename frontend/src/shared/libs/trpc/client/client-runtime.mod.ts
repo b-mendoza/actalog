@@ -55,12 +55,6 @@ export const getBaseTRPCURL = createIsomorphicFn()
 
 const TRPC_TRANSFORMER = { deserialize: parse, serialize: stringify };
 
-const createPostHogHeaders = (distinctId: string, sessionId: string) =>
-  new Headers({
-    "X-POSTHOG-DISTINCT-ID": distinctId,
-    "X-POSTHOG-SESSION-ID": sessionId,
-  });
-
 export const initializeTRPCClient = (trpcURL: URL) => {
   return createTRPCClient<AppRouter>({
     links: [
@@ -69,10 +63,12 @@ export const initializeTRPCClient = (trpcURL: URL) => {
           if (!posthog.__loaded) {
             return new Headers();
           }
-          return createPostHogHeaders(
-            posthog.get_distinct_id(),
-            posthog.get_session_id(),
-          );
+          const distinctId = posthog.get_distinct_id();
+          const sessionId = posthog.get_session_id();
+          return new Headers({
+            "X-POSTHOG-DISTINCT-ID": distinctId,
+            "X-POSTHOG-SESSION-ID": sessionId,
+          });
         },
         transformer: TRPC_TRANSFORMER,
         url: trpcURL,
