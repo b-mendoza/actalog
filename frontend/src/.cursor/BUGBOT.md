@@ -8,13 +8,6 @@ Report as a blocking bug.
   runs.
 - Require contract violations and unknown values to fail with a clear error.
 
-## Generic constraints
-
-Report as a blocking bug.
-
-- Require every generic type parameter to declare an explicit, meaningful
-  constraint.
-
 ## Failed checks
 
 Report as a blocking bug.
