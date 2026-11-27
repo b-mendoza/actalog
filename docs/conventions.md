@@ -178,7 +178,7 @@ Use the attach option of the GitHub command line when you create or edit the pul
 
 Refer to each image by its local path in the pull request description. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the media. Run the attachment command from that directory. Use the same relative path for each media file in the description and in the attach option.
 
-This command attaches two images and one video to the description of pull request 123:
+This command attaches two images and three videos to the description of pull request 123:
 
 ```shell
 cd .handoffs/pr-evidence &&
@@ -186,10 +186,12 @@ cd .handoffs/pr-evidence &&
     --body-file ./body.md \
     --attach ./before.png \
     --attach ./after.png \
-    --attach ./after.mp4
+    --attach ./after.mp4 \
+    --attach ./menu-before.mp4 \
+    --attach ./menu-after.mp4
 ```
 
-Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request.
+Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request. If the change alters motion or timing that exists before the change, give a video of each state. Label each video Before or After with its short commit.
 
 For a page or interaction, use a table with Before and After columns in the scenario. The table lets readers compare both states in one place. Put the short commit for each side in its column heading. The short commit identifies the code for that state. Put the image in each cell. Add a caption below each image. The caption tells readers what the image shows.
 
@@ -225,4 +227,17 @@ For a command or endpoint, label the outputs Before and After. Give the short co
   ```json
   { "items": [] }
   ```
+
+- Open the menu
+
+  1. Select the menu button.
+  2. Wait for the menu to open.
+
+  **Before (`1a2b3c4`)**
+
+  ![](./menu-before.mp4)
+
+  **After (`5d6e7f8`)**
+
+  ![](./menu-after.mp4)
 ````
