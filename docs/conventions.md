@@ -271,7 +271,7 @@ Keep fixed object and array data outside the function that uses it. Give the dat
 
 A static literal has content. It uses no parameter, prop, state, or other binding from an enclosing function or block. Module constants, imports, and fixed JSX can supply its values. This placement rule does not apply to empty arrays or objects.
 
-Fixed data is an input to the function. Prefer a parameter or prop with the named module constant as its default. In Go, have the caller pass the package value. A direct read of the constant in the function body is not injection. The caller cannot supply a different value through that input.
+Read the module constant directly in the function when all callers use the same value. Add a parameter or prop with the named module constant as its default only when a caller or a test supplies a different value. In Go, have the caller pass the package value in that case.
 
 Keep data that depends on the call inside the function. If the function computes or changes the value, pass it in or build it for that call. Do not move a clock read or a mutable work buffer to module scope to move its enclosing literal.
 
