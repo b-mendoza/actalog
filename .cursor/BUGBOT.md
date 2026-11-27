@@ -112,6 +112,8 @@ Report as a non-blocking bug.
   from the concrete typed contracts at the call site. Require serialization at
   that call site and a check of each error. Accept raw wire literals only in
   dedicated wire-contract tests.
+- **Partial call assertions:** Review test call assertions. Do not require an
+  exact full-structure assertion unless the code controls the complete value.
 - **Design intent and simplicity:** Report unclear or needless abstractions.
 - **Names:** Review names for clear domain meaning beyond any deterministic
   denylist. Accept short conventional names that the language community uses.
