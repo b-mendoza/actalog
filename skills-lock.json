@@ -17,10 +17,10 @@
     },
     "committing-scoped-changes": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/committing-scoped-changes/SKILL.md",
-      "computedHash": "89c48118ce0273aa764cb0a3fc715b68bb52b5779971966bae033adbba58373f"
+      "computedHash": "1e400421cb148aa5864dfe93889d9117a0cc366eab0b438f13eb93542c9b6267"
     },
     "creating-work-item-children": {
       "source": "b-mendoza/agent-skills",
