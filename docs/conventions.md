@@ -20,22 +20,15 @@ cfg, err := env.ParseAs[dataDirectory]()
 
 Make a test read the behavior from its source. A generated copy or a cache can supply the same behavior. Then the test passes after the source loses it. Remove the other path from the test, or break the source and confirm that the test fails.
 
-Do not read a generated copy. It can keep a setting that the source no longer has:
+The suite loads the source configuration. Each case checks one path:
 
 ```ts
-test("enables strict mode", async () => {
-  const settings = await readFile("generated/settings.json", "utf8");
-  expect(JSON.parse(settings)).toHaveProperty("strict", true);
+const linter = new ESLint({
+  cwd: path.join(import.meta.dirname, ".."),
+  overrideConfigFile: path.join(import.meta.dirname, "..", "eslint.config.ts"),
 });
-```
 
-Read the source that owns the setting:
-
-```ts
-test("enables strict mode", async () => {
-  const settings = await readFile("settings.json", "utf8");
-  expect(JSON.parse(settings)).toHaveProperty("strict", true);
-});
+expect(await linter.isPathIgnored(filePath)).toBe(true);
 ```
 
 ## Library first
