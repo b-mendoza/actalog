@@ -62,6 +62,13 @@ _, writeErr := file.Write(data)
 return errors.Join(writeErr, file.Chmod(privateMode), file.Sync(), file.Close())
 ```
 
+Limit an exception to one line and state the reason:
+
+```ts
+// eslint-disable-next-line unicorn/prefer-observer-apis -- Scroll percent is a document metric. IntersectionObserver watches elements.
+window.addEventListener("scroll", onScroll, PASSIVE_SCROLL_OPTIONS);
+```
+
 ## Typed test payloads
 
 Build test request and response payloads from concrete typed contracts at each call site. Serialize there and check each error. Use raw wire literals only in dedicated wire-contract tests.
