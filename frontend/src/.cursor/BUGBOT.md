@@ -26,12 +26,6 @@ Report as a non-blocking bug.
 - Do not require an exact full-structure assertion unless the code controls the
   complete value.
 
-## Design intent and simplicity
-
-Report as a non-blocking bug.
-
-- Report unclear or needless abstractions.
-
 ## Names
 
 Report as a non-blocking bug.

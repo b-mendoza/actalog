@@ -112,3 +112,4 @@ Report as a non-blocking bug.
   from the concrete typed contracts at the call site. Require serialization at
   that call site and a check of each error. Accept raw wire literals only in
   dedicated wire-contract tests.
+- **Design intent and simplicity:** Report unclear or needless abstractions.
