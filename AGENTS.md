@@ -55,9 +55,7 @@ When a model does not solve a task, follow these steps in order:
 
 1. Give the model a way to verify its work, such as a test, a build, or a script.
 2. Raise the effort level one step. Stop at `high`.
-3. Move to the next model in the table. Start that model at `medium`.
-
-For code work, if step 3 leads to `claude-fable-5-2` and no `claude-fable-5-2` condition is true, run `gpt-6.2-astra` again at `high` effort with the same verification check.
+3. Move to the next model in the table at `medium`. For code work, if the next model is `claude-fable-5-2` and neither condition below holds, retry `gpt-6.2-astra` at `high` with the same check.
 
 ### `claude-fable-5-2` conditions
 
