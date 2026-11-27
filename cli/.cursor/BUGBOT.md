@@ -22,10 +22,3 @@ Report as a non-blocking bug.
   that the code under test does not control.
 - Do not require an exact full-structure assertion unless the code controls the
   complete value.
-
-## Names
-
-Report as a non-blocking bug.
-
-- Review names for clear domain meaning beyond any deterministic denylist.
-- Accept short conventional names that the language community uses.
