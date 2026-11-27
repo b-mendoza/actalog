@@ -36,11 +36,6 @@ export function DesignPartnerForm(
   const emailError = errors.email;
   const frameworkError = errors.framework;
   const incidentError = errors.incident;
-  const { ref: emailRef, ...emailField } = register("email");
-  const { ref: companyWebsiteRef, ...companyWebsiteField } =
-    register("companyWebsite");
-  const { ref: frameworkRef, ...frameworkField } = register("framework");
-  const { ref: incidentRef, ...incidentField } = register("incident");
   const isReadOnly = isSubmitting || isSubmitSuccessful;
   const statusRef = useRef<HTMLOutputElement>(null);
   const hasStartedRef = useRef(false);
@@ -155,6 +150,7 @@ export function DesignPartnerForm(
           Email (required)
         </label>
         <input
+          {...register("email")}
           required
           aria-describedby={emailDescribedBy}
           aria-invalid={emailError != null}
@@ -162,8 +158,6 @@ export function DesignPartnerForm(
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="partner-email"
           maxLength={EMAIL_MAX_LENGTH}
-          {...emailField}
-          ref={emailRef}
           placeholder="name@company.com"
           readOnly={isReadOnly}
           type="email"
@@ -189,10 +183,9 @@ export function DesignPartnerForm(
       >
         <label htmlFor="partner-company-website">Leave this field empty</label>
         <input
+          {...register("companyWebsite")}
           autoComplete="off"
           id="partner-company-website"
-          {...companyWebsiteField}
-          ref={companyWebsiteRef}
           tabIndex={-1}
           type="text"
         />
@@ -205,13 +198,12 @@ export function DesignPartnerForm(
           Which agent or framework do you use? (required)
         </label>
         <input
+          {...register("framework")}
           required
           aria-invalid={frameworkError != null}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="partner-framework"
           maxLength={FRAMEWORK_MAX_LENGTH}
-          {...frameworkField}
-          ref={frameworkRef}
           placeholder="Claude Code, Cursor, Codex"
           readOnly={isReadOnly}
           type="text"
@@ -236,13 +228,12 @@ export function DesignPartnerForm(
           What was the last agent mistake that cost you time? (required)
         </label>
         <textarea
+          {...register("incident")}
           required
           aria-invalid={incidentError != null}
           className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-24 w-full rounded-[6px] border px-3 py-2"
           id="partner-incident"
           maxLength={INCIDENT_MAX_LENGTH}
-          {...incidentField}
-          ref={incidentRef}
           readOnly={isReadOnly}
           aria-describedby={
             incidentError == null ? undefined : "partner-incident-error"
