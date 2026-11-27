@@ -6,20 +6,14 @@ These conventions apply to every service and language. Each service conventions 
 
 Write each use case explicitly. Keep duplication at application call sites. Delete application helpers that only remove duplication. In tests, call the code under test explicitly in each test.
 
-Do not add a helper that only removes duplication:
+Each configuration loader calls the parser with its own type:
 
-```ts
-const saveActive = (id: string) => store.save({ id, active: true });
+```go
+// In LoadHealth:
+cfg, err := env.ParseAs[Health]()
 
-export const addMember = (id: string) => saveActive(id);
-export const restoreMember = (id: string) => saveActive(id);
-```
-
-Call the operation directly in each use case:
-
-```ts
-export const addMember = (id: string) => store.save({ id, active: true });
-export const restoreMember = (id: string) => store.save({ id, active: true });
+// In LoadDataDir:
+cfg, err := env.ParseAs[dataDirectory]()
 ```
 
 ## Test the source
