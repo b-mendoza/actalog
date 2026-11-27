@@ -9,6 +9,10 @@
 - Keep each diff limited to the task requirements. A reviewer must be able to map each hunk to the stated goal. Exclude unrelated refactors and reformatting. Do not add documentation, a helper script, an abstraction, or a test file when the task does not require it. Extend the canonical file when the task does not require a new file and the canonical file can hold the change. Report unrelated bugs and cleanup options to the maintainer instead of adding them to the diff.
 - Build compatibility code for real consumers. Add a compatibility shim, deprecation path, or fallback when an actual contract requires it. Actual contracts include a published API, persisted data, and deployed clients. If no contract requires the old path, make the change and delete that path.
 
+## Skill names
+
+- When a skill names another skill with a plugin prefix, load the project skill that has the same name without the prefix. Do this only if the project registers that skill.
+
 ## Safe execution
 
 - Use the same target for a check and the step that depends on it. Run a dependent step only after its check, branch switch, or directory change succeeds. Stop if the check or change fails.
