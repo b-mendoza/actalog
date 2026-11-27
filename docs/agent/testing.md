@@ -1,7 +1,5 @@
 # Testing principles
 
-Use these general test practices in every service and language. For facts, the code is the source of truth.
-
 ## Test scope
 
 - Test the decisions that application code makes. Cover branching logic, routing, wiring, and code-owned transformations. A change needs a test when it adds or changes a decision, or when [Test layers](#test-layers) requires a test for the surface that it changes.

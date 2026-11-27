@@ -1,7 +1,5 @@
 # Code design
 
-Use these general design practices in every service and language. For facts, the code is the source of truth.
-
 ## Construction over validation
 
 - Construct a structured value when one part of it can vary. Accept the variable part as input. Keep the fixed parts in code. Check whether construction can remove a state before you add validation for it. When construction removes an invalid state, delete its validator and rejection tests.

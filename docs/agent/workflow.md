@@ -1,7 +1,5 @@
 # Workflow and task scoping
 
-These are general work practices. For facts, the code is the source of truth.
-
 ## Simplicity
 
 - Use a solution with the least complexity that solves the problem. Before implementation, check whether fewer abstractions can solve it. Reject design made for possible future requirements that no current consumer has. Choose a design that a junior developer can understand in five minutes.
