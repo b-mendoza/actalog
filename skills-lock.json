@@ -115,10 +115,10 @@
     },
     "pr-creator": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/pr-creator/SKILL.md",
-      "computedHash": "de75042b1e1b52fb7c1399a5d2d93013cb726b3858f7449c1b428650998d90f8"
+      "computedHash": "a0f1408c716bde07d2d19710572d982bac4e72403cbdeb2418b7a64c45d7d7a6"
     },
     "receiving-code-review": {
       "source": "obra/superpowers",
