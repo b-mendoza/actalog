@@ -179,3 +179,37 @@ Upload media to a secret gist because an agent can upload to it without a browse
 The GitHub command line rejects media files for a gist. Add each media file to the gist with git.
 
 Embed each image in its scenario. Link to each video in its scenario.
+
+For a page or interaction, use a table with Before and After columns in the scenario. Put the short commit for each side in its column heading. Put the image in each cell with a caption below it that describes what it shows. The table lets the reader compare both sides in one place and see which code each side shows.
+
+For a command or endpoint, label the two outputs Before and After and give the short commit with each label. Put each output in its own code block because output does not fit in a table cell.
+
+````markdown
+### Happy paths
+
+- View an empty list
+
+  1. Open the list page with no items.
+  2. Read the message below the list title.
+
+  | Before (`1a2b3c4`)                                                                            | After (`5d6e7f8`)                                                                                   |
+  | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+  | ![Before screenshot](PLACEHOLDER_BEFORE_SCREENSHOT_URL)<br>The area below the title is blank. | ![After screenshot](PLACEHOLDER_AFTER_SCREENSHOT_URL)<br>The page shows “No items” below the title. |
+
+- Request an empty list
+
+  1. With no items, send a GET request to `/items`.
+  2. Read the response body.
+
+  **Before (`1a2b3c4`)**
+
+  ```json
+  { "items": null }
+  ```
+
+  **After (`5d6e7f8`)**
+
+  ```json
+  { "items": [] }
+  ```
+````
