@@ -40,7 +40,7 @@ Follow this section only in the Claude Code harness. Use the native `Agent` tool
 | `claude-fable-5-2` | Very complex work: architecture plans, refactor and migration plans, design reviews, deep research, and tasks that `gpt-6.2-astra` did not solve. | `model`: `fable`                                                       | No model is higher. Report the block to the user. |
 
 - When the harness does not offer `claude-haiku-5-5`, use `gpt-6.2-sol` at `low` effort.
-- Omit `model` for both GPT models. The parameter does not accept them. `CLAUDE_CODE_SUBAGENT_MODEL` sets the default to `gpt-6.2-sol`. A model in the agent definition overrides the default. A `model` argument overrides the definition.
+- Omit `model` for both GPT models. The parameter does not accept them. `CLAUDE_CODE_SUBAGENT_MODEL` sets the default to `gpt-6.2-sol[1m]`. A model in the agent definition overrides the default. A `model` argument overrides the definition.
 - Do not use `fork`. It always uses the orchestrator's model. For `Explore` and `Plan`, set `model` to `haiku` or `fable`. These built-in types do not use the default and cannot run either GPT model.
 
 ### Effort and escalation
