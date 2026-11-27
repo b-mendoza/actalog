@@ -44,10 +44,8 @@ Report as a blocking bug.
   - Configuration in `.github/`, `.cursor/`, Dockerfiles, compose files,
     `vercel.json`, `renovate.json`, or `lefthook.yml` that does not change routing
     or wiring.
-- When the shared guide requires a test, require the tests to reach the success
-  result, each new or changed limit, and each new or changed failure result.
-  Do not accept a success test alone when a limit or failure result is new or
-  changed.
+- When the shared guide requires a test, require coverage of success, each new or
+  changed limit, and each new or changed failure.
 - Use these paths when the shared guide requires a test. Do not require a
   test because of the changed path alone.
   - Find browser tests in `frontend/e2e/`. For frontend HTTP route handlers,
