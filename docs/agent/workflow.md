@@ -23,5 +23,5 @@
 
 ## Task management
 
-- Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to an [environment gap issue](verification.md#environment-gaps) or a [lint rule defect issue](verification.md#lint-rule-defects).
+- Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to the [issues that verification requires](verification.md#verification-issues).
 - Split a large task into units that developers can merge, test, and review independently. Give each unit a clear definition of done. Avoid dependencies that block its work.
