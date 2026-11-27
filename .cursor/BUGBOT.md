@@ -78,8 +78,7 @@ For `**/*.md`, report violations of the following rules as non-blocking bugs:
 - Prefer the simplest word that keeps the meaning. Require one consistent word
   for one concept. Keep technical names, identifiers, commands, and code exact.
 - Require general guides to describe general practices, not specific
-  implementations.
-- Accept factual references about architecture and known issues.
+  implementations. Accept factual references about architecture and known issues.
 - Accept specific decided patterns in `frontend/docs/conventions.md` and
   `cli/docs/conventions.md` when two or more patterns are valid.
 - In these convention files, require a reason for each choice. Verify that each
