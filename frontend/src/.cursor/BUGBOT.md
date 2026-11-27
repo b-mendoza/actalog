@@ -1,21 +1,14 @@
 These rules apply to `frontend/src/**`.
 
-## Boundary contracts
-
 Report as a blocking bug.
 
-- Require each boundary to declare and validate external input before domain logic
-  runs.
-- Require contract violations and unknown values to fail with a clear error.
-
-## Frontend server HTTP boundaries
-
-Report as a blocking bug.
-
-- Require service URLs from request-scoped application bindings.
-- Require server code to return client-safe errors.
-- Reject client-facing messages that include backend response bodies, service
-  URLs, schema issues, or dependency error text.
+- **Boundary contracts:** Require each boundary to declare and validate external
+  input before domain logic runs. Require contract violations and unknown values
+  to fail with a clear error.
+- **Frontend server HTTP boundaries:** Require service URLs from request-scoped
+  application bindings. Require server code to return client-safe errors. Reject
+  client-facing messages that include backend response bodies, service URLs,
+  schema issues, or dependency error text.
 
 ## Partial call assertions
 
