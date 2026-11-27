@@ -105,3 +105,10 @@ Report as a blocking bug.
   explicit, meaningful constraint.
 - **Failed checks:** Require a fix for the cause of a failed check. Accept a
   narrow exception with a stated reason. Reject broad exceptions.
+
+Report as a non-blocking bug.
+
+- **Test payloads:** Require each test to build request and response payloads
+  from the concrete typed contracts at the call site. Require serialization at
+  that call site and a check of each error. Accept raw wire literals only in
+  dedicated wire-contract tests.

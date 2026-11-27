@@ -8,15 +8,6 @@ Report as a blocking bug.
   runs.
 - Require contract violations and unknown values to fail with a clear error.
 
-## Test payloads
-
-Report as a non-blocking bug.
-
-- Require each test to build request and response payloads from the concrete typed
-  contracts at the call site.
-- Require serialization at that call site and a check of each error.
-- Accept raw wire literals only in dedicated wire-contract tests.
-
 ## Frontend server HTTP boundaries
 
 Report as a blocking bug.
