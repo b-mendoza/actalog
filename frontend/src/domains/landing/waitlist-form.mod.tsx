@@ -30,10 +30,6 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
     reValidateMode: "onSubmit",
   });
   const { email: emailError, framework: frameworkError } = errors;
-  const { ref: emailRef, ...emailField } = register("email");
-  const { ref: companyWebsiteRef, ...companyWebsiteField } =
-    register("companyWebsite");
-  const { ref: frameworkRef, ...frameworkField } = register("framework");
   const isReadOnly = isSubmitting || isSubmitSuccessful;
   const statusRef = useRef<HTMLOutputElement>(null);
   const hasStartedRef = useRef(false);
@@ -139,6 +135,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
           Email (required)
         </label>
         <input
+          {...register("email")}
           required
           aria-describedby={emailDescribedBy}
           aria-invalid={emailError != null}
@@ -147,8 +144,6 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
           id="waitlist-email"
           maxLength={EMAIL_MAX_LENGTH}
           readOnly={isReadOnly}
-          {...emailField}
-          ref={emailRef}
           placeholder="name@company.com"
           type="email"
         />
@@ -173,10 +168,9 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       >
         <label htmlFor="waitlist-company-website">Leave this field empty</label>
         <input
+          {...register("companyWebsite")}
           autoComplete="off"
           id="waitlist-company-website"
-          {...companyWebsiteField}
-          ref={companyWebsiteRef}
           tabIndex={-1}
           type="text"
         />
@@ -189,6 +183,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
           Which agent or framework do you use? (optional)
         </label>
         <input
+          {...register("framework")}
           aria-invalid={frameworkError != null}
           aria-describedby={
             frameworkError == null ? undefined : "waitlist-framework-error"
@@ -198,8 +193,6 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
           maxLength={FRAMEWORK_MAX_LENGTH}
           readOnly={isReadOnly}
           list="waitlist-frameworks"
-          {...frameworkField}
-          ref={frameworkRef}
           placeholder="Claude Code, Cursor, Codex"
           type="text"
         />
