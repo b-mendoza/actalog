@@ -128,6 +128,17 @@ This preference applies to data. It does not apply to dependencies such as the R
 
 If the function returns the shared value or passes it to other code, give the receiver a copy when it can change the value. Copy each nested part that the receiver can change. A new outer container does not protect shared nested values.
 
+```ts
+const ROOT_META = [{ charSet: "utf-8" }];
+
+export const Route = createRootRouteWithContext<RouterContext>()({
+  head() {
+    const meta = structuredClone(ROOT_META);
+    return { meta };
+  },
+});
+```
+
 Do not share one object if the receiver compares objects by identity or uses them as keys. Build a new object each time the function needs one, even if the object contains only fixed data. Keep only the fixed inputs at module scope.
 
 Do not put fixed data in the function body:
@@ -161,22 +172,6 @@ func LabelText(labels []string) string {
 
 func DefaultLabelText() string {
 	return LabelText(defaultLabels)
-}
-```
-
-Give the caller a copy when it can change the returned labels:
-
-```ts
-const DEFAULT_LABELS = ["active", "archived"];
-
-export const copyLabels = (): string[] => structuredClone(DEFAULT_LABELS);
-```
-
-```go
-var defaultLabels = []string{"active", "archived"}
-
-func CopyLabels() []string {
-	return slices.Clone(defaultLabels)
 }
 ```
 
