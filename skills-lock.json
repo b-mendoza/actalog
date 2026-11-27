@@ -108,10 +108,10 @@
     },
     "planning-work-item-tasks": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/planning-work-item-tasks/SKILL.md",
-      "computedHash": "b2efca218efc7f9453a080b5f3196f926ff74910c3816e5b0c4d4f06e8617ae7"
+      "computedHash": "37b1f3e235817423c0bd3518fe46fd04a5fd5778b7b19b5de3185ac4d40d1fa4"
     },
     "pr-creator": {
       "source": "b-mendoza/agent-skills",
