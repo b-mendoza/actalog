@@ -9,22 +9,12 @@ const TERMINAL_WALKTHROUGH_CAPTION =
   "Walkthrough of the planned wrap, snapshot, and undo.";
 const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned signed log.";
 
-const DEFAULT_TABS = [
+const TABS = [
   { panel: TERMINAL_PANEL, label: "Terminal" },
   { panel: RECORD_PANEL, label: "Log" },
 ] as const;
 
-type Tab<Panel extends typeof TERMINAL_PANEL | typeof RECORD_PANEL> = Readonly<{
-  label: string;
-  panel: Panel;
-}>;
-type Tabs =
-  | readonly [Tab<typeof TERMINAL_PANEL>, Tab<typeof RECORD_PANEL>]
-  | readonly [Tab<typeof RECORD_PANEL>, Tab<typeof TERMINAL_PANEL>];
-
-export function ProposedTerminal({
-  tabs = DEFAULT_TABS,
-}: Readonly<{ tabs?: Tabs }>) {
+export function ProposedTerminal() {
   const [panel, setPanel] = useState<"terminal" | "record">(TERMINAL_PANEL);
   const isRecord = panel === RECORD_PANEL;
   const captionId = isRecord ? "record-caption" : "terminal-caption";
@@ -41,7 +31,7 @@ export function ProposedTerminal({
           </p>
           <fieldset className="flex gap-1 border-0 p-0">
             <legend className="sr-only">Proposed output</legend>
-            {tabs.map((tab) => (
+            {TABS.map((tab) => (
               <button
                 key={tab.panel}
                 aria-pressed={panel === tab.panel}
