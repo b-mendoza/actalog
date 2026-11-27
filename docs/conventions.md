@@ -73,44 +73,9 @@ window.addEventListener("scroll", onScroll, PASSIVE_SCROLL_OPTIONS);
 
 Build test request and response payloads from concrete typed contracts at each call site. Serialize there and check each error. Use raw wire literals only in dedicated wire-contract tests.
 
-Do not replace a typed contract with raw JSON in a behavior test:
-
-```ts
-const request = new Request("https://service.invalid/early-access", {
-  method: "POST",
-  body: '{"email":"member@example.com","form":"waitlist","framework":"","companyWebsite":""}',
-});
-```
-
 ```go
-body := []byte(`{"ok":true,"operation":"snapshot"}`)
-recorder := httptest.NewRecorder()
-_, _ = recorder.Write(body)
-```
-
-Build and serialize the typed value at the test call site:
-
-```ts
-import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
-
-const payload: EarlyAccessInput = {
-  email: "member@example.com",
-  form: "waitlist",
-  framework: "",
-  companyWebsite: "",
-};
-const request = new Request("https://service.invalid/early-access", {
-  method: "POST",
-  body: JSON.stringify(payload),
-});
-```
-
-```go
-payload := recovery.New("snapshot")
-body, err := json.Marshal(payload)
-require.NoError(t, err)
-recorder := httptest.NewRecorder()
-_, err = recorder.Write(body)
+request := Request{Version: Version, Method: MethodSubmitEvent, Event: &event}
+body, err := json.Marshal(request)
 require.NoError(t, err)
 ```
 
