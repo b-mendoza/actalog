@@ -21,8 +21,6 @@ const ONE_MINUTE_STALE_TIME = 60_000;
 const QUERY_CLIENT_OPTIONS = {
   defaultOptions: {
     queries: { staleTime: ONE_MINUTE_STALE_TIME },
-    dehydrate: { serializeData: stringify },
-    hydrate: { deserializeData: parse },
   },
 };
 
