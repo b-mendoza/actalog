@@ -55,38 +55,11 @@ const diagnosticMessage = "set a positive Timeout on this http.Client; a missing
 
 Fix failed-check causes. Keep exceptions at the narrowest supported scope and state the reason. Do not add broad file or scope exceptions.
 
-Do not hide an unchecked failure:
-
-```ts
-import { writeFile } from "node:fs/promises";
-
-export async function writeReport(path: string, data: string) {
-  void writeFile(path, data);
-}
-```
+Do not hide an unchecked failure. Let the caller receive the failure:
 
 ```go
-func writeReport(writer io.Writer, data []byte) error {
-	_, _ = writer.Write(data)
-	return nil
-}
-```
-
-Let the caller receive the failure:
-
-```ts
-import { writeFile } from "node:fs/promises";
-
-export async function writeReport(path: string, data: string) {
-  await writeFile(path, data);
-}
-```
-
-```go
-func writeReport(writer io.Writer, data []byte) error {
-	_, err := writer.Write(data)
-	return err
-}
+_, writeErr := file.Write(data)
+return errors.Join(writeErr, file.Chmod(privateMode), file.Sync(), file.Close())
 ```
 
 ## Typed test payloads
