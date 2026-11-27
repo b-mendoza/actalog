@@ -50,7 +50,6 @@ When the harness does not offer `claude-haiku-5-5`, use `gpt-6.2-sol` at `low` e
 - For `gpt-6.2-astra`, set `subagent_type` to `gpt-6.2-astra`. The `gpt-6.2-astra` agent definition sets the model. A `model` value replaces the model of the definition.
 - For `gpt-6.2-sol`, use a `subagent_type` whose definition sets no `model`, such as `general-purpose`. The `CLAUDE_CODE_SUBAGENT_MODEL` environment variable makes `gpt-6.2-sol` the default subagent model. A `model` in the agent definition replaces the default. Do not use `fork`, because a fork always runs on the model of the orchestrator's thread.
 - For the built-in `Explore` and `Plan` agent types, set the `model` parameter to `haiku` or `fable`. These types do not use the default subagent model. They cannot run `gpt-6.2-sol` or `gpt-6.2-astra`.
-- Use the Codex and Grok harnesses only for web reads and adjudication.
 
 ### Effort
 
@@ -84,19 +83,9 @@ For a design decision, do these steps in order.
 1. Ask `claude-fable-5-2` for a written plan. State the scope in the brief, and ask for the simplest design that satisfies the requirements.
 2. Delegate the implementation of the plan to `gpt-6.2-astra` or `gpt-6.2-sol`.
 
-### Web reads
+### External harnesses
 
-- After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content.
-- For a blocked web page, use `gpt-6.2-sol` in the Codex harness. For X posts, use `grok-4.6` in the Grok harness, not `grok-4.7`.
+Use the Codex and Grok harnesses and `delegate_task` only for web reads and adjudication. Set the provider to `codex` for Codex or `grok` for Grok. Use `orchestrator_capabilities` to check that the provider offers the model. Set `reasoningEffort` in `target.options`.
 
-### Adjudication
-
-- An adjudication is a verdict on a judgment dispute between the orchestrator and a subagent.
-- In the Codex harness, use `gpt-6.2-astra` for an adjudication.
-- In the Grok harness, use `grok-4.7-build-fast` for an adjudication.
-
-### T3 Code
-
-- Use `delegate_task` only for web reads and adjudication. The provider is `codex` for the Codex harness and `grok` for the Grok harness.
-- Use `orchestrator_capabilities` to make sure that the provider offers the model.
-- Set the effort level in `target.options`. The option is `reasoningEffort`.
+- **Web reads:** After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content. Use `gpt-6.2-sol` in Codex for a blocked page. For X posts, use `grok-4.6` in Grok, not `grok-4.7`.
+- **Adjudication:** For a verdict on a judgment dispute between the orchestrator and a subagent, use `gpt-6.2-astra` in Codex or `grok-4.7-build-fast` in Grok.
