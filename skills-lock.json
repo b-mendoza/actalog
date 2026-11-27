@@ -10,10 +10,10 @@
     },
     "clarifying-assumptions": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/clarifying-assumptions/SKILL.md",
-      "computedHash": "1cd836a7c3bed4f00c319726f7beff7986b9c0c1e3d4fa36e83a6748915ef09c"
+      "computedHash": "817af2e59d51ac684664beda0d4552af8e53b6a1a1b5cef4e5568e295fa740fc"
     },
     "committing-scoped-changes": {
       "source": "b-mendoza/agent-skills",
