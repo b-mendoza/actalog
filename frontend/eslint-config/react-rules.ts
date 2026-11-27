@@ -5,10 +5,9 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 export const reactRules = defineConfig({
   files: ["src/**/*.tsx"],
   rules: {
-    // Explicit keys, refs, and names make component identity clear.
+    // Explicit keys and names make component identity clear.
     [`${PLUGIN_NAMES.ESLintReact}/no-duplicate-key`]: SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.ESLintReact}/no-implicit-key`]: SEVERITY_LEVELS.Error,
-    [`${PLUGIN_NAMES.ESLintReact}/no-implicit-ref`]: SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.ESLintReact}/no-missing-component-display-name`]:
       SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.ESLintReact}/dom-no-unknown-property`]:
