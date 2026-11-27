@@ -12,22 +12,19 @@ Passing tests do not prove that a change is correct. Complete these steps after 
 
 State what the checks cannot detect. Report each part of the change that you cannot exercise. Report each area that has no automated check. Treat each item as a known gap. A gap does not permit you to skip verification. A passing result does not show coverage that the check lacks. When the environment causes a gap, follow [Verification issues](#verification-issues).
 
-## Runtime checks
-
-- Passing automated checks do not complete verification. After they pass, run the application and use the changed behavior as its user does.
-- Use a browser for a page or an interaction. Use a terminal for a command. Send a request for an HTTP endpoint. Use another tool when the behavior needs it.
-- Use the production build when the development runtime does not have the changed behavior.
-- List and exercise each user flow that uses the changed code. Exercise each affected happy path, edge case, and error case. Classify each case by [Test scope](testing.md#test-scope).
-- Run a destructive operation only on a disposable target that you created for the check.
-- A change with no runtime behavior needs no runtime check. State that, and run the check that fits the change.
-
 ## Task evidence
 
-- Give the evidence in each task result, not only in a pull request.
-- For a page or an interaction in a browser, give a screenshot of each state. Also give a video for a flow with more than one step.
-- For a command, give the command and its output as text. A recording is optional.
-- For an HTTP endpoint, give the request and the response as text.
-- For a change with no runtime behavior, give the output of the check that fits the change.
+- After automated checks pass, do the runtime check. Run the application and use the changed behavior as its user does. Use the production build when the development runtime does not have the changed behavior.
+- List and exercise each user flow that uses the changed code. Exercise each affected happy path, edge case, and error case. Classify each case by [Test scope](testing.md#test-scope).
+- Run a destructive operation only on a disposable target that you created for the check.
+
+Give the evidence in each task result, not only in a pull request:
+
+- For a page or interaction, use a browser. Give a screenshot of each state. Also give a video for a flow with more than one step.
+- For a command, run it in a terminal. Give the command and its output as text. A recording is optional.
+- For an HTTP endpoint, send a request. Give the request and response as text.
+- Use another tool when the behavior needs it.
+- If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.
 
 Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
 
