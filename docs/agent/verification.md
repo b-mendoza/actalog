@@ -24,12 +24,12 @@ State what the checks cannot detect. Report each part of the change that you can
 ## Task evidence
 
 - Give the evidence in each task result, not only in a pull request.
-- Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence.
-- Save evidence files in a location that git ignores. Give each path in the result.
 - For a page or an interaction in a browser, give a screenshot of each state. Also give a video for a flow with more than one step.
 - For a command, give the command and its output as text. A recording is optional.
 - For an HTTP endpoint, give the request and the response as text.
 - For a change with no runtime behavior, give the output of the check that fits the change.
+
+Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
 
 If you cannot run a surface, report an [environment gap](#verification-issues). Give the best evidence you can get below that level. Do not substitute lower-level evidence for a surface you can run. A passing test is not evidence of browser behavior.
 
