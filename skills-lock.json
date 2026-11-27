@@ -31,10 +31,10 @@
     },
     "diagnosing-root-causes": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/diagnosing-root-causes/SKILL.md",
-      "computedHash": "06c6947fb129d75f6aad0973cbf8192bb88cdc781f519b1e5bf2c1a9b493b123"
+      "computedHash": "2bab8bd1cb34cf693b3da216000e6b70c8d52a1b51208958761f528ac396555b"
     },
     "domain-modeling": {
       "source": "mattpocock/skills",
