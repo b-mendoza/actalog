@@ -18,9 +18,7 @@ import {
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
 
-const SECTION_VIEW_START = 0;
 const CAPTURE_OPTIONS = { capture: true };
-const SECTION_OBSERVER_OPTIONS = { threshold: [SECTION_VIEW_START] };
 const PASSIVE_SCROLL_OPTIONS = { passive: true };
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
 const SCROLL_PERCENT_BASE = 100;
@@ -132,7 +130,7 @@ function observeLandingSections(): () => void {
       seen.add(section);
       trackLandingEvent("section_viewed", { section });
     }
-  }, SECTION_OBSERVER_OPTIONS);
+  });
   const sections = document.querySelectorAll("[data-landing-section]");
   for (const section of sections) {
     observer.observe(section);
