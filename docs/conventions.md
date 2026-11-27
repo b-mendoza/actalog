@@ -145,37 +145,15 @@ Do not share one object if the receiver compares objects by identity or uses the
 const buildFallbackHead = (meta = LANDING_STATIC_META) => ({ meta });
 ```
 
-Do not put fixed data in the function body:
-
-```ts
-export const labelText = (): string => ["active", "archived"].join(", ");
-```
+`Gap.valid` passes the package value to `slices.Contains`:
 
 ```go
-func DefaultLabelText() string {
-	labels := []string{"active", "archived"}
-	return strings.Join(labels, ", ")
-}
-```
-
-Pass the fixed data as an input:
-
-```ts
-const DEFAULT_LABELS: readonly string[] = ["active", "archived"];
-
-export const labelText = (labels: readonly string[] = DEFAULT_LABELS): string =>
-  labels.join(", ");
-```
-
-```go
-var defaultLabels = []string{"active", "archived"}
-
-func LabelText(labels []string) string {
-	return strings.Join(labels, ", ")
+var gapRemedies = map[GapReason][]Remedy{
+	GapCapacity: {RemedyRetry},
 }
 
-func DefaultLabelText() string {
-	return LabelText(defaultLabels)
+func (g Gap) valid() bool {
+	return slices.Contains(gapRemedies[g.Reason], g.Remedy)
 }
 ```
 
