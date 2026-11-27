@@ -42,6 +42,10 @@ test("the landing copy follows product names, planned claims, alternatives, and 
       "Early stage: the undo layer is in design. We are looking for design partners.",
     ),
   ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Git" })).toHaveAttribute(
+    "href",
+    "https://git-scm.com/docs/git",
+  );
   expect(container).toHaveTextContent("Rubrik Agent Rewind");
   expect(container).toHaveTextContent("Keycard");
   expect(container).toHaveTextContent(
