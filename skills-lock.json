@@ -101,7 +101,7 @@
     },
     "planning-task-execution": {
       "source": "b-mendoza/agent-skills",
-      "commit": "f008e8aeeafe596a5820c8b215d6ad967c45f167",
+      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
       "sourceType": "github",
       "skillPath": "skills/planning-task-execution/SKILL.md",
       "computedHash": "1b0a071bf0144020cebeb435e9b264d04e15a183c9a2f622e9f6bd38b080b2b2"
