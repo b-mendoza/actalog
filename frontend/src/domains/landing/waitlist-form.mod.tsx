@@ -27,7 +27,6 @@ const FRAMEWORK_ERROR_PROPS = {
 };
 
 export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
-  const defaultValues = structuredClone(WAITLIST_FORM_OPTIONS.defaultValues);
   const {
     register,
     handleSubmit,
@@ -37,7 +36,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
     z.input<typeof waitlistFormSchema>,
     unknown,
     z.output<typeof waitlistFormSchema>
-  >({ ...WAITLIST_FORM_OPTIONS, defaultValues });
+  >(WAITLIST_FORM_OPTIONS);
   const { email: emailError, framework: frameworkError } = errors;
   const { ref: emailRef, ...emailField } = register("email");
   const { ref: companyWebsiteRef, ...companyWebsiteField } =
