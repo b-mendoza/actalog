@@ -178,8 +178,6 @@ Use the attach option of the GitHub command line when you create or edit the pul
 
 In the pull request description, refer to each image and video attachment by its local path. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the attachments. Run the attachment command from that directory. Use the same relative path for each attachment in the description and in the attach option.
 
-This command attaches two images and two videos to the description of pull request 123:
-
 ```shell
 cd .handoffs/pr-evidence &&
   gh pr edit 123 \
