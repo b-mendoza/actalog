@@ -208,23 +208,6 @@ For a scenario with no state before the change, give evidence for the head commi
   | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
   | ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
 
-- Request an empty list
-
-  1. With no items, send a GET request to `/items`.
-  2. Read the response body.
-
-  **Before (`1a2b3c4`)**
-
-  ```json
-  { "items": null }
-  ```
-
-  **After (`5d6e7f8`)**
-
-  ```json
-  { "items": [] }
-  ```
-
 - Open the menu
 
   1. Select the menu button.
