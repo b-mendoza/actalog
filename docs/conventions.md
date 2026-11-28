@@ -176,7 +176,7 @@ Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a 
 
 Use the attach option of the GitHub command line when you create or edit the pull request description. The attach option uploads media without a browser. GitHub hosts the attachments. On a private repository, only people with access can open the attachments. Your account needs push access to the repository. Follow the [task evidence rules](agent/verification.md#task-evidence) to remove secrets and personal data before upload.
 
-Refer to each image by its local path in the pull request description. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the media. Run the attachment command from that directory. Use the same relative path for each media file in the description and in the attach option.
+In the pull request description, refer to each image and video attachment by its local path. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the attachments. Run the attachment command from that directory. Use the same relative path for each attachment in the description and in the attach option.
 
 This command attaches two images and two videos to the description of pull request 123:
 
