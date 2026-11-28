@@ -191,9 +191,11 @@ cd .handoffs/pr-evidence &&
     --attach ./menu-after.mp4
 ```
 
+For a page or interaction, give a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
+
 Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request. If the change alters motion or timing that exists before the change, give a video of each state. Label each video Before or After with its short commit.
 
-For a page or interaction, use a table with Before and After columns if the scenario shows the state before the change. The table lets readers compare both states in one place. Put the short commit for each side in its column heading. The short commit identifies the code for that state. Put the image in each cell. Add a caption below each image. The caption tells readers what the image shows.
+For screenshots, use a table with Before and After columns if the scenario shows the state before the change. The table lets readers compare both states in one place. Put the short commit for each side in its column heading. The short commit identifies the code for that state. Put the image in each cell. Add a caption below each image. The caption tells readers what the image shows.
 
 For a command or endpoint, label the outputs Before and After if the scenario shows the state before the change. Give the short commit with each label. Put each output in its own code block. Output does not fit in a table cell.
 
