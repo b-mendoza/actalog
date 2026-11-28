@@ -2,5 +2,5 @@ triggers:
   # Avoid repeated automatic reviews on later pushes.
   frequency: oncePerPr
 prSummary:
-  # Post the summary as a comment. The author keeps the PR description.
+  # The author keeps the PR description.
   mode: comment
