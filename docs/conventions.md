@@ -190,7 +190,7 @@ cd .handoffs/pr-evidence &&
     --attach ./menu-after.mp4
 ```
 
-For a page or interaction, give a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
+Follow the [task evidence rules](agent/verification.md#task-evidence) to select the medium.
 
 Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request. If the change alters motion or timing that exists before the change, give a video of each state. Label each video Before or After with its short commit.
 
