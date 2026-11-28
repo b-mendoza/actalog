@@ -20,7 +20,7 @@
 - Separate each required repair from each suggestion.
 - Give a verdict.
 - Check the CI status of the head commit. A local check does not replace it.
-- If you can run the code, repeat each scenario in the pull request on the head commit. Also repeat it on the merge base if the pull request shows the state before the change. Report each result that differs from the pull request. Report each short commit in the pull request that names neither the head commit nor the merge base.
+- If you can run the code, repeat each scenario in the pull request on the head commit. Also repeat it on the merge base if the pull request shows the state before the change. Report each result that differs from the pull request. Check each short commit that the pull request uses as an evidence label or as the name of the head commit or the merge base. Report each one that identifies neither commit.
 
 ## Task management
 
