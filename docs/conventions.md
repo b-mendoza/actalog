@@ -178,7 +178,7 @@ Use the attach option of the GitHub command line when you create or edit the pul
 
 Refer to each image by its local path in the pull request description. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the media. Run the attachment command from that directory. Use the same relative path for each media file in the description and in the attach option.
 
-This command attaches two images and three videos to the description of pull request 123:
+This command attaches two images and two videos to the description of pull request 123:
 
 ```shell
 cd .handoffs/pr-evidence &&
@@ -186,7 +186,6 @@ cd .handoffs/pr-evidence &&
     --body-file ./body.md \
     --attach ./before.png \
     --attach ./after.png \
-    --attach ./after.mp4 \
     --attach ./menu-before.mp4 \
     --attach ./menu-after.mp4
 ```
@@ -212,8 +211,6 @@ For a scenario with no state before the change, give evidence for the head commi
   | Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
   | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
   | ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
-
-  ![](./after.mp4)
 
 - Request an empty list
 
