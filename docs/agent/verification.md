@@ -37,7 +37,7 @@ If you cannot run a surface, report an [environment gap](#verification-issues). 
 - For each scenario where the change alters behavior that exists on the merge base, show the evidence before and after the change. Use the merge base of the head commit and the base branch for the state before the change. Use the [pull request evidence convention](../conventions.md#pull-request-evidence).
 - Under `Known gaps`, list each part of the change that you could not exercise.
 - Attach media to the pull request description as shown in the [pull request evidence convention](../conventions.md#pull-request-evidence). Do not commit evidence files.
-- If the head commit or the merge base changes after you write the description, give the check results for the new head commit. Capture the evidence again for each scenario. If you keep earlier evidence for a scenario instead, give the short commit where you captured it. List that scenario under `Known gaps`.
+- If the head commit or the merge base changes after you write the description, give the check results for the current head commit. Capture the evidence again for each scenario. If you keep earlier evidence for a scenario instead, give the short commit where you captured it. List that scenario under `Known gaps`.
 
 ## Verification issues
 
