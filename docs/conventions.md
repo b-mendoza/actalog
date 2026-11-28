@@ -174,7 +174,7 @@ Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a 
 
 ## Pull request evidence
 
-Use the attach option of the GitHub command line when you create or edit the pull request description. The attach option uploads media without a browser. GitHub hosts the attachments. On a private repository, only people with access can open the attachments. Your account needs push access to the repository. Follow the [task evidence rules](agent/verification.md#task-evidence) to remove secrets and personal data before upload.
+Use the attach option of the GitHub command line when you create or edit the pull request description. The attach option uploads media without a browser. GitHub hosts the attachments. On a private repository, only people with access can open the attachments. Your account needs push access to the repository. Follow the [task evidence rules](agent/verification.md#task-evidence). Use them to select the medium and remove secrets and personal data before upload.
 
 In the pull request description, refer to each image and video attachment by its local path. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the attachments. Run the attachment command from that directory. Use the same relative path for each attachment in the description and in the attach option.
 
@@ -189,8 +189,6 @@ cd .handoffs/pr-evidence &&
     --attach ./menu-before.mp4 \
     --attach ./menu-after.mp4
 ```
-
-Follow the [task evidence rules](agent/verification.md#task-evidence) to select the medium.
 
 Put each video reference alone in its own paragraph. GitHub shows a video player in the pull request. If the change alters motion or timing that exists before the change, give a video of each state. Label each video Before or After with its short commit.
 
