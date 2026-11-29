@@ -10,6 +10,12 @@
 - Make each decision in one place. Keep an independent guard at each trust boundary, even when another layer enforces the same decision. A trust boundary can be a network edge, a process boundary, or a write to storage. One guard must still protect its boundary if another guard fails.
 - Before you remove a duplicate decision, find its source. A generated file copies its source. It is not a second decision site. Keep the setting in the source.
 
+## Third-party integrations
+
+- Put each integration with a third-party library, API, or service behind an Actalog-owned interface.
+- Use inbound and outbound normalization layers at the interface. Keep third-party formats out of system code so you can replace the implementation without changing that code.
+- Give this separation lower priority for the database engine. The engine is unlikely to change.
+
 ## Names and comments
 
 - Give a collection a name that matches its type. Do not call a map a list.
