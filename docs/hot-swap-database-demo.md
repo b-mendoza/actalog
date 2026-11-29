@@ -3,7 +3,7 @@
 This is a planned local demo, not current behavior. No swap time,
 failed-request count, or latency figure has been measured.
 
-SQLite is a local prototype outside the [MVP scope](product-decisions.md#mvp-scope).
+SQLite is a local prototype outside the [MVP scope](product-decisions.md#build-order).
 
 ## Demo requirements
 
