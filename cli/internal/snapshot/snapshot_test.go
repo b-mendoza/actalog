@@ -479,9 +479,7 @@ func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
 	result := Snapshot(t.Context(), path, dataDir)
 	require.Nil(t, result.Error)
 	ref := "refs/actalog/snapshots/" + *result.SnapshotID
-	content, err := (repository{path: path}).git(t.Context(), "show", ref+":file.txt")
-	require.NoError(t, err)
-	require.Equal(t, "selected\n", string(content))
+	require.Equal(t, "selected\n", runGit(t, path, "--git-dir="+filepath.Join(path, ".git"), "show", ref+":file.txt"))
 	require.Equal(t, "other\n", readFile(t, filepath.Join(other, "file.txt")))
 }
 
