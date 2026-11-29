@@ -60,22 +60,16 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 
 ## First release
 
-ACT-6 is the current experiment. Its planned first-release scope is:
+ACT-6 is the current experiment. Its planned first-release scope is the list below. The [build order](#build-order) adds no requirement to ACT-6.
 
 - The hook connects to the relay through one shared private Unix path. Thin adapters and one-time native setup use this path. Normal launch commands stay unchanged. No wrapper is required.
-- Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement.
+- Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement. Adapters for Codex CLI and Cursor come later.
 - Teams, organizations, and individuals connect remotely through the hosted GUI or the hosted Actalog MCP server. The hosted timeline is the first GUI. Clerk is the OAuth 2.1 authorization provider. The Actalog MCP server is not an MCP proxy. The optional proxy is deferred.
 - Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through the hosted MCP server. The server returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
 - The relay bundles only bbolt, as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
 - The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or bbolt.
 - A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
 - Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
-
-The broader MVP goals below do not gate ACT-6:
-
-- Later adapters for Codex CLI and Cursor.
-- Pre-action snapshots and reversal for local files, git, Postgres on Neon/Supabase, and S3/R2.
-- Project or user policy and a per-session signed log.
 
 Out of scope for the first release and the MVP:
 
@@ -84,19 +78,19 @@ Out of scope for the first release and the MVP:
 
 ## Build order
 
-The broader product offer leads with validation. The roadmap below starts with recovery that developers can use. It does not gate the ACT-6 experiment or require identity, policy, recovery, or later adapters before ACT-6 can finish. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from the broader product scope.
+The broader product offer leads with validation. The roadmap below starts with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from the broader product scope.
 
 The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
 
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
 1. **[Session identity](design.md#agent-identity) and [interception](design.md#interception), week 1.** Support Cursor and Claude Code, including Claude Code shell hooks. Send every intercepted action to the hosted system. An unsigned record is enough at this milestone.
-2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
-3. **[Local filesystem and git snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
-4. **[Postgres](design.md#postgres) and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support snapshots and restores for both targets.
+2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults for project or user policy with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
+3. **[Local filesystem and git pre-action snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
+4. **[Postgres](design.md#postgres) on Neon/Supabase and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support pre-action snapshots and restores for both targets.
 5. **[Signed log](design.md#signed-log), [hosted timeline](design.md#timeline-and-rollback), and [demo](hot-swap-database-demo.md), weeks 5 to 6.** Give teams hosted access to the signed log. Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. The demo design specifies the planned local cutover.
 
-Exit the broader MVP only when every in-scope harness and target works, including reversal of destructive actions. This is not an ACT-6 exit requirement. Check the [local verification guarantees and limits](design.md#local-verification-mvp). One question remains open: which surfaces let Actalog capture state before an action without blocking the action?
+Exit the MVP only when every in-scope harness and target works, including reversal of destructive actions. Check the [local verification guarantees and limits](design.md#local-verification-mvp). One question remains open: which surfaces let Actalog capture state before an action without blocking the action?
 
 ### Phase 2: Developers and teams
 
