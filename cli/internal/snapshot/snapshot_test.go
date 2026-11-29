@@ -88,7 +88,11 @@ func TestSnapshotRoundTripInFreshClone(t *testing.T) {
 func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	excludes := filepath.Join(t.TempDir(), "ignore")
+	require.NoError(t, os.WriteFile(excludes, []byte("private.txt\n"), 0o600))
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig"))
+	runGit(t, path, "config", "--global", "core.excludesFile", excludes)
+	require.NoError(t, os.WriteFile(filepath.Join(path, "private.txt"), []byte("private\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("ignored\n"), 0o600))
 	result := Snapshot(t.Context(), path, dataDir)
@@ -97,7 +101,7 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	bundle := filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID+".bundle")
 	heads := strings.Fields(runGit(t, path, "bundle", "list-heads", bundle, ref))
 	require.Equal(t, []string{strings.TrimSpace(runGit(t, path, "rev-parse", ref)), ref}, heads)
-	require.NotContains(t, runGit(t, path, "ls-tree", "-r", ref+"^3"), "keep.secret")
+	require.Equal(t, "loose.txt\n", runGit(t, path, "ls-tree", "-r", "--name-only", ref+"^3"))
 	info, err := os.Stat(bundle)
 	require.NoError(t, err)
 	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
@@ -364,24 +368,15 @@ func TestBundleReportsMissingRemotePrerequisite(t *testing.T) {
 	require.NoFileExists(t, filepath.Join(other, "file.txt"))
 }
 
-func TestCaptureHonorsGlobalExcludesWithoutUserIdentity(t *testing.T) {
+func TestCaptureWorksWithoutUserIdentity(t *testing.T) {
 	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	global := filepath.Join(t.TempDir(), "gitconfig")
-	excludes := filepath.Join(t.TempDir(), "ignore")
-	require.NoError(t, os.WriteFile(excludes, []byte("private.txt\n"), 0o600))
-	t.Setenv("GIT_CONFIG_GLOBAL", global)
-	runGit(t, path, "config", "--global", "core.excludesFile", excludes)
 	runGit(t, path, "config", "--unset", "user.name")
 	runGit(t, path, "config", "--unset", "user.email")
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "private.txt"), []byte("private\n"), 0o600))
-	saved := Snapshot(t.Context(), path, dataDir)
-	require.Nil(t, saved.Error)
+	saved := Snapshot(t.Context(), path, t.TempDir())
+	require.True(t, saved.OK, "%+v", saved.Error)
 	ref := "refs/actalog/snapshots/" + *saved.SnapshotID
 	require.Equal(t, "Actalog <actalog@localhost>", strings.TrimSpace(runGit(t, path, "show", "-s", "--format=%an <%ae>", ref)))
-	require.NotContains(t, runGit(t, path, "ls-tree", "-r", ref), "private.txt")
-	require.Equal(t, "private\n", readFile(t, filepath.Join(path, "private.txt")))
 }
 
 func TestLocalRefusalCanRestoreUntrackedFiles(t *testing.T) {
