@@ -49,7 +49,7 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 ## Engineering decisions
 
 - Follow the [guidance for local end-to-end tests and feature flags](agent/testing.md#local-end-to-end-tests).
-- Follow the [design rules for third-party integrations](agent/code-design.md#third-party-integrations).
+- Follow the [design rules for third-party integrations, including OpenTelemetry GenAI](agent/code-design.md#third-party-integrations).
 - Follow the [Go database access convention](../cli/docs/conventions.md#database-access).
 
 ## Text rules
