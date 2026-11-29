@@ -94,13 +94,13 @@ The MVP stack decision is Go for the backend/CLI and TypeScript/React for the fr
 2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
 3. **[Local filesystem and git snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
 4. **[Postgres](design.md#postgres) and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support snapshots and restores for both targets.
-5. **[Signed log](design.md#signed-log), [timeline UI](design.md#timeline-and-rollback), and [demo](hot-swap-database-demo.md), weeks 5 to 6.** Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. The demo design specifies the planned local cutover.
+5. **[Signed log](design.md#signed-log), [hosted timeline](design.md#timeline-and-rollback), and [demo](hot-swap-database-demo.md), weeks 5 to 6.** The hosted timeline is the first GUI. It reads records from hosted Postgres. Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. The demo design specifies the planned local cutover.
 
 Exit the broader MVP only when every in-scope harness and target works, including reversal of destructive actions. This is not an ACT-6 exit requirement. Check the [local verification guarantees and limits](design.md#local-verification-mvp). One question remains open: which surfaces let Actalog capture state before an action without blocking the action?
 
 ### Phase 2: Developers and teams
 
-- Add a hosted timeline, Postgres/S3 snapshots, 30-day retention, and recovery from multiple machines. Remote access to records is not part of this phase. It is part of the first release.
+- Add Postgres/S3 snapshots, 30-day retention, and recovery from multiple machines. Remote access to records is not part of this phase. It is part of the first release.
 - Give teams hosted access to the signed log.
 - Add shared team policies, Slack/mobile approval routing, signed audit export, and 1-year retention.
 - Start with 10 design partners on one stack: Claude Code, git, and Postgres.
