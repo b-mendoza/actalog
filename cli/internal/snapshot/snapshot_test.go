@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -316,22 +315,26 @@ func TestSnapshotRejectsActiveGitStates(t *testing.T) {
 }
 
 func TestSnapshotRejectsUnbornAndBareRepositories(t *testing.T) {
-	for _, bare := range []bool{false, true} {
-		t.Run(strconv.FormatBool(bare), func(t *testing.T) {
-			t.Setenv("HOME", t.TempDir())
-			t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
-			path := t.TempDir()
-			args := []string{"init", "-b", "main"}
-			if bare {
-				args = append(args, "--bare")
-			}
-			runGit(t, path, args...)
-			result := Snapshot(t.Context(), path, t.TempDir())
-			require.NotNil(t, result.Error)
-			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-			require.Equal(t, "none", result.Effect)
-		})
-	}
+	t.Run("unborn work tree", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+		t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+		path := t.TempDir()
+		runGit(t, path, "init", "-b", "main")
+		result := Snapshot(t.Context(), path, t.TempDir())
+		require.NotNil(t, result.Error)
+		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+		require.Equal(t, "none", result.Effect)
+	})
+	t.Run("populated bare repository", func(t *testing.T) {
+		path := newTestRepo(t)
+		bare := t.TempDir()
+		runGit(t, path, "clone", "--bare", path, bare)
+		result := Snapshot(t.Context(), bare, t.TempDir())
+		require.NotNil(t, result.Error)
+		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+		require.Equal(t, "none", result.Effect)
+	})
 }
 
 func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
