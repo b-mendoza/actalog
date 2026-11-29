@@ -46,6 +46,10 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 3. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
 4. Accept only `actalog_demo_*` databases in the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) to limit destructive tests to named targets. Refuse targets with database-level attributes the demo cannot restore to prevent silent loss.
 
+## Engineering decisions
+
+- Follow the [guidance for local end-to-end tests and feature flags](agent/testing.md#local-end-to-end-tests).
+
 ## Text rules
 
 - Use the terms in the [glossary](../GLOSSARY.md). Do not write a word that the glossary lists under _Avoid_.
