@@ -437,21 +437,34 @@ func TestRollbackPreservesIgnoredFileAtSavedUntrackedPath(t *testing.T) {
 	require.Equal(t, "current ignored\n", readFile(t, filepath.Join(path, "loose.txt")))
 }
 
-func TestRollbackPreservesIgnoredFileAtStagedAddition(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(path, "added.txt"), []byte("snapshot\n"), 0o600))
-	runGit(t, path, "add", "added.txt")
-	saved := Snapshot(t.Context(), path, dataDir)
-	require.Nil(t, saved.Error)
-	runGit(t, path, "reset", "--hard")
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitignore"), []byte("added.txt\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "added.txt"), []byte("current ignored\n"), 0o600))
-	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
-	require.Equal(t, "current ignored\n", readFile(t, filepath.Join(path, "added.txt")))
+func TestRollbackPreservesIgnoredFilesAtStagedPaths(t *testing.T) {
+	for _, test := range []struct{ name, staged, ignored string }{
+		{"exact path", "added.txt", "added.txt"},
+		{"ignored ancestor", "dir/sub/added.txt", "dir"},
+		{"ignored descendant", "dir", "dir/secret.txt"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := newTestRepo(t)
+			dataDir := t.TempDir()
+			staged := filepath.Join(path, test.staged)
+			require.NoError(t, os.MkdirAll(filepath.Dir(staged), 0o700))
+			require.NoError(t, os.WriteFile(staged, []byte("snapshot\n"), 0o600))
+			runGit(t, path, "add", test.staged)
+			saved := Snapshot(t.Context(), path, dataDir)
+			require.True(t, saved.OK, "%+v", saved.Error)
+			runGit(t, path, "reset", "--hard")
+			require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "info", "exclude"), []byte(test.ignored+"\n"), 0o600))
+			ignored := filepath.Join(path, test.ignored)
+			require.NoError(t, os.MkdirAll(filepath.Dir(ignored), 0o700))
+			require.NoError(t, os.WriteFile(ignored, []byte("current ignored\n"), 0o600))
+
+			result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
+			require.Equal(t, "none", result.Effect)
+			require.Equal(t, "current ignored\n", readFile(t, ignored))
+		})
+	}
 }
 
 func TestRefCreationFailureRestoresCapturedState(t *testing.T) {
