@@ -58,7 +58,7 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 - Sign outreach with "Bryan" only. Write "teams", not "small teams".
 - Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
 
-## MVP scope
+## First release
 
 ACT-6 is the current experiment. Its planned first-release scope is:
 
@@ -77,7 +77,7 @@ The broader MVP goals below do not gate ACT-6:
 - Pre-action snapshots and reversal for local files, git, Postgres on Neon/Supabase, and S3/R2.
 - Project or user policy and a per-session signed log.
 
-Out of scope:
+Out of scope for the first release and the MVP:
 
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, and Windows.
