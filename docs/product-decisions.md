@@ -72,8 +72,8 @@ ACT-6 is the current experiment. Its planned first-release scope is the list bel
 - Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement. Adapters for Codex CLI and Cursor come later.
 - Teams, organizations, and individuals connect remotely through the hosted GUI or the hosted Actalog MCP server. The hosted timeline is the first GUI. Clerk is the OAuth 2.1 authorization provider. The Actalog MCP server is not an MCP proxy. The optional proxy is deferred.
 - Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through the hosted MCP server. The server returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
-- The relay bundles only bbolt, as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
-- The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or bbolt.
+- The relay bundles only SQLite (`modernc.org/sqlite`, pure Go), as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
+- The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or its SQLite outbox.
 - A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
 - Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
 
