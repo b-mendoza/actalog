@@ -100,7 +100,7 @@ Exit the broader MVP only when every in-scope harness and target works, includin
 
 ### Phase 2: Developers and teams
 
-- Add Postgres/S3 snapshots, 30-day retention, and recovery from multiple machines. Remote access to records is not part of this phase. It is part of the first release.
+- Add 30-day retention, recovery from multiple machines, and the [paid remote storage](#recovery-decisions) for the Postgres/S3 snapshots. Remote access to records is not part of this phase. It is part of the first release.
 - Give teams hosted access to the signed log.
 - Add shared team policies, Slack/mobile approval routing, signed audit export, and 1-year retention.
 - Start with 10 design partners on one stack: Claude Code, git, and Postgres.
