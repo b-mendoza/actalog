@@ -111,6 +111,7 @@ Actalog does not disable all configuration or hooks.
 Git subprocesses have time limits, but the complete operation has no single deadline.
 
 The lock at `<common-git-dir>/actalog/operation.lock` coordinates Actalog operations across linked worktrees.
+Actalog holds the lock until the result append finishes, even if the append fails.
 A crash can leave a stale lock that blocks later operations.
 Confirm that no operation is active before removing it.
 Stop other Git commands, editors, and file writers before capture or rollback.
@@ -131,7 +132,7 @@ The output keeps `<`, `>`, and `&` literal.
 | Field            | Meaning                                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | `schema_version` | `1`.                                                                                                           |
-| `ok`             | Whether the operation and required local logging succeeded.                                                    |
+| `ok`             | Whether the operation, required local logging, and required cleanup succeeded.                                 |
 | `operation`      | `git.snapshot`, `git.rollback`, `pg.snapshot`, `pg.rollback`, or `usage`.                                      |
 | `operation_id`   | A new lowercase UUID v4 for this attempt.                                                                      |
 | `snapshot_id`    | The snapshot ID, or `null` when no ID is assigned. An assigned ID alone does not prove that capture succeeded. |
@@ -153,6 +154,11 @@ Other failures, including preflight and lock failures, attempt to append a resul
 A log failure sets `ok: false` even after `effect: completed`.
 It preserves an existing error code and adds the log failure to the message.
 If no earlier error exists, it returns `LOG_FAILED`.
+If Git lock release fails, Actalog sets `ok: false` in the returned result.
+It adds the release error to `error.message`.
+It keeps the current `error.code` or uses `OPERATION_FAILED` if there is no code.
+It does not change `effect`, `log`, or `snapshot_id`.
+It does not rewrite the log entry.
 Inspect completed or partial effects before retrying.
 
 | Error code                           | Meaning                                                                   | Usual next action   |

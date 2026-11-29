@@ -119,6 +119,25 @@ func (repo repository) lock() (func() error, error) {
 	return func() error { return os.Remove(path) }, nil
 }
 
+type resultFinisher func(string, recovery.Result, error) recovery.Result
+
+func (finish resultFinisher) locked(storeDir string, result recovery.Result, operationErr error, unlock func() error) recovery.Result {
+	result = finish(storeDir, result, operationErr)
+	cleanupErr := unlock()
+	if cleanupErr == nil {
+		return result
+	}
+	if result.Error == nil {
+		return result.Fail("OPERATION_FAILED", cleanupErr)
+	}
+	result.OK = false
+	result.Error = &recovery.CommandError{
+		Code:    result.Error.Code,
+		Message: errors.Join(errors.New(result.Error.Message), cleanupErr).Error(),
+	}
+	return result
+}
+
 func (repo repository) state(ctx context.Context) (string, error) {
 	index, err := repo.git(ctx, "ls-files", "--stage", "-z")
 	if err != nil {
