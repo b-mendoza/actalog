@@ -690,14 +690,28 @@ func TestSnapshotRejectsDisabledSymlinks(t *testing.T) {
 
 func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
 	path := newTestRepo(t)
-	linked := filepath.Join(t.TempDir(), "linked")
-	runGit(t, path, "worktree", "add", "-b", "linked", linked)
-	require.NoError(t, os.MkdirAll(filepath.Join(path, ".git", "actalog"), 0o700))
+	dataDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
+	saved := Snapshot(t.Context(), path, dataDir)
+	require.True(t, saved.OK, "%+v", saved.Error)
+	linked := t.TempDir()
+	runGit(t, path, "worktree", "add", "--detach", linked)
+	require.NoError(t, os.WriteFile(filepath.Join(linked, "fresh.txt"), []byte("fresh\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "actalog", "operation.lock"), []byte("held"), 0o600))
-	result := Snapshot(t.Context(), linked, t.TempDir())
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOCK_HELD", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
+
+	capture := Snapshot(t.Context(), linked, dataDir)
+	require.NotNil(t, capture.Error)
+	require.Equal(t, "LOCK_HELD", capture.Error.Code)
+	require.Equal(t, "none", capture.Effect)
+	bundles, err := os.ReadDir(filepath.Join(dataDir, "git", "snapshots"))
+	require.NoError(t, err)
+	require.Len(t, bundles, 1)
+
+	restored := Rollback(t.Context(), linked, dataDir, *saved.SnapshotID)
+	require.NotNil(t, restored.Error)
+	require.Equal(t, "LOCK_HELD", restored.Error.Code)
+	require.Equal(t, "none", restored.Effect)
+	require.NoFileExists(t, filepath.Join(linked, "loose.txt"))
 }
 
 func TestRollbackRejectsRefMismatchWithoutChangingFiles(t *testing.T) {
