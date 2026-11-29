@@ -498,12 +498,25 @@ func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
 
 func TestSnapshotRejectsStoreInsideWorkTree(t *testing.T) {
 	path := newTestRepo(t)
-	dataDir := filepath.Join(path, "data")
-	result := Snapshot(t.Context(), path, dataDir)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
-	require.NoDirExists(t, dataDir)
+	dir := filepath.Join(path, "data")
+	require.NoError(t, os.Mkdir(dir, 0o700))
+	alias := filepath.Join(t.TempDir(), "alias")
+	require.NoError(t, os.Symlink(dir, alias))
+	for _, test := range []struct{ name, store string }{
+		{"direct", filepath.Join(dir, "child")},
+		{"symlink", alias},
+		{"missing child of symlink", filepath.Join(alias, "child")},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			result := Snapshot(t.Context(), path, test.store)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "INVALID_INPUT", result.Error.Code)
+			require.Equal(t, "none", result.Effect)
+			entries, err := os.ReadDir(dir)
+			require.NoError(t, err)
+			require.Empty(t, entries)
+		})
+	}
 }
 
 func TestSnapshotRejectsByteChangingGitSettings(t *testing.T) {
