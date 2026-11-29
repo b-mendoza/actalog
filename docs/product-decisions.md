@@ -60,7 +60,7 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 
 ACT-6 is the current experiment. Its planned first-release scope is:
 
-- One shared local path with thin adapters and one-time native setup. Normal launch commands stay unchanged. No wrapper is required.
+- The hook connects to the relay through one shared private Unix path. Thin adapters and one-time native setup use this path. Normal launch commands stay unchanged. No wrapper is required.
 - Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement.
 - The local Actalog MCP feedback server. This is not an MCP proxy. The optional proxy is deferred.
 - Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through local command MCP. MCP returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
