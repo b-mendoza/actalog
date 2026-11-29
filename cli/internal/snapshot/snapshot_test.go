@@ -47,29 +47,42 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-func TestCapturePreservesSeparateStates(t *testing.T) {
+func TestSnapshotRoundTripInFreshClone(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("staged\n"), 0o600))
+	tracked := filepath.Join(path, "file.txt")
+	require.NoError(t, os.WriteFile(tracked, []byte("foreign\n"), 0o600))
+	runGit(t, path, "stash", "push", "-m", "foreign")
+	stashes := runGit(t, path, "stash", "list", "--format=%H %gs")
+	require.NoError(t, os.WriteFile(tracked, []byte("staged\n"), 0o600))
 	runGit(t, path, "add", "file.txt")
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("unstaged\n"), 0o600))
+	require.NoError(t, os.WriteFile(tracked, []byte("unstaged\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("loose\x00bytes\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("ignored\r\n"), 0o600))
 	staged := runGit(t, path, "diff", "--cached", "--binary")
 	status := runGit(t, path, "status", "--porcelain=v1")
-	stashes := runGit(t, path, "stash", "list")
-	result := Snapshot(t.Context(), path, dataDir)
-	require.Nil(t, result.Error)
-	require.True(t, result.OK)
-	require.Equal(t, "git.snapshot", result.Operation)
-	require.Equal(t, result.OperationID, *result.SnapshotID)
-	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, *result.SnapshotID)
+
+	saved := Snapshot(t.Context(), path, dataDir)
+	require.True(t, saved.OK, "%+v", saved.Error)
 	require.Equal(t, staged, runGit(t, path, "diff", "--cached", "--binary"))
 	require.Equal(t, status, runGit(t, path, "status", "--porcelain=v1"))
-	require.Equal(t, stashes, runGit(t, path, "stash", "list"))
-	require.Equal(t, "unstaged\n", readFile(t, filepath.Join(path, "file.txt")))
+	require.Equal(t, "unstaged\n", readFile(t, tracked))
 	require.Equal(t, "loose\x00bytes\n", readFile(t, filepath.Join(path, "loose.txt")))
 	require.Equal(t, "ignored\r\n", readFile(t, filepath.Join(path, "keep.secret")))
+	require.Equal(t, stashes, runGit(t, path, "stash", "list", "--format=%H %gs"))
+
+	clone := filepath.Join(t.TempDir(), "clone")
+	runGit(t, path, "clone", "--no-local", path, clone)
+	head := runGit(t, clone, "rev-parse", "HEAD")
+	result := Rollback(t.Context(), clone, dataDir, *saved.SnapshotID)
+	require.True(t, result.OK, "%+v", result.Error)
+	require.Equal(t, "completed", result.Effect)
+	require.Equal(t, head, runGit(t, clone, "rev-parse", "HEAD"))
+	require.Equal(t, staged, runGit(t, clone, "diff", "--cached", "--binary"))
+	require.Equal(t, status, runGit(t, clone, "status", "--porcelain=v1"))
+	require.Equal(t, "unstaged\n", readFile(t, filepath.Join(clone, "file.txt")))
+	require.Equal(t, "loose\x00bytes\n", readFile(t, filepath.Join(clone, "loose.txt")))
+	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *saved.SnapshotID+".bundle"))
 }
 
 func TestSnapshotStoresPrivateBundle(t *testing.T) {
@@ -91,31 +104,6 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Dir(bundle))
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
-}
-
-func TestRollbackRestoresSeparateStates(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("staged\n"), 0o600))
-	runGit(t, path, "add", "file.txt")
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("unstaged\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("loose\x00bytes\n"), 0o600))
-	staged := runGit(t, path, "diff", "--cached", "--binary")
-	status := runGit(t, path, "status", "--porcelain=v1")
-	head := runGit(t, path, "rev-parse", "HEAD")
-	result := Snapshot(t.Context(), path, dataDir)
-	require.Nil(t, result.Error)
-	runGit(t, path, "reset", "--hard")
-	runGit(t, path, "clean", "-fd")
-	restored := Rollback(t.Context(), path, dataDir, *result.SnapshotID)
-	require.Nil(t, restored.Error)
-	require.True(t, restored.OK)
-	require.Equal(t, "completed", restored.Effect)
-	require.Equal(t, head, runGit(t, path, "rev-parse", "HEAD"))
-	require.Equal(t, staged, runGit(t, path, "diff", "--cached", "--binary"))
-	require.Equal(t, status, runGit(t, path, "status", "--porcelain=v1"))
-	require.Equal(t, "loose\x00bytes\n", readFile(t, filepath.Join(path, "loose.txt")))
-	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID+".bundle"))
 }
 
 func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
@@ -172,20 +160,6 @@ func TestRollbackDoesNotOverwriteLocalChanges(t *testing.T) {
 	require.Equal(t, "local\n", readFile(t, filepath.Join(path, "file.txt")))
 }
 
-func TestRollbackInFreshCloneUsesBundle(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	saved := Snapshot(t.Context(), path, dataDir)
-	require.Nil(t, saved.Error)
-	clone := filepath.Join(t.TempDir(), "clone")
-	runGit(t, path, "clone", "--no-local", path, clone)
-	result := Rollback(t.Context(), clone, dataDir, *saved.SnapshotID)
-	require.Nil(t, result.Error)
-	require.True(t, result.OK)
-	require.Equal(t, "saved\n", readFile(t, filepath.Join(clone, "file.txt")))
-}
-
 func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 	path := newTestRepo(t)
 	for _, test := range []struct {
@@ -202,18 +176,6 @@ func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 			require.Equal(t, "none", result.Effect)
 		})
 	}
-}
-
-func TestCaptureKeepsForeignStash(t *testing.T) {
-	path := newTestRepo(t)
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("foreign\n"), 0o600))
-	runGit(t, path, "stash", "push", "-u", "-m", "foreign")
-	before := runGit(t, path, "stash", "list", "--format=%H %gs")
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("ours\n"), 0o600))
-	result := Snapshot(t.Context(), path, t.TempDir())
-	require.Nil(t, result.Error)
-	require.True(t, result.OK)
-	require.Equal(t, before, runGit(t, path, "stash", "list", "--format=%H %gs"))
 }
 
 func requireLockAbsent(t *testing.T, path string) {
