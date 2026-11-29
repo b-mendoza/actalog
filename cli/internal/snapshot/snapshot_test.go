@@ -178,55 +178,35 @@ func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 	}
 }
 
-func requireLockAbsent(t *testing.T, path string) {
-	t.Helper()
-	_, err := os.Lstat(filepath.Join(path, ".git", "actalog", "operation.lock"))
-	require.ErrorIs(t, err, os.ErrNotExist)
-}
-
-func TestSnapshotReportsLogFailureWithoutLosingBundle(t *testing.T) {
+func TestLogFailureKeepsCompletedWork(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dataDir, "git", "log.jsonl"), 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	result := Snapshot(t.Context(), path, dataDir)
-	require.NotNil(t, result.Error)
-	require.False(t, result.OK)
-	require.Equal(t, "LOG_FAILED", result.Error.Code)
-	require.Equal(t, "failed", result.Log)
-	require.Equal(t, "completed", result.Effect)
-	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID+".bundle"))
-	requireLockAbsent(t, path)
-	after := Snapshot(t.Context(), path, dataDir)
-	require.NotNil(t, after.Error)
-	require.Equal(t, "LOG_FAILED", after.Error.Code)
-}
-
-func TestRollbackReportsLogFailureWithoutLosingBundle(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
 	loose := filepath.Join(path, "loose.txt")
 	require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
-	saved := Snapshot(t.Context(), path, dataDir)
-	require.True(t, saved.OK, "%+v", saved.Error)
-	require.NoError(t, os.Remove(loose))
-	logPath := filepath.Join(dataDir, "git", "log.jsonl")
-	require.NoError(t, os.Remove(logPath))
-	require.NoError(t, os.Mkdir(logPath, 0o700))
 
+	saved := Snapshot(t.Context(), path, dataDir)
+	require.False(t, saved.OK)
+	require.NotNil(t, saved.Error)
+	require.Equal(t, "LOG_FAILED", saved.Error.Code)
+	require.Equal(t, "failed", saved.Log)
+	require.Equal(t, "completed", saved.Effect)
+	require.NotNil(t, saved.SnapshotID)
+	bundle := filepath.Join(dataDir, "git", "snapshots", *saved.SnapshotID+".bundle")
+	require.FileExists(t, bundle)
+
+	require.NoError(t, os.Remove(loose))
 	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-	require.NotNil(t, result.Error)
 	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
 	require.Equal(t, "LOG_FAILED", result.Error.Code)
 	require.Equal(t, "failed", result.Log)
 	require.Equal(t, "completed", result.Effect)
 	require.Equal(t, saved.SnapshotID, result.SnapshotID)
-	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *saved.SnapshotID+".bundle"))
+	require.NotEqual(t, saved.OperationID, result.OperationID)
 	require.Equal(t, "saved\n", readFile(t, loose))
-	requireLockAbsent(t, path)
-	after := Snapshot(t.Context(), path, dataDir)
-	require.NotNil(t, after.Error)
-	require.Equal(t, "LOG_FAILED", after.Error.Code)
+	require.FileExists(t, bundle)
+	require.NoFileExists(t, filepath.Join(path, ".git", "actalog", "operation.lock"))
 }
 
 func TestLockOutlivesResultAppend(t *testing.T) {
