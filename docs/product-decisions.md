@@ -4,7 +4,7 @@ This file defines product intent, scope, and decisions. Its text rules apply to 
 
 ## Purpose and problem
 
-The broader product goal is to validate AI agent actions before they run, with a signed log of what happened. ACT-6 covers capture, correlated local records, and test-producer feedback. ACT-8 owns classification, validation, qualification, judging, and evaluation. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts and human monitoring do not scale.
+The broader product goal is to validate AI agent actions before they run, with a signed log of what happened. ACT-6 covers capture, correlated records, and a feedback channel. ACT-8 owns classification, validation, qualification, judging, and evaluation. Coding and operations agents act with real credentials. Mistakes can cause permanent loss. Approval prompts and human monitoring do not scale.
 
 The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, whether the next action matches the delegated task, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer remains a later product goal, outside ACT-6. The signed log will record the delegated task and validation evidence. This evidence will show why the agent erred and why validation did not stop it.
 
@@ -66,7 +66,8 @@ ACT-6 is the current experiment. Its planned first-release scope is:
 - Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement.
 - The local Actalog MCP feedback server. This is not an MCP proxy. The optional proxy is deferred.
 - Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through local command MCP. MCP returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
-- Records and test-producer feedback stay on the machine that runs the integration. For Grok Bot, this is the Bot's cloud computer. ACT-6 permits no Actalog off-machine runtime traffic.
+- The relay bundles only bbolt, as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
+- A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
 - Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
 
 The broader MVP goals below do not gate ACT-6:
@@ -88,7 +89,7 @@ The MVP stack decision is Go for the backend/CLI and TypeScript/React for the fr
 
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
-1. **[Session identity](design.md#agent-identity) and [interception](design.md#interception), week 1.** Support Cursor and Claude Code, including Claude Code shell hooks. Write every intercepted action to a local log. An unsigned log is enough at this milestone.
+1. **[Session identity](design.md#agent-identity) and [interception](design.md#interception), week 1.** Support Cursor and Claude Code, including Claude Code shell hooks. Send every intercepted action to the hosted system. An unsigned record is enough at this milestone.
 2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
 3. **[Local filesystem and git snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
 4. **[Postgres](design.md#postgres) and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support snapshots and restores for both targets.
