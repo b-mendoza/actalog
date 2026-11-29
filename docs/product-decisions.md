@@ -29,7 +29,7 @@ The judges run in the hosted system. A judge that uses the user's own Claude Cod
 ## Open source boundary
 
 - Build first and publish source later, not at the first release. Later publication includes the thin local hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier. This future publication adds no identity layer to ACT-6.
-- These parts remain closed source: undo, extensions and their interface contract, Actalog-built integrations outside the local parts listed above, and the engine that runs and manages them.
+- These parts remain closed source: undo, extensions and their interface contract, Actalog-built integrations outside the parts listed above, and the engine that runs and manages them.
 - Only Actalog builds extensions.
 - Reason for the open parts: open trust layers help people trust Actalog. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
 - Reason for the closed parts: open extensions and the other closed integrations give other people what they need to build a replacement. Those tested integrations are the hard part.
@@ -64,9 +64,10 @@ ACT-6 is the current experiment. Its planned first-release scope is:
 
 - The hook connects to the relay through one shared private Unix path. Thin adapters and one-time native setup use this path. Normal launch commands stay unchanged. No wrapper is required.
 - Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement.
-- The local Actalog MCP feedback server. This is not an MCP proxy. The optional proxy is deferred.
-- Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through local command MCP. MCP returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
+- Teams, organizations, and individuals connect remotely through the hosted GUI or the hosted Actalog MCP server. Clerk is the OAuth 2.1 authorization provider. The Actalog MCP server is not an MCP proxy. The optional proxy is deferred.
+- Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through the hosted MCP server. The server returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
 - The relay bundles only bbolt, as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
+- The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or bbolt.
 - A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
 - Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
 
@@ -79,7 +80,7 @@ The broader MVP goals below do not gate ACT-6:
 Out of scope:
 
 - Payment and message adapters, including Slack/email "unsend".
-- Arbitrary SaaS APIs, enterprise SSO, hosted multi-tenant operation, and Windows.
+- Arbitrary SaaS APIs, enterprise SSO, and Windows.
 
 ## Build order
 
@@ -99,7 +100,7 @@ Exit the broader MVP only when every in-scope harness and target works, includin
 
 ### Phase 2: Developers and teams
 
-- Add a hosted timeline, Postgres/S3 snapshots, 30-day retention, and access from multiple machines.
+- Add a hosted timeline, Postgres/S3 snapshots, 30-day retention, and recovery from multiple machines. Remote access to records is not part of this phase. It is part of the first release.
 - Give teams hosted access to the signed log.
 - Add shared team policies, Slack/mobile approval routing, signed audit export, and 1-year retention.
 - Start with 10 design partners on one stack: Claude Code, git, and Postgres.
