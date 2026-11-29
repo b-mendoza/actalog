@@ -28,7 +28,7 @@ The judges run in the hosted system. A judge that uses the user's own Claude Cod
 
 ## Open source boundary
 
-- Build first and publish source later, not at the first release. Later publication includes the thin local hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier. This future publication adds no identity layer to ACT-6.
+- Build first and publish source later, not at the first release. Later publication includes the thin local hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier.
 - These parts remain closed source: undo, extensions and their interface contract, Actalog-built integrations outside the parts listed above, and the engine that runs and manages them.
 - Only Actalog builds extensions.
 - Reason for the open parts: open trust layers help people trust Actalog. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
