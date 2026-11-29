@@ -44,3 +44,27 @@ code := dispatch(ctx, os.Args[1:], os.Stdout, startupDependencies{
 	runHTTP: runHTTPServer,
 })
 ```
+
+## Database access
+
+- Use sqlc, not an ORM. Write each query in a `.sql` file. Pass input values as query parameters. Call the typed Go methods that sqlc generates. This keeps SQL explicit and Go types consistent with the schema.
+- Make CI fail when Go code outside the package that sqlc generates runs raw SQL. Enable gosec rules G201 and G202. Use forbidigo to ban database `Exec`, `Query`, `QueryRow`, `ExecContext`, `QueryContext`, and `QueryRowContext` calls outside that package. The ban stops Go callers from bypassing the generated methods for parameterized queries.
+
+Do not run raw SQL from Go code outside the generated package:
+
+```go
+err := db.QueryRowContext(ctx, "SELECT name FROM widgets WHERE id = ?", id).Scan(&name)
+```
+
+Declare the query in a `.sql` file:
+
+```sql
+-- name: GetWidgetName :one
+SELECT name FROM widgets WHERE id = ?;
+```
+
+Call the generated method:
+
+```go
+name, err := queries.GetWidgetName(ctx, id)
+```
