@@ -15,6 +15,10 @@ import (
 
 // Rollback applies a saved stash on top of current state without moving HEAD.
 func Rollback(ctx context.Context, repoPath string, dataDir string, id string) recovery.Result {
+	return resultFinisher(recovery.Finish).rollback(ctx, repoPath, dataDir, id)
+}
+
+func (finish resultFinisher) rollback(ctx context.Context, repoPath string, dataDir string, id string) recovery.Result {
 	result := recovery.New("git.rollback")
 	storeDir := filepath.Join(dataDir, "git")
 	if !recovery.ValidID(id) {
@@ -45,8 +49,7 @@ func Rollback(ctx context.Context, repoPath string, dataDir string, id string) r
 		return recovery.Finish(storeDir, result, err)
 	}
 	result, err = repo.rollback(ctx, bundle, id, result)
-	cleanupErr := unlock()
-	return recovery.Finish(storeDir, result, errors.Join(err, cleanupErr))
+	return finish.locked(storeDir, result, err, unlock)
 }
 
 func (repo repository) rollback(ctx context.Context, bundle string, id string, result recovery.Result) (recovery.Result, error) {

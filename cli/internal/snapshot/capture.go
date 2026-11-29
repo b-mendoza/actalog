@@ -12,6 +12,10 @@ import (
 
 // Snapshot saves a native stash, restores user state, then retains a durable copy.
 func Snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Result {
+	return resultFinisher(recovery.Finish).snapshot(ctx, repoPath, dataDir)
+}
+
+func (finish resultFinisher) snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Result {
 	result := recovery.New("git.snapshot")
 	storeDir := filepath.Join(dataDir, "git")
 	repo, err := openRepository(ctx, repoPath)
@@ -29,8 +33,7 @@ func Snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Res
 		return recovery.Finish(storeDir, result, err)
 	}
 	result, err = repo.capture(ctx, dataDir, result)
-	cleanupErr := unlock()
-	return recovery.Finish(storeDir, result, errors.Join(err, cleanupErr))
+	return finish.locked(storeDir, result, err, unlock)
 }
 
 func (repo repository) capture(ctx context.Context, dataDir string, result recovery.Result) (recovery.Result, error) {
