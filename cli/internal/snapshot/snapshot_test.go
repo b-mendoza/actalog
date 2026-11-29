@@ -398,9 +398,11 @@ func TestLocalRefusalCanRestoreUntrackedFiles(t *testing.T) {
 }
 
 func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
-	path := newTestRepo(t)
+	main := newTestRepo(t)
+	path := t.TempDir()
+	runGit(t, main, "worktree", "add", "--detach", path)
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	dataDir := filepath.Join(path, ".git", "local-data")
+	dataDir := filepath.Join(main, ".git", "local-data")
 	result := Snapshot(t.Context(), path, dataDir)
 	require.NotNil(t, result.Error)
 	require.Equal(t, "INVALID_INPUT", result.Error.Code)
