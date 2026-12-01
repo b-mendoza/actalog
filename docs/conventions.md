@@ -79,6 +79,17 @@ body, err := json.Marshal(request)
 require.NoError(t, err)
 ```
 
+## Local end-to-end test tools
+
+Use Docker where possible as the container tool for local end-to-end tests. For example, the frontend end-to-end test service builds the `runtime` target of the production Dockerfile:
+
+```yaml
+build:
+  context: .
+  dockerfile: Dockerfile
+  target: runtime
+```
+
 ## Environment values
 
 Define environment variables only in the [frontend schema](../frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](../cli/internal/config/config.go). Reject missing or invalid values there.
