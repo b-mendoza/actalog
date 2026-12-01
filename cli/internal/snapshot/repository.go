@@ -74,12 +74,13 @@ func openRepository(ctx context.Context, path string) (repository, error) {
 	return repo, err
 }
 
+var activeGitStateMarkers = []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-apply", "rebase-merge", "sequencer", "BISECT_START", "index.lock"}
+
 func (repo repository) preflight(ctx context.Context) error {
 	if _, err := repo.git(ctx, "rev-parse", "--verify", "HEAD^{commit}"); err != nil {
 		return fmt.Errorf("requires an existing HEAD commit: %w", err)
 	}
-	markers := []string{"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "rebase-apply", "rebase-merge", "sequencer", "BISECT_START", "index.lock"}
-	for _, marker := range markers {
+	for _, marker := range activeGitStateMarkers {
 		_, err := os.Lstat(filepath.Join(repo.gitDir, marker))
 		if err == nil {
 			return fmt.Errorf("repository has an active Git state: %s", marker)
