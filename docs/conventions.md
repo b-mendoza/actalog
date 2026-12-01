@@ -197,38 +197,21 @@ Give each video its own label. Put each video reference alone in its own paragra
 For a command or endpoint, put each output in its own code block. Output does not fit in a table cell.
 
 ````markdown
-### Happy paths
+| Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
 
-- View an empty list
+**Before (`1a2b3c4`)**
 
-  1. Open the list page with no items.
-  2. Read the message below the list title.
+![](./menu-before.mp4)
 
-  | Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
-  | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-  | ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
+**After (`5d6e7f8`)**
 
-- Open the menu
+![](./menu-after.mp4)
 
-  1. Select the menu button.
-  2. Wait for the menu to open.
+**Head commit (`5d6e7f8`)**
 
-  **Before (`1a2b3c4`)**
-
-  ![](./menu-before.mp4)
-
-  **After (`5d6e7f8`)**
-
-  ![](./menu-after.mp4)
-
-- Request the item count
-
-  1. With no items, send a GET request to `/items/count`.
-  2. Read the response body.
-
-  **Head commit (`5d6e7f8`)**
-
-  ```json
-  { "count": 0 }
-  ```
+```json
+{ "count": 0 }
+```
 ````
