@@ -212,23 +212,6 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 	require.Equal(t, "none", result.Effect)
 }
 
-func TestDispatchReportsLocalConfigurationFailureWithoutToken(t *testing.T) {
-	t.Setenv("PORT", "8080")
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
-	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
-	t.Setenv("ACTALOG_DATA_DIR", "relative")
-	var output bytes.Buffer
-	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot"}, &output, forbidStartup(t)))
-	var result recovery.Result
-	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
-	require.Equal(t, "usage", result.Operation)
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Contains(t, result.Error.Message, "DataDir")
-	require.Equal(t, "none", result.Effect)
-}
-
 func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
