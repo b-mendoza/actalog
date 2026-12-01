@@ -32,7 +32,7 @@ If you cannot run a surface, report an [environment gap](#verification-issues). 
 
 ## Pull request evidence
 
-Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. Remove the comments from the description that you publish.
+Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. For a change that goes in a pull request, read all comments in the template before you run checks or capture evidence. Remove the comments from the description that you publish.
 
 ## Verification issues
 
