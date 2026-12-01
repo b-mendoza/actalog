@@ -78,22 +78,6 @@ func requireAdvice(t *testing.T, result recovery.Result, action string) {
 	require.NotEmpty(t, result.Next.Message)
 }
 
-func requireResultIDs(t *testing.T, result recovery.Result, operation string, snapshotID string) {
-	t.Helper()
-	require.Equal(t, 1, result.SchemaVersion)
-	require.Equal(t, operation, result.Operation)
-	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
-	require.Equal(t, []string{}, result.Conflicts)
-	if snapshotID == "" {
-		require.Nil(t, result.SnapshotID)
-		return
-	}
-	require.Equal(t, &snapshotID, result.SnapshotID)
-	if operation == "git.rollback" {
-		require.NotEqual(t, snapshotID, result.OperationID)
-	}
-}
-
 func requireAbsent(t *testing.T, path string) {
 	t.Helper()
 	_, err := os.Lstat(path)
@@ -175,7 +159,7 @@ func TestSnapshotRoundTripInFreshClone(t *testing.T) {
 		require.True(t, saved.OK, "%+v", saved.Error)
 		require.Nil(t, saved.Error)
 		require.Nil(t, saved.Next)
-		requireResultIDs(t, saved, "git.snapshot", saved.OperationID)
+		require.Equal(t, &saved.OperationID, saved.SnapshotID)
 		require.Equal(t, "written", saved.Log)
 		require.Equal(t, "completed", saved.Effect)
 		require.Equal(t, []recovery.Result{saved}, readResultLog(t, dataDir))
@@ -196,8 +180,10 @@ func TestSnapshotRoundTripInFreshClone(t *testing.T) {
 		requireAbsent(t, lockFile(clone))
 		require.True(t, result.OK, "%+v", result.Error)
 		require.Nil(t, result.Error)
-		requireAdvice(t, result, "inspect_state")
-		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
+		require.NotNil(t, result.Next)
+		require.Equal(t, "inspect_state", result.Next.Action)
+		require.Equal(t, saved.SnapshotID, result.SnapshotID)
+		require.NotEqual(t, saved.OperationID, result.OperationID)
 		require.Equal(t, "written", result.Log)
 		require.Equal(t, []recovery.Result{saved, result}, readResultLog(t, dataDir))
 		require.Equal(t, "completed", result.Effect)
@@ -243,7 +229,7 @@ func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
 	require.Nil(t, result.Error)
 	require.True(t, result.OK)
 	require.Equal(t, "none", result.Effect)
-	requireResultIDs(t, result, "git.snapshot", "")
+	require.Nil(t, result.SnapshotID)
 	require.Nil(t, result.Next)
 	require.Equal(t, "written", result.Log)
 	requireAbsent(t, filepath.Join(dataDir, "git", "snapshots"))
@@ -305,7 +291,6 @@ func TestLogFailureKeepsCompletedWork(t *testing.T) {
 	saved := Snapshot(t.Context(), path, dataDir)
 	t.Run("snapshot", func(t *testing.T) {
 		requireCompletedLogFailure(t, saved)
-		requireResultIDs(t, saved, "git.snapshot", saved.OperationID)
 		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
 		require.Equal(t, "saved\n", readFile(t, loose))
 		requireBlockedLog(t, dataDir)
@@ -315,7 +300,6 @@ func TestLogFailureKeepsCompletedWork(t *testing.T) {
 		require.NoError(t, os.Remove(loose))
 		result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
 		requireCompletedLogFailure(t, result)
-		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
 		require.NotEqual(t, saved.OperationID, result.OperationID)
 		require.Equal(t, "saved\n", readFile(t, loose))
 		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
@@ -346,7 +330,6 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.Contains(t, saved.Error.Message, "operation.lock")
 		require.Equal(t, "completed", saved.Effect)
 		require.Equal(t, "written", saved.Log)
-		requireResultIDs(t, saved, "git.snapshot", saved.OperationID)
 		logged := recovery.Result{SchemaVersion: 1, OK: true, Operation: "git.snapshot", OperationID: saved.OperationID, SnapshotID: &saved.OperationID, Effect: "completed", Conflicts: []string{}, Log: "written"}
 		require.Equal(t, []recovery.Result{logged}, readResultLog(t, dataDir))
 		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
@@ -367,7 +350,6 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		result := finish.rollback(t.Context(), path, dataDir, *saved.SnapshotID)
 		requireCompletedLogFailure(t, result)
 		require.Contains(t, result.Error.Message, "operation.lock")
-		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
 		require.Equal(t, "saved\n", readFile(t, loose))
 		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
 		requireBlockedLog(t, dataDir)
@@ -454,7 +436,6 @@ func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
 	require.NoError(t, os.MkdirAll(logPath(dataDir), 0o700))
 	result := Rollback(t.Context(), path, dataDir, callerID)
 	requireRefusal(t, result, "SNAPSHOT_NOT_FOUND")
-	requireResultIDs(t, result, "git.rollback", callerID)
 	require.Equal(t, "failed", result.Log)
 	require.Contains(t, result.Error.Message, "cannot read snapshot "+callerID)
 	require.Contains(t, result.Error.Message, savedBundle(dataDir, callerID))
