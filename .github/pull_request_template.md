@@ -38,6 +38,17 @@ If the scenario has no state on the merge base, show the evidence for the head c
 If the change alters motion or timing that exists on the merge base, give a video of each state.
 For a change with no runtime behavior, write `No runtime behavior` under each scenario heading.
 Show the fitting check under `Checks`.
+
+For screenshots of a scenario that shows the state before the change, use a table with Before and After columns.
+The table lets readers compare both states in one place.
+Put each label in its column heading.
+Put each image in its cell.
+Add a caption below each image.
+The caption tells readers what the image shows.
+
+| Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
 -->
 
 ### Edge cases

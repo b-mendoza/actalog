@@ -190,17 +190,13 @@ cd .handoffs/pr-evidence &&
 
 Label each state with its short commit. If the scenario shows the state before the change, label the states Before and After.
 
-For screenshots of a scenario that shows the state before the change, use a table with Before and After columns. The table lets readers compare both states in one place. Put each label in its column heading. Put each image in its cell. Add a caption below each image. The caption tells readers what the image shows.
+For screenshots of a scenario that shows the state before the change, use the table with Before and After columns that the [pull request template](../.github/pull_request_template.md) shows.
 
 Give each video its own label. Put each video reference alone in its own paragraph. This lets GitHub show a video player in the pull request.
 
 For a command or endpoint, put each output in its own code block. Output does not fit in a table cell.
 
 ````markdown
-| Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
-
 **Before (`1a2b3c4`)**
 
 ![](./menu-before.mp4)
