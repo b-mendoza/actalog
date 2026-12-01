@@ -52,7 +52,6 @@ It closes telemetry after the HTTP server stops.
 [Capture](../internal/snapshot/capture.go) saves local changes and restores them before it returns success.
 It temporarily changes the work tree and can leave a retained stash on failure.
 A clean capture returns `effect: none` and `snapshot_id: null`, with no stored snapshot.
-It still writes the result log.
 See [recovery decisions](../../docs/product-decisions.md#recovery-decisions) for product intent.
 
 ### Storage and transfer
@@ -67,8 +66,6 @@ The bundle contains `refs/actalog/snapshots/<uuid>` and its stash commit SHA.
 Rollback requires an existing private ref to match that SHA.
 If the ref is absent, rollback fetches it from the bundle.
 After the store check passes, rollback checks the snapshot ID and looks up the bundle before Git preflight and lock acquisition.
-An invalid ID returns `INVALID_INPUT`.
-A missing bundle returns `SNAPSHOT_NOT_FOUND`.
 The bundle can require commits that were reachable from local remote-tracking refs at capture time.
 If fetch reports missing prerequisite commits, fetch them from the remote and retry.
 
