@@ -61,9 +61,8 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
 
-  const lightResults = await new AxeBuilder({ page })
-    .withTags(AXE_TAGS)
-    .analyze();
+  const builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
+  const lightResults = await builder.analyze();
   expect(lightResults.violations, "light palette").toEqual([]);
 
   await page.getByRole("radio", { name: "Dark" }).check();
@@ -71,9 +70,7 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
     "background-color",
     "rgb(11, 11, 12)",
   );
-  const darkResults = await new AxeBuilder({ page })
-    .withTags(AXE_TAGS)
-    .analyze();
+  const darkResults = await builder.analyze();
   expect(darkResults.violations, "dark palette").toEqual([]);
 });
 
