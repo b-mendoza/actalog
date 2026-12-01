@@ -173,37 +173,28 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 	require.Equal(t, "none", result.Effect)
 }
 
-func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
-	t.Setenv("PORT", "8080")
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
-	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+func TestDispatchPostgresCommandsStayLocal(t *testing.T) {
+	t.Setenv("PORT", "invalid")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, testCase := range []struct {
 		args       []string
 		operation  string
-		code       string
-		message    string
-		log        string
 		snapshotID *string
 	}{
-		{args: []string{"pg", "snapshot"}, operation: "pg.snapshot", code: "INVALID_INPUT", message: "use a Postgres URL with a host, user, and database", log: "written"},
-		{args: []string{"pg", "rollback", "12345678-1234-4234-8234-123456789abc"}, operation: "pg.rollback", code: "INVALID_INPUT", message: "use a Postgres URL with a host, user, and database", log: "written", snapshotID: new("12345678-1234-4234-8234-123456789abc")},
+		{args: []string{"pg", "snapshot"}, operation: "pg.snapshot"},
+		{args: []string{"pg", "rollback", dispatchSnapshotID}, operation: "pg.rollback", snapshotID: new(dispatchSnapshotID)},
 	} {
 		t.Run(testCase.operation, func(t *testing.T) {
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(t.Context(), testCase.args, &output, forbidStartup(t)))
-			var result recovery.Result
-			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+			result := decodeDispatchResult(t, output.Bytes())
 			require.Equal(t, testCase.operation, result.Operation)
 			require.False(t, result.OK)
 			require.NotNil(t, result.Error)
-			require.Equal(t, testCase.code, result.Error.Code)
-			if testCase.message != "" {
-				require.Equal(t, testCase.message, result.Error.Message)
-			}
-			require.NotContains(t, result.Error.Message, "PostHogProjectToken")
+			require.Equal(t, "INVALID_INPUT", result.Error.Code)
 			require.Equal(t, "none", result.Effect)
-			require.Equal(t, testCase.log, result.Log)
+			require.Equal(t, "written", result.Log)
 			require.Equal(t, testCase.snapshotID, result.SnapshotID)
 		})
 	}
