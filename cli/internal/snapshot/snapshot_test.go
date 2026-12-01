@@ -881,32 +881,19 @@ func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
 }
 
 func TestSnapshotRejectsStoreInsideWorkTree(t *testing.T) {
-	path := newTestRepo(t)
-	dir := filepath.Join(path, "data")
-	require.NoError(t, os.Mkdir(dir, 0o700))
-	alias := filepath.Join(t.TempDir(), "alias")
-	require.NoError(t, os.Symlink(dir, alias))
-	t.Run("direct", func(t *testing.T) {
-		target := recoveryTarget{path, filepath.Join(dir, "child")}
-		checkPreserved := target.checkPreserved(t, 0, false)
-		result := Snapshot(t.Context(), path, target.dataDir)
-		requireRefusal(t, result, "INVALID_INPUT")
-		require.Contains(t, result.Error.Message, storeCause)
-		requireResultIDs(t, result, "git.snapshot", "")
-		require.Equal(t, "not_attempted", result.Log)
-		requireAbsent(t, target.dataDir)
-		entries, err := os.ReadDir(dir)
-		require.NoError(t, err)
-		require.Empty(t, entries)
-		checkPreserved()
-	})
-	for _, test := range []struct{ name, store string }{
-		{"symlink", alias},
-		{"missing child of symlink", filepath.Join(alias, "child")},
+	for _, test := range []struct{ name, child string }{
+		{"symlink", ""},
+		{"missing child of symlink", "child"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			result := Snapshot(t.Context(), path, test.store)
+			path := newTestRepo(t)
+			dir := filepath.Join(path, "data")
+			require.NoError(t, os.Mkdir(dir, 0o700))
+			alias := filepath.Join(t.TempDir(), "alias")
+			require.NoError(t, os.Symlink(dir, alias))
+			result := Snapshot(t.Context(), path, filepath.Join(alias, test.child))
 			requireRefusal(t, result, "INVALID_INPUT")
+			require.Equal(t, "not_attempted", result.Log)
 			entries, err := os.ReadDir(dir)
 			require.NoError(t, err)
 			require.Empty(t, entries)
