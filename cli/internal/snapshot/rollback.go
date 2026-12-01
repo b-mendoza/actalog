@@ -44,12 +44,12 @@ func (finish resultFinisher) rollback(ctx context.Context, repoPath string, data
 	if err = repo.preflight(ctx); err != nil {
 		return recovery.Finish(storeDir, result.Fail("UNSUPPORTED_TARGET", err), err)
 	}
-	unlock, err := repo.lock()
+	lockPath, err := repo.lock()
 	if err != nil {
 		return recovery.Finish(storeDir, result, err)
 	}
 	result, err = repo.rollback(ctx, bundle, id, result)
-	return finish.locked(storeDir, result, err, unlock)
+	return releaseLock(lockPath, finish(storeDir, result, err))
 }
 
 func (repo repository) rollback(ctx context.Context, bundle string, id string, result recovery.Result) (recovery.Result, error) {
