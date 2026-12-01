@@ -39,7 +39,7 @@ test("the landing copy follows product names, planned claims, alternatives, and 
   expect(container).not.toHaveTextContent("nobody does undo");
   expect(
     screen.getByText(
-      "Early stage: the undo layer is in design. We are looking for design partners.",
+      "Early stage: validation and undo are in design. We are looking for design partners.",
     ),
   ).toBeVisible();
   expect(container).toHaveTextContent("Rubrik Agent Rewind");
