@@ -107,7 +107,7 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
               it can reverse.
             </p>
             <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
-              Early stage: the undo layer is in design. We are looking for
+              Early stage: validation and undo are in design. We are looking for
               design partners.
             </p>
             <div className="flex flex-wrap items-center gap-4">
