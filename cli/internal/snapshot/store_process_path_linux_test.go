@@ -115,6 +115,8 @@ func TestRollbackRejectsBundleThatResolvesToAnotherFile(t *testing.T) {
 	target, err := filepath.EvalSymlinks(bundle)
 	require.NoError(t, err)
 	require.Equal(t, held+" (deleted)", target)
+	lock := lockFile(repo)
+	require.NoError(t, os.WriteFile(lock, []byte("held"), 0o600))
 
 	result := Rollback(t.Context(), repo, data, *saved.SnapshotID)
 	require.NotNil(t, result.Error)
@@ -125,5 +127,6 @@ func TestRollbackRejectsBundleThatResolvesToAnotherFile(t *testing.T) {
 	require.Equal(t, saved.SnapshotID, result.SnapshotID)
 	require.Equal(t, "written", result.Log)
 	require.Equal(t, []recovery.Result{saved, result}, readResultLog(t, data))
+	require.Equal(t, "held", readFile(t, lock))
 	require.Equal(t, "base\n", readFile(t, file))
 }
