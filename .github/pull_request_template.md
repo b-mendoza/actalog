@@ -6,6 +6,13 @@
 
 ## Verification
 
+<!--
+Give the results and the evidence for the current head commit.
+The state before the change is the merge base of the head commit and the base branch.
+Format and attach the evidence as the `Pull request evidence` section of `docs/conventions.md` shows.
+Do not commit evidence files.
+-->
+
 ### Checks
 
 ### Happy paths
