@@ -75,11 +75,7 @@ async function stubPostHogRelay(page: Page): Promise<string[]> {
         : body;
       relayBodies.push(decoded.toString("utf-8"));
     }
-    await route.fulfill({
-      body: "{}",
-      contentType: "application/json",
-      status: 200,
-    });
+    await route.fulfill({ json: {} });
   });
   return relayBodies;
 }
