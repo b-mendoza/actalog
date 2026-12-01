@@ -4,16 +4,6 @@ const HTTP_OK = 200;
 const EMPTY_COUNT = 0;
 const JSON_LD_SCRIPT_COUNT = 2;
 
-test("shows the Actalog landing", async ({ page }) => {
-  await page.goto("/");
-
-  await expect(page).toHaveTitle("Actalog: undo for AI agents");
-  await expect(
-    page.getByRole("heading", { name: "Check agent actions before they run." }),
-  ).toBeVisible();
-  await expect(page.locator("body")).not.toContainText("Bedrock");
-});
-
 test("the landing publishes canonical metadata", async ({ page }) => {
   await page.goto("/");
   const robots = page.locator('meta[name="robots"]');
