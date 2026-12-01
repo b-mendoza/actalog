@@ -85,7 +85,7 @@ The agent or user must resolve conflicts.
 
 | Outcome                                  | Result                                                                                                          |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Apply succeeds                           | `ok: true`, `effect: completed`, if local logging also succeeds.                                                |
+| Apply succeeds                           | `ok: true`, `effect: completed`, if local logging and lock release also succeed.                                |
 | Git reports unmerged paths               | `MERGE_CONFLICTS`, `effect: partial`, and the paths in `conflicts`.                                             |
 | Current files block apply                | `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN`. Other paths may already have changed. Inspect `effect` and the work tree. |
 | Apply succeeds without restoring staging | `effect: completed`. The next message states that staged state was not restored.                                |
