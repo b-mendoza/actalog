@@ -1,0 +1,141 @@
+name: Temporary Split Tests Trial
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/split-tests-trial.yaml
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  split-tests-trial:
+    name: ${{ matrix.shape }} (repeat ${{ matrix.repeat }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    strategy:
+      # Keep the other samples when one job fails.
+      fail-fast: false
+      matrix:
+        shape: [combined, checks-only, tests-only]
+        repeat: [1, 2, 3, 4, 5]
+    steps:
+      # Start before checkout to include dependency setup. The frontend
+      # directory does not exist until checkout finishes.
+      - name: Start the job-shape clock
+        id: job-shape-start
+        working-directory: .
+        run: printf 'ms=%s\n' "$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Omit the secret scan, passed-run logic, and artifact upload. This
+      # removes the same steps from each shape compared with the real job.
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      # Measure the checks separately from checkout and setup.
+      - name: Start the Phase A clock
+        id: phase-a-start
+        run: printf 'ms=%s\n' "$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+
+      # Use the real job's parallel steps to keep the same CPU contention.
+      - name: Run ESLint
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:eslint
+        background: true
+
+      - name: Run the uncached colocated-test check
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:colocated-test
+        background: true
+
+      - name: Run Oxlint
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:oxlint
+        background: true
+
+      - name: Check formatting
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:oxfmt
+        background: true
+
+      - name: Check types
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:types
+        background: true
+
+      - name: Run knip
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:knip
+        background: true
+
+      - name: Run React Doctor
+        if: matrix.shape == 'combined' || matrix.shape == 'checks-only'
+        run: pnpm run lint:doctor
+        background: true
+
+      - name: Run tests
+        if: matrix.shape == 'combined' || matrix.shape == 'tests-only'
+        run: pnpm run test
+        background: true
+
+      - wait-all:
+
+      # Record times after a check fails without changing the job result.
+      - name: Stop the Phase A clocks
+        id: phase-a-end
+        if: ${{ !cancelled() && steps.phase-a-start.outcome == 'success' }}
+        env:
+          JOB_SHAPE_START: ${{ steps.job-shape-start.outputs.ms }}
+          PHASE_A_START: ${{ steps.phase-a-start.outputs.ms }}
+        run: |
+          end=$(date +%s%3N)
+          printf 'job-shape-ms=%s\nchecks-ms=%s\n' \
+            "$((end - JOB_SHAPE_START))" "$((end - PHASE_A_START))" >> "$GITHUB_OUTPUT"
+
+      # With tests in a separate job, ESLint sets the checks-only job time.
+      # Its time alone shows the limit of a further split.
+      # Disable the cache so ESLint does not read the cache from Phase A.
+      - name: Time ESLint alone (Phase B)
+        if: ${{ !cancelled() && matrix.shape == 'checks-only' && steps.phase-a-start.outcome == 'success' }}
+        shell: bash
+        run: |
+          status=0
+          /usr/bin/time -f 'Wall clock: %e s\nUser CPU: %U s\nSystem CPU: %S s' \
+            -o "$RUNNER_TEMP/split-tests-trial-time.txt" \
+            pnpm exec eslint --max-warnings 0 . || status=$?
+          if [[ -f "$RUNNER_TEMP/split-tests-trial-time.txt" ]]; then
+            cat "$RUNNER_TEMP/split-tests-trial-time.txt"
+          fi
+          exit "$status"
+
+      # Copy the summary to the log for data collection.
+      - name: Summarize the trial
+        if: ${{ !cancelled() }}
+        env:
+          SHAPE: ${{ matrix.shape }}
+          REPEAT: ${{ matrix.repeat }}
+          JOB_SHAPE_MS: ${{ steps.phase-a-end.outputs.job-shape-ms || 'n/a' }}
+          CHECKS_MS: ${{ steps.phase-a-end.outputs.checks-ms || 'n/a' }}
+        run: |
+          {
+            printf '## %s (repeat %s)\n\n' "$SHAPE" "$REPEAT"
+            printf -- '- Phase A, checkout through wait-all (ms): %s\n' "$JOB_SHAPE_MS"
+            printf -- '- Phase A, checks only (ms): %s\n' "$CHECKS_MS"
+            if [[ -f "$RUNNER_TEMP/split-tests-trial-time.txt" ]]; then
+              printf '\n### Phase B: ESLint alone\n\n'
+              printf '```text\n'
+              cat "$RUNNER_TEMP/split-tests-trial-time.txt"
+              printf '```\n'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
