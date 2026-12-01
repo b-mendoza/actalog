@@ -4,5 +4,5 @@ Taskfile.yml
 actalog
 coverage.out
 **/*.md
-# The contract test checks the documented wire values.
+# The contract test reads the documented wire values.
 !docs/capture-contract.md
