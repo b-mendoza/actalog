@@ -17,23 +17,13 @@ func Snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Res
 
 func (finish resultFinisher) snapshot(ctx context.Context, repoPath string, dataDir string) recovery.Result {
 	result := recovery.New("git.snapshot")
-	storeDir := filepath.Join(dataDir, "git")
-	repo, err := openRepository(ctx, repoPath)
+	store, err := openRecoveryStore(ctx, repoPath, dataDir)
 	if err != nil {
-		return result.Fail("UNSUPPORTED_TARGET", err)
+		return result.Fail(err.Code, err)
 	}
-	if err = repo.checkStore(dataDir); err != nil {
-		return result.Fail("INVALID_INPUT", err)
-	}
-	if err = repo.preflight(ctx); err != nil {
-		return recovery.Finish(storeDir, result.Fail("UNSUPPORTED_TARGET", err), err)
-	}
-	lockPath, err := repo.lock()
-	if err != nil {
-		return recovery.Finish(storeDir, result, err)
-	}
-	result, err = repo.capture(ctx, dataDir, result)
-	return releaseLock(lockPath, finish(storeDir, result, err))
+	return finish.withLock(ctx, store, result, func() (recovery.Result, error) {
+		return store.repo.capture(ctx, dataDir, result)
+	})
 }
 
 func (repo repository) capture(ctx context.Context, dataDir string, result recovery.Result) (recovery.Result, error) {
