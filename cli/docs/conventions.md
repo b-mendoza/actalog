@@ -40,12 +40,6 @@ code := dispatch(ctx, os.Args[1:], os.Stdout, startupDependencies{
 - Make CI fail when Go code outside the package that sqlc generates runs raw SQL. Exclude only `cli/internal/pgsnapshot` from this rule. The Postgres recovery demo in that package builds SQL with database names that change at runtime. The demo uses that SQL to copy and restore databases on the same server.
 - Enable gosec rules G201 and G202. Use forbidigo to ban `Exec`, `Query`, `QueryRow`, `ExecContext`, `QueryContext`, and `QueryRowContext` calls on pgx and `database/sql` handles outside those two packages. The ban stops Go callers from bypassing the generated methods for parameterized queries.
 
-Do not run raw SQL from Go code outside those two packages:
-
-```go
-err := db.QueryRowContext(ctx, "SELECT name FROM widgets WHERE id = ?", id).Scan(&name)
-```
-
 Declare the query in a `.sql` file:
 
 ```sql
