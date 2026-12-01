@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"actalog/internal/recovery"
 )
@@ -51,38 +53,120 @@ func (repo repository) writeBundle(ctx context.Context, dir string, id string) e
 	return recovery.SyncDirectory(dir)
 }
 
-func (repo repository) checkStore(dataDir string) error {
-	destination, err := resolveStorePath(dataDir)
-	if err != nil {
-		return err
-	}
-	return errors.Join(outsidePath(repo.commonDir, destination), outsidePath(repo.path, destination))
+var errStoreOverlap = errors.New("the paths to ACTALOG_DATA_DIR, its git directory, and its git/snapshots directory must not enter the work tree or the common Git directory")
+
+type storeWalk struct {
+	workTree  fs.FileInfo
+	commonDir fs.FileInfo
+	hops      int
 }
 
-func outsidePath(root string, destination string) error {
-	relative, err := filepath.Rel(root, destination)
+// A recovery operation can change a symlink in the work tree even if the
+// symlink points outside the work tree.
+func (store recoveryStore) checkStore() error {
+	check, err := loadRoots(store.repo)
 	if err != nil {
 		return err
 	}
-	if relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return errors.New("ACTALOG_DATA_DIR must be outside the repository work tree and Git directory")
+	for _, candidate := range []string{store.dataDir, store.logDir, store.bundleDir} {
+		if err := check.checkCandidate(candidate); err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-func resolveStorePath(path string) (string, error) {
-	resolved, err := filepath.EvalSymlinks(path)
-	if err == nil {
-		return resolved, nil
+func loadRoots(repo repository) (*storeWalk, error) {
+	workTree, err := os.Stat(repo.path)
+	if err != nil {
+		return nil, err
 	}
-	if !errors.Is(err, fs.ErrNotExist) {
-		return "", err
+	commonDir, err := os.Stat(repo.commonDir)
+	if err != nil {
+		return nil, err
 	}
-	parent, err := resolveStorePath(filepath.Dir(path))
+	root, err := os.Stat("/")
+	if err != nil {
+		return nil, err
+	}
+	check := &storeWalk{workTree: workTree, commonDir: commonDir}
+	err = check.checkDirectory("/", root)
+	return check, err
+}
+
+func (check *storeWalk) checkCandidate(candidate string) error {
+	check.hops = 0
+	_, err := check.walk("/", candidate, true)
+	if err == nil || errors.Is(err, errStoreOverlap) {
+		return err
+	}
+	return fmt.Errorf("cannot inspect recovery store directory %q: %w", candidate, err)
+}
+
+func (check *storeWalk) walk(dir string, path string, allowMissing bool) (string, error) {
+	if filepath.IsAbs(path) {
+		dir = "/"
+	}
+	for path != "" {
+		part, tail, _ := strings.Cut(path, "/")
+		next, err := check.resolveComponent(dir, part, allowMissing)
+		if err != nil {
+			return "", err
+		}
+		if next == "" {
+			return "", nil
+		}
+		dir, path = next, tail
+	}
+	return dir, nil
+}
+
+// resolveComponent returns an empty path and a nil error for an allowed missing entry.
+// A missing entry in a symlink target is an error.
+func (check *storeWalk) resolveComponent(dir string, part string, allowMissing bool) (string, error) {
+	if part == "" || part == "." {
+		return dir, nil
+	}
+	path := filepath.Join(dir, part)
+	info, err := os.Lstat(path)
+	if allowMissing && errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(parent, filepath.Base(path)), nil
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return check.follow(path)
+	}
+	if err := check.checkDirectory(path, info); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+func (check *storeWalk) follow(link string) (string, error) {
+	// Share the hop budget across all targets in one candidate to bound cycles.
+	const maxHops = 40
+	check.hops++
+	if check.hops > maxHops {
+		return "", &fs.PathError{Op: "readlink", Path: link, Err: syscall.ELOOP}
+	}
+	target, err := os.Readlink(link)
+	if err != nil {
+		return "", err
+	}
+	// A dangling symlink already occupies the path that the writer would need to create.
+	return check.walk(filepath.Dir(link), target, false)
+}
+
+func (check *storeWalk) checkDirectory(path string, info fs.FileInfo) error {
+	if !info.IsDir() {
+		return &fs.PathError{Op: "stat", Path: path, Err: syscall.ENOTDIR}
+	}
+	if os.SameFile(info, check.workTree) || os.SameFile(info, check.commonDir) {
+		return errStoreOverlap
+	}
+	return nil
 }
 
 func (repo repository) bundleCommit(ctx context.Context, bundle string, ref string) (string, error) {

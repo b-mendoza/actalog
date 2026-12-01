@@ -57,7 +57,7 @@ See [recovery decisions](../../docs/product-decisions.md#recovery-decisions) for
 ### Storage and transfer
 
 [Local configuration](../internal/config/config.go) selects the data directory.
-Git recovery requires an absolute data directory. Git recovery rejects a data directory inside the work tree or common Git directory, including paths through existing symlinks.
+Git recovery requires an absolute data directory. It checks the cleaned paths to the data directory, the `git` log store, and the `git/snapshots` bundle directory against both the work tree and the common Git directory. It follows each symlink hop and compares existing directories by filesystem identity. It refuses a path that enters either protected directory, even if the final target is outside. It does not detect a mount, such as a Linux bind mount, that exposes a directory strictly inside the work tree or the common Git directory at another path. It still refuses a mount of a protected directory itself because the mounted directory has the same identity. On macOS, it does not detect a `/dev/fd/<n>` path if descriptor `<n>` is open on a protected directory or on a directory inside one.
 [Storage](../internal/snapshot/store.go) keeps one bundle at `git/snapshots/<uuid>.bundle` below the data directory.
 The unsigned result log is `git/log.jsonl`.
 The snapshot ID equals the capture attempt's `operation_id`.
@@ -150,7 +150,7 @@ The CLI exits 0 when `ok` is true and 1 when it is false.
 An output-write failure also exits 1.
 
 Store directories use mode `0700`; snapshot files and logs use mode `0600`.
-Store directory checks reject symlinks and other non-directories.
+Store directory writers reject a symlink or other non-directory at the final component.
 The result log must be a regular file, not a symlink.
 Usage errors do not append a recovery log.
 Git `snapshot` and `rollback` return `log: not_attempted` and write no recovery file if the repository cannot open or the store check fails.

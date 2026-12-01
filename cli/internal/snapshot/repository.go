@@ -144,7 +144,7 @@ func openRecoveryStore(ctx context.Context, repoPath string, dataDir string) (re
 	store := recoveryStore{repo: repo, dataDir: filepath.Clean(dataDir)}
 	store.logDir = filepath.Join(store.dataDir, "git")
 	store.bundleDir = filepath.Join(store.logDir, "snapshots")
-	if err := repo.checkStore(dataDir); err != nil {
+	if err := store.checkStore(); err != nil {
 		return recoveryStore{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: err.Error()}
 	}
 	return store, nil
