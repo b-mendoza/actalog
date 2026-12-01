@@ -206,7 +206,7 @@ func TestSnapshotRoundTripInFreshClone(t *testing.T) {
 		require.Equal(t, status, runGit(t, clone, "status", "--porcelain=v1"))
 		require.Equal(t, "unstaged\n", readFile(t, filepath.Join(clone, "file.txt")))
 		require.Equal(t, "loose\x00bytes\n", readFile(t, filepath.Join(clone, "loose.txt")))
-		require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *saved.SnapshotID+".bundle"))
+		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
 	})
 }
 
@@ -223,7 +223,7 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	result := Snapshot(t.Context(), path, dataDir)
 	require.Nil(t, result.Error)
 	ref := "refs/actalog/snapshots/" + *result.SnapshotID
-	bundle := filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID+".bundle")
+	bundle := savedBundle(dataDir, *result.SnapshotID)
 	heads := strings.Fields(runGit(t, path, "bundle", "list-heads", bundle, ref))
 	require.Equal(t, []string{strings.TrimSpace(runGit(t, path, "rev-parse", ref)), ref}, heads)
 	require.Equal(t, "loose.txt\n", runGit(t, path, "ls-tree", "-r", "--name-only", ref+"^3"))
