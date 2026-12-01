@@ -1152,6 +1152,37 @@ func TestSnapshotRejectsFortyOneSymlinkHops(t *testing.T) {
 	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
+func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	loop := filepath.Join(base, "loop")
+	require.NoError(t, os.Mkdir(loop, 0o700))
+	first, second := filepath.Join(loop, "a"), filepath.Join(loop, "b")
+	require.NoError(t, os.Symlink("b", first))
+	require.NoError(t, os.Symlink("a", second))
+	data := filepath.Join(first, "data")
+
+	result := Snapshot(t.Context(), repo, data)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: readlink ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, syscall.ELOOP.Error())
+
+	requireStoreLinkTarget(t, first, "b")
+	requireStoreLinkTarget(t, second, "a")
+	entries, err := os.ReadDir(loop)
+	require.NoError(t, err)
+	require.Len(t, entries, 2)
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	require.Empty(t, runGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+}
+
 func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
