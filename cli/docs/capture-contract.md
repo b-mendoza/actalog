@@ -377,9 +377,7 @@ These capture fields have no OpenTelemetry name in the files read: `id`, `type` 
 
 ### Stability limits
 
-The GenAI conventions have status Development. Every GenAI attribute used above has the Development marker in the registry file. Names can change. The conventions page at `opentelemetry.io` now points to a different repository. This mapping gives no promise of a stable external schema. `error.type`, which this contract does not map, is marked Stable in the core conventions.
-
-When you add Actalog's OpenTelemetry GenAI integration, put it behind an Actalog-owned interface. Key inbound normalization by the GenAI semantic convention version that each agent reports, as the [third-party integration rules](../../docs/agent/code-design.md#third-party-integrations) require. Keep the code that uses the OpenTelemetry SDK unchanged when you adapt the mapping to a breaking change in the GenAI semantic conventions.
+The GenAI conventions have status Development. Every GenAI attribute used above has the Development marker in the registry file. Names can change. The conventions page at `opentelemetry.io` now points to a different repository. This mapping gives no promise of a stable external schema. `error.type`, which this contract does not map, is marked Stable in the core conventions. Keep the code that uses the OpenTelemetry SDK unchanged when you adapt the mapping to a breaking change in the GenAI semantic conventions.
 
 ## Known limits
 
