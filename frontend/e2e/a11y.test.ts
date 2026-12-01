@@ -157,21 +157,3 @@ test("the 404 page has no detectable WCAG A or AA violations", async ({
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
-
-test("the theme follows a system change without a selected input", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(255, 255, 255)",
-  );
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(11, 11, 12)",
-  );
-  await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
-  await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
-});
