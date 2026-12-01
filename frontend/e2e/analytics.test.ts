@@ -7,7 +7,6 @@ import { expect, test } from "@playwright/test";
 const GZIP_ID1 = 31;
 const GZIP_ID2 = 139;
 const GZIP_MAGIC_BYTES = Buffer.from([GZIP_ID1, GZIP_ID2]);
-const GZIP_MAGIC_OFFSET = 0;
 
 test("the root provider sends a pageview event through the relay", async ({
   page,
@@ -70,17 +69,13 @@ async function stubPostHogRelay(page: Page): Promise<string[]> {
   // eslint-disable-next-line actalog/no-e2e-network-mock -- This suite stubs /relay so a dummy token does not write to PostHog US Cloud.
   await page.route("**/relay/**", async (route) => {
     const body = route.request().postDataBuffer();
-    if (body == null) {
-      relayBodies.push(route.request().url());
-    } else if (
-      body
-        .subarray(GZIP_MAGIC_OFFSET, GZIP_MAGIC_BYTES.length)
+    if (body != null) {
+      const decoded = body
+        .subarray(0, GZIP_MAGIC_BYTES.length)
         .equals(GZIP_MAGIC_BYTES)
-    ) {
-      // The SDK gzips request bodies by default. Decode them so the checks see every payload.
-      relayBodies.push(gunzipSync(body).toString("utf-8"));
-    } else {
-      relayBodies.push(body.toString("utf-8"));
+        ? gunzipSync(body)
+        : body;
+      relayBodies.push(decoded.toString("utf-8"));
     }
     await route.fulfill({
       body: "{}",
