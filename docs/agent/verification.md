@@ -2,7 +2,7 @@
 
 Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. For a change that goes in a pull request, read all comments in the template before you run checks or capture evidence. Remove the comments from the description that you publish.
 
-Passing tests do not prove that a change is correct. Complete these steps after a substantive change.
+Complete these steps after a substantive change.
 
 - Read the project manifest before choosing a check. Report a configured check that is missing or broken as an [environment gap](#verification-issues). For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
