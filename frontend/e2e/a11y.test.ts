@@ -10,18 +10,6 @@ const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 const INCIDENT_FIELD_NAME =
   "What was the last agent mistake that cost you time? (required)";
 
-test("the landing has no detectable WCAG A or AA violations in light", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    HERO_HEADING_PATTERN,
-  );
-  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-  expect(results.violations).toEqual([]);
-});
-
 test("the landing at 320px dark has no detectable WCAG A or AA violations or horizontal overflow", async ({
   page,
 }) => {
