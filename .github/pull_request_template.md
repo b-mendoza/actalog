@@ -18,6 +18,14 @@ List that scenario under `Known gaps`.
 
 ### Checks
 
+<!--
+List each check that you ran and its result.
+For a bug fix, run the test that fails on the merge base and passes on the head commit.
+Give the test and both results.
+If the test is new on the head commit, add it to a scratch copy of the merge base for the failing run.
+List each file that you added or changed in the scratch copy.
+-->
+
 ### Happy paths
 
 ### Edge cases
