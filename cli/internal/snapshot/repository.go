@@ -98,10 +98,10 @@ func (repo repository) preflight(ctx context.Context) error {
 	return repo.checkBytePreservation(ctx)
 }
 
-func (repo repository) lock() (func() error, error) {
+func (repo repository) lock() (string, error) {
 	dir := filepath.Join(repo.commonDir, "actalog")
 	if err := recovery.PrivateDirectory(dir); err != nil {
-		return nil, err
+		return "", err
 	}
 	path := filepath.Join(dir, "operation.lock")
 	//nolint:gosec // The lock path is constructed under the Git directory discovered from this repository.
@@ -109,21 +109,20 @@ func (repo repository) lock() (func() error, error) {
 	if err != nil {
 		lockErr := fmt.Errorf("cannot acquire operation lock %s: %w", path, err)
 		if errors.Is(err, fs.ErrExist) {
-			return nil, &recovery.CommandError{Code: "LOCK_HELD", Message: lockErr.Error()}
+			return "", &recovery.CommandError{Code: "LOCK_HELD", Message: lockErr.Error()}
 		}
-		return nil, lockErr
+		return "", lockErr
 	}
 	if err := file.Close(); err != nil {
-		return nil, errors.Join(err, os.Remove(path))
+		return "", errors.Join(err, os.Remove(path))
 	}
-	return func() error { return os.Remove(path) }, nil
+	return path, nil
 }
 
 type resultFinisher func(string, recovery.Result, error) recovery.Result
 
-func (finish resultFinisher) locked(storeDir string, result recovery.Result, operationErr error, unlock func() error) recovery.Result {
-	result = finish(storeDir, result, operationErr)
-	cleanupErr := unlock()
+func releaseLock(path string, result recovery.Result) recovery.Result {
+	cleanupErr := os.Remove(path)
 	if cleanupErr == nil {
 		return result
 	}
@@ -131,10 +130,7 @@ func (finish resultFinisher) locked(storeDir string, result recovery.Result, ope
 		return result.Fail("OPERATION_FAILED", cleanupErr)
 	}
 	result.OK = false
-	result.Error = &recovery.CommandError{
-		Code:    result.Error.Code,
-		Message: errors.Join(errors.New(result.Error.Message), cleanupErr).Error(),
-	}
+	result.Error.Message = errors.Join(result.Error, cleanupErr).Error()
 	return result
 }
 
