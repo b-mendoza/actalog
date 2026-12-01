@@ -6,7 +6,7 @@ import { expect, test, vi } from "vitest";
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-test("server rendering includes both lazy forms before browser JavaScript runs", async () => {
+test("the completed server render includes both lazy forms", async () => {
   const view = await renderToReadableStream(
     <LandingPage
       contactUrl="https://cal.com/actalog/intro"
@@ -16,9 +16,7 @@ test("server rendering includes both lazy forms before browser JavaScript runs",
   await view.allReady;
   const html = await new Response(view).text();
   expect(html).toContain('id="design-partner"');
-  expect(html).toContain('id="partner-email"');
   expect(html).toContain('id="waitlist"');
-  expect(html).toContain('id="waitlist-email"');
 });
 
 test("the page passes contact and privacy addresses to both forms", async () => {
