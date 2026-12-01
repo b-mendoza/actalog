@@ -18,6 +18,10 @@ const WaitlistForm = lazy(async () => {
   return { default: module.WaitlistForm };
 });
 
+const PAGE_UPDATE_NOTICE = (
+  <time dateTime="2026-11-01">Last updated 1 November 2026</time>
+);
+
 export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
   return (
     <div className="landing min-h-dvh">
@@ -139,7 +143,7 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
               .
             </p>
             <p className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]">
-              <time dateTime="2026-11-01">Last updated 1 November 2026</time>
+              {PAGE_UPDATE_NOTICE}
             </p>
           </div>
           <div className="min-h-[20rem] min-w-0 lg:col-span-5">
@@ -179,8 +183,7 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
       <footer className="border-actalog-divider border-t">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-8 md:px-6">
           <p className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]">
-            Actalog is early stage.{" "}
-            <time dateTime="2026-11-01">Last updated 1 November 2026</time>.
+            Actalog is early stage. {PAGE_UPDATE_NOTICE}.
           </p>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap items-center gap-4">
