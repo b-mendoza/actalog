@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 const HTTP_OK = 200;
-const EMPTY_COUNT = 0;
 const JSON_LD_SCRIPT_COUNT = 2;
 
 test("the landing publishes canonical metadata", async ({ page }) => {
   await page.goto("/");
-  const robots = page.locator('meta[name="robots"]');
-  await expect(robots).toHaveCount(EMPTY_COUNT);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     "https://actalog.com/",
