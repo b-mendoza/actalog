@@ -17,8 +17,7 @@
 - Use inbound and outbound normalization layers at the interface. Keep third-party formats out of system code so you can replace the implementation without changing that code.
 - Give this separation lower priority for the database engine. The engine is unlikely to change.
 - When a third-party specification is not stable, key inbound normalization by the specification version that each source reports. This works like the relay's versioned event schema, applied to inbound third-party data. Different sources can report different versions at the same time. A mapping to only the latest version mislabels data from older sources without an error.
-- Keep each breaking change in the specification inside the normalization layer. Code that uses the third-party SDK must not change.
-- Apply these rules to the OpenTelemetry GenAI integration. The [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) are not stable. Put Actalog's OpenTelemetry integration behind an Actalog-owned abstraction layer. The [OpenTelemetry GenAI mapping](../../cli/docs/capture-contract.md#opentelemetry-genai-mapping) gives the current field mapping and its stability limits.
+- Keep each breaking change in the specification inside the normalization layer.
 
 ## Names and comments
 
