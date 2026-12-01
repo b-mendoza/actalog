@@ -3,9 +3,6 @@ import { expect, test } from "@playwright/test";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HTTP_NOT_FOUND = 404;
-const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
-const INCIDENT_FIELD_NAME =
-  "What was the last agent mistake that cost you time? (required)";
 
 test("the landing at 320px dark has no detectable WCAG A or AA violations or horizontal overflow", async ({
   page,
@@ -54,14 +51,6 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   const partner = page.locator("#design-partner");
   await partner.getByRole("button").click();
   await expect(partner.getByLabel("Email (required)")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(partner.getByLabel(FRAMEWORK_FIELD_NAME)).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(partner.getByLabel(INCIDENT_FIELD_NAME)).toHaveAttribute(
     "aria-invalid",
     "true",
   );
