@@ -20,36 +20,38 @@ func Rollback(ctx context.Context, repoPath string, dataDir string, id string) r
 
 func (finish resultFinisher) rollback(ctx context.Context, repoPath string, dataDir string, id string) recovery.Result {
 	result := recovery.New("git.rollback")
-	storeDir := filepath.Join(dataDir, "git")
-	if !recovery.ValidID(id) {
-		err := errors.New("snapshot ID must be a canonical lowercase UUID v4")
-		return recovery.Finish(storeDir, result.Fail("INVALID_INPUT", err), err)
+	if recovery.ValidID(id) {
+		result.SnapshotID = &id
 	}
-	result.SnapshotID = &id
-	bundle := filepath.Join(storeDir, "snapshots", id+".bundle")
+	store, guardErr := openRecoveryStore(ctx, repoPath, dataDir)
+	if guardErr != nil {
+		return result.Fail(guardErr.Code, guardErr)
+	}
+	// Keep this lookup after the store guard so rollback can log ID and lookup errors.
+	// Do it before preflight and locking so those errors take priority.
+	// Read bundle contents only under the lock.
+	bundle, err := rollbackBundle(store.dir, result.SnapshotID)
+	if err != nil {
+		return recovery.Finish(store.dir, result, err)
+	}
+	return finish.withLock(ctx, store, result, func() (recovery.Result, error) {
+		return store.repo.rollback(ctx, bundle, id, result)
+	})
+}
+
+func rollbackBundle(storeDir string, id *string) (string, error) {
+	if id == nil {
+		return "", &recovery.CommandError{Code: "INVALID_INPUT", Message: "snapshot ID must be a canonical lowercase UUID v4"}
+	}
+	bundle := filepath.Join(storeDir, "snapshots", *id+".bundle")
 	if _, err := os.Stat(bundle); err != nil {
 		code := "OPERATION_FAILED"
 		if errors.Is(err, fs.ErrNotExist) {
 			code = "SNAPSHOT_NOT_FOUND"
 		}
-		return recovery.Finish(storeDir, result.Fail(code, fmt.Errorf("cannot read snapshot %s: %w", id, err)), err)
+		return "", &recovery.CommandError{Code: code, Message: fmt.Sprintf("cannot read snapshot %s: %v", *id, err)}
 	}
-	repo, err := openRepository(ctx, repoPath)
-	if err != nil {
-		return recovery.Finish(storeDir, result.Fail("UNSUPPORTED_TARGET", err), err)
-	}
-	if err = repo.checkStore(dataDir); err != nil {
-		return result.Fail("INVALID_INPUT", err)
-	}
-	if err = repo.preflight(ctx); err != nil {
-		return recovery.Finish(storeDir, result.Fail("UNSUPPORTED_TARGET", err), err)
-	}
-	lockPath, err := repo.lock()
-	if err != nil {
-		return recovery.Finish(storeDir, result, err)
-	}
-	result, err = repo.rollback(ctx, bundle, id, result)
-	return releaseLock(lockPath, finish(storeDir, result, err))
+	return bundle, nil
 }
 
 func (repo repository) rollback(ctx context.Context, bundle string, id string, result recovery.Result) (recovery.Result, error) {
