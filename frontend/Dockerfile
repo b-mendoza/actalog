@@ -16,7 +16,7 @@ FROM node:26.14.0-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY --from=build --chown=node:node /app/.output ./.output
+COPY --from=build /app/.output ./.output
 
 USER node
 CMD ["node", ".output/server/index.mjs"]
