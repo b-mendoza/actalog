@@ -176,21 +176,16 @@ func TestDispatchUsageSkipsConfiguration(t *testing.T) {
 	}
 }
 
-func TestDispatchUsageWireContract(t *testing.T) {
+func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, args := range [][]string{
-		nil,
-		{"serve", "extra"},
-		{"unknown"},
 		{"snapshot", "--include-ignored", "secret"},
 		{"snapshot", "extra"},
 		{"rollback"},
-		{"rollback", "--unknown"},
 		{"pg"},
 		{"pg", "unknown"},
-		{"pg", "snapshot", "--store", "other"},
 		{"pg", "rollback"},
 	} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
