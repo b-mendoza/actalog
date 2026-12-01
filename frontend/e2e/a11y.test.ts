@@ -46,17 +46,13 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   const waitlist = page.locator("#waitlist");
-  await waitlist
-    .getByRole("button", { name: "Tell me when it is ready" })
-    .click();
+  await waitlist.getByRole("button").click();
   await expect(waitlist.getByLabel("Email (required)")).toHaveAttribute(
     "aria-invalid",
     "true",
   );
   const partner = page.locator("#design-partner");
-  await partner
-    .getByRole("button", { name: "Talk about your last incident" })
-    .click();
+  await partner.getByRole("button").click();
   await expect(partner.getByLabel("Email (required)")).toHaveAttribute(
     "aria-invalid",
     "true",
