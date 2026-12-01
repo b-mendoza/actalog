@@ -8,7 +8,7 @@ Complete these steps after a substantive change.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
 - When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
-- Confirm on disk each file, path, or symbol that you reference. Do not point documentation or code to an item that you did not verify.
+- Confirm on disk each file, path, or symbol that you reference.
 - Let the owning tool change generated and tooling-managed files. Change the source or generator. Regenerate the managed file. Let the tool produce the diff.
 - Update a factual reference when the code makes it wrong. Include the reference update in the same change. Keep implementation instructions out of the reference.
 
