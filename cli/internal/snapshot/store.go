@@ -114,7 +114,7 @@ func (check *storeWalk) walk(dir string, path string, allowMissing bool) (string
 			return "", err
 		}
 		if next == "" {
-			return "", nil
+			return "", confirmMissing(filepath.Join(dir, part), tail)
 		}
 		dir, path = next, tail
 	}
@@ -165,6 +165,25 @@ func (check *storeWalk) checkDirectory(path string, info fs.FileInfo) error {
 	}
 	if os.SameFile(info, check.workTree) || os.SameFile(info, check.commonDir) {
 		return errStoreOverlap
+	}
+	return nil
+}
+
+func confirmMissing(missing string, tail string) error {
+	// A kernel alias can resolve a longer prefix even if its parent does not exist.
+	prefix := missing
+	for part := range strings.SplitSeq(tail, "/") {
+		if part == "" {
+			continue
+		}
+		prefix = filepath.Join(prefix, part)
+		_, err := os.Lstat(prefix)
+		if err == nil {
+			return fmt.Errorf("%s exists below the missing entry %s", prefix, missing)
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 	}
 	return nil
 }
