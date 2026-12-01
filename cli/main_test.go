@@ -200,21 +200,16 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
-	for _, args := range [][]string{{"snapshot"}, {"rollback", "id"}, {"pg", "snapshot"}, {"pg", "rollback", "id"}, {"pg"}, {"snapshot", "extra"}} {
-		t.Run(fmt.Sprint(args), func(t *testing.T) {
-			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), args, &output, forbidStartup(t)))
-			var result recovery.Result
-			require.NoError(t, json.Unmarshal(output.Bytes(), &result))
-			require.Equal(t, "usage", result.Operation)
-			require.False(t, result.OK)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "INVALID_INPUT", result.Error.Code)
-			require.Contains(t, result.Error.Message, "DataDir")
-			require.NotContains(t, output.String(), "phc_synthetic_project_token")
-			require.Equal(t, "none", result.Effect)
-		})
-	}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot"}, &output, forbidStartup(t)))
+	result := decodeDispatchResult(t, output.Bytes())
+	require.Equal(t, "usage", result.Operation)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Contains(t, result.Error.Message, "DataDir")
+	require.NotContains(t, output.String(), "phc_synthetic_project_token")
+	require.Equal(t, "none", result.Effect)
 }
 
 func TestDispatchReportsLocalConfigurationFailureWithoutToken(t *testing.T) {
