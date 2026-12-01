@@ -1,7 +1,7 @@
 **/.*
+Dockerfile*
 Taskfile.yml
 coverage
-*.test
 actalog
 tmp
 dist
