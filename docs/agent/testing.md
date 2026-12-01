@@ -33,7 +33,6 @@
 - Hide unreleased features behind feature flags so you can test them without making them available to all users.
 - Recommendation: Remove each flag after its feature ships.
 - Do not add workarounds or extra infrastructure to force local coverage. Some behavior needs a push and deploy before you can test it.
-- Follow the shared conventions for [local end-to-end test tools](../conventions.md#local-end-to-end-test-tools).
 
 ## Assertions
 
