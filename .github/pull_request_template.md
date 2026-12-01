@@ -38,8 +38,6 @@ If the scenario has no state on the merge base, show the evidence for the head c
 If the change alters motion or timing that exists on the merge base, give a video of each state.
 For a change with no runtime behavior, write `No runtime behavior` under each scenario heading.
 Show the fitting check under `Checks`.
-
-See the `Pull request evidence` section of `docs/conventions.md` for the Before and After screenshot table.
 -->
 
 ### Edge cases
