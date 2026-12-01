@@ -52,3 +52,29 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
+
+func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	link := filepath.Join(base, "em", "L")
+	require.NoError(t, os.Mkdir(filepath.Dir(link), 0o700))
+	require.NoError(t, os.Symlink("", link))
+	requireStoreLinkTarget(t, link, "")
+	_, err := os.Stat(link)
+	require.ErrorIs(t, err, fs.ErrNotExist)
+	data := filepath.Join(link, "data")
+
+	result := Snapshot(t.Context(), repo, data)
+	requireRefusal(t, result, "INVALID_INPUT")
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, link)
+	require.Contains(t, cause, syscall.ENOENT.Error())
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+}
