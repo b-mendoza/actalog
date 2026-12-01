@@ -90,6 +90,12 @@ build:
   target: runtime
 ```
 
+Recommendation: Use PostHog feature flags to hide unreleased features.
+
+```ts
+const isEnabled = posthog.isFeatureEnabled("session-timeline") === true;
+```
+
 ## Environment values
 
 Define environment variables only in the [frontend schema](../frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](../cli/internal/config/config.go). Reject missing or invalid values there.
