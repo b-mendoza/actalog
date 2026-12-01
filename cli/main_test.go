@@ -770,18 +770,14 @@ func TestDispatchRecoveryFailureIgnoresMalformedHealthToken(t *testing.T) {
 }
 
 func TestDispatchOutputFailureKeepsCompletedSnapshotLocal(t *testing.T) {
-	repo := newDispatchRepository(t)
-	dataDir := t.TempDir()
+	repo, dataDir := newDispatchRepository(t), t.TempDir()
 	t.Setenv("ACTALOG_DATA_DIR", dataDir)
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("saved\n"), 0o600))
 	writer := &failingResponseWriter{err: errors.New("output write sentinel")}
 	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, writer, forbidStartup(t)))
-	//nolint:gosec // Read only the result log in the temporary test store.
-	log, err := os.ReadFile(filepath.Join(dataDir, "git", "log.jsonl"))
-	require.NoError(t, err)
-	var result recovery.Result
-	require.NoError(t, json.Unmarshal(log, &result))
+	log := readDispatchFile(t, filepath.Join(dataDir, "git", "log.jsonl"))
+	result := decodeDispatchResult(t, log)
 	require.True(t, result.OK)
 	require.Equal(t, "completed", result.Effect)
 	require.Equal(t, "written", result.Log)
