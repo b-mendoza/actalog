@@ -44,14 +44,38 @@ func rollbackBundle(bundleDir string, id *string) (string, error) {
 		return "", &recovery.CommandError{Code: "INVALID_INPUT", Message: "snapshot ID must be a canonical lowercase UUID v4"}
 	}
 	bundle := filepath.Join(bundleDir, *id+".bundle")
-	if _, err := os.Stat(bundle); err != nil {
-		code := "OPERATION_FAILED"
-		if errors.Is(err, fs.ErrNotExist) {
-			code = "SNAPSHOT_NOT_FOUND"
-		}
-		return "", &recovery.CommandError{Code: code, Message: fmt.Sprintf("cannot read snapshot %s: %v", *id, err)}
+	selected, err := os.Stat(bundle)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", lookupFailure("SNAPSHOT_NOT_FOUND", *id, err)
+	}
+	if err == nil {
+		bundle, err = resolveSelected(bundle, selected)
+	}
+	if err != nil {
+		return "", lookupFailure("OPERATION_FAILED", *id, err)
 	}
 	return bundle, nil
+}
+
+func lookupFailure(code string, id string, err error) *recovery.CommandError {
+	return &recovery.CommandError{Code: code, Message: fmt.Sprintf("cannot read snapshot %s: %v", id, err)}
+}
+
+// The Git child runs in the work tree, where a path through a process-relative link names another file.
+// Link text can differ from the link's target, so the resolved path must name the file that the CLI selected.
+func resolveSelected(bundle string, selected fs.FileInfo) (string, error) {
+	resolved, err := filepath.EvalSymlinks(bundle)
+	if err != nil {
+		return "", err
+	}
+	info, err := os.Stat(resolved)
+	if err != nil {
+		return "", err
+	}
+	if !os.SameFile(selected, info) {
+		return "", fmt.Errorf("%s resolves to another file at %s", bundle, resolved)
+	}
+	return resolved, nil
 }
 
 func (repo repository) rollback(ctx context.Context, bundle string, id string, result recovery.Result) (recovery.Result, error) {
