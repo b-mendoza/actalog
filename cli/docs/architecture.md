@@ -69,7 +69,7 @@ If the ref is absent, rollback fetches it from the bundle.
 After the store check passes, rollback checks the snapshot ID and looks up the bundle before Git preflight and lock acquisition.
 An invalid ID returns `INVALID_INPUT`.
 A missing bundle returns `SNAPSHOT_NOT_FOUND`.
-The bundle can require commits that the remote already had at capture time.
+The bundle can require commits that were reachable from local remote-tracking refs at capture time.
 If fetch reports missing prerequisite commits, fetch them from the remote and retry.
 
 Keep the bundle when moving a snapshot to a new clone.
