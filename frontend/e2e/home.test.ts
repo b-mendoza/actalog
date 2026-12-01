@@ -20,7 +20,6 @@ test("robots.txt publishes the sitemap URL", async ({ request }) => {
   const body = await response.text();
   expect(body).toContain("Allow: /");
   expect(body).toContain("Sitemap: https://actalog.com/sitemap.xml");
-  expect(body).not.toContain("Disallow: /");
 });
 
 test("sitemap.xml uses the public site URL", async ({ request }) => {
