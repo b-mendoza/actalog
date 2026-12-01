@@ -66,6 +66,8 @@ The snapshot ID equals the capture attempt's `operation_id`.
 The bundle contains `refs/actalog/snapshots/<uuid>` and its stash commit SHA.
 Rollback requires an existing private ref to match that SHA.
 If the ref is absent, rollback fetches it from the bundle.
+After the store check passes, rollback checks the snapshot ID and looks up the bundle before Git preflight and lock acquisition.
+An invalid ID returns `INVALID_INPUT`.
 A missing bundle returns `SNAPSHOT_NOT_FOUND`.
 The bundle can require commits that the remote already had at capture time.
 If fetch reports missing prerequisite commits, fetch them from the remote and retry.
@@ -144,6 +146,9 @@ The output keeps `<`, `>`, and `&` literal.
 | `log`            | `not_attempted`, `written`, or `failed`.                                                                       |
 | `next`           | `null`, or an object with `action` and `message`.                                                              |
 
+Each Git rollback result includes the caller's exact canonical snapshot ID, even if the repository cannot open or the store check fails.
+If the ID is invalid, `snapshot_id` is `null`.
+
 The CLI exits 0 when `ok` is true and 1 when it is false.
 An output-write failure also exits 1.
 
@@ -151,8 +156,11 @@ Store directories use mode `0700`; snapshot files and logs use mode `0600`.
 Store directory checks reject symlinks and other non-directories.
 The result log must be a regular file, not a symlink.
 Usage errors do not append a recovery log.
-Some early Git failures also leave `log: not_attempted`.
-Other failures, including preflight and lock failures, attempt to append a result.
+Git `snapshot` and `rollback` return `log: not_attempted` and write no recovery file if the repository cannot open or the store check fails.
+After both checks pass, each command attempts to append its result exactly once, whether it succeeds or fails.
+This includes rollback ID and bundle errors, preflight refusals, and lock acquisition failures.
+A successful append sets `log: written`.
+A failed append sets `log: failed`.
 A log failure sets `ok: false` even after `effect: completed`.
 It preserves an existing error code and adds the log failure to the message.
 If no earlier error exists, it returns `LOG_FAILED`.
