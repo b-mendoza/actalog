@@ -5,7 +5,6 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NARROW_VIEWPORT_WIDTH = 320;
 const NARROW_VIEWPORT_HEIGHT = 640;
 const HTTP_NOT_FOUND = 404;
-const HERO_HEADING_PATTERN = /Check agent actions before they run\./v;
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 const INCIDENT_FIELD_NAME =
   "What was the last agent mistake that cost you time? (required)";
@@ -19,9 +18,8 @@ test("the landing at 320px dark has no detectable WCAG A or AA violations or hor
     width: NARROW_VIEWPORT_WIDTH,
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    HERO_HEADING_PATTERN,
-  );
+  const hero = page.locator('[data-landing-section="hero"]');
+  await expect(hero.getByRole("figure")).toBeVisible();
   expect(
     await page.evaluate(
       "document.documentElement.scrollWidth <= window.innerWidth",
