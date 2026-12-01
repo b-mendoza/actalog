@@ -3,9 +3,6 @@ Dockerfile*
 Taskfile.yml
 actalog
 coverage.out
-tmp
-dist
-bin
 *.md
 docs/*.md
 # The contract test checks the documented wire values.
