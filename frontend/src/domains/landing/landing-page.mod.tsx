@@ -157,27 +157,25 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
         <LandingAbout />
         <section
           aria-labelledby="cta-heading"
-          className="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
+          className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-4 py-16 md:px-6 md:py-24"
           data-landing-section="cta"
           id="cta"
         >
           <h2 className="sr-only" id="cta-heading">
             Design partner and waitlist
           </h2>
-          <div className="flex max-w-[680px] flex-col gap-12">
-            <Suspense
-              fallback={<div aria-hidden="true" className="min-h-[48rem]" />}
-            >
-              <DesignPartnerForm
-                privacyContactEmail={props.privacyContactEmail}
-              />
-            </Suspense>
-            <Suspense
-              fallback={<div aria-hidden="true" className="min-h-[32rem]" />}
-            >
-              <WaitlistForm privacyContactEmail={props.privacyContactEmail} />
-            </Suspense>
-          </div>
+          <Suspense
+            fallback={<div aria-hidden="true" className="min-h-[48rem]" />}
+          >
+            <DesignPartnerForm
+              privacyContactEmail={props.privacyContactEmail}
+            />
+          </Suspense>
+          <Suspense
+            fallback={<div aria-hidden="true" className="min-h-[32rem]" />}
+          >
+            <WaitlistForm privacyContactEmail={props.privacyContactEmail} />
+          </Suspense>
         </section>
       </main>
       <footer className="border-actalog-divider border-t">
