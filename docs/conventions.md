@@ -87,16 +87,18 @@ Recommendation: Use PostHog feature flags to hide unreleased features.
 const isEnabled = posthog.isFeatureEnabled("session-timeline") === true;
 ```
 
-## Environment values
+## Environment values and dependencies
 
 Define environment variables only in the [frontend schema](../frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](../cli/internal/config/config.go). Reject missing or invalid values there.
 
-Read raw environment values only in frontend app-bindings middleware or in backend `config.LoadHealth()` and `config.LoadDataDir()`. Pass validated values through `getAppBindings()`, parameters, or request bindings. Add no later checks, defaults, or fallbacks.
+Read raw environment values only in frontend app-bindings middleware or in backend `config.LoadHealth()` and `config.LoadDataDir()`. Add no later checks, defaults, or fallbacks.
 
 Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
 
+Read validated values and dependencies through request-scoped application bindings or pass them as parameters. Do not store dependencies in mutable module-level state.
+
 ```ts
-const { environment } = getAppBindings();
+const { environment, httpClient } = getAppBindings();
 const { SITE_URL: siteUrl } = environment;
 ```
 
@@ -104,16 +106,6 @@ Pass the validated port from `config.Health` to the server:
 
 ```go
 server := newServer(cfg.Port, runtime.logger)
-```
-
-## Dependency injection
-
-Read dependencies through request-scoped application bindings or pass them as parameters. Do not store dependencies in mutable module-level state.
-
-Inside a request handler, read the client from the bindings:
-
-```ts
-const { httpClient } = getAppBindings();
 ```
 
 In `runHTTPServer`, use the `logger` parameter:
