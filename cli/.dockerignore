@@ -10,3 +10,7 @@ actalog
 tmp
 dist
 bin
+*.md
+docs/*.md
+# The contract test checks the documented wire values.
+!docs/capture-contract.md
