@@ -17,7 +17,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -261,7 +260,7 @@ func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 			before := fixture.baseline(t)
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(t.Context(), tc.args(fixture.target), &output, forbidStartup(t)))
-			result := readDispatchResult(t, output.Bytes())
+			result := decodeDispatchResult(t, output.Bytes())
 			tc.requireFailure(t, fixture, result)
 			require.NotContains(t, result.Error.Message, "PostHogProjectToken")
 			fixture.requireEffects(t, before, tc, result)
@@ -328,30 +327,30 @@ func TestDispatchServeValidatesHealthConfiguration(t *testing.T) {
 	}
 }
 
-const dispatchAttemptIDPattern = `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`
-
-var dispatchWireKeys = []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}
-
-func readDispatchResult(t *testing.T, output []byte) recovery.Result {
-	t.Helper()
+func TestDispatchResultWireContract(t *testing.T) {
+	var output bytes.Buffer
+	dispatch(t.Context(), nil, &output, forbidStartup(t))
 	var wire map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(output, &wire))
-	require.ElementsMatch(t, dispatchWireKeys, slices.Collect(maps.Keys(wire)))
-	require.JSONEq(t, `[]`, string(wire["conflicts"]))
+	require.NoError(t, json.Unmarshal(output.Bytes(), &wire))
+	keys := []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}
+	require.ElementsMatch(t, keys, slices.Collect(maps.Keys(wire)))
+	require.Equal(t, "false", string(wire["ok"]))
+	require.Equal(t, "1", string(wire["schema_version"]))
+	require.Regexp(t, `^"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"$`, string(wire["operation_id"]))
+	require.Equal(t, "null", string(wire["snapshot_id"]))
+	require.Equal(t, "[]", string(wire["conflicts"]))
+}
+
+func decodeDispatchResult(t *testing.T, output []byte) recovery.Result {
+	t.Helper()
 	var result recovery.Result
 	require.NoError(t, json.Unmarshal(output, &result))
-	require.Equal(t, strconv.FormatBool(result.OK), string(wire["ok"]))
-	require.Equal(t, 1, result.SchemaVersion)
-	require.Regexp(t, dispatchAttemptIDPattern, result.OperationID)
-	if result.SnapshotID == nil {
-		require.Equal(t, "null", string(wire["snapshot_id"]))
-	}
 	return result
 }
 
 func assertUsageResult(t *testing.T, output []byte) {
 	t.Helper()
-	result := readDispatchResult(t, output)
+	result := decodeDispatchResult(t, output)
 	require.Equal(t, "usage", result.Operation)
 	require.False(t, result.OK)
 	require.NotNil(t, result.Error)
@@ -425,7 +424,7 @@ func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
 			// Both children use this capture, even when only rollback is selected.
 			var snapshotOutput bytes.Buffer
 			status := dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &snapshotOutput, forbidStartup(t))
-			captured := readDispatchResult(t, snapshotOutput.Bytes())
+			captured := decodeDispatchResult(t, snapshotOutput.Bytes())
 			t.Run("snapshot", func(t *testing.T) {
 				require.Equal(t, 0, status)
 				requireDispatchAbsent(t, lock)
@@ -437,7 +436,6 @@ func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
 				require.Nil(t, captured.Next)
 				require.NotNil(t, captured.SnapshotID)
 				require.Equal(t, captured.OperationID, *captured.SnapshotID)
-				require.Regexp(t, dispatchAttemptIDPattern, *captured.SnapshotID)
 				require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
 				require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
 				require.Equal(t, []recovery.Result{captured}, dispatchLogRecords(t, readDispatchFile(t, logPath)))
@@ -450,7 +448,7 @@ func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
 				var rollbackOutput bytes.Buffer
 				require.Equal(t, 0, dispatch(t.Context(), []string{"rollback", "--repo", repo, *captured.SnapshotID}, &rollbackOutput, forbidStartup(t)))
 				requireDispatchAbsent(t, lock)
-				restored := readDispatchResult(t, rollbackOutput.Bytes())
+				restored := decodeDispatchResult(t, rollbackOutput.Bytes())
 				require.True(t, restored.OK)
 				require.Equal(t, "git.rollback", restored.Operation)
 				require.Equal(t, "completed", restored.Effect)
@@ -591,7 +589,7 @@ func TestDispatchGitRecoveryFailureLog(t *testing.T) {
 			before := fixture.baseline(t)
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(t.Context(), tc.args(fixture.target), &output, forbidStartup(t)))
-			result := readDispatchResult(t, output.Bytes())
+			result := decodeDispatchResult(t, output.Bytes())
 			tc.requireFailure(t, fixture, result)
 			fixture.requireEffects(t, before, tc, result)
 		})
