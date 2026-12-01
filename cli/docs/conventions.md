@@ -1,7 +1,5 @@
 # Backend decided conventions
 
-This file records the backend's chosen patterns and their reasons.
-Follow these conventions in new and changed code.
 Report code that disagrees with a convention. Do not copy that pattern.
 
 ## Response-write errors
