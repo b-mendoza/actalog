@@ -121,6 +121,38 @@ func (repo repository) lock() (string, error) {
 
 type resultFinisher func(string, recovery.Result, error) recovery.Result
 
+type recoveryStore struct {
+	repo repository
+	dir  string
+}
+
+// openRecoveryStore is the guard for result appends. Do not attempt an append
+// until the repository opens and the store check passes.
+func openRecoveryStore(ctx context.Context, repoPath string, dataDir string) (recoveryStore, *recovery.CommandError) {
+	repo, err := openRepository(ctx, repoPath)
+	if err != nil {
+		return recoveryStore{}, &recovery.CommandError{Code: "UNSUPPORTED_TARGET", Message: err.Error()}
+	}
+	if err := repo.checkStore(dataDir); err != nil {
+		return recoveryStore{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: err.Error()}
+	}
+	return recoveryStore{repo: repo, dir: filepath.Join(dataDir, "git")}, nil
+}
+
+// withLock calls the injected finisher only while it owns the lock. This lets
+// tests check that the lock stays in place through the append attempt.
+func (finish resultFinisher) withLock(ctx context.Context, store recoveryStore, result recovery.Result, work func() (recovery.Result, error)) recovery.Result {
+	if err := store.repo.preflight(ctx); err != nil {
+		return recovery.Finish(store.dir, result.Fail("UNSUPPORTED_TARGET", err), err)
+	}
+	lockPath, err := store.repo.lock()
+	if err != nil {
+		return recovery.Finish(store.dir, result, err)
+	}
+	result, err = work()
+	return releaseLock(lockPath, finish(store.dir, result, err))
+}
+
 func releaseLock(path string, result recovery.Result) recovery.Result {
 	cleanupErr := os.Remove(path)
 	if cleanupErr == nil {
