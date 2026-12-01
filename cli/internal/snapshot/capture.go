@@ -31,19 +31,19 @@ func (repo repository) capture(ctx context.Context, dataDir string, result recov
 	if err != nil {
 		return result, err
 	}
-	result, sha, refErr := repo.captureStash(ctx, result)
-	if sha == "" {
-		return result, refErr
-	}
-	ref := "refs/actalog/snapshots/" + result.OperationID
-	stateErr := repo.verifyState(ctx, before)
-	if stateErr != nil {
-		err = errors.Join(refErr, fmt.Errorf("%w; inspect %s before further changes", stateErr, ref))
+	message := "actalog snapshot " + result.OperationID
+	result.Effect = "unknown"
+	output, err := repo.git(ctx, "stash", "push", "--include-untracked", "--message", message)
+	if err != nil {
 		return result, err
 	}
-	if refErr != nil {
+	if strings.Contains(string(output), "No local changes to save") {
 		result.Effect = "none"
-		return result, refErr
+		return result, nil
+	}
+	result.Effect = "partial"
+	if result, err = repo.restoreStash(ctx, before, message, result); err != nil {
+		return result, err
 	}
 	dir := dataDir
 	for _, component := range []string{"", "git", "snapshots"} {
@@ -71,26 +71,15 @@ func (repo repository) verifyState(ctx context.Context, before string) error {
 	return nil
 }
 
-func (repo repository) captureStash(ctx context.Context, result recovery.Result) (recovery.Result, string, error) {
-	message := "actalog snapshot " + result.OperationID
-	result.Effect = "unknown"
-	output, err := repo.git(ctx, "stash", "push", "--include-untracked", "--message", message)
+func (repo repository) restoreStash(ctx context.Context, before string, message string, result recovery.Result) (recovery.Result, error) {
+	output, err := repo.git(ctx, "stash", "list", "-1", "--format=%H%x00%gs")
 	if err != nil {
-		return result, "", err
-	}
-	if strings.Contains(string(output), "No local changes to save") {
-		result.Effect = "none"
-		return result, "", nil
-	}
-	result.Effect = "partial"
-	output, err = repo.git(ctx, "stash", "list", "-1", "--format=%H%x00%gs")
-	if err != nil {
-		return result, "", err
+		return result, err
 	}
 	sha, subject, _ := strings.Cut(strings.TrimSpace(string(output)), "\x00")
 	_, text, hasPrefix := strings.Cut(subject, ": ")
 	if !hasPrefix || text != message || validateObjectID(sha) != nil {
-		return result, "", errors.New("cannot identify the new top stash entry; the stash was kept; inspect git stash list")
+		return result, errors.New("cannot identify the new top stash entry; the stash was kept; inspect git stash list")
 	}
 	ref := "refs/actalog/snapshots/" + result.OperationID
 	_, refErr := repo.git(ctx, "update-ref", ref, sha, "")
@@ -99,7 +88,13 @@ func (repo repository) captureStash(ctx context.Context, result recovery.Result)
 		err = errors.Join(refErr, popErr)
 		result = result.Fail("OPERATION_FAILED", err)
 		result.Next = &recovery.Next{Action: "inspect_state", Message: "The stash entry was kept. Inspect the repository and git stash list, then consider git stash pop --index or git stash apply --index " + sha}
-		return result, "", err
+		return result, err
 	}
-	return result, sha, refErr
+	if stateErr := repo.verifyState(ctx, before); stateErr != nil {
+		return result, errors.Join(refErr, fmt.Errorf("%w; inspect %s before further changes", stateErr, ref))
+	}
+	if refErr != nil {
+		result.Effect = "none"
+	}
+	return result, refErr
 }
