@@ -342,7 +342,6 @@ type dispatchFailure struct {
 }
 
 var (
-	dispatchStoreError  = dispatchFailure{"INVALID_INPUT", "ACTALOG_DATA_DIR must be outside the repository work tree and Git directory", "correct_input"}
 	dispatchMarkerError = dispatchFailure{"UNSUPPORTED_TARGET", "repository has an active Git state: MERGE_HEAD", "inspect_state"}
 	dispatchLockError   = dispatchFailure{"LOCK_HELD", "cannot acquire operation lock", "wait_for_lock"}
 	dispatchIDError     = dispatchFailure{"INVALID_INPUT", "snapshot ID must be a canonical lowercase UUID v4", "correct_input"}
@@ -356,10 +355,7 @@ type dispatchLogChange struct {
 	added int
 }
 
-var (
-	dispatchNoAppend = dispatchLogChange{"not_attempted", 0}
-	dispatchAppend   = dispatchLogChange{"written", 1}
-)
+var dispatchAppend = dispatchLogChange{"written", 1}
 
 type dispatchFailureCase struct {
 	name    string
@@ -404,27 +400,45 @@ func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 	require.Empty(t, entries)
 }
 
+func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
+	repo := newDispatchRepository(t)
+	linked := filepath.Join(t.TempDir(), "linked")
+	dispatchGit(t, repo, "worktree", "add", "--detach", linked)
+	common := dispatchGit(t, linked, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	for _, target := range []struct{ repo, store string }{
+		{repo, filepath.Join(repo, "data")}, {linked, filepath.Join(common, "data")},
+	} {
+		t.Setenv("ACTALOG_DATA_DIR", target.store)
+		file := filepath.Join(target.repo, "file.txt")
+		require.NoError(t, os.WriteFile(file, []byte("local edit\n"), 0o600))
+		for _, test := range []struct {
+			args []string
+			id   *string
+		}{
+			{args: []string{"snapshot", "--repo", target.repo}},
+			{args: []string{"rollback", "--repo", target.repo, "nope"}},
+			{args: []string{"rollback", "--repo", target.repo, dispatchSnapshotID}, id: new(dispatchSnapshotID)},
+		} {
+			var output bytes.Buffer
+			require.Equal(t, 1, dispatch(t.Context(), test.args, &output, forbidStartup(t)), "%v", test.args)
+			result := decodeDispatchResult(t, output.Bytes())
+			require.False(t, result.OK)
+			require.Equal(t, "git."+test.args[0], result.Operation)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "INVALID_INPUT", result.Error.Code)
+			require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR must be outside")
+			require.Equal(t, "none", result.Effect)
+			require.Equal(t, "not_attempted", result.Log)
+			require.NotNil(t, result.Next)
+			require.Equal(t, "correct_input", result.Next.Action)
+			require.Equal(t, test.id, result.SnapshotID)
+			requireDispatchAbsent(t, target.store)
+			require.Equal(t, "local edit\n", string(readDispatchFile(t, file)))
+		}
+	}
+}
+
 var dispatchFailureCases = []dispatchFailureCase{
-	{
-		name: "snapshot with a work tree store", command: "snapshot", setup: dispatchWorkTreeStore,
-		failure: dispatchStoreError, log: dispatchNoAppend,
-	},
-	{
-		name: "snapshot with a linked common directory store", command: "snapshot", setup: dispatchCommonStore,
-		failure: dispatchStoreError, log: dispatchNoAppend,
-	},
-	{
-		name: "rollback with an invalid ID and a work tree store", command: "rollback", inputID: "nope", setup: dispatchWorkTreeStore,
-		failure: dispatchStoreError, log: dispatchNoAppend,
-	},
-	{
-		name: "rollback with a missing bundle and a work tree store", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchWorkTreeStore,
-		failure: dispatchStoreError, wantID: dispatchSnapshotID, log: dispatchNoAppend,
-	},
-	{
-		name: "rollback with a missing bundle and a linked common directory store", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchCommonStore,
-		failure: dispatchStoreError, wantID: dispatchSnapshotID, log: dispatchNoAppend,
-	},
 	{
 		name: "snapshot with a marker", command: "snapshot", setup: dispatchMarkedRepo,
 		failure: dispatchMarkerError, log: dispatchAppend,
@@ -530,21 +544,6 @@ func (f *dispatchFixture) lockPath() string {
 
 func (f *dispatchFixture) bundlePath() string {
 	return filepath.Join(f.store, "git", "snapshots", dispatchSnapshotID+".bundle")
-}
-
-func dispatchWorkTreeStore(t *testing.T) dispatchFixture {
-	t.Helper()
-	repo := newDispatchRepository(t)
-	return dispatchFixture{target: repo, common: filepath.Join(repo, ".git"), store: filepath.Join(repo, "data"), unsafe: true}
-}
-
-func dispatchCommonStore(t *testing.T) dispatchFixture {
-	t.Helper()
-	repo := newDispatchRepository(t)
-	linked := filepath.Join(t.TempDir(), "linked")
-	dispatchGit(t, repo, "worktree", "add", "--detach", linked)
-	common := dispatchGit(t, linked, "rev-parse", "--path-format=absolute", "--git-common-dir")
-	return dispatchFixture{target: linked, common: common, store: filepath.Join(common, "data"), unsafe: true}
 }
 
 func dispatchExternalStore(t *testing.T) dispatchFixture {
