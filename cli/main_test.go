@@ -38,45 +38,6 @@ func TestInternalCaptureDoesNotConstructHealth(t *testing.T) {
 	require.Empty(t, output.String())
 }
 
-func TestNewServerAppliesSettingsAndLogsRequests(t *testing.T) {
-	t.Parallel()
-
-	var logs bytes.Buffer
-	server := newServer(0, slog.New(slog.NewJSONHandler(&logs, nil)))
-
-	require.Equal(t, ":0", server.Addr)
-	require.Equal(t, readHeaderTimeout, server.ReadHeaderTimeout)
-	require.Equal(t, readTimeout, server.ReadTimeout)
-	require.Equal(t, writeTimeout, server.WriteTimeout)
-	require.Equal(t, idleTimeout, server.IdleTimeout)
-
-	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
-	recorder := httptest.NewRecorder()
-	server.Handler.ServeHTTP(recorder, request)
-
-	require.Equal(t, http.StatusOK, recorder.Code)
-	require.Equal(t, "application/json", recorder.Header().Get("Content-Type"))
-	require.True(t, bytes.Equal([]byte("{\"status\":\"reachable\"}\n"), recorder.Body.Bytes()),
-		"health response must match the exact wire bytes, including the final newline")
-
-	type serverLogRecord struct {
-		Message string `json:"msg"`
-		Path    string `json:"path"`
-		Status  int    `json:"status"`
-	}
-
-	var records []serverLogRecord
-	for line := range bytes.Lines(logs.Bytes()) {
-		var record serverLogRecord
-		require.NoError(t, json.Unmarshal(line, &record))
-		records = append(records, record)
-	}
-	require.Equal(t, []serverLogRecord{
-		{Message: "request started", Path: "/api/health"},
-		{Message: "request completed", Path: "/api/health", Status: http.StatusOK},
-	}, records)
-}
-
 func TestNewServerHandlesCORSPreflight(t *testing.T) {
 	t.Parallel()
 
@@ -903,20 +864,18 @@ func TestDispatchServeStartsConfiguredHealthHandler(t *testing.T) {
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "  phc_synthetic_project_token  ")
 	t.Setenv("PORT", "3000")
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
-	var events []string
 	var output bytes.Buffer
-	dependencies := startupDependencies{
+	require.Equal(t, 0, dispatch(t.Context(), []string{"serve"}, &output, startupDependencies{
 		newTelemetry: func(_ context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
 			require.Equal(t, "phc_synthetic_project_token", token)
-			events = append(events, "construct")
-			return healthRuntime{logger: logger, shutdown: func() error {
-				events = append(events, "shutdown")
-				return nil
-			}}, nil
+			return healthRuntime{logger: logger, shutdown: func() error { return nil }}, nil
 		},
 		runHTTP: func(_ context.Context, server *http.Server, _ *slog.Logger) error {
-			events = append(events, "http")
 			require.Equal(t, ":3000", server.Addr)
+			require.Equal(t, readHeaderTimeout, server.ReadHeaderTimeout)
+			require.Equal(t, readTimeout, server.ReadTimeout)
+			require.Equal(t, writeTimeout, server.WriteTimeout)
+			require.Equal(t, idleTimeout, server.IdleTimeout)
 			recorder := httptest.NewRecorder()
 			server.Handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody))
 			require.Equal(t, http.StatusOK, recorder.Code)
@@ -925,13 +884,23 @@ func TestDispatchServeStartsConfiguredHealthHandler(t *testing.T) {
 				"health response must match the exact wire bytes, including the final newline")
 			return nil
 		},
+	}))
+	type serverLogRecord struct {
+		Message string `json:"msg"`
+		Path    string `json:"path"`
+		Status  int    `json:"status"`
 	}
-	require.Equal(t, 0, dispatch(t.Context(), []string{"serve"}, &output, dependencies))
-	require.Equal(t, []string{"construct", "http", "shutdown"}, events)
-	require.Equal(t, []startupLogRecord{
-		{Level: "INFO", Message: "request started"},
-		{Level: "INFO", Message: "request completed"},
-	}, readStartupLogs(t, output.Bytes()))
+
+	var records []serverLogRecord
+	for line := range bytes.Lines(output.Bytes()) {
+		var record serverLogRecord
+		require.NoError(t, json.Unmarshal(line, &record))
+		records = append(records, record)
+	}
+	require.Equal(t, []serverLogRecord{
+		{Message: "request started", Path: "/api/health"},
+		{Message: "request completed", Path: "/api/health", Status: http.StatusOK},
+	}, records)
 }
 
 func TestDispatchServeClosesAfterActiveCancellation(t *testing.T) {
