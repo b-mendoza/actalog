@@ -34,8 +34,6 @@ If you cannot run a surface, report an [environment gap](#verification-issues). 
 
 Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. Remove the comments from the description that you publish.
 
-- Under `Known gaps`, list each part of the change that you could not exercise.
-
 ## Verification issues
 
 - **Environment gap:** A missing or broken tool, service, credential, browser, data set, or configured check stops or limits verification. Do not report a limit that the project records as a decision.
