@@ -28,22 +28,9 @@ test("sitemap.xml uses the public site URL", async ({ request }) => {
   expect(await response.text()).toContain("<loc>https://actalog.com/</loc>");
 });
 
-test("the dark system theme applies without a selected input", async ({
+test("Light overrides a dark system theme; reload restores the system theme with neither radio selected", async ({
   page,
 }) => {
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
-
-  await expect(page.getByRole("group", { name: "Theme" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
-  await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(11, 11, 12)",
-  );
-});
-
-test("Light overrides a dark system theme until reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/", { waitUntil: "networkidle" });
   await page.getByRole("radio", { name: "Light" }).check();
