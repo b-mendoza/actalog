@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -1103,6 +1104,52 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	requireNoRecoveryFiles(t, repo)
 	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
+}
+
+func newStoreLinkChain(t *testing.T, hops int) (realDir string, data string) {
+	t.Helper()
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	realDir = filepath.Join(base, "real")
+	require.NoError(t, os.Mkdir(realDir, 0o700))
+	target := "real"
+	for hop := 1; hop <= hops; hop++ {
+		link := fmt.Sprintf("l%d", hop)
+		require.NoError(t, os.Symlink(target, filepath.Join(base, link)))
+		target = link
+	}
+	return realDir, filepath.Join(base, target, "data")
+}
+
+func TestRecoveryStoreAcceptsFortySymlinkHops(t *testing.T) {
+	repo := newTestRepo(t)
+	_, data := newStoreLinkChain(t, 40)
+
+	// The kernel can have a lower limit than the guard, so do not run the writers.
+	_, err := openRecoveryStore(t.Context(), repo, data)
+	require.Nil(t, err)
+}
+
+func TestSnapshotRejectsFortyOneSymlinkHops(t *testing.T) {
+	realDir, data := newStoreLinkChain(t, 41)
+	repo := filepath.Join(filepath.Dir(realDir), "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+
+	result := Snapshot(t.Context(), repo, data)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: readlink ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, syscall.ELOOP.Error())
+
+	entries, err := os.ReadDir(realDir)
+	require.NoError(t, err)
+	require.Empty(t, entries)
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	require.Empty(t, runGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
 func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
