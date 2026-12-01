@@ -30,20 +30,20 @@ func (finish resultFinisher) rollback(ctx context.Context, repoPath string, data
 	// Keep this lookup after the store guard so rollback can log ID and lookup errors.
 	// Do it before preflight and locking so those errors take priority.
 	// Read bundle contents only under the lock.
-	bundle, err := rollbackBundle(store.dir, result.SnapshotID)
+	bundle, err := rollbackBundle(store.bundleDir, result.SnapshotID)
 	if err != nil {
-		return recovery.Finish(store.dir, result, err)
+		return recovery.Finish(store.logDir, result, err)
 	}
 	return finish.withLock(ctx, store, result, func() (recovery.Result, error) {
 		return store.repo.rollback(ctx, bundle, id, result)
 	})
 }
 
-func rollbackBundle(storeDir string, id *string) (string, error) {
+func rollbackBundle(bundleDir string, id *string) (string, error) {
 	if id == nil {
 		return "", &recovery.CommandError{Code: "INVALID_INPUT", Message: "snapshot ID must be a canonical lowercase UUID v4"}
 	}
-	bundle := filepath.Join(storeDir, "snapshots", *id+".bundle")
+	bundle := filepath.Join(bundleDir, *id+".bundle")
 	if _, err := os.Stat(bundle); err != nil {
 		code := "OPERATION_FAILED"
 		if errors.Is(err, fs.ErrNotExist) {

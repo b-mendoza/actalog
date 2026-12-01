@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"actalog/internal/recovery"
@@ -22,13 +21,12 @@ func (finish resultFinisher) snapshot(ctx context.Context, repoPath string, data
 		return result.Fail(err.Code, err)
 	}
 	return finish.withLock(ctx, store, result, func() (recovery.Result, error) {
-		return store.repo.capture(ctx, dataDir, result)
+		return store.capture(ctx, result)
 	})
 }
 
-var snapshotDirComponents = []string{"", "git", "snapshots"}
-
-func (repo repository) capture(ctx context.Context, dataDir string, result recovery.Result) (recovery.Result, error) {
+func (store recoveryStore) capture(ctx context.Context, result recovery.Result) (recovery.Result, error) {
+	repo := store.repo
 	before, err := repo.state(ctx)
 	if err != nil {
 		return result, err
@@ -47,14 +45,12 @@ func (repo repository) capture(ctx context.Context, dataDir string, result recov
 	if result, err = repo.restoreStash(ctx, before, message, result); err != nil {
 		return result, err
 	}
-	dir := dataDir
-	for _, component := range snapshotDirComponents {
-		dir = filepath.Join(dir, component)
+	for _, dir := range []string{store.dataDir, store.logDir, store.bundleDir} {
 		if err := recovery.PrivateDirectory(dir); err != nil {
 			return result, err
 		}
 	}
-	if err := repo.writeBundle(ctx, dir, result.OperationID); err != nil {
+	if err := repo.writeBundle(ctx, store.bundleDir, result.OperationID); err != nil {
 		return result, err
 	}
 	result.SnapshotID = &result.OperationID
