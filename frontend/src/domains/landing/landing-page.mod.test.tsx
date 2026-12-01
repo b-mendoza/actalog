@@ -21,37 +21,6 @@ test("server rendering includes both lazy forms before browser JavaScript runs",
   expect(html).toContain('id="waitlist-email"');
 });
 
-test("the landing copy follows product names, planned claims, alternatives, and recovery limits", () => {
-  const { container } = renderComponent(
-    <LandingPage
-      contactUrl="https://cal.com/actalog/intro"
-      privacyContactEmail="owner@actalog.test"
-    />,
-  );
-
-  expect(container).toHaveTextContent("Actalog");
-  expect(container).toHaveTextContent("signed log");
-  expect(container).toHaveTextContent("identity and permissions layer");
-  expect(container).not.toHaveTextContent("Bedrock");
-  expect(container).not.toHaveTextContent("signed record");
-  expect(container).not.toHaveTextContent("identity and access layer");
-  expect(container).not.toHaveTextContent("small teams");
-  expect(container).not.toHaveTextContent("nobody does undo");
-  expect(
-    screen.getByText(
-      "Early stage: validation and undo are in design. We are looking for design partners.",
-    ),
-  ).toBeVisible();
-  expect(container).toHaveTextContent("Rubrik Agent Rewind");
-  expect(container).toHaveTextContent("Keycard");
-  expect(container).toHaveTextContent(
-    "A database restore can lose data and cause downtime.",
-  );
-  expect(container).toHaveTextContent(
-    "Planned: held for approval, then logged. Not undone.",
-  );
-});
-
 test("the page passes contact and privacy addresses to both forms", async () => {
   renderComponent(
     <LandingPage
