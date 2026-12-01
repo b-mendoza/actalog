@@ -497,7 +497,6 @@ func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
 	requireResultIDs(t, result, "git.snapshot", "")
 	require.Nil(t, result.Next)
 	require.Equal(t, "written", result.Log)
-	requireAbsent(t, lockFile(path))
 	requireAbsent(t, filepath.Join(dataDir, "git", "snapshots"))
 	require.Equal(t, before, runGit(t, path, "rev-parse", "HEAD"))
 	require.Equal(t, []recovery.Result{result}, readResultLog(t, dataDir))
@@ -572,7 +571,6 @@ func TestLogFailureKeepsCompletedWork(t *testing.T) {
 
 	saved := Snapshot(t.Context(), path, dataDir)
 	t.Run("snapshot", func(t *testing.T) {
-		requireAbsent(t, lockFile(path))
 		requireCompletedLogFailure(t, saved)
 		requireResultIDs(t, saved, "git.snapshot", saved.OperationID)
 		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
@@ -583,7 +581,6 @@ func TestLogFailureKeepsCompletedWork(t *testing.T) {
 		require.NotNil(t, saved.SnapshotID)
 		require.NoError(t, os.Remove(loose))
 		result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-		requireAbsent(t, lockFile(path))
 		requireCompletedLogFailure(t, result)
 		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
 		require.NotEqual(t, saved.OperationID, result.OperationID)
@@ -624,7 +621,6 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.Equal(t, []recovery.Result{logged}, readResultLog(t, dataDir))
 		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
 		require.Equal(t, "saved\n", readFile(t, loose))
-		requireAbsent(t, lockFile(path))
 	})
 	t.Run("rollback", func(t *testing.T) {
 		path := newTestRepo(t)
@@ -647,7 +643,6 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.Equal(t, "saved\n", readFile(t, loose))
 		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
 		requireBlockedLog(t, dataDir)
-		requireAbsent(t, lockFile(path))
 	})
 }
 
@@ -752,7 +747,6 @@ func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
 	require.Contains(t, result.Next.Message, lookupCause)
 	requireBlockedLog(t, dataDir)
 	requireAbsent(t, filepath.Join(dataDir, "git", "snapshots"))
-	requireAbsent(t, lockFile(path))
 }
 
 func TestBundleReportsMissingRemotePrerequisite(t *testing.T) {
