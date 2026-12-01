@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"syscall"
 	"testing"
 	"time"
@@ -314,14 +316,30 @@ func TestDispatchServeValidatesHealthConfiguration(t *testing.T) {
 	}
 }
 
-func assertUsageResult(t *testing.T, output []byte) {
+const dispatchAttemptIDPattern = `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`
+
+var dispatchWireKeys = []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}
+
+func readDispatchResult(t *testing.T, output []byte) recovery.Result {
 	t.Helper()
 	var wire map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(output, &wire))
-	require.ElementsMatch(t, []string{"schema_version", "ok", "operation", "operation_id", "snapshot_id", "effect", "error", "conflicts", "log", "next"}, slices.Collect(maps.Keys(wire)))
+	require.ElementsMatch(t, dispatchWireKeys, slices.Collect(maps.Keys(wire)))
 	require.JSONEq(t, `[]`, string(wire["conflicts"]))
 	var result recovery.Result
 	require.NoError(t, json.Unmarshal(output, &result))
+	require.Equal(t, strconv.FormatBool(result.OK), string(wire["ok"]))
+	require.Equal(t, 1, result.SchemaVersion)
+	require.Regexp(t, dispatchAttemptIDPattern, result.OperationID)
+	if result.SnapshotID == nil {
+		require.Equal(t, "null", string(wire["snapshot_id"]))
+	}
+	return result
+}
+
+func assertUsageResult(t *testing.T, output []byte) {
+	t.Helper()
+	result := readDispatchResult(t, output)
 	require.Equal(t, "usage", result.Operation)
 	require.False(t, result.OK)
 	require.NotNil(t, result.Error)
@@ -331,8 +349,6 @@ func assertUsageResult(t *testing.T, output []byte) {
 	require.NotContains(t, string(output), "phc_synthetic_project_token")
 	require.NotContains(t, string(output), "actalog stopped")
 	require.NotContains(t, string(output), "actalog listening")
-	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
-	require.Equal(t, 1, result.SchemaVersion)
 	require.Nil(t, result.SnapshotID)
 	require.Empty(t, result.Conflicts)
 	require.Equal(t, "none", result.Effect)
@@ -392,53 +408,80 @@ func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
 			t.Setenv("PORT", testCase.port)
 			file := filepath.Join(repo, "file.txt")
 			require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
+			lock := filepath.Join(repo, ".git", "actalog", "operation.lock")
+			logPath := filepath.Join(dataDir, "git", "log.jsonl")
+			// Both children use this capture, even when only rollback is selected.
 			var snapshotOutput bytes.Buffer
-			require.Equal(t, 0, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &snapshotOutput, forbidStartup(t)))
-			var captured recovery.Result
-			require.NoError(t, json.Unmarshal(snapshotOutput.Bytes(), &captured))
-			require.True(t, captured.OK)
-			require.Equal(t, "git.snapshot", captured.Operation)
-			require.Equal(t, "completed", captured.Effect)
-			require.Equal(t, "written", captured.Log)
-			require.NotNil(t, captured.SnapshotID)
-			require.Equal(t, captured.OperationID, *captured.SnapshotID)
-			require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, *captured.SnapshotID)
-			require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
-			//nolint:gosec // Read only the file in the temporary test repository.
-			content, err := os.ReadFile(file)
-			require.NoError(t, err)
-			require.Equal(t, "saved\n", string(content))
-			require.NotContains(t, snapshotOutput.String(), "phc_synthetic_project_token")
-
-			t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
-			require.NoError(t, os.WriteFile(file, []byte("base\n"), 0o600))
-			var rollbackOutput bytes.Buffer
-			require.Equal(t, 0, dispatch(t.Context(), []string{"rollback", "--repo", repo, *captured.SnapshotID}, &rollbackOutput, forbidStartup(t)))
-			var restored recovery.Result
-			require.NoError(t, json.Unmarshal(rollbackOutput.Bytes(), &restored))
-			require.True(t, restored.OK)
-			require.Equal(t, "git.rollback", restored.Operation)
-			require.Equal(t, "completed", restored.Effect)
-			require.Equal(t, "written", restored.Log)
-			require.Equal(t, captured.SnapshotID, restored.SnapshotID)
-			//nolint:gosec // Read only the file in the temporary test repository.
-			content, err = os.ReadFile(file)
-			require.NoError(t, err)
-			require.Equal(t, "saved\n", string(content))
-			//nolint:gosec // Read only the result log in the temporary test store.
-			log, err := os.ReadFile(filepath.Join(dataDir, "git", "log.jsonl"))
-			require.NoError(t, err)
-			require.NotContains(t, string(log), "phc_synthetic_project_token")
-			var results []recovery.Result
-			for line := range bytes.Lines(log) {
-				var result recovery.Result
-				require.NoError(t, json.Unmarshal(line, &result))
-				results = append(results, result)
-			}
-			require.Equal(t, []recovery.Result{captured, restored}, results)
-			require.NotContains(t, rollbackOutput.String(), "phc_synthetic_project_token")
+			status := dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &snapshotOutput, forbidStartup(t))
+			captured := readDispatchResult(t, snapshotOutput.Bytes())
+			t.Run("snapshot", func(t *testing.T) {
+				require.Equal(t, 0, status)
+				requireDispatchAbsent(t, lock)
+				require.True(t, captured.OK)
+				require.Equal(t, "git.snapshot", captured.Operation)
+				require.Equal(t, "completed", captured.Effect)
+				require.Equal(t, "written", captured.Log)
+				require.Nil(t, captured.Error)
+				require.Nil(t, captured.Next)
+				require.NotNil(t, captured.SnapshotID)
+				require.Equal(t, captured.OperationID, *captured.SnapshotID)
+				require.Regexp(t, dispatchAttemptIDPattern, *captured.SnapshotID)
+				require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
+				require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
+				require.Equal(t, []recovery.Result{captured}, dispatchLogRecords(t, readDispatchFile(t, logPath)))
+				require.NotContains(t, snapshotOutput.String(), "phc_synthetic_project_token")
+			})
+			t.Run("rollback", func(t *testing.T) {
+				require.NotNil(t, captured.SnapshotID)
+				t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+				require.NoError(t, os.WriteFile(file, []byte("base\n"), 0o600))
+				var rollbackOutput bytes.Buffer
+				require.Equal(t, 0, dispatch(t.Context(), []string{"rollback", "--repo", repo, *captured.SnapshotID}, &rollbackOutput, forbidStartup(t)))
+				requireDispatchAbsent(t, lock)
+				restored := readDispatchResult(t, rollbackOutput.Bytes())
+				require.True(t, restored.OK)
+				require.Equal(t, "git.rollback", restored.Operation)
+				require.Equal(t, "completed", restored.Effect)
+				require.Equal(t, "written", restored.Log)
+				require.Nil(t, restored.Error)
+				require.NotNil(t, restored.Next)
+				require.Equal(t, "inspect_state", restored.Next.Action)
+				require.NotEmpty(t, restored.Next.Message)
+				require.Equal(t, captured.SnapshotID, restored.SnapshotID)
+				require.NotEqual(t, *captured.SnapshotID, restored.OperationID)
+				require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
+				require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
+				log := readDispatchFile(t, logPath)
+				require.NotContains(t, string(log), "phc_synthetic_project_token")
+				require.Equal(t, []recovery.Result{captured, restored}, dispatchLogRecords(t, log))
+				require.NotContains(t, rollbackOutput.String(), "phc_synthetic_project_token")
+			})
 		})
 	}
+}
+
+func dispatchLogRecords(t *testing.T, log []byte) []recovery.Result {
+	t.Helper()
+	var records []recovery.Result
+	for line := range bytes.Lines(log) {
+		var result recovery.Result
+		require.NoError(t, json.Unmarshal(line, &result))
+		records = append(records, result)
+	}
+	return records
+}
+
+func readDispatchFile(t *testing.T, path string) []byte {
+	t.Helper()
+	contents, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+	require.NoError(t, err)
+	return contents
+}
+
+func requireDispatchAbsent(t *testing.T, path string) {
+	t.Helper()
+	_, err := os.Lstat(path)
+	require.ErrorIs(t, err, fs.ErrNotExist, "expected absent path: %s", path)
 }
 
 func TestDispatchRecoveryFailureIgnoresMalformedHealthToken(t *testing.T) {
