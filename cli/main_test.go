@@ -735,9 +735,7 @@ func dispatchLogRecords(t *testing.T, log []byte) []recovery.Result {
 	t.Helper()
 	var records []recovery.Result
 	for line := range bytes.Lines(log) {
-		var result recovery.Result
-		require.NoError(t, json.Unmarshal(line, &result))
-		records = append(records, result)
+		records = append(records, decodeDispatchResult(t, line))
 	}
 	return records
 }
