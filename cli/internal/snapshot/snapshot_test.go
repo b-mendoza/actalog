@@ -129,6 +129,16 @@ func readResultLog(t *testing.T, dataDir string) []recovery.Result {
 	return records
 }
 
+func requireBlockedLog(t *testing.T, dataDir string) {
+	t.Helper()
+	info, err := os.Lstat(logPath(dataDir))
+	require.NoError(t, err)
+	require.True(t, info.IsDir())
+	entries, err := os.ReadDir(logPath(dataDir))
+	require.NoError(t, err)
+	require.Empty(t, entries)
+}
+
 type recoveryTarget struct {
 	path    string
 	dataDir string
@@ -484,13 +494,13 @@ func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
 	require.Nil(t, result.Error)
 	require.True(t, result.OK)
 	require.Equal(t, "none", result.Effect)
-	require.Nil(t, result.SnapshotID)
-	require.NoDirExists(t, filepath.Join(dataDir, "git", "snapshots"))
+	requireResultIDs(t, result, "git.snapshot", "")
+	require.Nil(t, result.Next)
+	require.Equal(t, "written", result.Log)
+	requireAbsent(t, lockFile(path))
+	requireAbsent(t, filepath.Join(dataDir, "git", "snapshots"))
 	require.Equal(t, before, runGit(t, path, "rev-parse", "HEAD"))
-	data := readFile(t, filepath.Join(dataDir, "git", "log.jsonl"))
-	var logged recovery.Result
-	require.NoError(t, json.Unmarshal([]byte(data), &logged))
-	require.Equal(t, result, logged)
+	require.Equal(t, []recovery.Result{result}, readResultLog(t, dataDir))
 }
 
 func TestRollbackReportsConflictsAfterHeadMoves(t *testing.T) {
@@ -544,83 +554,101 @@ func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 	}
 }
 
+func requireCompletedLogFailure(t *testing.T, result recovery.Result) {
+	t.Helper()
+	requireFailure(t, result, "LOG_FAILED")
+	require.Contains(t, result.Error.Message, "local log failed")
+	require.Contains(t, result.Error.Message, "log.jsonl")
+	require.Equal(t, "completed", result.Effect)
+	require.Equal(t, "failed", result.Log)
+}
+
 func TestLogFailureKeepsCompletedWork(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(dataDir, "git", "log.jsonl"), 0o700))
+	require.NoError(t, os.MkdirAll(logPath(dataDir), 0o700))
 	loose := filepath.Join(path, "loose.txt")
 	require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
 
 	saved := Snapshot(t.Context(), path, dataDir)
-	require.False(t, saved.OK)
-	require.NotNil(t, saved.Error)
-	require.Equal(t, "LOG_FAILED", saved.Error.Code)
-	require.Equal(t, "failed", saved.Log)
-	require.Equal(t, "completed", saved.Effect)
-	require.NotNil(t, saved.SnapshotID)
-	bundle := filepath.Join(dataDir, "git", "snapshots", *saved.SnapshotID+".bundle")
-	require.FileExists(t, bundle)
+	t.Run("snapshot", func(t *testing.T) {
+		requireAbsent(t, lockFile(path))
+		requireCompletedLogFailure(t, saved)
+		requireResultIDs(t, saved, "git.snapshot", saved.OperationID)
+		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
+		require.Equal(t, "saved\n", readFile(t, loose))
+		requireBlockedLog(t, dataDir)
+	})
+	t.Run("rollback", func(t *testing.T) {
+		require.NotNil(t, saved.SnapshotID)
+		require.NoError(t, os.Remove(loose))
+		result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+		requireAbsent(t, lockFile(path))
+		requireCompletedLogFailure(t, result)
+		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
+		require.NotEqual(t, saved.OperationID, result.OperationID)
+		require.Equal(t, "saved\n", readFile(t, loose))
+		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
+		requireBlockedLog(t, dataDir)
+	})
+}
 
-	require.NoError(t, os.Remove(loose))
-	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOG_FAILED", result.Error.Code)
-	require.Equal(t, "failed", result.Log)
-	require.Equal(t, "completed", result.Effect)
-	require.Equal(t, saved.SnapshotID, result.SnapshotID)
-	require.NotEqual(t, saved.OperationID, result.OperationID)
-	require.Equal(t, "saved\n", readFile(t, loose))
-	require.FileExists(t, bundle)
-	require.NoFileExists(t, filepath.Join(path, ".git", "actalog", "operation.lock"))
+func observeLockedFinish(t *testing.T, lock string, calls *int) resultFinisher {
+	t.Helper()
+	return func(storeDir string, result recovery.Result, err error) recovery.Result {
+		*calls++
+		require.FileExists(t, lock, "the operation must own the lock before the append attempt")
+		finished := recovery.Finish(storeDir, result, err)
+		require.FileExists(t, lock, "the operation must own the lock after the append attempt")
+		require.NoError(t, os.Remove(lock))
+		return finished
+	}
 }
 
 func TestLockOutlivesResultAppend(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	loose := filepath.Join(path, "loose.txt")
-	require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
-	finish := resultFinisher(func(storeDir string, result recovery.Result, err error) recovery.Result {
-		finished := recovery.Finish(storeDir, result, err)
-		require.NoError(t, os.Remove(filepath.Join(path, ".git", "actalog", "operation.lock")))
-		return finished
+	t.Run("snapshot", func(t *testing.T) {
+		path := newTestRepo(t)
+		dataDir := t.TempDir()
+		loose := filepath.Join(path, "loose.txt")
+		require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
+		var calls int
+		finish := observeLockedFinish(t, lockFile(path), &calls)
+		saved := finish.snapshot(t.Context(), path, dataDir)
+		require.Equal(t, 1, calls)
+		requireFailure(t, saved, "OPERATION_FAILED")
+		require.Contains(t, saved.Error.Message, "operation.lock")
+		require.Equal(t, "completed", saved.Effect)
+		require.Equal(t, "written", saved.Log)
+		requireResultIDs(t, saved, "git.snapshot", saved.OperationID)
+		logged := recovery.Result{SchemaVersion: 1, OK: true, Operation: "git.snapshot", OperationID: saved.OperationID, SnapshotID: &saved.OperationID, Effect: "completed", Conflicts: []string{}, Log: "written"}
+		require.Equal(t, []recovery.Result{logged}, readResultLog(t, dataDir))
+		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
+		require.Equal(t, "saved\n", readFile(t, loose))
+		requireAbsent(t, lockFile(path))
 	})
-
-	saved := finish.snapshot(t.Context(), path, dataDir)
-	require.False(t, saved.OK)
-	require.NotNil(t, saved.Error)
-	require.Equal(t, "OPERATION_FAILED", saved.Error.Code)
-	require.Contains(t, saved.Error.Message, "operation.lock")
-	require.Equal(t, "completed", saved.Effect)
-	require.Equal(t, "written", saved.Log)
-	require.NotNil(t, saved.SnapshotID)
-	logPath := filepath.Join(dataDir, "git", "log.jsonl")
-	type record struct {
-		OK         bool                   `json:"ok"`
-		Error      *recovery.CommandError `json:"error"`
-		SnapshotID *string                `json:"snapshot_id"`
-	}
-	var records []record
-	for line := range strings.Lines(readFile(t, logPath)) {
-		var logged record
-		require.NoError(t, json.Unmarshal([]byte(line), &logged))
-		records = append(records, logged)
-	}
-	require.Equal(t, []record{{OK: true, SnapshotID: saved.SnapshotID}}, records)
-
-	require.NoError(t, os.Remove(loose))
-	require.NoError(t, os.Remove(logPath))
-	require.NoError(t, os.Mkdir(logPath, 0o700))
-	result := finish.rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOG_FAILED", result.Error.Code)
-	require.Contains(t, result.Error.Message, "log.jsonl")
-	require.Contains(t, result.Error.Message, "operation.lock")
-	require.Equal(t, "completed", result.Effect)
-	require.Equal(t, "failed", result.Log)
-	require.Equal(t, saved.SnapshotID, result.SnapshotID)
-	require.Equal(t, "saved\n", readFile(t, loose))
+	t.Run("rollback", func(t *testing.T) {
+		path := newTestRepo(t)
+		dataDir := t.TempDir()
+		loose := filepath.Join(path, "loose.txt")
+		require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
+		saved := Snapshot(t.Context(), path, dataDir)
+		require.True(t, saved.OK, "%+v", saved.Error)
+		require.NotNil(t, saved.SnapshotID)
+		require.NoError(t, os.Remove(loose))
+		require.NoError(t, os.Remove(logPath(dataDir)))
+		require.NoError(t, os.Mkdir(logPath(dataDir), 0o700))
+		var calls int
+		finish := observeLockedFinish(t, lockFile(path), &calls)
+		result := finish.rollback(t.Context(), path, dataDir, *saved.SnapshotID)
+		require.Equal(t, 1, calls)
+		requireCompletedLogFailure(t, result)
+		require.Contains(t, result.Error.Message, "operation.lock")
+		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
+		require.Equal(t, "saved\n", readFile(t, loose))
+		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
+		requireBlockedLog(t, dataDir)
+		requireAbsent(t, lockFile(path))
+	})
 }
 
 func TestRollbackReportsPartialUntrackedCollision(t *testing.T) {
@@ -664,7 +692,19 @@ func TestRollbackIndexFallbackRetainsUnstagedChange(t *testing.T) {
 }
 
 func TestSnapshotRejectsActiveGitStates(t *testing.T) {
-	for _, marker := range []string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
+	t.Run("MERGE_HEAD", func(t *testing.T) {
+		target := markedTarget(t)
+		checkPreserved := target.checkPreserved(t, 1, false)
+		result := Snapshot(t.Context(), target.path, target.dataDir)
+		requireRefusal(t, result, "UNSUPPORTED_TARGET")
+		require.Contains(t, result.Error.Message, markerCause)
+		requireResultIDs(t, result, "git.snapshot", "")
+		require.Equal(t, "written", result.Log)
+		require.Equal(t, []recovery.Result{result}, readResultLog(t, target.dataDir))
+		requireAbsent(t, filepath.Join(target.path, ".git", "actalog"))
+		checkPreserved()
+	})
+	for _, marker := range []string{"rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
 		t.Run(marker, func(t *testing.T) {
 			path := newTestRepo(t)
 			require.NoError(t, os.WriteFile(filepath.Join(path, ".git", marker), []byte("active"), 0o600))
@@ -686,23 +726,33 @@ func TestSnapshotRejectsUnbornAndBareRepositories(t *testing.T) {
 		requireRefusal(t, result, "UNSUPPORTED_TARGET")
 	})
 	t.Run("populated bare repository", func(t *testing.T) {
-		path := newTestRepo(t)
-		bare := t.TempDir()
-		runGit(t, path, "clone", "--bare", path, bare)
-		result := Snapshot(t.Context(), bare, t.TempDir())
+		target := bareTarget(t)
+		checkPreserved := target.checkPreserved(t, 0, false)
+		result := Snapshot(t.Context(), target.path, target.dataDir)
 		requireRefusal(t, result, "UNSUPPORTED_TARGET")
+		require.Contains(t, result.Error.Message, openCause)
+		requireResultIDs(t, result, "git.snapshot", "")
+		require.Equal(t, "not_attempted", result.Log)
+		checkPreserved()
 	})
 }
 
 func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
-	require.NoError(t, os.MkdirAll(filepath.Join(dataDir, "git", "log.jsonl"), 0o700))
-	result := Rollback(t.Context(), path, dataDir, "0d94f260-179c-4385-a0af-a7dc3d820afa")
-	require.NotNil(t, result.Error)
-	require.False(t, result.OK)
-	require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
+	require.NoError(t, os.MkdirAll(logPath(dataDir), 0o700))
+	result := Rollback(t.Context(), path, dataDir, callerID)
+	requireRefusal(t, result, "SNAPSHOT_NOT_FOUND")
+	requireResultIDs(t, result, "git.rollback", callerID)
 	require.Equal(t, "failed", result.Log)
+	require.Contains(t, result.Error.Message, lookupCause)
+	require.Contains(t, result.Error.Message, savedBundle(dataDir, callerID))
+	require.Contains(t, result.Error.Message, "local log failed")
+	require.Contains(t, result.Error.Message, "log.jsonl")
+	require.Contains(t, result.Next.Message, lookupCause)
+	requireBlockedLog(t, dataDir)
+	requireAbsent(t, filepath.Join(dataDir, "git", "snapshots"))
+	requireAbsent(t, lockFile(path))
 }
 
 func TestBundleReportsMissingRemotePrerequisite(t *testing.T) {
@@ -758,16 +808,18 @@ func TestLocalRefusalCanRestoreUntrackedFiles(t *testing.T) {
 }
 
 func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
-	main := newTestRepo(t)
-	path := t.TempDir()
-	runGit(t, main, "worktree", "add", "--detach", path)
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	dataDir := filepath.Join(main, ".git", "local-data")
-	result := Snapshot(t.Context(), path, dataDir)
+	target := linkedStore(t)
+	require.NoError(t, os.WriteFile(filepath.Join(target.path, "file.txt"), []byte("saved\n"), 0o600))
+	checkPreserved := target.checkPreserved(t, 0, false)
+	result := Snapshot(t.Context(), target.path, target.dataDir)
 	requireRefusal(t, result, "INVALID_INPUT")
+	require.Contains(t, result.Error.Message, storeCause)
+	requireResultIDs(t, result, "git.snapshot", "")
 	require.Equal(t, "not_attempted", result.Log)
-	require.NoDirExists(t, dataDir)
-	require.Empty(t, runGit(t, path, "stash", "list"))
+	requireAbsent(t, target.dataDir)
+	require.Empty(t, runGit(t, target.path, "stash", "list"))
+	require.Equal(t, "saved\n", readFile(t, filepath.Join(target.path, "file.txt")))
+	checkPreserved()
 }
 
 func TestRollbackPreservesIgnoredFileAtSavedUntrackedPath(t *testing.T) {
@@ -855,8 +907,21 @@ func TestSnapshotRejectsStoreInsideWorkTree(t *testing.T) {
 	require.NoError(t, os.Mkdir(dir, 0o700))
 	alias := filepath.Join(t.TempDir(), "alias")
 	require.NoError(t, os.Symlink(dir, alias))
+	t.Run("direct", func(t *testing.T) {
+		target := recoveryTarget{path, filepath.Join(dir, "child")}
+		checkPreserved := target.checkPreserved(t, 0, false)
+		result := Snapshot(t.Context(), path, target.dataDir)
+		requireRefusal(t, result, "INVALID_INPUT")
+		require.Contains(t, result.Error.Message, storeCause)
+		requireResultIDs(t, result, "git.snapshot", "")
+		require.Equal(t, "not_attempted", result.Log)
+		requireAbsent(t, target.dataDir)
+		entries, err := os.ReadDir(dir)
+		require.NoError(t, err)
+		require.Empty(t, entries)
+		checkPreserved()
+	})
 	for _, test := range []struct{ name, store string }{
-		{"direct", filepath.Join(dir, "child")},
 		{"symlink", alias},
 		{"missing child of symlink", filepath.Join(alias, "child")},
 	} {
@@ -938,26 +1003,51 @@ func TestSnapshotRejectsDisabledSymlinks(t *testing.T) {
 	require.Equal(t, "another.txt", target)
 }
 
-func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
+func heldLinkedTarget(t *testing.T) (recoveryTarget, recovery.Result) {
+	t.Helper()
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
 	saved := Snapshot(t.Context(), path, dataDir)
 	require.True(t, saved.OK, "%+v", saved.Error)
+	require.NotNil(t, saved.SnapshotID)
 	linked := t.TempDir()
 	runGit(t, path, "worktree", "add", "--detach", linked)
 	require.NoError(t, os.WriteFile(filepath.Join(linked, "fresh.txt"), []byte("fresh\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "actalog", "operation.lock"), []byte("held"), 0o600))
+	require.NoError(t, os.WriteFile(lockFile(path), []byte("held"), 0o600))
+	require.Equal(t, []recovery.Result{saved}, readResultLog(t, dataDir))
+	return recoveryTarget{linked, dataDir}, saved
+}
 
-	capture := Snapshot(t.Context(), linked, dataDir)
-	requireRefusal(t, capture, "LOCK_HELD")
-	bundles, err := os.ReadDir(filepath.Join(dataDir, "git", "snapshots"))
-	require.NoError(t, err)
-	require.Len(t, bundles, 1)
-
-	restored := Rollback(t.Context(), linked, dataDir, *saved.SnapshotID)
-	requireRefusal(t, restored, "LOCK_HELD")
-	require.NoFileExists(t, filepath.Join(linked, "loose.txt"))
+func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
+	t.Run("snapshot", func(t *testing.T) {
+		target, saved := heldLinkedTarget(t)
+		checkPreserved := target.checkPreserved(t, 1, false)
+		capture := Snapshot(t.Context(), target.path, target.dataDir)
+		requireRefusal(t, capture, "LOCK_HELD")
+		require.Contains(t, capture.Error.Message, "cannot acquire operation lock")
+		require.Contains(t, capture.Error.Message, filepath.Join(target.commonDir(t), "actalog", "operation.lock"))
+		requireResultIDs(t, capture, "git.snapshot", "")
+		require.Equal(t, "written", capture.Log)
+		require.Equal(t, []recovery.Result{saved, capture}, readResultLog(t, target.dataDir))
+		bundles, err := os.ReadDir(filepath.Join(target.dataDir, "git", "snapshots"))
+		require.NoError(t, err)
+		require.Len(t, bundles, 1)
+		checkPreserved()
+	})
+	t.Run("rollback", func(t *testing.T) {
+		target, saved := heldLinkedTarget(t)
+		checkPreserved := target.checkPreserved(t, 1, false)
+		restored := Rollback(t.Context(), target.path, target.dataDir, *saved.SnapshotID)
+		requireRefusal(t, restored, "LOCK_HELD")
+		requireAbsent(t, filepath.Join(target.path, "loose.txt"))
+		require.Contains(t, restored.Error.Message, "cannot acquire operation lock")
+		require.Contains(t, restored.Error.Message, filepath.Join(target.commonDir(t), "actalog", "operation.lock"))
+		requireResultIDs(t, restored, "git.rollback", *saved.SnapshotID)
+		require.Equal(t, "written", restored.Log)
+		require.Equal(t, []recovery.Result{saved, restored}, readResultLog(t, target.dataDir))
+		checkPreserved()
+	})
 }
 
 func TestRollbackRejectsRefMismatchWithoutChangingFiles(t *testing.T) {
