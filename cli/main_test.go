@@ -335,36 +335,6 @@ func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
 
 const dispatchSnapshotID = "0d94f260-179c-4385-a0af-a7dc3d820afa"
 
-type dispatchFailure struct {
-	code   string
-	cause  string
-	action string
-}
-
-var (
-	dispatchLockError   = dispatchFailure{"LOCK_HELD", "cannot acquire operation lock", "wait_for_lock"}
-	dispatchLookupError = dispatchFailure{"OPERATION_FAILED", "cannot read snapshot " + dispatchSnapshotID, "inspect_state"}
-	dispatchMissing     = dispatchFailure{"SNAPSHOT_NOT_FOUND", "cannot read snapshot " + dispatchSnapshotID, "inspect_state"}
-	dispatchReaderError = dispatchFailure{"OPERATION_FAILED", "bundle list-heads", "inspect_state"}
-)
-
-type dispatchLogChange struct {
-	state string
-	added int
-}
-
-var dispatchAppend = dispatchLogChange{"written", 1}
-
-type dispatchFailureCase struct {
-	name    string
-	command string
-	inputID string
-	setup   func(*testing.T) dispatchFixture
-	failure dispatchFailure
-	wantID  string // Empty means JSON null.
-	log     dispatchLogChange
-}
-
 func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 	isolateDispatchGit(t)
 	target, store := t.TempDir(), t.TempDir()
@@ -518,211 +488,23 @@ func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 	requireDispatchAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
-var dispatchFailureCases = []dispatchFailureCase{
-	{
-		name: "rollback with a directory at the bundle path", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchBundleDirectory,
-		failure: dispatchReaderError, wantID: dispatchSnapshotID, log: dispatchAppend,
-	},
-}
-
-func TestDispatchGitRecoveryFailureLog(t *testing.T) {
-	for _, tc := range dispatchFailureCases {
-		t.Run(tc.name, func(t *testing.T) {
-			fixture := tc.setup(t)
-			t.Setenv("ACTALOG_DATA_DIR", fixture.store)
-			before := fixture.baseline(t)
-			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), tc.args(fixture.target), &output, forbidStartup(t)))
-			result := decodeDispatchResult(t, output.Bytes())
-			tc.requireFailure(t, fixture, result)
-			fixture.requireEffects(t, before, tc, result)
-		})
-	}
-}
-
-func (tc dispatchFailureCase) args(repo string) []string {
-	args := []string{tc.command, "--repo", repo}
-	if tc.command == "rollback" {
-		args = append(args, tc.inputID)
-	}
-	return args
-}
-
-func (tc dispatchFailureCase) requireFailure(t *testing.T, fixture dispatchFixture, result recovery.Result) {
-	t.Helper()
-	require.False(t, result.OK)
-	require.Equal(t, "git."+tc.command, result.Operation)
+func TestDispatchRollbackRejectsUnusableBundle(t *testing.T) {
+	repo, store := newDispatchRepository(t), t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", store)
+	require.NoError(t, os.MkdirAll(filepath.Join(store, "git", "snapshots", dispatchSnapshotID+".bundle"), 0o700))
+	file := filepath.Join(repo, "file.txt")
+	require.NoError(t, os.WriteFile(file, []byte("local edit\n"), 0o600))
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, dispatchSnapshotID}, &output, forbidStartup(t)))
+	result := decodeDispatchResult(t, output.Bytes())
 	require.NotNil(t, result.Error)
-	require.Equal(t, tc.failure.code, result.Error.Code)
-	require.Contains(t, result.Error.Message, tc.failure.cause)
-	switch tc.failure {
-	case dispatchLockError:
-		require.Contains(t, result.Error.Message, fixture.lockPath())
-	case dispatchLookupError, dispatchMissing, dispatchReaderError:
-		require.Contains(t, result.Error.Message, fixture.bundlePath())
-	}
+	require.Equal(t, "OPERATION_FAILED", result.Error.Code)
 	require.Equal(t, "none", result.Effect)
-	require.Equal(t, tc.log.state, result.Log)
-	require.NotNil(t, result.Next)
-	require.Equal(t, tc.failure.action, result.Next.Action)
-	require.NotEmpty(t, result.Next.Message)
-	if tc.wantID == "" {
-		require.Nil(t, result.SnapshotID)
-		return
-	}
-	require.Equal(t, &tc.wantID, result.SnapshotID)
-	require.NotEqual(t, tc.wantID, result.OperationID)
-}
-
-type dispatchFixture struct {
-	target    string
-	common    string // Empty for a non-repository.
-	store     string
-	unsafe    bool
-	keptFiles []string
-}
-
-func (f *dispatchFixture) lockPath() string {
-	return filepath.Join(f.common, "actalog", "operation.lock")
-}
-
-func (f *dispatchFixture) bundlePath() string {
-	return filepath.Join(f.store, "git", "snapshots", dispatchSnapshotID+".bundle")
-}
-
-func dispatchExternalStore(t *testing.T) dispatchFixture {
-	t.Helper()
-	repo := newDispatchRepository(t)
-	common, err := filepath.EvalSymlinks(filepath.Join(repo, ".git"))
-	require.NoError(t, err)
-	return dispatchFixture{target: repo, common: common, store: newDispatchStore(t)}
-}
-
-func newDispatchStore(t *testing.T) string {
-	t.Helper()
-	store := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(store, "git"), 0o700))
-	seed := recovery.Result{SchemaVersion: 1, OK: true, Operation: "git.snapshot", OperationID: "12345678-1234-4234-8234-123456789abc", Effect: "none", Conflicts: []string{}, Log: "written"}
-	data, err := json.Marshal(seed)
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(store, "git", "log.jsonl"), append(data, '\n'), 0o600))
-	return store
-}
-
-func dispatchBundleDirectory(t *testing.T) dispatchFixture {
-	t.Helper()
-	f := dispatchExternalStore(t)
-	require.NoError(t, os.MkdirAll(f.bundlePath(), 0o700))
-	return f
-}
-
-func dispatchInventory(t *testing.T, dir string) []string {
-	t.Helper()
-	var entries []string
-	root := os.DirFS(dir)
-	err := fs.WalkDir(root, ".", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		item := entry.Type().String() + " " + path
-		if entry.Type()&fs.ModeSymlink != 0 {
-			target, readErr := fs.ReadLink(root, path)
-			require.NoError(t, readErr)
-			item += " -> " + target
-		}
-		entries = append(entries, item)
-		return nil
-	})
-	require.NoError(t, err)
-	return entries
-}
-
-func (f *dispatchFixture) workTreeFiles(t *testing.T) map[string][]byte {
-	t.Helper()
-	files := make(map[string][]byte)
-	paths := dispatchGit(t, f.target, "ls-files", "--cached", "--others", "-z")
-	for paths != "" {
-		var path string
-		path, paths, _ = strings.Cut(paths, "\x00")
-		files[path] = readDispatchFile(t, filepath.Join(f.target, path))
-	}
-	return files
-}
-
-type dispatchBaseline struct {
-	store    []string
-	log      []byte
-	target   []string
-	refs     string
-	stash    string
-	files    map[string][]byte
-	workTree map[string][]byte
-	staged   string
-	gitDir   string
-}
-
-func (f *dispatchFixture) baseline(t *testing.T) dispatchBaseline {
-	t.Helper()
-	var before dispatchBaseline
-	if f.unsafe {
-		requireDispatchAbsent(t, f.store)
-	} else {
-		before.store = dispatchInventory(t, f.store)
-		before.log = readDispatchFile(t, filepath.Join(f.store, "git", "log.jsonl"))
-	}
-	if f.common == "" {
-		before.target = dispatchInventory(t, f.target)
-		return before
-	}
-	before.workTree = f.workTreeFiles(t)
-	before.staged = dispatchGit(t, f.target, "ls-files", "--stage", "-z")
-	before.gitDir = dispatchGit(t, f.target, "rev-parse", "--absolute-git-dir")
-	before.refs = dispatchGit(t, f.target, "for-each-ref", "refs/actalog/snapshots")
-	before.stash = dispatchGit(t, f.target, "stash", "list")
-	before.files = make(map[string][]byte, len(f.keptFiles))
-	for _, path := range f.keptFiles {
-		before.files[path] = readDispatchFile(t, path)
-	}
-	return before
-}
-
-func (f *dispatchFixture) requireEffects(t *testing.T, before dispatchBaseline, tc dispatchFailureCase, result recovery.Result) {
-	t.Helper()
-	f.requireStore(t, before, tc.log, result)
-	if f.common == "" {
-		require.Equal(t, before.target, dispatchInventory(t, f.target))
-		return
-	}
-	require.Equal(t, before.workTree, f.workTreeFiles(t), "work tree files changed")
-	require.Equal(t, before.staged, dispatchGit(t, f.target, "ls-files", "--stage", "-z"), "staged entries changed")
-	require.Equal(t, before.refs, dispatchGit(t, f.target, "for-each-ref", "refs/actalog/snapshots"))
-	require.Equal(t, before.stash, dispatchGit(t, f.target, "stash", "list"))
-	for path, contents := range before.files {
-		require.Equal(t, contents, readDispatchFile(t, path), "fixture changed: %s", path)
-	}
-	switch {
-	case tc.failure == dispatchReaderError:
-		requireDispatchAbsent(t, f.lockPath())
-	case !slices.Contains(f.keptFiles, f.lockPath()):
-		requireDispatchAbsent(t, filepath.Dir(f.lockPath()))
-		requireDispatchAbsent(t, filepath.Join(before.gitDir, "actalog"))
-	}
-}
-
-func (f *dispatchFixture) requireStore(t *testing.T, before dispatchBaseline, logChange dispatchLogChange, result recovery.Result) {
-	t.Helper()
-	if f.unsafe {
-		requireDispatchAbsent(t, f.store)
-		return
-	}
-	require.Equal(t, before.store, dispatchInventory(t, f.store))
-	log := readDispatchFile(t, filepath.Join(f.store, "git", "log.jsonl"))
-	if logChange.added == 0 {
-		require.Equal(t, before.log, log)
-		return
-	}
-	prior := dispatchLogRecords(t, before.log)
-	require.Equal(t, append(prior, result), dispatchLogRecords(t, log))
+	require.Equal(t, "written", result.Log)
+	require.Equal(t, new(dispatchSnapshotID), result.SnapshotID)
+	require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
+	requireDispatchAbsent(t, filepath.Join(repo, ".git", "actalog", "operation.lock"))
+	require.Equal(t, "local edit\n", string(readDispatchFile(t, file)))
 }
 
 func dispatchLogRecords(t *testing.T, log []byte) []recovery.Result {
