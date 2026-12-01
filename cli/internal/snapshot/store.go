@@ -33,8 +33,11 @@ func (repo repository) writeBundle(ctx context.Context, dir string, id string) e
 	// The Git child runs in the work tree, where a store path can name another
 	// file. Git writes to this open file and does not receive the path.
 	err = repo.runGit(ctx, nil, file, "bundle", "create", "-", "refs/actalog/snapshots/"+id, "--not", "--remotes")
-	// os.CreateTemp applies the umask, so set the mode on the open file.
-	err = errors.Join(err, file.Chmod(privateMode), file.Sync(), file.Close())
+	if err == nil {
+		// os.CreateTemp applies the umask, so set the mode on the open file.
+		err = errors.Join(file.Chmod(privateMode), file.Sync())
+	}
+	err = errors.Join(err, file.Close())
 	if err == nil {
 		err = os.Rename(file.Name(), filepath.Join(dir, id+".bundle"))
 	}
