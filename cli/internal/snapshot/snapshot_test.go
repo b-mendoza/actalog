@@ -46,6 +46,13 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
+func requireRefusal(t *testing.T, result recovery.Result, code string) {
+	t.Helper()
+	require.NotNil(t, result.Error)
+	require.Equal(t, code, result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+}
+
 func TestSnapshotRoundTripInFreshClone(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
@@ -156,9 +163,7 @@ func TestRollbackDoesNotOverwriteLocalChanges(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("local\n"), 0o600))
 	before := runGit(t, path, "diff", "--binary")
 	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
+	requireRefusal(t, result, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN")
 	require.Equal(t, before, runGit(t, path, "diff", "--binary"))
 	require.Equal(t, "local\n", readFile(t, filepath.Join(path, "file.txt")))
 }
@@ -174,9 +179,7 @@ func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
 	} {
 		t.Run(test.code, func(t *testing.T) {
 			result := Rollback(t.Context(), path, t.TempDir(), test.id)
-			require.NotNil(t, result.Error)
-			require.Equal(t, test.code, result.Error.Code)
-			require.Equal(t, "none", result.Effect)
+			requireRefusal(t, result, test.code)
 		})
 	}
 }
@@ -306,9 +309,7 @@ func TestSnapshotRejectsActiveGitStates(t *testing.T) {
 			path := newTestRepo(t)
 			require.NoError(t, os.WriteFile(filepath.Join(path, ".git", marker), []byte("active"), 0o600))
 			result := Snapshot(t.Context(), path, t.TempDir())
-			require.NotNil(t, result.Error)
-			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-			require.Equal(t, "none", result.Effect)
+			requireRefusal(t, result, "UNSUPPORTED_TARGET")
 			require.NoDirExists(t, filepath.Join(path, ".git", "actalog"))
 		})
 	}
@@ -322,18 +323,14 @@ func TestSnapshotRejectsUnbornAndBareRepositories(t *testing.T) {
 		path := t.TempDir()
 		runGit(t, path, "init", "-b", "main")
 		result := Snapshot(t.Context(), path, t.TempDir())
-		require.NotNil(t, result.Error)
-		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-		require.Equal(t, "none", result.Effect)
+		requireRefusal(t, result, "UNSUPPORTED_TARGET")
 	})
 	t.Run("populated bare repository", func(t *testing.T) {
 		path := newTestRepo(t)
 		bare := t.TempDir()
 		runGit(t, path, "clone", "--bare", path, bare)
 		result := Snapshot(t.Context(), bare, t.TempDir())
-		require.NotNil(t, result.Error)
-		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-		require.Equal(t, "none", result.Effect)
+		requireRefusal(t, result, "UNSUPPORTED_TARGET")
 	})
 }
 
@@ -407,9 +404,7 @@ func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
 	dataDir := filepath.Join(main, ".git", "local-data")
 	result := Snapshot(t.Context(), path, dataDir)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
+	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
 	require.NoDirExists(t, dataDir)
 	require.Empty(t, runGit(t, path, "stash", "list"))
@@ -459,9 +454,7 @@ func TestRollbackPreservesIgnoredFilesAtStagedPaths(t *testing.T) {
 			require.NoError(t, os.WriteFile(ignored, []byte("current ignored\n"), 0o600))
 
 			result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN", result.Error.Code)
-			require.Equal(t, "none", result.Effect)
+			requireRefusal(t, result, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN")
 			require.Equal(t, "current ignored\n", readFile(t, ignored))
 		})
 	}
@@ -509,9 +502,7 @@ func TestSnapshotRejectsStoreInsideWorkTree(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			result := Snapshot(t.Context(), path, test.store)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "INVALID_INPUT", result.Error.Code)
-			require.Equal(t, "none", result.Effect)
+			requireRefusal(t, result, "INVALID_INPUT")
 			entries, err := os.ReadDir(dir)
 			require.NoError(t, err)
 			require.Empty(t, entries)
@@ -530,9 +521,7 @@ func TestSnapshotRejectsByteChangingGitSettings(t *testing.T) {
 			}
 			require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
 			result := Snapshot(t.Context(), path, t.TempDir())
-			require.NotNil(t, result.Error)
-			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-			require.Equal(t, "none", result.Effect)
+			requireRefusal(t, result, "UNSUPPORTED_TARGET")
 			require.Equal(t, "saved\n", readFile(t, filepath.Join(path, "file.txt")))
 			require.Empty(t, runGit(t, path, "stash", "list"))
 		})
@@ -583,9 +572,7 @@ func TestSnapshotRejectsDisabledSymlinks(t *testing.T) {
 	require.NoError(t, os.Remove(filepath.Join(path, "link")))
 	require.NoError(t, os.Symlink("another.txt", filepath.Join(path, "link")))
 	result := Snapshot(t.Context(), path, t.TempDir())
-	require.NotNil(t, result.Error)
-	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
+	requireRefusal(t, result, "UNSUPPORTED_TARGET")
 	target, err := os.Readlink(filepath.Join(path, "link"))
 	require.NoError(t, err)
 	require.Equal(t, "another.txt", target)
@@ -603,17 +590,13 @@ func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "actalog", "operation.lock"), []byte("held"), 0o600))
 
 	capture := Snapshot(t.Context(), linked, dataDir)
-	require.NotNil(t, capture.Error)
-	require.Equal(t, "LOCK_HELD", capture.Error.Code)
-	require.Equal(t, "none", capture.Effect)
+	requireRefusal(t, capture, "LOCK_HELD")
 	bundles, err := os.ReadDir(filepath.Join(dataDir, "git", "snapshots"))
 	require.NoError(t, err)
 	require.Len(t, bundles, 1)
 
 	restored := Rollback(t.Context(), linked, dataDir, *saved.SnapshotID)
-	require.NotNil(t, restored.Error)
-	require.Equal(t, "LOCK_HELD", restored.Error.Code)
-	require.Equal(t, "none", restored.Effect)
+	requireRefusal(t, restored, "LOCK_HELD")
 	require.NoFileExists(t, filepath.Join(linked, "loose.txt"))
 }
 
