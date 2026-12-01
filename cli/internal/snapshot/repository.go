@@ -237,10 +237,6 @@ func (repo repository) checkPathAttributes(ctx context.Context, paths []byte) er
 	if err != nil {
 		return err
 	}
-	return checkAttributes(attributes)
-}
-
-func checkAttributes(attributes []byte) error {
 	fields := strings.Split(strings.TrimSuffix(string(attributes), "\x00"), "\x00")
 	const attributeFields = 3
 	for index := 0; index+attributeFields <= len(fields); index += attributeFields {
