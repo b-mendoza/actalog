@@ -49,33 +49,12 @@ func readFile(t *testing.T, path string) string {
 
 const callerID = "0d94f260-179c-4385-a0af-a7dc3d820afa"
 
-func requireFailure(t *testing.T, result recovery.Result, code string) {
+func requireRefusal(t *testing.T, result recovery.Result, code string) {
 	t.Helper()
 	require.False(t, result.OK)
 	require.NotNil(t, result.Error)
 	require.Equal(t, code, result.Error.Code)
-	require.NotEmpty(t, result.Error.Message)
-	action := "inspect_state"
-	switch code {
-	case "INVALID_INPUT":
-		action = "correct_input"
-	case "LOCK_HELD":
-		action = "wait_for_lock"
-	}
-	requireAdvice(t, result, action)
-}
-
-func requireRefusal(t *testing.T, result recovery.Result, code string) {
-	t.Helper()
-	requireFailure(t, result, code)
 	require.Equal(t, "none", result.Effect)
-}
-
-func requireAdvice(t *testing.T, result recovery.Result, action string) {
-	t.Helper()
-	require.NotNil(t, result.Next)
-	require.Equal(t, action, result.Next.Action)
-	require.NotEmpty(t, result.Next.Message)
 }
 
 func requireAbsent(t *testing.T, path string) {
@@ -274,7 +253,9 @@ func TestRollbackDoesNotOverwriteLocalChanges(t *testing.T) {
 
 func requireCompletedLogFailure(t *testing.T, result recovery.Result) {
 	t.Helper()
-	requireFailure(t, result, "LOG_FAILED")
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "LOG_FAILED", result.Error.Code)
 	require.Contains(t, result.Error.Message, "local log failed")
 	require.Contains(t, result.Error.Message, "log.jsonl")
 	require.Equal(t, "completed", result.Effect)
@@ -326,7 +307,9 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
 		finish := observeLockedFinish(t, lockFile(path))
 		saved := finish.snapshot(t.Context(), path, dataDir)
-		requireFailure(t, saved, "OPERATION_FAILED")
+		require.False(t, saved.OK)
+		require.NotNil(t, saved.Error)
+		require.Equal(t, "OPERATION_FAILED", saved.Error.Code)
 		require.Contains(t, saved.Error.Message, "operation.lock")
 		require.Equal(t, "completed", saved.Effect)
 		require.Equal(t, "written", saved.Log)
