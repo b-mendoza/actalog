@@ -9,7 +9,7 @@ test("shows the Actalog landing", async ({ page }) => {
 
   await expect(page).toHaveTitle("Actalog: undo for AI agents");
   await expect(
-    page.getByRole("heading", { name: "Undo for your AI agents." }),
+    page.getByRole("heading", { name: "Check agent actions before they run." }),
   ).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Bedrock");
 });
