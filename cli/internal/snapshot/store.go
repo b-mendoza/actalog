@@ -155,6 +155,10 @@ func (check *storeWalk) follow(link string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// The kernel does not resolve an empty target to the link's directory.
+	if target == "" {
+		return "", &fs.PathError{Op: "readlink", Path: link, Err: syscall.ENOENT}
+	}
 	// A dangling symlink already occupies the path that the writer would need to create.
 	return check.walk(filepath.Dir(link), target, false)
 }
