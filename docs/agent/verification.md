@@ -1,5 +1,7 @@
 # Verifying your work
 
+Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. For a change that goes in a pull request, read all comments in the template before you run checks or capture evidence. Remove the comments from the description that you publish.
+
 Passing tests do not prove that a change is correct. Complete these steps after a substantive change.
 
 - Read the project manifest before choosing a check. Report a configured check that is missing or broken as an [environment gap](#verification-issues). For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
@@ -29,10 +31,6 @@ Give the evidence in each task result, not only in a pull request:
 Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
 
 If you cannot run a surface, report an [environment gap](#verification-issues). Give the best evidence you can get below that level. Do not substitute lower-level evidence for a surface you can run. A passing test is not evidence of browser behavior.
-
-## Pull request evidence
-
-Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. For a change that goes in a pull request, read all comments in the template before you run checks or capture evidence. Remove the comments from the description that you publish.
 
 ## Verification issues
 
