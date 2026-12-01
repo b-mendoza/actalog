@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -29,6 +30,12 @@ func (repo repository) git(ctx context.Context, args ...string) ([]byte, error) 
 }
 
 func (repo repository) gitInput(ctx context.Context, input []byte, args ...string) ([]byte, error) {
+	var stdout bytes.Buffer
+	err := repo.runGit(ctx, input, &stdout, args...)
+	return stdout.Bytes(), err
+}
+
+func (repo repository) runGit(ctx context.Context, input []byte, stdout io.Writer, args ...string) error {
 	const gitTimeout = 30 * time.Second
 	commandCtx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
@@ -41,14 +48,14 @@ func (repo repository) gitInput(ctx context.Context, input []byte, args ...strin
 	command.WaitDelay = 2 * time.Second
 	command.Env = gitEnvironment(command.Environ())
 	command.Stdin = bytes.NewReader(input)
-	var stdout, stderr bytes.Buffer
-	command.Stdout = &stdout
+	var stderr bytes.Buffer
+	command.Stdout = stdout
 	command.Stderr = &stderr
 	err := command.Run()
 	if err != nil {
-		return stdout.Bytes(), fmt.Errorf("git %s: %s: %w", strings.Join(args, " "), strings.TrimSpace(stderr.String()), err)
+		return fmt.Errorf("git %s: %s: %w", strings.Join(args, " "), strings.TrimSpace(stderr.String()), err)
 	}
-	return stdout.Bytes(), nil
+	return nil
 }
 
 func openRepository(ctx context.Context, path string) (repository, error) {

@@ -30,25 +30,16 @@ func (repo repository) writeBundle(ctx context.Context, dir string, id string) e
 	if err != nil {
 		return err
 	}
-	name := file.Name()
-	if closeErr := file.Close(); closeErr != nil {
-		return errors.Join(closeErr, os.Remove(name))
-	}
-	_, err = repo.git(ctx, "bundle", "create", name, "refs/actalog/snapshots/"+id, "--not", "--remotes")
-	if err != nil {
-		return errors.Join(err, os.Remove(name))
-	}
-	//nolint:gosec // name is the private temporary bundle created in this function.
-	file, err = os.OpenFile(name, os.O_RDWR, privateMode)
-	if err != nil {
-		return errors.Join(err, os.Remove(name))
-	}
-	err = errors.Join(file.Chmod(privateMode), file.Sync(), file.Close())
+	// The Git child runs in the work tree, where a store path can name another
+	// file. Git writes to this open file and does not receive the path.
+	err = repo.runGit(ctx, nil, file, "bundle", "create", "-", "refs/actalog/snapshots/"+id, "--not", "--remotes")
+	// os.CreateTemp applies the umask, so set the mode on the open file.
+	err = errors.Join(err, file.Chmod(privateMode), file.Sync(), file.Close())
 	if err == nil {
-		err = os.Rename(name, filepath.Join(dir, id+".bundle"))
+		err = os.Rename(file.Name(), filepath.Join(dir, id+".bundle"))
 	}
 	if err != nil {
-		return errors.Join(err, os.Remove(name))
+		return errors.Join(err, os.Remove(file.Name()))
 	}
 	return recovery.SyncDirectory(dir)
 }
