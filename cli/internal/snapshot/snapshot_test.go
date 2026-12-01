@@ -202,6 +202,34 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	require.Len(t, entries, 1)
 }
 
+func TestSnapshotRemovesTemporaryBundleWhenGitFails(t *testing.T) {
+	repo, data := newTestRepo(t), t.TempDir()
+	file := filepath.Join(repo, "file.txt")
+	// Packing needs the historical blob, but the stash uses the current tree.
+	blob := strings.TrimSpace(runGit(t, repo, "rev-parse", "HEAD:file.txt"))
+	require.NoError(t, os.WriteFile(file, []byte("new base\n"), 0o600))
+	runGit(t, repo, "commit", "-am", "replace historical blob")
+	require.NoError(t, os.Remove(filepath.Join(repo, ".git", "objects", blob[:2], blob[2:])))
+	require.NoError(t, os.WriteFile(file, []byte("dirty\n"), 0o600))
+
+	result := Snapshot(t.Context(), repo, data)
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "OPERATION_FAILED", result.Error.Code)
+	require.Contains(t, result.Error.Message, "git bundle create - ")
+	require.Equal(t, "partial", result.Effect)
+	require.Nil(t, result.SnapshotID)
+	require.Equal(t, "written", result.Log)
+	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
+
+	bundle := savedBundle(data, result.OperationID)
+	requireAbsent(t, bundle)
+	entries, err := os.ReadDir(filepath.Dir(bundle))
+	require.NoError(t, err)
+	require.Empty(t, entries)
+	require.Equal(t, "dirty\n", readFile(t, file))
+}
+
 func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
