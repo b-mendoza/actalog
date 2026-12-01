@@ -26,7 +26,7 @@ See [Git hooks](../../docs/architecture.md#git-hooks) for repository hooks.
 
 The server registers `GET /api/health`. It returns HTTP `200 OK`, `Content-Type: application/json`, and `{"status":"reachable"}` with a final newline. The response confirms HTTP reachability. It does not check external services.
 
-CORS middleware handles preflight requests. Request logging records the method, path, status, byte count, and duration. Start records also include the client address and User-Agent. Request logging does not record request or response bodies. It records that a panic occurred, then raises the panic again without logging its value.
+CORS middleware handles preflight requests. Request logging records the method, path, status, byte count, and duration. Start records also include the client address and User-Agent. Request logging does not record request or response bodies. It records that a panic occurred. It does not log the panic value. It then panics with `http.ErrAbortHandler`.
 
 ## Runtime
 
