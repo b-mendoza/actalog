@@ -2,8 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const NARROW_VIEWPORT_WIDTH = 320;
-const NARROW_VIEWPORT_HEIGHT = 640;
 const HTTP_NOT_FOUND = 404;
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 const INCIDENT_FIELD_NAME =
@@ -13,10 +11,7 @@ test("the landing at 320px dark has no detectable WCAG A or AA violations or hor
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.setViewportSize({
-    height: NARROW_VIEWPORT_HEIGHT,
-    width: NARROW_VIEWPORT_WIDTH,
-  });
+  await page.setViewportSize({ height: 640, width: 320 });
   await page.goto("/");
   const hero = page.locator('[data-landing-section="hero"]');
   await expect(hero.getByRole("figure")).toBeVisible();
