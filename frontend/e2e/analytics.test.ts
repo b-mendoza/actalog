@@ -4,9 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 
 // RFC 1952 gzip header bytes ID1 and ID2.
-const GZIP_ID1 = 31;
-const GZIP_ID2 = 139;
-const GZIP_MAGIC_BYTES = Buffer.from([GZIP_ID1, GZIP_ID2]);
+const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
 
 test("the root provider sends a pageview event through the relay", async ({
   page,
