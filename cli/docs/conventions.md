@@ -22,15 +22,6 @@ Report code that disagrees with a convention. Do not copy that pattern.
 
 - Keep only `main()` in `main.go`. Write the telemetry factory inline at the `newTelemetry` field. Lint permits the telemetry import in `main.go`, so lint cannot reject a function that is added to this file.
 
-Do not declare a named factory that other functions can call:
-
-```go
-func healthFactory(ctx context.Context, token string, logger *slog.Logger) (healthRuntime, error) {
-	runtime, err := telemetry.New(ctx, token, logger)
-	// ...
-}
-```
-
 Write the factory at the field in `main()`:
 
 ```go
