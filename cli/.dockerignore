@@ -1,8 +1,4 @@
-.git
-.DS_Store
-.env
-.env.*
-.golangci.yml
+**/.*
 Taskfile.yml
 coverage
 *.test
