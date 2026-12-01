@@ -94,7 +94,7 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
               className="min-h-[4.8rem] text-[length:2.25rem] leading-[1.07] font-semibold tracking-[-0.02em] wrap-anywhere md:min-h-[7.5rem] md:text-[length:3.5rem]"
               id="hero-heading"
             >
-              Undo for your AI agents.
+              Check agent actions before they run.
             </h1>
             <p className="max-w-[68ch] text-[length:1.125rem] leading-[1.5] md:text-[length:1.25rem]">
               We&apos;re building undo for the AI coding agents teams already

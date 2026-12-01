@@ -19,7 +19,7 @@ test("the root provider sends pageview and web vitals events through the relay",
 
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Undo for your AI agents." }),
+    page.getByRole("heading", { name: "Check agent actions before they run." }),
   ).toBeVisible();
 
   await expect

@@ -5,7 +5,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const NARROW_VIEWPORT_WIDTH = 320;
 const NARROW_VIEWPORT_HEIGHT = 640;
 const HTTP_NOT_FOUND = 404;
-const HERO_HEADING_PATTERN = /Undo for your AI agents\./v;
+const HERO_HEADING_PATTERN = /Check agent actions before they run\./v;
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 const INCIDENT_FIELD_NAME =
   "What was the last agent mistake that cost you time? (required)";
