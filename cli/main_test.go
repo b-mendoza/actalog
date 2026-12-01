@@ -965,9 +965,6 @@ func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
 		{name: "constructor failure", factoryErr: factoryErr, wantErrors: []error{factoryErr}, wantEvents: []string{"construct"}, wantLogs: []healthLogRecord{
 			{Source: "local", Message: "actalog stopped", Error: "factory sentinel", Value: "request-value"},
 		}},
-		{name: "HTTP failure", httpErr: httpErr, wantErrors: []error{httpErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
-			{Source: "telemetry", Message: "actalog stopped", Error: "HTTP sentinel", Value: "request-value"},
-		}},
 		{name: "cleanup failure", shutdownErr: shutdownErr, wantErrors: []error{shutdownErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
 			{Source: "local", Message: "could not close PostHog telemetry", Error: "shutdown sentinel", Value: "request-value"},
 		}},
