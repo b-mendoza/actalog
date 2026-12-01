@@ -1040,13 +1040,10 @@ func (handler *healthLogHandler) Handle(ctx context.Context, record slog.Record)
 	return nil
 }
 
-// ownerLifetimeBound bounds each owner-lifetime flow and its cleanup. Each
-// Submit keeps the production call budget, so a slow answer is retried inside
-// this bound.
+// The flow and its cleanup each have a separate retry budget.
 const ownerLifetimeBound = 30 * time.Second
 
-// TestMain runs the private capture-owner branch when the capture client
-// launches this test binary as the owner.
+// TestMain lets the capture client launch this test binary as the owner.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 3 && os.Args[1] == "--capture-owner" {
 		os.Exit(runTestCaptureOwner())
@@ -1063,92 +1060,59 @@ func runTestCaptureOwner() int {
 }
 
 func TestFakeNativeHookOwnerLifetimeStaysLocal(t *testing.T) {
-	for _, testCase := range []struct {
-		name  string
-		token string
-	}{
-		{name: "token absent"},
-		//nolint:gosec // This token is synthetic test input, not a credential.
-		{name: "valid health configuration", token: "phc_synthetic_project_token"},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Setenv("PORT", "8080")
-			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.token)
-			if testCase.token == "" {
-				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
+	t.Setenv("PORT", "8080")
+	for name, token := range map[string]string{"empty token": "", "valid health configuration": "phc_synthetic_project_token"} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("POSTHOG_PROJECT_TOKEN", token)
+			//nolint:usetesting // Darwin's sockaddr_un cannot fit testing.T.TempDir's long test-name path.
+			parent, err := os.MkdirTemp("", "a6-")
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, os.RemoveAll(parent)) })
+			canonical, err := filepath.EvalSymlinks(parent)
+			require.NoError(t, err)
+			directory := filepath.Join(canonical, "capture")
+			require.NoError(t, capture.Setup(directory, true))
+			executable, err := os.Executable()
+			require.NoError(t, err)
+			client := capture.Client{Directory: directory, Executable: executable}
+			// Cleanup runs last-in, first-out, so the owner stops before directory removal.
+			t.Cleanup(func() {
+				ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), ownerLifetimeBound)
+				defer cancel()
+				if err := stopCaptureOwner(ctx, client); err != nil {
+					t.Errorf("stop capture owner: %v", err)
+				}
+			})
+			ctx, cancel := context.WithTimeout(t.Context(), ownerLifetimeBound)
+			defer cancel()
+
+			start := capture.Event{
+				ID:        capture.EventID(uuid.NewString()),
+				Type:      capture.EventTaskStart,
+				Surface:   "test",
+				Timestamp: time.Now().UTC(),
+				Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
+				Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
+				Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
 			}
-			runFakeNativeHookLifetime(t)
+			started := submitUntilOwnerAnswers(ctx, client, start)
+			require.Contains(t, []capture.Outcome{capture.OutcomeRecorded, capture.OutcomeExisting}, started.Outcome,
+				"outcome=%s gap=%+v", started.Outcome, started.Gap)
+			conflict := start
+			conflict.Timestamp = start.Timestamp.Add(time.Second)
+			rejected := submitUntilOwnerAnswers(ctx, client, conflict)
+			require.Equal(t, capture.OutcomeRejected, rejected.Outcome, "outcome=%s gap=%+v", rejected.Outcome, rejected.Gap)
+			require.Equal(t, &capture.Gap{Reason: capture.GapConflict, Remedy: capture.RemedyCorrect}, rejected.Gap)
+			require.Nil(t, rejected.Durable)
+			next := start
+			next.ID = capture.EventID(uuid.NewString())
+			next.Timestamp = time.Now().UTC()
+			continued := submitUntilOwnerAnswers(ctx, client, next)
+			require.Contains(t, []capture.Outcome{capture.OutcomeRecorded, capture.OutcomeExisting}, continued.Outcome,
+				"outcome=%s gap=%+v", continued.Outcome, continued.Gap)
+			require.NoError(t, stopCaptureOwner(ctx, client))
 		})
 	}
-}
-
-func runFakeNativeHookLifetime(t *testing.T) {
-	t.Helper()
-	//nolint:usetesting // Darwin's sockaddr_un cannot fit testing.T.TempDir's long test-name path.
-	parent, err := os.MkdirTemp("", "a6-")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(parent)) })
-	canonical, err := filepath.EvalSymlinks(parent)
-	require.NoError(t, err)
-	directory := filepath.Join(canonical, "capture")
-	require.NoError(t, capture.Setup(directory, true))
-	executable, err := os.Executable()
-	require.NoError(t, err)
-	client := capture.Client{Directory: directory, Executable: executable}
-	// Cleanup runs last-in, first-out, so the owner stops before directory removal.
-	t.Cleanup(func() { stopFakeNativeHookOwner(t, client) })
-	ctx, cancel := context.WithTimeout(t.Context(), ownerLifetimeBound)
-	defer cancel()
-
-	start := capture.Event{
-		ID:        capture.EventID(uuid.NewString()),
-		Type:      capture.EventTaskStart,
-		Surface:   "test",
-		Timestamp: time.Now().UTC(),
-		Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
-		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
-		Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
-	}
-	started := submitUntilOwnerAnswers(ctx, client, start)
-	require.Contains(t, []capture.Outcome{capture.OutcomeRecorded, capture.OutcomeExisting}, started.Outcome,
-		"the owner did not stay up; check for a telemetry or health-configuration call in the private capture-owner branch; last result: %s",
-		describeSubmitResult(started))
-
-	conflict := submitUntilOwnerAnswers(ctx, client, capture.Event{
-		ID:        start.ID,
-		Type:      capture.EventTaskStart,
-		Surface:   "test",
-		Timestamp: start.Timestamp.Add(time.Second),
-		Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
-		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
-		Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
-	})
-	require.Equal(t, capture.OutcomeRejected, conflict.Outcome, describeSubmitResult(conflict))
-	require.Equal(t, &capture.Gap{Reason: capture.GapConflict, Remedy: capture.RemedyCorrect}, conflict.Gap)
-	require.Nil(t, conflict.Durable)
-
-	next := submitUntilOwnerAnswers(ctx, client, capture.Event{
-		ID:        capture.EventID(uuid.NewString()),
-		Type:      capture.EventTaskStart,
-		Surface:   "test",
-		Timestamp: time.Now().UTC(),
-		Session:   capture.SessionRef{Key: new(capture.SessionKey("native")), NativeID: new("native"), AgentID: "main"},
-		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
-		Task:      &capture.TaskControl{Trigger: capture.TriggerChat},
-	})
-	// A retry after a lost answer finds the event that the first attempt recorded.
-	require.Contains(t, []capture.Outcome{capture.OutcomeRecorded, capture.OutcomeExisting}, next.Outcome, describeSubmitResult(next))
-
-	off := submitUntilOwnerAnswers(ctx, client, capture.Event{
-		ID:        capture.EventID(uuid.NewString()),
-		Type:      capture.EventCaptureOff,
-		Surface:   "test",
-		Timestamp: time.Now().UTC(),
-		Session:   capture.SessionRef{AgentID: "main"},
-		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
-	})
-	require.True(t, captureIsOff(off), describeSubmitResult(off))
-	require.NoError(t, waitForOwnerRelease(ctx, directory))
 }
 
 // submitUntilOwnerAnswers repeats the same event while the answer is uncertain
@@ -1186,11 +1150,7 @@ func waitForOwnerRelease(ctx context.Context, directory string) error {
 	}
 }
 
-func stopFakeNativeHookOwner(t *testing.T, client capture.Client) {
-	t.Helper()
-	// t.Context is canceled before cleanup runs. Keep its values with a new bound.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), ownerLifetimeBound)
-	defer cancel()
+func stopCaptureOwner(ctx context.Context, client capture.Client) error {
 	off := submitUntilOwnerAnswers(ctx, client, capture.Event{
 		ID:        capture.EventID(uuid.NewString()),
 		Type:      capture.EventCaptureOff,
@@ -1199,26 +1159,10 @@ func stopFakeNativeHookOwner(t *testing.T, client capture.Client) {
 		Session:   capture.SessionRef{AgentID: "main"},
 		Data:      capture.Data{Class: capture.ClassMetadata, Redactions: []capture.Redaction{}},
 	})
-	if !captureIsOff(off) {
-		t.Errorf("cleanup could not turn capture off: %s", describeSubmitResult(off))
-	}
-	if err := waitForOwnerRelease(ctx, client.Directory); err != nil {
-		t.Errorf("cleanup did not observe owner release: %v", err)
-	}
-}
-
-// captureIsOff accepts a recorded capture-off, or the disabled rejection that a
-// repeated capture-off gets after an earlier attempt already turned capture off.
-func captureIsOff(result capture.SubmitResult) bool {
 	disabled := capture.Gap{Reason: capture.GapDisabled, Remedy: capture.RemedyEnable}
-	return result.Outcome == capture.OutcomeRecorded ||
-		result.Outcome == capture.OutcomeRejected && result.Gap != nil && *result.Gap == disabled
-}
-
-func describeSubmitResult(result capture.SubmitResult) string {
-	gap := "none"
-	if result.Gap != nil {
-		gap = fmt.Sprintf("%s/%s", result.Gap.Reason, result.Gap.Remedy)
+	releaseErr := waitForOwnerRelease(ctx, client.Directory)
+	if off.Outcome == capture.OutcomeRecorded || off.Outcome == capture.OutcomeRejected && off.Gap != nil && *off.Gap == disabled {
+		return releaseErr
 	}
-	return fmt.Sprintf("outcome=%s gap=%s", result.Outcome, gap)
+	return errors.Join(fmt.Errorf("capture off: outcome=%s gap=%+v", off.Outcome, off.Gap), releaseErr)
 }
