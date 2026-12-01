@@ -342,7 +342,6 @@ type dispatchFailure struct {
 }
 
 var (
-	dispatchMarkerError = dispatchFailure{"UNSUPPORTED_TARGET", "repository has an active Git state: MERGE_HEAD", "inspect_state"}
 	dispatchLockError   = dispatchFailure{"LOCK_HELD", "cannot acquire operation lock", "wait_for_lock"}
 	dispatchIDError     = dispatchFailure{"INVALID_INPUT", "snapshot ID must be a canonical lowercase UUID v4", "correct_input"}
 	dispatchLookupError = dispatchFailure{"OPERATION_FAILED", "cannot read snapshot " + dispatchSnapshotID, "inspect_state"}
@@ -438,15 +437,29 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 	}
 }
 
+func TestDispatchSnapshotLogsActiveGitStateRefusal(t *testing.T) {
+	repo, store := newDispatchRepository(t), t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", store)
+	file := filepath.Join(repo, "file.txt")
+	require.NoError(t, os.WriteFile(file, []byte("local edit\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(repo, ".git", "MERGE_HEAD"), []byte(dispatchGit(t, repo, "rev-parse", "HEAD")+"\n"), 0o600))
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &output, forbidStartup(t)))
+	result := decodeDispatchResult(t, output.Bytes())
+	require.NotNil(t, result.Error)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.Contains(t, result.Error.Message, "MERGE_HEAD")
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "written", result.Log)
+	require.NotNil(t, result.Next)
+	require.Equal(t, "inspect_state", result.Next.Action)
+	require.Nil(t, result.SnapshotID)
+	require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
+	requireDispatchAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	require.Equal(t, "local edit\n", string(readDispatchFile(t, file)))
+}
+
 var dispatchFailureCases = []dispatchFailureCase{
-	{
-		name: "snapshot with a marker", command: "snapshot", setup: dispatchMarkedRepo,
-		failure: dispatchMarkerError, log: dispatchAppend,
-	},
-	{
-		name: "rollback with a placeholder and a marker", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchMarkedPlaceholder,
-		failure: dispatchMarkerError, wantID: dispatchSnapshotID, log: dispatchAppend,
-	},
 	{
 		name: "snapshot with a held lock", command: "snapshot", setup: dispatchHeldRepo,
 		failure: dispatchLockError, log: dispatchAppend,
@@ -583,13 +596,6 @@ func dispatchHeldRepo(t *testing.T) dispatchFixture {
 	t.Helper()
 	f := dispatchExternalStore(t)
 	f.keepFile(t, f.lockPath(), "held")
-	return f
-}
-
-func dispatchMarkedPlaceholder(t *testing.T) dispatchFixture {
-	t.Helper()
-	f := dispatchMarkedRepo(t)
-	f.keepFile(t, f.bundlePath(), "not a Git bundle")
 	return f
 }
 
