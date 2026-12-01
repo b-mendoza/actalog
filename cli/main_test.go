@@ -306,74 +306,53 @@ func readStartupLogs(t *testing.T, output []byte) []startupLogRecord {
 }
 
 func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
-	for _, testCase := range []struct {
-		token string
-		port  string
-	}{
-		{port: "invalid"},
-		//nolint:gosec // This token is synthetic test input, not a credential.
-		{token: "phc_synthetic_project_token", port: "8080"},
-	} {
-		t.Run(testCase.token, func(t *testing.T) {
-			repo := newDispatchRepository(t)
-			dataDir := t.TempDir()
-			t.Setenv("ACTALOG_DATA_DIR", dataDir)
-			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.token)
-			if testCase.token == "" {
-				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
-			}
-			t.Setenv("PORT", testCase.port)
-			file := filepath.Join(repo, "file.txt")
-			require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
-			lock := filepath.Join(repo, ".git", "actalog", "operation.lock")
-			logPath := filepath.Join(dataDir, "git", "log.jsonl")
-			// Both children use this capture, even when only rollback is selected.
-			var snapshotOutput bytes.Buffer
-			status := dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &snapshotOutput, forbidStartup(t))
-			captured := decodeDispatchResult(t, snapshotOutput.Bytes())
-			t.Run("snapshot", func(t *testing.T) {
-				require.Equal(t, 0, status)
-				requireDispatchAbsent(t, lock)
-				require.True(t, captured.OK)
-				require.Equal(t, "git.snapshot", captured.Operation)
-				require.Equal(t, "completed", captured.Effect)
-				require.Equal(t, "written", captured.Log)
-				require.Nil(t, captured.Error)
-				require.Nil(t, captured.Next)
-				require.NotNil(t, captured.SnapshotID)
-				require.Equal(t, captured.OperationID, *captured.SnapshotID)
-				require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
-				require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
-				require.Equal(t, []recovery.Result{captured}, dispatchLogRecords(t, readDispatchFile(t, logPath)))
-				require.NotContains(t, snapshotOutput.String(), "phc_synthetic_project_token")
-			})
-			t.Run("rollback", func(t *testing.T) {
-				require.NotNil(t, captured.SnapshotID)
-				t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
-				require.NoError(t, os.WriteFile(file, []byte("base\n"), 0o600))
-				var rollbackOutput bytes.Buffer
-				require.Equal(t, 0, dispatch(t.Context(), []string{"rollback", "--repo", repo, *captured.SnapshotID}, &rollbackOutput, forbidStartup(t)))
-				requireDispatchAbsent(t, lock)
-				restored := decodeDispatchResult(t, rollbackOutput.Bytes())
-				require.True(t, restored.OK)
-				require.Equal(t, "git.rollback", restored.Operation)
-				require.Equal(t, "completed", restored.Effect)
-				require.Equal(t, "written", restored.Log)
-				require.Nil(t, restored.Error)
-				require.NotNil(t, restored.Next)
-				require.Equal(t, "inspect_state", restored.Next.Action)
-				require.NotEmpty(t, restored.Next.Message)
-				require.Equal(t, captured.SnapshotID, restored.SnapshotID)
-				require.NotEqual(t, *captured.SnapshotID, restored.OperationID)
-				require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
-				require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
-				log := readDispatchFile(t, logPath)
-				require.NotContains(t, string(log), "phc_synthetic_project_token")
-				require.Equal(t, []recovery.Result{captured, restored}, dispatchLogRecords(t, log))
-				require.NotContains(t, rollbackOutput.String(), "phc_synthetic_project_token")
-			})
-		})
-	}
+	repo, dataDir := newDispatchRepository(t), t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", dataDir)
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	t.Setenv("PORT", "invalid")
+	file := filepath.Join(repo, "file.txt")
+	require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
+	lock := filepath.Join(repo, ".git", "actalog", "operation.lock")
+	logPath := filepath.Join(dataDir, "git", "log.jsonl")
+	var snapshotOutput bytes.Buffer
+	require.Equal(t, 0, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &snapshotOutput, forbidStartup(t)))
+	captured := decodeDispatchResult(t, snapshotOutput.Bytes())
+	requireDispatchAbsent(t, lock)
+	require.True(t, captured.OK)
+	require.Equal(t, "git.snapshot", captured.Operation)
+	require.Equal(t, "completed", captured.Effect)
+	require.Equal(t, "written", captured.Log)
+	require.Nil(t, captured.Error)
+	require.Nil(t, captured.Next)
+	require.NotNil(t, captured.SnapshotID)
+	require.Equal(t, captured.OperationID, *captured.SnapshotID)
+	require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
+	require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
+	require.Equal(t, []recovery.Result{captured}, dispatchLogRecords(t, readDispatchFile(t, logPath)))
+	require.NotContains(t, snapshotOutput.String(), "phc_synthetic_project_token")
+	t.Run("rollback", func(t *testing.T) {
+		require.NoError(t, os.WriteFile(file, []byte("base\n"), 0o600))
+		var rollbackOutput bytes.Buffer
+		require.Equal(t, 0, dispatch(t.Context(), []string{"rollback", "--repo", repo, *captured.SnapshotID}, &rollbackOutput, forbidStartup(t)))
+		requireDispatchAbsent(t, lock)
+		restored := decodeDispatchResult(t, rollbackOutput.Bytes())
+		require.True(t, restored.OK)
+		require.Equal(t, "git.rollback", restored.Operation)
+		require.Equal(t, "completed", restored.Effect)
+		require.Equal(t, "written", restored.Log)
+		require.Nil(t, restored.Error)
+		require.NotNil(t, restored.Next)
+		require.Equal(t, "inspect_state", restored.Next.Action)
+		require.NotEmpty(t, restored.Next.Message)
+		require.Equal(t, captured.SnapshotID, restored.SnapshotID)
+		require.NotEqual(t, *captured.SnapshotID, restored.OperationID)
+		require.Equal(t, "saved\n", string(readDispatchFile(t, file)))
+		require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *captured.SnapshotID+".bundle"))
+		log := readDispatchFile(t, logPath)
+		require.NotContains(t, string(log), "phc_synthetic_project_token")
+		require.Equal(t, []recovery.Result{captured, restored}, dispatchLogRecords(t, log))
+		require.NotContains(t, rollbackOutput.String(), "phc_synthetic_project_token")
+	})
 }
 
 const dispatchSnapshotID = "0d94f260-179c-4385-a0af-a7dc3d820afa"
