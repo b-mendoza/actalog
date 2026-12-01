@@ -14,8 +14,8 @@
 
 - Put each integration with a third-party library, API, or service behind the smallest Actalog-owned interface that meets these rules.
 - Use inbound and outbound normalization layers at the interface. Keep third-party formats out of system code so you can replace the implementation without changing that code.
-- Give this separation lower priority for the database engine. The engine is unlikely to change.
-- When a third-party specification is not stable, key inbound normalization by the specification version that each source reports. This works like the relay's versioned event schema, applied to inbound third-party data. Different sources can report different versions at the same time. A mapping to only the latest version mislabels data from older sources without an error.
+- Give this separation lower priority for the database engine.
+- When a third-party specification is not stable, key inbound normalization by the specification version that each source reports.
 - Keep each breaking change in the specification inside the normalization layer.
 
 ## Names and comments
