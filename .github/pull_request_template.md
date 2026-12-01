@@ -44,11 +44,7 @@ See the `Pull request evidence` section of `docs/conventions.md` for the Before 
 
 ### Edge cases
 
-<!-- Follow the instructions under `Happy paths`. -->
-
 ### Error cases
-
-<!-- Follow the instructions under `Happy paths`. -->
 
 ### Known gaps
 
