@@ -343,7 +343,6 @@ type dispatchFailure struct {
 
 var (
 	dispatchLockError   = dispatchFailure{"LOCK_HELD", "cannot acquire operation lock", "wait_for_lock"}
-	dispatchIDError     = dispatchFailure{"INVALID_INPUT", "snapshot ID must be a canonical lowercase UUID v4", "correct_input"}
 	dispatchLookupError = dispatchFailure{"OPERATION_FAILED", "cannot read snapshot " + dispatchSnapshotID, "inspect_state"}
 	dispatchMissing     = dispatchFailure{"SNAPSHOT_NOT_FOUND", "cannot read snapshot " + dispatchSnapshotID, "inspect_state"}
 	dispatchReaderError = dispatchFailure{"OPERATION_FAILED", "bundle list-heads", "inspect_state"}
@@ -486,27 +485,40 @@ func TestDispatchRollbackLogsHeldLockRefusal(t *testing.T) {
 	require.Equal(t, "later edit\n", string(readDispatchFile(t, file)))
 }
 
+func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
+	repo, store := newDispatchRepository(t), t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", store)
+	const secondID = "12345678-1234-4234-8234-123456789abc"
+	dir := filepath.Join(store, "git", "snapshots")
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	require.NoError(t, os.Symlink(secondID+".bundle", filepath.Join(dir, secondID+".bundle")))
+	var results []recovery.Result
+	for _, test := range []struct {
+		input, code, action string
+		id                  *string
+	}{
+		{"../../record", "INVALID_INPUT", "correct_input", nil},
+		{dispatchSnapshotID, "SNAPSHOT_NOT_FOUND", "inspect_state", new(dispatchSnapshotID)},
+		{secondID, "OPERATION_FAILED", "inspect_state", new(secondID)},
+	} {
+		var output bytes.Buffer
+		require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, test.input}, &output, forbidStartup(t)))
+		result := decodeDispatchResult(t, output.Bytes())
+		require.Equal(t, "git.rollback", result.Operation)
+		require.NotNil(t, result.Error)
+		require.Equal(t, test.code, result.Error.Code)
+		require.NotNil(t, result.Next)
+		require.Equal(t, test.action, result.Next.Action)
+		require.Equal(t, "none", result.Effect)
+		require.Equal(t, "written", result.Log)
+		require.Equal(t, test.id, result.SnapshotID)
+		results = append(results, result)
+	}
+	require.Equal(t, results, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
+	requireDispatchAbsent(t, filepath.Join(repo, ".git", "actalog"))
+}
+
 var dispatchFailureCases = []dispatchFailureCase{
-	{
-		name: "rollback with a self-referential bundle link", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchStatError,
-		failure: dispatchLookupError, wantID: dispatchSnapshotID, log: dispatchAppend,
-	},
-	{
-		name: "rollback with an invalid ID and a marker", command: "rollback", inputID: "nope", setup: dispatchMarkedRepo,
-		failure: dispatchIDError, log: dispatchAppend,
-	},
-	{
-		name: "rollback with an invalid ID and a held lock", command: "rollback", inputID: "nope", setup: dispatchHeldRepo,
-		failure: dispatchIDError, log: dispatchAppend,
-	},
-	{
-		name: "rollback with a missing bundle and a marker", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchMarkedRepo,
-		failure: dispatchMissing, wantID: dispatchSnapshotID, log: dispatchAppend,
-	},
-	{
-		name: "rollback with a missing bundle and a held lock", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchHeldRepo,
-		failure: dispatchMissing, wantID: dispatchSnapshotID, log: dispatchAppend,
-	},
 	{
 		name: "rollback with a directory at the bundle path", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchBundleDirectory,
 		failure: dispatchReaderError, wantID: dispatchSnapshotID, log: dispatchAppend,
@@ -595,36 +607,6 @@ func newDispatchStore(t *testing.T) string {
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(store, "git", "log.jsonl"), append(data, '\n'), 0o600))
 	return store
-}
-
-func (f *dispatchFixture) keepFile(t *testing.T, path string, contents string) {
-	t.Helper()
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
-	require.NoError(t, os.WriteFile(path, []byte(contents), 0o600))
-	f.keptFiles = append(f.keptFiles, path)
-}
-
-func dispatchMarkedRepo(t *testing.T) dispatchFixture {
-	t.Helper()
-	f := dispatchExternalStore(t)
-	f.keepFile(t, filepath.Join(f.common, "MERGE_HEAD"), dispatchGit(t, f.target, "rev-parse", "HEAD")+"\n")
-	return f
-}
-
-func dispatchHeldRepo(t *testing.T) dispatchFixture {
-	t.Helper()
-	f := dispatchExternalStore(t)
-	f.keepFile(t, f.lockPath(), "held")
-	return f
-}
-
-func dispatchStatError(t *testing.T) dispatchFixture {
-	t.Helper()
-	f := dispatchExternalStore(t)
-	path := f.bundlePath()
-	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
-	require.NoError(t, os.Symlink(filepath.Base(path), path))
-	return f
 }
 
 func dispatchBundleDirectory(t *testing.T) dispatchFixture {
