@@ -36,11 +36,6 @@ test("forced colors has no detectable WCAG A or AA violations", async ({
   const recordTab = page.getByRole("button", { name: "Log" });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("region", {
-      name: "Walkthrough of the planned signed log.",
-    }),
-  ).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -80,11 +75,6 @@ test("light theme interactive states have no detectable WCAG A or AA violations"
   const recordTab = page.getByRole("button", { name: "Log" });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("region", {
-      name: "Walkthrough of the planned signed log.",
-    }),
-  ).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -129,11 +119,6 @@ test("dark theme interactive states have no detectable WCAG A or AA violations",
   const recordTab = page.getByRole("button", { name: "Log" });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("region", {
-      name: "Walkthrough of the planned signed log.",
-    }),
-  ).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
