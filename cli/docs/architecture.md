@@ -111,7 +111,9 @@ Actalog does not disable all configuration or hooks.
 Git subprocesses have time limits, but the complete operation has no single deadline.
 
 The lock at `<common-git-dir>/actalog/operation.lock` coordinates Actalog operations across linked worktrees.
-Actalog holds the lock until the result append finishes, even if the append fails.
+Actalog takes the lock before stash changes, ref updates, fetch, apply, or bundle writes.
+The preflight diff runs before the lock and can refresh index stat data.
+Once a command takes the lock, it attempts to append its result before it releases the lock, even if the append fails.
 A crash can leave a stale lock that blocks later operations.
 Confirm that no operation is active before removing it.
 Stop other Git commands, editors, and file writers before capture or rollback.
