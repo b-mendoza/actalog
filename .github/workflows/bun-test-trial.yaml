@@ -1,0 +1,176 @@
+name: Temporary Bun Test Trial
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/bun-test-trial.yaml
+      - .github/bun-test-trial/**
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-trial:
+    name: ${{ matrix.variant }} (repeat ${{ matrix.repeat }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [vitest, bun-grouped, bun-file-isolated]
+        repeat: [1, 2, 3, 4, 5]
+        include:
+          - variant: vitest
+            test_command: pnpm run test
+          - variant: bun-grouped
+            test_command: bash ../.github/bun-test-trial/run-bun-tests.sh grouped
+          - variant: bun-file-isolated
+            test_command: bash ../.github/bun-test-trial/run-bun-tests.sh file-isolated
+    env:
+      TEST_COMMAND: ${{ matrix.test_command }}
+    steps:
+      # Start before checkout to include dependency setup. The frontend
+      # directory does not exist until checkout finishes.
+      - name: Start the job-shape clock
+        id: job-shape-start
+        working-directory: .
+        run: printf 'ms=%s\n' "$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Omit the secret scan, passed-run logic, and artifact upload. This
+      # removes the same steps from each variant compared with the real job.
+      - name: "Setup Node.js, pnpm and dependencies"
+        uses: $/.github/actions/frontend/setup-env
+
+      # Repeats can get different canary builds. Record the revision so that
+      # results from different builds do not look like repeats of one build.
+      - name: Download and verify the Bun canary
+        id: bun-canary
+        if: matrix.variant != 'vitest'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release checksum file can be older than the archive.
+          digest=$(gh api repos/oven-sh/bun/releases/tags/canary \
+            --jq '.assets[] | select(.name == "bun-linux-x64.zip") | .digest')
+          if [[ ! $digest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            printf 'The canary asset has no valid SHA-256 digest.\n' >&2
+            exit 1
+          fi
+
+          bun_dir=$(mktemp -d "$RUNNER_TEMP/bun-test-trial.XXXXXX")
+          archive="$bun_dir/bun-linux-x64.zip"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+            -o "$archive" https://github.com/oven-sh/bun/releases/download/canary/bun-linux-x64.zip
+          printf '%s  %s\n' "${digest#sha256:}" "$archive" | sha256sum --check --strict
+          unzip -q "$archive" 'bun-linux-x64/bun' -d "$bun_dir"
+
+          bin="$bun_dir/bun-linux-x64"
+          revision=$("$bin/bun" --revision)
+          printf 'Bun revision: %s\n' "$revision"
+          printf '%s\n' "$bin" >> "$GITHUB_PATH"
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+
+      # Measure the concurrent checks separately from checkout and setup.
+      - name: Start the Phase A clock
+        id: phase-a-start
+        run: printf 'ms=%s\n' "$(date +%s%3N)" >> "$GITHUB_OUTPUT"
+
+      - name: Run ESLint
+        run: pnpm run lint:eslint
+        background: true
+
+      - name: Run the uncached colocated-test check
+        run: pnpm run lint:colocated-test
+        background: true
+
+      - name: Run Oxlint
+        run: pnpm run lint:oxlint
+        background: true
+
+      - name: Check formatting
+        run: pnpm run lint:oxfmt
+        background: true
+
+      - name: Check types
+        run: pnpm run lint:types
+        background: true
+
+      - name: Run knip
+        run: pnpm run lint:knip
+        background: true
+
+      - name: Run React Doctor
+        run: pnpm run lint:doctor
+        background: true
+
+      - name: Run tests with the other checks
+        run: bash -e -c "$TEST_COMMAND"
+        background: true
+
+      - wait-all:
+
+      - name: Stop the Phase A clocks
+        id: phase-a-end
+        if: ${{ !cancelled() && steps.phase-a-start.outcome == 'success' }}
+        env:
+          JOB_SHAPE_START: ${{ steps.job-shape-start.outputs.ms }}
+          PHASE_A_START: ${{ steps.phase-a-start.outputs.ms }}
+        run: |
+          end=$(date +%s%3N)
+          printf 'job-shape-ms=%s\nchecks-ms=%s\n' \
+            "$((end - JOB_SHAPE_START))" "$((end - PHASE_A_START))" >> "$GITHUB_OUTPUT"
+
+      # Measure the command and its child processes, not the log capture.
+      - name: Time tests alone (Phase B)
+        if: ${{ !cancelled() && steps.phase-a-start.outcome == 'success' }}
+        shell: bash
+        env:
+          NO_COLOR: "1"
+          FORCE_COLOR: "0"
+        run: |
+          status=0
+          /usr/bin/time -f 'Wall clock: %e s\nUser CPU: %U s\nSystem CPU: %S s' \
+            -o "$RUNNER_TEMP/bun-trial-time.txt" bash -e -c "$TEST_COMMAND" \
+            2>&1 | tee "$RUNNER_TEMP/bun-trial-tests.log" || status=$?
+          if [[ -f "$RUNNER_TEMP/bun-trial-time.txt" ]]; then
+            cat "$RUNNER_TEMP/bun-trial-time.txt"
+          fi
+          exit "$status"
+
+      - name: Summarize the trial
+        if: ${{ !cancelled() }}
+        env:
+          VARIANT: ${{ matrix.variant }}
+          REPEAT: ${{ matrix.repeat }}
+          BUN_REVISION: ${{ steps.bun-canary.outputs.revision || 'n/a' }}
+          JOB_SHAPE_MS: ${{ steps.phase-a-end.outputs.job-shape-ms || 'n/a' }}
+          CHECKS_MS: ${{ steps.phase-a-end.outputs.checks-ms || 'n/a' }}
+        run: |
+          {
+            printf '## %s (repeat %s)\n\n' "$VARIANT" "$REPEAT"
+            printf -- '- Bun revision: %s\n' "$BUN_REVISION"
+            printf -- '- Phase A, checkout through wait-all (ms): %s\n' "$JOB_SHAPE_MS"
+            printf -- '- Phase A, concurrent checks only (ms): %s\n' "$CHECKS_MS"
+            printf '\n### Phase B: tests alone\n\n'
+            if [[ -f "$RUNNER_TEMP/bun-trial-time.txt" ]]; then
+              printf '```text\n'
+              cat "$RUNNER_TEMP/bun-trial-time.txt"
+              printf '\n'
+              grep -E '^[[:blank:]]*(Test Files|Tests)[[:blank:]]|^(tooling|server|client|Total): [0-9]+ files, [0-9]+ tests$' \
+                "$RUNNER_TEMP/bun-trial-tests.log" || printf 'No test totals reported.\n'
+              printf '```\n'
+            else
+              printf 'Tests-alone timing is not available.\n'
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
