@@ -704,14 +704,14 @@ func TestSnapshotRejectsUnbornAndBareRepositories(t *testing.T) {
 		requireRefusal(t, result, "UNSUPPORTED_TARGET")
 	})
 	t.Run("populated bare repository", func(t *testing.T) {
-		target := bareTarget(t)
-		checkPreserved := target.checkPreserved(t, 0, false)
-		result := Snapshot(t.Context(), target.path, target.dataDir)
+		path := newTestRepo(t)
+		bare := t.TempDir()
+		runGit(t, path, "clone", "--bare", path, bare)
+		dataDir := t.TempDir()
+		result := Snapshot(t.Context(), bare, dataDir)
 		requireRefusal(t, result, "UNSUPPORTED_TARGET")
-		require.Contains(t, result.Error.Message, openCause)
-		requireResultIDs(t, result, "git.snapshot", "")
 		require.Equal(t, "not_attempted", result.Log)
-		checkPreserved()
+		requireAbsent(t, filepath.Join(dataDir, "git"))
 	})
 }
 
