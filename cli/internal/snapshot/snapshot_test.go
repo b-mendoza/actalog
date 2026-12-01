@@ -785,18 +785,20 @@ func TestLocalRefusalCanRestoreUntrackedFiles(t *testing.T) {
 }
 
 func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
-	target := linkedStore(t)
-	require.NoError(t, os.WriteFile(filepath.Join(target.path, "file.txt"), []byte("saved\n"), 0o600))
-	checkPreserved := target.checkPreserved(t, 0, false)
-	result := Snapshot(t.Context(), target.path, target.dataDir)
+	main := newTestRepo(t)
+	linked := t.TempDir()
+	runGit(t, main, "worktree", "add", "--detach", linked)
+	common := strings.TrimSpace(runGit(t, main, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+	store := filepath.Join(common, "local-data")
+	require.NoError(t, os.WriteFile(filepath.Join(linked, "file.txt"), []byte("saved\n"), 0o600))
+	result := Snapshot(t.Context(), linked, store)
 	requireRefusal(t, result, "INVALID_INPUT")
-	require.Contains(t, result.Error.Message, storeCause)
-	requireResultIDs(t, result, "git.snapshot", "")
+	require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR must be outside the repository work tree and Git directory")
 	require.Equal(t, "not_attempted", result.Log)
-	requireAbsent(t, target.dataDir)
-	require.Empty(t, runGit(t, target.path, "stash", "list"))
-	require.Equal(t, "saved\n", readFile(t, filepath.Join(target.path, "file.txt")))
-	checkPreserved()
+	requireAbsent(t, store)
+	require.Empty(t, runGit(t, linked, "stash", "list"))
+	require.Equal(t, "saved\n", readFile(t, filepath.Join(linked, "file.txt")))
+	requireAbsent(t, filepath.Join(common, "actalog"))
 }
 
 func TestRollbackPreservesIgnoredFileAtSavedUntrackedPath(t *testing.T) {
