@@ -682,19 +682,7 @@ func TestRollbackIndexFallbackRetainsUnstagedChange(t *testing.T) {
 }
 
 func TestSnapshotRejectsActiveGitStates(t *testing.T) {
-	t.Run("MERGE_HEAD", func(t *testing.T) {
-		target := markedTarget(t)
-		checkPreserved := target.checkPreserved(t, 1, false)
-		result := Snapshot(t.Context(), target.path, target.dataDir)
-		requireRefusal(t, result, "UNSUPPORTED_TARGET")
-		require.Contains(t, result.Error.Message, markerCause)
-		requireResultIDs(t, result, "git.snapshot", "")
-		require.Equal(t, "written", result.Log)
-		require.Equal(t, []recovery.Result{result}, readResultLog(t, target.dataDir))
-		requireAbsent(t, filepath.Join(target.path, ".git", "actalog"))
-		checkPreserved()
-	})
-	for _, marker := range []string{"rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
+	for _, marker := range []string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
 		t.Run(marker, func(t *testing.T) {
 			path := newTestRepo(t)
 			require.NoError(t, os.WriteFile(filepath.Join(path, ".git", marker), []byte("active"), 0o600))
