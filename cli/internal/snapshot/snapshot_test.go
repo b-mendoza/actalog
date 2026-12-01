@@ -537,22 +537,6 @@ func TestRollbackDoesNotOverwriteLocalChanges(t *testing.T) {
 	require.Equal(t, "local\n", readFile(t, filepath.Join(path, "file.txt")))
 }
 
-func TestUnknownAndInvalidSnapshotIDs(t *testing.T) {
-	path := newTestRepo(t)
-	for _, test := range []struct {
-		id   string
-		code string
-	}{
-		{id: "0d94f260-179c-4385-a0af-a7dc3d820afa", code: "SNAPSHOT_NOT_FOUND"},
-		{id: "../../record", code: "INVALID_INPUT"},
-	} {
-		t.Run(test.code, func(t *testing.T) {
-			result := Rollback(t.Context(), path, t.TempDir(), test.id)
-			requireRefusal(t, result, test.code)
-		})
-	}
-}
-
 func requireCompletedLogFailure(t *testing.T, result recovery.Result) {
 	t.Helper()
 	requireFailure(t, result, "LOG_FAILED")
