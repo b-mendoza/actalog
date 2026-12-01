@@ -1,0 +1,7 @@
+{
+  "cwd": "/fixture/project",
+  "hook_event_name": "SessionStart",
+  "session_id": "3ca69eee-b92a-46ff-829e-f26e213bee29",
+  "source": "startup",
+  "transcript_path": "/fixture/config/projects/-fixture-project/3ca69eee-b92a-46ff-829e-f26e213bee29.jsonl"
+}
