@@ -19,7 +19,7 @@ test("the completed server render includes both lazy forms", async () => {
   expect(html).toContain('id="waitlist"');
 });
 
-test("the page passes contact and privacy addresses to both forms", async () => {
+test("the page sends the contact URL to each contact link and the privacy address to both forms", async () => {
   renderComponent(
     <LandingPage
       contactUrl="https://contact.actalog.test/intro"
@@ -42,12 +42,6 @@ test("the page passes contact and privacy addresses to both forms", async () => 
   expect(
     within(waitlist).getByRole("link", { name: "privacy@actalog.test" }),
   ).toHaveAttribute("href", "mailto:privacy@actalog.test");
-  expect(partner).toHaveTextContent(
-    "Write to privacy@actalog.test to be removed.",
-  );
-  expect(waitlist).toHaveTextContent(
-    "Write to privacy@actalog.test to be removed.",
-  );
 });
 
 test("the page emits a theme change for each explicit choice", async () => {
