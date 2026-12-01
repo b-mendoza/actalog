@@ -1,7 +1,5 @@
 # Shared conventions
 
-These conventions apply to every service and language. Each service conventions file adds the choices for that service.
-
 ## Explicit use cases
 
 Write each use case explicitly. Keep duplication at application call sites. Delete application helpers that only remove duplication. In tests, call the code under test explicitly in each test.
