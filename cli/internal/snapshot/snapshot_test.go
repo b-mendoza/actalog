@@ -2,6 +2,8 @@ package snapshot
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -108,7 +110,7 @@ func TestRollbackRejectsUnsafeStoreWithoutLogging(t *testing.T) {
 			require.NoError(t, os.WriteFile(file, []byte("local edit\n"), 0o600))
 			result := Rollback(t.Context(), path, store, test.id)
 			requireRefusal(t, result, "INVALID_INPUT")
-			require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR must be outside")
+			require.Equal(t, overlapMessage, result.Error.Message)
 			require.Equal(t, "not_attempted", result.Log)
 			require.Equal(t, test.want, result.SnapshotID)
 			requireAbsent(t, store)
@@ -491,7 +493,7 @@ func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(linked, "file.txt"), []byte("saved\n"), 0o600))
 	result := Snapshot(t.Context(), linked, store)
 	requireRefusal(t, result, "INVALID_INPUT")
-	require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR must be outside the repository work tree and Git directory")
+	require.Equal(t, overlapMessage, result.Error.Message)
 	require.Equal(t, "not_attempted", result.Log)
 	requireAbsent(t, store)
 	require.Empty(t, runGit(t, linked, "stash", "list"))
@@ -712,6 +714,311 @@ func newDirtyRecoveryRepoAt(t *testing.T, repo string) {
 	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("dirty\n"), 0o600))
 }
 
+func requireSameDirectory(t *testing.T, left string, right string) {
+	t.Helper()
+	a, err := os.Stat(left)
+	require.NoError(t, err)
+	b, err := os.Stat(right)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(a, b), "%s and %s", left, right)
+}
+
+func requireNoRecoveryFiles(t *testing.T, root string) {
+	t.Helper()
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		require.NotEqual(t, "log.jsonl", entry.Name(), "%s", path)
+		require.False(t, strings.HasPrefix(entry.Name(), ".bundle-"), "%s", path)
+		require.False(t, strings.HasSuffix(entry.Name(), ".bundle"), "%s", path)
+		return nil
+	})
+	require.NoError(t, err)
+}
+
+func requireStoreLinkTarget(t *testing.T, link string, want string) {
+	t.Helper()
+	target, err := os.Readlink(link)
+	require.NoError(t, err)
+	require.Equal(t, want, target)
+}
+
+const overlapMessage = "the paths to ACTALOG_DATA_DIR, its git directory, and its git/snapshots directory must not enter the work tree or the common Git directory"
+
+func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
+	t.Run("log-store-at-work-tree/snapshot", func(t *testing.T) {
+		data := t.TempDir()
+		repo := filepath.Join(data, "git")
+		newDirtyRecoveryRepoAt(t, repo)
+		requireAbsent(t, logPath(data))
+		requireAbsent(t, filepath.Join(repo, "snapshots"))
+		requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+
+		result := Snapshot(t.Context(), repo, data)
+		requireRefusal(t, result, "INVALID_INPUT")
+		require.Equal(t, overlapMessage, result.Error.Message)
+		require.Equal(t, "not_attempted", result.Log)
+		require.Nil(t, result.SnapshotID)
+
+		requireAbsent(t, logPath(data))
+		requireAbsent(t, filepath.Join(repo, "snapshots"))
+		requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+		require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+		require.Empty(t, runGit(t, repo, "stash", "list"))
+	})
+	t.Run("log-store-at-work-tree/rollback", func(t *testing.T) {
+		data := t.TempDir()
+		repo := filepath.Join(data, "git")
+		newDirtyRecoveryRepoAt(t, repo)
+		requireAbsent(t, logPath(data))
+		requireAbsent(t, filepath.Join(repo, "snapshots"))
+		requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+
+		result := Rollback(t.Context(), repo, data, callerID)
+		requireRefusal(t, result, "INVALID_INPUT")
+		require.Equal(t, overlapMessage, result.Error.Message)
+		require.Equal(t, "not_attempted", result.Log)
+		require.Equal(t, new(callerID), result.SnapshotID)
+
+		requireAbsent(t, logPath(data))
+		requireAbsent(t, filepath.Join(repo, "snapshots"))
+		requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+		require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+	})
+	t.Run("case-alias/snapshot", func(t *testing.T) {
+		base := t.TempDir()
+		repo := filepath.Join(base, "Repo")
+		lower := filepath.Join(base, "repo")
+		data := filepath.Join(lower, "data")
+		newDirtyRecoveryRepoAt(t, repo)
+		outcome := caseAliasOutcome(t, repo, lower)
+		t.Run(outcome, func(t *testing.T) {
+			requireAbsent(t, data)
+			requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+			if outcome == "same_directory_refused" {
+				result := Snapshot(t.Context(), repo, data)
+				requireRefusal(t, result, "INVALID_INPUT")
+				require.Equal(t, overlapMessage, result.Error.Message)
+				require.Equal(t, "not_attempted", result.Log)
+				require.Nil(t, result.SnapshotID)
+				requireAbsent(t, data)
+				requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+				require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+				require.Empty(t, runGit(t, repo, "stash", "list"))
+				return
+			}
+			result := Snapshot(t.Context(), repo, data)
+			require.True(t, result.OK, "%+v", result.Error)
+			require.NotNil(t, result.SnapshotID)
+			require.Equal(t, "written", result.Log)
+			require.FileExists(t, savedBundle(data, *result.SnapshotID))
+			require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
+			requireNoRecoveryFiles(t, repo)
+		})
+	})
+	t.Run("case-alias/rollback", func(t *testing.T) {
+		base := t.TempDir()
+		repo := filepath.Join(base, "Repo")
+		lower := filepath.Join(base, "repo")
+		data := filepath.Join(lower, "data")
+		newDirtyRecoveryRepoAt(t, repo)
+		outcome := caseAliasOutcome(t, repo, lower)
+		t.Run(outcome, func(t *testing.T) {
+			requireAbsent(t, data)
+			requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+			if outcome == "same_directory_refused" {
+				result := Rollback(t.Context(), repo, data, callerID)
+				requireRefusal(t, result, "INVALID_INPUT")
+				require.Equal(t, overlapMessage, result.Error.Message)
+				require.Equal(t, "not_attempted", result.Log)
+				require.Equal(t, new(callerID), result.SnapshotID)
+				requireAbsent(t, data)
+				requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+				require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+				return
+			}
+			result := Rollback(t.Context(), repo, data, callerID)
+			require.False(t, result.OK)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
+			require.Equal(t, "written", result.Log)
+			require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
+			requireNoRecoveryFiles(t, repo)
+		})
+	})
+}
+
+func caseAliasOutcome(t *testing.T, repo string, lower string) string {
+	t.Helper()
+	upperInfo, err := os.Stat(repo)
+	require.NoError(t, err)
+	lowerInfo, err := os.Stat(lower)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "distinct_directory_used"
+	}
+	require.NoError(t, err)
+	if os.SameFile(upperInfo, lowerInfo) {
+		return "same_directory_refused"
+	}
+	return "distinct_directory_used"
+}
+
+func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
+	data := t.TempDir()
+	git := filepath.Join(data, "git")
+	require.NoError(t, os.Mkdir(git, 0o700))
+	repo := filepath.Join(git, "snapshots")
+	newDirtyRecoveryRepoAt(t, repo)
+	requireAbsent(t, logPath(data))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	requireNoRecoveryFiles(t, repo)
+
+	result := Snapshot(t.Context(), repo, data)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, overlapMessage, result.Error.Message)
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+
+	requireAbsent(t, logPath(data))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	require.DirExists(t, repo)
+	requireNoRecoveryFiles(t, repo)
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+}
+
+func TestSnapshotRejectsLogStoreAtCommonGitDirectory(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "work-tree")
+	require.NoError(t, os.Rename(newTestRepo(t), repo))
+	data := filepath.Join(base, "data")
+	require.NoError(t, os.Mkdir(data, 0o700))
+	common := filepath.Join(data, "git")
+	runGit(t, repo, "init", "-q", "--separate-git-dir", common)
+	info, err := os.Lstat(filepath.Join(repo, ".git"))
+	require.NoError(t, err)
+	require.True(t, info.Mode().IsRegular())
+	requireSameDirectory(t, common, strings.TrimSpace(runGit(t, repo, "rev-parse", "--path-format=absolute", "--git-common-dir")))
+	requireSameDirectory(t, repo, strings.TrimSpace(runGit(t, repo, "rev-parse", "--show-toplevel")))
+	file := filepath.Join(repo, "file.txt")
+	require.NoError(t, os.WriteFile(file, []byte("dirty\n"), 0o600))
+	requireAbsent(t, logPath(data))
+	requireAbsent(t, filepath.Join(common, "snapshots"))
+	requireAbsent(t, filepath.Join(common, "actalog"))
+
+	result := Snapshot(t.Context(), repo, data)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, overlapMessage, result.Error.Message)
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+
+	requireAbsent(t, logPath(data))
+	requireAbsent(t, filepath.Join(common, "snapshots"))
+	requireAbsent(t, filepath.Join(common, "actalog"))
+	requireNoRecoveryFiles(t, repo)
+	require.Equal(t, "dirty\n", readFile(t, file))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+}
+
+func newRecoveryRouteRepo(t *testing.T, repo string, dirs []string, links map[string]string) {
+	t.Helper()
+	require.NoError(t, os.Rename(newTestRepo(t), repo))
+	for _, dir := range dirs {
+		require.NoError(t, os.Mkdir(dir, 0o700))
+	}
+	for link, target := range links {
+		require.NoError(t, os.Symlink(target, link))
+	}
+}
+
+func TestRollbackRejectsStoreRouteThroughTrackedWorkTreeLink(t *testing.T) {
+	base := t.TempDir()
+	var (
+		repo = filepath.Join(base, "repo")
+		out  = filepath.Join(base, "out")
+		data = filepath.Join(out, "data")
+		in   = filepath.Join(repo, "in")
+		gate = filepath.Join(repo, "gate")
+	)
+	newRecoveryRouteRepo(t, repo, []string{out, data, in}, map[string]string{gate: out})
+	runGit(t, repo, "add", "gate")
+	runGit(t, repo, "commit", "-m", "gate")
+	require.Equal(t, "120000\n", runGit(t, repo, "ls-tree", "--format=%(objectmode)", "HEAD", "gate"))
+	require.Equal(t, out, runGit(t, repo, "cat-file", "blob", "HEAD:gate"))
+
+	require.NoError(t, os.Remove(gate))
+	require.NoError(t, os.Symlink(in, gate))
+	saved := Snapshot(t.Context(), repo, data)
+	require.True(t, saved.OK, "%+v", saved.Error)
+	require.Equal(t, "written", saved.Log)
+	require.NotNil(t, saved.SnapshotID)
+	require.Equal(t, []recovery.Result{saved}, readResultLog(t, data))
+	require.Equal(t, in, runGit(t, repo, "cat-file", "blob", "refs/actalog/snapshots/"+*saved.SnapshotID+":gate"))
+
+	runGit(t, repo, "restore", "--", "gate")
+	// Capture uses a native stash, which removes an empty untracked directory.
+	require.NoError(t, os.MkdirAll(in, 0o700))
+	requireStoreLinkTarget(t, gate, out)
+	requireSameDirectory(t, filepath.Join(gate, "data"), data)
+	requireSameDirectory(t, filepath.Join(gate, "data", "git"), filepath.Join(data, "git"))
+	requireSameDirectory(t, filepath.Join(gate, "data", "git", "snapshots"), filepath.Join(data, "git", "snapshots"))
+	log := readFile(t, logPath(data))
+	bundle := readFile(t, savedBundle(data, *saved.SnapshotID))
+	requireAbsent(t, filepath.Join(in, "data"))
+	requireAbsent(t, lockFile(repo))
+
+	result := Rollback(t.Context(), repo, filepath.Join(gate, "data"), *saved.SnapshotID)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, overlapMessage, result.Error.Message)
+	require.Equal(t, "not_attempted", result.Log)
+	require.Equal(t, saved.SnapshotID, result.SnapshotID)
+
+	requireStoreLinkTarget(t, gate, out)
+	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
+	require.Equal(t, log, readFile(t, logPath(data)))
+	require.Equal(t, bundle, readFile(t, savedBundle(data, *saved.SnapshotID)))
+	bundles, err := os.ReadDir(filepath.Join(data, "git", "snapshots"))
+	require.NoError(t, err)
+	require.Len(t, bundles, 1)
+	requireAbsent(t, filepath.Join(in, "data"))
+	requireAbsent(t, lockFile(repo))
+}
+
+func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	in := filepath.Join(repo, "in")
+	gate := filepath.Join(repo, "gate")
+	outside := filepath.Join(base, "outside")
+	control := filepath.Join(outside, "gate")
+	chain := filepath.Join(outside, "chain")
+	pivot := filepath.Join(outside, "pivot")
+	target := filepath.Join(base, "target")
+	newRecoveryRouteRepo(t, repo, []string{in, outside, control, target, filepath.Join(target, "data")}, map[string]string{
+		chain: "pivot/../gate",
+		pivot: in,
+		gate:  target,
+	})
+	data := filepath.Join(chain, "data")
+	requireSameDirectory(t, data, filepath.Join(target, "data"))
+
+	result := Rollback(t.Context(), repo, data, callerID)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, overlapMessage, result.Error.Message)
+	require.Equal(t, "not_attempted", result.Log)
+	require.Equal(t, new(callerID), result.SnapshotID)
+
+	requireStoreLinkTarget(t, chain, "pivot/../gate")
+	requireStoreLinkTarget(t, pivot, in)
+	requireStoreLinkTarget(t, gate, target)
+	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
+	requireAbsent(t, filepath.Join(target, "data", "git"))
+	requireAbsent(t, filepath.Join(control, "data"))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	requireNoRecoveryFiles(t, repo)
+}
+
 func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
@@ -734,4 +1041,60 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 	require.Empty(t, runGit(t, repo, "stash", "list"))
+}
+
+func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	require.NoError(t, os.Rename(newTestRepo(t), repo))
+	data := filepath.Join(base, "data")
+	require.NoError(t, os.MkdirAll(filepath.Join(data, "git"), 0o700))
+	bundles := filepath.Join(data, "git", "snapshots")
+	missing := filepath.Join(base, "no-such-target")
+	require.NoError(t, os.Symlink(missing, bundles))
+	info, err := os.Lstat(bundles)
+	require.NoError(t, err)
+	require.NotZero(t, info.Mode()&fs.ModeSymlink)
+	_, err = os.Lstat(missing)
+	require.ErrorIs(t, err, fs.ErrNotExist)
+	var missingErr *fs.PathError
+	require.ErrorAs(t, err, &missingErr)
+
+	result := Rollback(t.Context(), repo, base+"/./data", callerID)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Equal(t, new(callerID), result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", bundles))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, "no-such-target")
+	require.Contains(t, cause, missingErr.Err.Error())
+
+	requireStoreLinkTarget(t, bundles, missing)
+	requireAbsent(t, missing)
+	requireAbsent(t, logPath(data))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	requireNoRecoveryFiles(t, repo)
+	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
+}
+
+func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	realDir := filepath.Join(base, "real")
+	require.NoError(t, os.Mkdir(realDir, 0o700))
+	link := filepath.Join(base, "link")
+	require.NoError(t, os.Symlink("real", link))
+	requireSameDirectory(t, realDir, link)
+	requireAbsent(t, filepath.Join(realDir, "new"))
+
+	result := Snapshot(t.Context(), repo, filepath.Join(link, "new", "data"))
+	require.True(t, result.OK, "%+v", result.Error)
+	require.Equal(t, "written", result.Log)
+	require.NotNil(t, result.SnapshotID)
+
+	data := filepath.Join(realDir, "new", "data")
+	require.FileExists(t, savedBundle(data, *result.SnapshotID))
+	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
+	requireNoRecoveryFiles(t, repo)
 }
