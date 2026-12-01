@@ -26,6 +26,8 @@ func (finish resultFinisher) snapshot(ctx context.Context, repoPath string, data
 	})
 }
 
+var snapshotDirComponents = []string{"", "git", "snapshots"}
+
 func (repo repository) capture(ctx context.Context, dataDir string, result recovery.Result) (recovery.Result, error) {
 	before, err := repo.state(ctx)
 	if err != nil {
@@ -46,7 +48,7 @@ func (repo repository) capture(ctx context.Context, dataDir string, result recov
 		return result, err
 	}
 	dir := dataDir
-	for _, component := range []string{"", "git", "snapshots"} {
+	for _, component := range snapshotDirComponents {
 		dir = filepath.Join(dir, component)
 		if err := recovery.PrivateDirectory(dir); err != nil {
 			return result, err
