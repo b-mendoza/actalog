@@ -97,9 +97,14 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
               Check agent actions before they run.
             </h1>
             <p className="max-w-[68ch] text-[length:1.125rem] leading-[1.5] md:text-[length:1.25rem]">
-              We&apos;re building undo for the AI coding agents teams already
-              run: snapshot before a risky action, roll it back when it goes
-              wrong, and keep a signed log of what happened.
+              We&apos;re building validation for the AI agents teams already
+              run. Before an agent acts, the plan is to check two things: does
+              the action match your task, and is it likely to get the result you
+              need? The goal is to reduce the risk when you hand an agent
+              destructive or irreversible work without watching each step. The
+              signed log would record what happened. If something still goes
+              wrong, undo is Actalog&apos;s planned safety net for the actions
+              it can reverse.
             </p>
             <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
               Early stage: the undo layer is in design. We are looking for
