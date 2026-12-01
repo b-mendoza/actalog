@@ -1,8 +1,8 @@
 **/.*
 Dockerfile*
 Taskfile.yml
-coverage
 actalog
+coverage.out
 tmp
 dist
 bin
