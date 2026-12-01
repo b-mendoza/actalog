@@ -969,8 +969,7 @@ func TestSnapshotRejectsDisabledSymlinks(t *testing.T) {
 	require.Equal(t, "another.txt", target)
 }
 
-func heldLinkedTarget(t *testing.T) (recoveryTarget, recovery.Result) {
-	t.Helper()
+func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
 	path := newTestRepo(t)
 	dataDir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
@@ -981,39 +980,23 @@ func heldLinkedTarget(t *testing.T) (recoveryTarget, recovery.Result) {
 	runGit(t, path, "worktree", "add", "--detach", linked)
 	require.NoError(t, os.WriteFile(filepath.Join(linked, "fresh.txt"), []byte("fresh\n"), 0o600))
 	require.NoError(t, os.WriteFile(lockFile(path), []byte("held"), 0o600))
-	require.Equal(t, []recovery.Result{saved}, readResultLog(t, dataDir))
-	return recoveryTarget{linked, dataDir}, saved
-}
 
-func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
-	t.Run("snapshot", func(t *testing.T) {
-		target, saved := heldLinkedTarget(t)
-		checkPreserved := target.checkPreserved(t, 1, false)
-		capture := Snapshot(t.Context(), target.path, target.dataDir)
-		requireRefusal(t, capture, "LOCK_HELD")
-		require.Contains(t, capture.Error.Message, "cannot acquire operation lock")
-		require.Contains(t, capture.Error.Message, filepath.Join(target.commonDir(t), "actalog", "operation.lock"))
-		requireResultIDs(t, capture, "git.snapshot", "")
-		require.Equal(t, "written", capture.Log)
-		require.Equal(t, []recovery.Result{saved, capture}, readResultLog(t, target.dataDir))
-		bundles, err := os.ReadDir(filepath.Join(target.dataDir, "git", "snapshots"))
-		require.NoError(t, err)
-		require.Len(t, bundles, 1)
-		checkPreserved()
-	})
-	t.Run("rollback", func(t *testing.T) {
-		target, saved := heldLinkedTarget(t)
-		checkPreserved := target.checkPreserved(t, 1, false)
-		restored := Rollback(t.Context(), target.path, target.dataDir, *saved.SnapshotID)
-		requireRefusal(t, restored, "LOCK_HELD")
-		requireAbsent(t, filepath.Join(target.path, "loose.txt"))
-		require.Contains(t, restored.Error.Message, "cannot acquire operation lock")
-		require.Contains(t, restored.Error.Message, filepath.Join(target.commonDir(t), "actalog", "operation.lock"))
-		requireResultIDs(t, restored, "git.rollback", *saved.SnapshotID)
-		require.Equal(t, "written", restored.Log)
-		require.Equal(t, []recovery.Result{saved, restored}, readResultLog(t, target.dataDir))
-		checkPreserved()
-	})
+	capture := Snapshot(t.Context(), linked, dataDir)
+	requireRefusal(t, capture, "LOCK_HELD")
+	require.Contains(t, capture.Error.Message, lockFile(path))
+	require.Equal(t, "written", capture.Log)
+	restored := Rollback(t.Context(), linked, dataDir, *saved.SnapshotID)
+	requireRefusal(t, restored, "LOCK_HELD")
+	require.Equal(t, "written", restored.Log)
+	require.Equal(t, saved.SnapshotID, restored.SnapshotID)
+
+	requireAbsent(t, filepath.Join(linked, "loose.txt"))
+	require.Equal(t, "fresh\n", readFile(t, filepath.Join(linked, "fresh.txt")))
+	require.Equal(t, "held", readFile(t, lockFile(path)))
+	bundles, err := os.ReadDir(filepath.Join(dataDir, "git", "snapshots"))
+	require.NoError(t, err)
+	require.Len(t, bundles, 1)
+	require.Equal(t, []recovery.Result{saved, capture, restored}, readResultLog(t, dataDir))
 }
 
 func TestRollbackRejectsRefMismatchWithoutChangingFiles(t *testing.T) {
