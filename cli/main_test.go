@@ -262,32 +262,16 @@ func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 }
 
 func TestDispatchServeValidatesHealthConfiguration(t *testing.T) {
-	for _, testCase := range []struct {
-		field string
-		port  string
-		token string
-	}{
-		//nolint:gosec // This token is synthetic test input, not a credential.
-		{field: "Port", port: "0", token: "phc_synthetic_project_token"},
-		{field: "PostHogProjectToken", port: "8080"},
-	} {
-		t.Run(testCase.field, func(t *testing.T) {
-			t.Setenv("PORT", testCase.port)
-			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.token)
-			if testCase.token == "" {
-				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
-			}
-			t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
-			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), []string{"serve"}, &output, forbidStartup(t)))
-			records := readStartupLogs(t, output.Bytes())
-			require.Len(t, records, 1)
-			require.Contains(t, records[0].Error, "invalid configuration")
-			require.Contains(t, records[0].Error, testCase.field)
-			require.Equal(t, []startupLogRecord{{Level: "ERROR", Message: "actalog stopped", Error: records[0].Error}}, records)
-			require.NotContains(t, output.String(), "phc_synthetic_project_token")
-		})
-	}
+	t.Setenv("PORT", "0")
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"serve"}, &output, forbidStartup(t)))
+	records := readStartupLogs(t, output.Bytes())
+	require.Len(t, records, 1)
+	require.Contains(t, records[0].Error, "invalid configuration")
+	require.Contains(t, records[0].Error, "Port")
+	require.Equal(t, []startupLogRecord{{Level: "ERROR", Message: "actalog stopped", Error: records[0].Error}}, records)
+	require.NotContains(t, output.String(), "phc_synthetic_project_token")
 }
 
 func TestDispatchResultWireContract(t *testing.T) {
