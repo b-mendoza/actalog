@@ -57,7 +57,7 @@ See [recovery decisions](../../docs/product-decisions.md#recovery-decisions) for
 ### Storage and transfer
 
 [Local configuration](../internal/config/config.go) selects the data directory.
-Git recovery rejects a data directory inside the work tree or common Git directory, including paths through existing symlinks.
+Git recovery requires an absolute data directory. Git recovery rejects a data directory inside the work tree or common Git directory, including paths through existing symlinks.
 [Storage](../internal/snapshot/store.go) keeps one bundle at `git/snapshots/<uuid>.bundle` below the data directory.
 The unsigned result log is `git/log.jsonl`.
 The snapshot ID equals the capture attempt's `operation_id`.

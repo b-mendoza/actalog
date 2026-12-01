@@ -705,3 +705,33 @@ func TestRollbackRejectsRefMismatchWithoutChangingFiles(t *testing.T) {
 	require.Equal(t, before, runGit(t, path, "diff", "--binary"))
 	require.Equal(t, "saved\n", readFile(t, filepath.Join(path, "file.txt")))
 }
+
+func newDirtyRecoveryRepoAt(t *testing.T, repo string) {
+	t.Helper()
+	require.NoError(t, os.Rename(newTestRepo(t), repo))
+	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("dirty\n"), 0o600))
+}
+
+func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	process := filepath.Join(base, "process")
+	require.NoError(t, os.Mkdir(process, 0o700))
+	t.Chdir(process)
+	requireAbsent(t, filepath.Join(process, "data"))
+	requireAbsent(t, filepath.Join(repo, "data"))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+
+	result := Snapshot(t.Context(), repo, "data")
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	require.Equal(t, "ACTALOG_DATA_DIR must be an absolute path", result.Error.Message)
+
+	requireAbsent(t, filepath.Join(process, "data"))
+	requireAbsent(t, filepath.Join(repo, "data"))
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+}

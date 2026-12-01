@@ -136,6 +136,9 @@ func openRecoveryStore(ctx context.Context, repoPath string, dataDir string) (re
 	if err != nil {
 		return recoveryStore{}, &recovery.CommandError{Code: "UNSUPPORTED_TARGET", Message: err.Error()}
 	}
+	if !filepath.IsAbs(dataDir) {
+		return recoveryStore{}, &recovery.CommandError{Code: "INVALID_INPUT", Message: "ACTALOG_DATA_DIR must be an absolute path"}
+	}
 	// Keep the cleaned paths so the writers can still reject a symlink at
 	// the final component of a store directory.
 	store := recoveryStore{repo: repo, dataDir: filepath.Clean(dataDir)}
