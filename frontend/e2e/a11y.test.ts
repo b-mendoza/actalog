@@ -40,7 +40,7 @@ test("forced colors has no detectable WCAG A or AA violations", async ({
   expect(results.violations).toEqual([]);
 });
 
-test("light theme interactive states have no detectable WCAG A or AA violations", async ({
+test("light and dark interactive states have no detectable WCAG A or AA violations", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -75,52 +75,21 @@ test("light theme interactive states have no detectable WCAG A or AA violations"
   const recordTab = page.getByRole("button", { name: "Log" });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-  expect(results.violations).toEqual([]);
-});
 
-test("dark theme interactive states have no detectable WCAG A or AA violations", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto("/", { waitUntil: "networkidle" });
+  const lightResults = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .analyze();
+  expect(lightResults.violations, "light palette").toEqual([]);
+
   await page.getByRole("radio", { name: "Dark" }).check();
-  await expect(page.locator("main")).toHaveCSS(
+  await expect(page.getByRole("main")).toHaveCSS(
     "background-color",
     "rgb(11, 11, 12)",
   );
-  const waitlist = page.locator("#waitlist");
-  await waitlist
-    .getByRole("button", { name: "Tell me when it is ready" })
-    .click();
-  await expect(waitlist.getByLabel("Email (required)")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  const partner = page.locator("#design-partner");
-  await partner
-    .getByRole("button", { name: "Talk about your last incident" })
-    .click();
-  await expect(partner.getByLabel("Email (required)")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(partner.getByLabel(FRAMEWORK_FIELD_NAME)).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await expect(partner.getByLabel(INCIDENT_FIELD_NAME)).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  const faqItem = page.locator("[data-landing-faq='framework_checkpoints']");
-  await faqItem.locator("summary").click();
-  await expect(faqItem).toHaveJSProperty("open", true);
-  const recordTab = page.getByRole("button", { name: "Log" });
-  await recordTab.click();
-  await expect(recordTab).toHaveAttribute("aria-pressed", "true");
-  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-  expect(results.violations).toEqual([]);
+  const darkResults = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .analyze();
+  expect(darkResults.violations, "dark palette").toEqual([]);
 });
 
 test("the 404 page has no detectable WCAG A or AA violations", async ({
