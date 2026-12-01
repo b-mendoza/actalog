@@ -34,7 +34,6 @@ If you cannot run a surface, report an [environment gap](#verification-issues). 
 
 Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. Remove the comments from the description that you publish.
 
-- Under `Checks`, list each check that you ran and its result. For a bug fix, run the test that fails on the merge base and passes on the head commit. Give the test and both results. If the test is new on the head commit, add it to a scratch copy of the merge base for the failing run. List each file that you added or changed in the scratch copy.
 - Under `Happy paths`, `Edge cases`, and `Error cases`, list each scenario that you exercised in the runtime check. Give repeatable steps and the [task evidence](#task-evidence) for each scenario. If the change alters behavior that exists on the merge base, show the evidence before and after the change. If the scenario has no state on the merge base, show the evidence for the head commit only. If the change alters motion or timing that exists on the merge base, give a video of each state. For a change with no runtime behavior, write `No runtime behavior` under each scenario heading. Show the fitting check under `Checks`.
 - Under `Known gaps`, list each part of the change that you could not exercise.
 
