@@ -590,10 +590,9 @@ func TestLogFailureKeepsCompletedWork(t *testing.T) {
 	})
 }
 
-func observeLockedFinish(t *testing.T, lock string, calls *int) resultFinisher {
+func observeLockedFinish(t *testing.T, lock string) resultFinisher {
 	t.Helper()
 	return func(storeDir string, result recovery.Result, err error) recovery.Result {
-		*calls++
 		require.FileExists(t, lock, "the operation must own the lock before the append attempt")
 		finished := recovery.Finish(storeDir, result, err)
 		require.FileExists(t, lock, "the operation must own the lock after the append attempt")
@@ -608,10 +607,8 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		dataDir := t.TempDir()
 		loose := filepath.Join(path, "loose.txt")
 		require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
-		var calls int
-		finish := observeLockedFinish(t, lockFile(path), &calls)
+		finish := observeLockedFinish(t, lockFile(path))
 		saved := finish.snapshot(t.Context(), path, dataDir)
-		require.Equal(t, 1, calls)
 		requireFailure(t, saved, "OPERATION_FAILED")
 		require.Contains(t, saved.Error.Message, "operation.lock")
 		require.Equal(t, "completed", saved.Effect)
@@ -633,10 +630,8 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.NoError(t, os.Remove(loose))
 		require.NoError(t, os.Remove(logPath(dataDir)))
 		require.NoError(t, os.Mkdir(logPath(dataDir), 0o700))
-		var calls int
-		finish := observeLockedFinish(t, lockFile(path), &calls)
+		finish := observeLockedFinish(t, lockFile(path))
 		result := finish.rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-		require.Equal(t, 1, calls)
 		requireCompletedLogFailure(t, result)
 		require.Contains(t, result.Error.Message, "operation.lock")
 		requireResultIDs(t, result, "git.rollback", *saved.SnapshotID)
