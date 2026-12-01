@@ -66,19 +66,15 @@ func (repo repository) rollback(ctx context.Context, bundle string, id string, r
 	}
 	result.Effect = "unknown"
 	_, applyErr := repo.git(ctx, "stash", "apply", "--index", sha)
-	stagedRestored := true
+	message := "Compare the work tree with the snapshot: git diff " + sha
 	if applyErr != nil && strings.Contains(strings.ToLower(applyErr.Error()), "conflicts in index. try without --index") {
 		_, applyErr = repo.git(ctx, "stash", "apply", sha)
-		stagedRestored = false
+		message = "The staged state was not restored. " + message
 	}
 	if applyErr != nil {
 		return repo.applyFailure(ctx, result, before, applyErr)
 	}
 	result.Effect = "completed"
-	message := "Compare the work tree with the snapshot: git diff " + sha
-	if !stagedRestored {
-		message = "The staged state was not restored. " + message
-	}
 	result.Next = &recovery.Next{Action: "inspect_state", Message: message}
 	return result, nil
 }
