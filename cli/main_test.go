@@ -794,8 +794,7 @@ func TestDispatchCanceledRecoveryStaysLocal(t *testing.T) {
 	cancel()
 	var output bytes.Buffer
 	require.Equal(t, 1, dispatch(ctx, []string{"snapshot", "--repo", repo}, &output, forbidStartup(t)))
-	var result recovery.Result
-	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
+	result := decodeDispatchResult(t, output.Bytes())
 	require.Equal(t, "git.snapshot", result.Operation)
 	require.False(t, result.OK)
 	require.NotNil(t, result.Error)
