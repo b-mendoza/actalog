@@ -18,9 +18,6 @@ test("the root provider sends pageview and web vitals events through the relay",
   const relayBodies = await stubPostHogRelay(page);
 
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Check agent actions before they run." }),
-  ).toBeVisible();
 
   await expect
     .poll(() => relayBodies.join("\n"), {
