@@ -177,19 +177,6 @@ func TestDispatchLocalCommandIgnoresPostHogToken(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "")
 	require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
-	for _, tc := range dispatchOpenTokenCases {
-		t.Run("git."+tc.command, func(t *testing.T) {
-			fixture := tc.setup(t)
-			t.Setenv("ACTALOG_DATA_DIR", fixture.store)
-			before := fixture.baseline(t)
-			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), tc.args(fixture.target), &output, forbidStartup(t)))
-			result := decodeDispatchResult(t, output.Bytes())
-			tc.requireFailure(t, fixture, result)
-			require.NotContains(t, result.Error.Message, "PostHogProjectToken")
-			fixture.requireEffects(t, before, tc, result)
-		})
-	}
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, testCase := range []struct {
 		args       []string
@@ -364,7 +351,6 @@ type dispatchFailure struct {
 }
 
 var (
-	dispatchOpenError   = dispatchFailure{"UNSUPPORTED_TARGET", "requires a non-bare repository with a work tree", "inspect_state"}
 	dispatchStoreError  = dispatchFailure{"INVALID_INPUT", "ACTALOG_DATA_DIR must be outside the repository work tree and Git directory", "correct_input"}
 	dispatchMarkerError = dispatchFailure{"UNSUPPORTED_TARGET", "repository has an active Git state: MERGE_HEAD", "inspect_state"}
 	dispatchLockError   = dispatchFailure{"LOCK_HELD", "cannot acquire operation lock", "wait_for_lock"}
@@ -394,16 +380,40 @@ type dispatchFailureCase struct {
 	log     dispatchLogChange
 }
 
-var dispatchOpenTokenCases = []dispatchFailureCase{
-	{command: "snapshot", setup: dispatchOutsideRepository, failure: dispatchOpenError, log: dispatchNoAppend},
-	{command: "rollback", inputID: "id", setup: dispatchOutsideRepository, failure: dispatchOpenError, log: dispatchNoAppend},
+func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
+	isolateDispatchGit(t)
+	target, store := t.TempDir(), t.TempDir()
+	t.Setenv("ACTALOG_DATA_DIR", store)
+	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
+	t.Setenv("PORT", "invalid")
+	for _, test := range []struct {
+		args []string
+		id   *string
+	}{
+		{args: []string{"snapshot", "--repo", target}},
+		{args: []string{"rollback", "--repo", target, dispatchSnapshotID}, id: new(dispatchSnapshotID)},
+	} {
+		var output bytes.Buffer
+		require.Equal(t, 1, dispatch(t.Context(), test.args, &output, forbidStartup(t)), "%v", test.args)
+		result := decodeDispatchResult(t, output.Bytes())
+		require.Equal(t, "git."+test.args[0], result.Operation)
+		require.False(t, result.OK)
+		require.NotNil(t, result.Error)
+		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+		require.Equal(t, "none", result.Effect)
+		require.Equal(t, "not_attempted", result.Log)
+		require.NotNil(t, result.Next)
+		require.Equal(t, "inspect_state", result.Next.Action)
+		require.Equal(t, test.id, result.SnapshotID)
+		require.NotContains(t, output.String(), "invalid_synthetic_credential")
+	}
+	requireDispatchAbsent(t, filepath.Join(store, "git"))
+	entries, err := os.ReadDir(target)
+	require.NoError(t, err)
+	require.Empty(t, entries)
 }
 
 var dispatchFailureCases = []dispatchFailureCase{
-	{
-		name: "rollback outside a repository with a canonical ID", command: "rollback", inputID: dispatchSnapshotID, setup: dispatchOutsideRepository,
-		failure: dispatchOpenError, wantID: dispatchSnapshotID, log: dispatchNoAppend,
-	},
 	{
 		name: "snapshot with a work tree store", command: "snapshot", setup: dispatchWorkTreeStore,
 		failure: dispatchStoreError, log: dispatchNoAppend,
@@ -529,12 +539,6 @@ func (f *dispatchFixture) lockPath() string {
 
 func (f *dispatchFixture) bundlePath() string {
 	return filepath.Join(f.store, "git", "snapshots", dispatchSnapshotID+".bundle")
-}
-
-func dispatchOutsideRepository(t *testing.T) dispatchFixture {
-	t.Helper()
-	isolateDispatchGit(t)
-	return dispatchFixture{target: t.TempDir(), store: newDispatchStore(t)}
 }
 
 func dispatchWorkTreeStore(t *testing.T) dispatchFixture {
@@ -751,22 +755,6 @@ func requireDispatchAbsent(t *testing.T, path string) {
 	t.Helper()
 	_, err := os.Lstat(path)
 	require.ErrorIs(t, err, fs.ErrNotExist, "expected absent path: %s", path)
-}
-
-func TestDispatchRecoveryFailureIgnoresMalformedHealthToken(t *testing.T) {
-	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
-	t.Setenv("PORT", "8080")
-	var output bytes.Buffer
-	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", t.TempDir()}, &output, forbidStartup(t)))
-	var result recovery.Result
-	require.NoError(t, json.Unmarshal(output.Bytes(), &result))
-	require.Equal(t, "git.snapshot", result.Operation)
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
-	require.NotContains(t, output.String(), "invalid_synthetic_credential")
 }
 
 func TestDispatchOutputFailureKeepsCompletedSnapshotLocal(t *testing.T) {
