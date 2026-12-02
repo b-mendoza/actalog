@@ -1190,6 +1190,7 @@
         "zod/no-coerce-boolean": "error",
         "zod/no-conflicting-checks": "error",
         "zod/no-duplicate-schema-methods": "error",
+        "zod/no-duplicate-union-members": "error",
         "zod/no-empty-custom-schema": "error",
         "zod/no-native-enum": "error",
         "zod/no-number-schema-with-finite": "error",
