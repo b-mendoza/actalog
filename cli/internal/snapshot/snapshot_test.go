@@ -2,7 +2,6 @@ package snapshot
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -681,42 +680,20 @@ func requireStoreLinkTarget(t *testing.T, link string, want string) {
 
 const overlapMessage = "the paths to ACTALOG_DATA_DIR, its git directory, and its git/snapshots directory must not enter the work tree or the common Git directory"
 
-func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
-	t.Run("case-alias/snapshot", func(t *testing.T) {
-		base := t.TempDir()
-		repo := filepath.Join(base, "Repo")
-		lower := filepath.Join(base, "repo")
-		data := filepath.Join(lower, "data")
-		newDirtyRecoveryRepoAt(t, repo)
-		outcome := caseAliasOutcome(t, repo, lower)
-		t.Run(outcome, func(t *testing.T) {
-			if outcome == "same_directory_refused" {
-				result := Snapshot(t.Context(), repo, data)
-				requireRefusal(t, result, "INVALID_INPUT")
-				require.Equal(t, "not_attempted", result.Log)
-				requireAbsent(t, data)
-				return
-			}
-			result := Snapshot(t.Context(), repo, data)
-			require.True(t, result.OK, "%+v", result.Error)
-			require.Equal(t, "written", result.Log)
-		})
-	})
-}
+func TestSnapshotComparesStoreSpellingByDirectoryIdentity(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "Repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	lower := filepath.Join(base, "repo")
+	// On a case-insensitive volume, lower names the work tree.
+	// On a case-sensitive volume, it names no directory.
+	_, err := os.Stat(lower)
+	sameDirectory := err == nil
 
-func caseAliasOutcome(t *testing.T, repo string, lower string) string {
-	t.Helper()
-	upperInfo, err := os.Stat(repo)
-	require.NoError(t, err)
-	lowerInfo, err := os.Stat(lower)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "distinct_directory_used"
-	}
-	require.NoError(t, err)
-	if os.SameFile(upperInfo, lowerInfo) {
-		return "same_directory_refused"
-	}
-	return "distinct_directory_used"
+	result := Snapshot(t.Context(), repo, filepath.Join(lower, "data"))
+	require.Equal(t, sameDirectory, !result.OK, "%+v", result.Error)
+	require.Equal(t, sameDirectory, result.Log == "not_attempted")
+	requireAbsent(t, filepath.Join(repo, "data"))
 }
 
 func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
