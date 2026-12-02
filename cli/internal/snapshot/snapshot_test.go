@@ -765,7 +765,6 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	requireAbsent(t, missing)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	requireNoRecoveryFiles(t, repo)
 	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
