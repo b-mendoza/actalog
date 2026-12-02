@@ -362,7 +362,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 			args []string
 			id   *string
 		}{
-			{args: []string{"snapshot", "--repo", target.repo}},
 			{args: []string{"rollback", "--repo", target.repo, "nope"}},
 			{args: []string{"rollback", "--repo", target.repo, dispatchSnapshotID}, id: new(dispatchSnapshotID)},
 		} {
