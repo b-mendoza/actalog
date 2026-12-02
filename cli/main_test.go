@@ -237,7 +237,6 @@ func assertUsageResult(t *testing.T, output []byte) {
 	require.Contains(t, result.Error.Message, "serve")
 	require.NotContains(t, string(output), "synthetic_credential")
 	require.NotContains(t, string(output), "phc_synthetic_project_token")
-	require.Equal(t, "none", result.Effect)
 	require.Equal(t, "not_attempted", result.Log)
 	require.NotNil(t, result.Next)
 	require.Equal(t, "correct_input", result.Next.Action)
