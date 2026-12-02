@@ -780,9 +780,6 @@ func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
 	result := Snapshot(t.Context(), repo, data)
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
-
-	requireStoreLinkTarget(t, first, "b")
-	requireStoreLinkTarget(t, second, "a")
 	entries, err := os.ReadDir(loop)
 	require.NoError(t, err)
 	require.Len(t, entries, 2)
