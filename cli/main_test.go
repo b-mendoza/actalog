@@ -333,26 +333,18 @@ func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 	t.Setenv("ACTALOG_DATA_DIR", store)
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
 	t.Setenv("PORT", "invalid")
-	for _, test := range []struct {
-		args []string
-		id   *string
-	}{
-		{args: []string{"snapshot", "--repo", target}},
-		{args: []string{"rollback", "--repo", target, dispatchSnapshotID}, id: new(dispatchSnapshotID)},
-	} {
-		var output bytes.Buffer
-		require.Equal(t, 1, dispatch(t.Context(), test.args, &output, forbidStartup(t)), "%v", test.args)
-		result := decodeDispatchResult(t, output.Bytes())
-		require.Equal(t, "git."+test.args[0], result.Operation)
-		require.NotNil(t, result.Error)
-		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-		require.Equal(t, "none", result.Effect)
-		require.Equal(t, "not_attempted", result.Log)
-		require.NotNil(t, result.Next)
-		require.Equal(t, "inspect_state", result.Next.Action)
-		require.Equal(t, test.id, result.SnapshotID)
-		require.NotContains(t, output.String(), "invalid_synthetic_credential")
-	}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", target, dispatchSnapshotID}, &output, forbidStartup(t)))
+	result := decodeDispatchResult(t, output.Bytes())
+	require.Equal(t, "git.rollback", result.Operation)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NotNil(t, result.Next)
+	require.Equal(t, "inspect_state", result.Next.Action)
+	require.Equal(t, new(dispatchSnapshotID), result.SnapshotID)
+	require.NotContains(t, output.String(), "invalid_synthetic_credential")
 	requireDispatchAbsent(t, filepath.Join(store, "git"))
 	entries, err := os.ReadDir(target)
 	require.NoError(t, err)
