@@ -14,40 +14,31 @@ test("terminal panels switch in both directions without events for the selected 
   const log = screen.getByRole("button", { name: "Log" });
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(log).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("region", { name: "Terminal" })).toHaveAttribute(
+    "tabindex",
+    "0",
+  );
   expect(
-    screen.getByRole("region", {
-      name: "Walkthrough of the planned wrap, snapshot, and undo.",
-    }),
-  ).toHaveAttribute("tabindex", "0");
+    screen.getByRole("region", { name: "Terminal" }),
+  ).toHaveAccessibleDescription();
 
   await user.click(log);
   expect(log).toHaveAttribute("aria-pressed", "true");
   expect(terminal).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByRole("region", { name: "Log" })).toBeVisible();
   expect(
-    screen.getByRole("region", {
-      name: "Walkthrough of the planned signed log.",
-    }),
-  ).toBeVisible();
+    screen.getByRole("region", { name: "Log" }),
+  ).toHaveAccessibleDescription();
   expect(
-    screen.queryByRole("region", {
-      name: "Walkthrough of the planned wrap, snapshot, and undo.",
-    }),
+    screen.queryByRole("region", { name: "Terminal" }),
   ).not.toBeInTheDocument();
   await user.click(log);
 
   await user.click(terminal);
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(log).toHaveAttribute("aria-pressed", "false");
-  expect(
-    screen.getByRole("region", {
-      name: "Walkthrough of the planned wrap, snapshot, and undo.",
-    }),
-  ).toBeVisible();
-  expect(
-    screen.queryByRole("region", {
-      name: "Walkthrough of the planned signed log.",
-    }),
-  ).not.toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Terminal" })).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Log" })).not.toBeInTheDocument();
   expect(capture.mock.calls).toStrictEqual([
     ["terminal_tab_changed", { tab: "record" }],
     ["terminal_tab_changed", { tab: "terminal" }],
