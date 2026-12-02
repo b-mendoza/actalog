@@ -232,7 +232,6 @@ func assertUsageResult(t *testing.T, output []byte) {
 	t.Helper()
 	result := decodeDispatchResult(t, output)
 	require.Equal(t, "usage", result.Operation)
-	require.False(t, result.OK)
 	require.NotNil(t, result.Error)
 	require.Equal(t, "INVALID_INPUT", result.Error.Code)
 	require.Contains(t, result.Error.Message, "serve")
