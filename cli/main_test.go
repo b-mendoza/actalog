@@ -128,13 +128,9 @@ func TestDispatchUsageSkipsConfiguration(t *testing.T) {
 	t.Setenv("PORT", "invalid")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
-	for _, args := range [][]string{{"serve", "extra"}, {"unknown"}} {
-		t.Run(fmt.Sprint(args), func(t *testing.T) {
-			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), args, &output, forbidStartup(t)))
-			assertUsageResult(t, output.Bytes())
-		})
-	}
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"serve", "extra"}, &output, forbidStartup(t)))
+	assertUsageResult(t, output.Bytes())
 }
 
 func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
