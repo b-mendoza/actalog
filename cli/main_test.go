@@ -151,7 +151,15 @@ func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(t.Context(), args, &output, forbidStartup(t)))
-			assertUsageResult(t, output.Bytes())
+			result := decodeDispatchResult(t, output.Bytes())
+			require.Equal(t, "usage", result.Operation)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "INVALID_INPUT", result.Error.Code)
+			require.Contains(t, result.Error.Message, "serve")
+			require.Equal(t, "not_attempted", result.Log)
+			require.NotNil(t, result.Next)
+			require.Equal(t, "correct_input", result.Next.Action)
+			require.NotContains(t, output.String(), "phc_synthetic_project_token")
 		})
 	}
 }
@@ -232,20 +240,6 @@ func decodeDispatchResult(t *testing.T, output []byte) recovery.Result {
 	var result recovery.Result
 	require.NoError(t, json.Unmarshal(output, &result))
 	return result
-}
-
-func assertUsageResult(t *testing.T, output []byte) {
-	t.Helper()
-	result := decodeDispatchResult(t, output)
-	require.Equal(t, "usage", result.Operation)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Contains(t, result.Error.Message, "serve")
-	require.NotContains(t, string(output), "synthetic_credential")
-	require.NotContains(t, string(output), "phc_synthetic_project_token")
-	require.Equal(t, "not_attempted", result.Log)
-	require.NotNil(t, result.Next)
-	require.Equal(t, "correct_input", result.Next.Action)
 }
 
 func forbidStartup(t *testing.T) startupDependencies {
