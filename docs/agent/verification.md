@@ -4,7 +4,7 @@ Use the [pull request template](../../.github/pull_request_template.md) for each
 
 Complete these steps after a substantive change.
 
-- Read the project manifest before choosing a check. Report a configured check that is missing or broken as an [environment gap](#verification-issues). For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
+- Read the project manifest before choosing a check. If a missing or broken configured check is an [environment gap](#verification-issues), report the gap. For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
 - When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
@@ -30,7 +30,7 @@ Give the evidence in each task result, not only in a pull request:
 
 Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
 
-If you cannot run a surface, report an [environment gap](#verification-issues). Give the best evidence you can get below that level. Do not substitute lower-level evidence for a surface you can run. A passing test is not evidence of browser behavior.
+If you cannot run a surface because of an [environment gap](#verification-issues), report the gap. In that case, give the best evidence you can get below that level. Do not substitute lower-level evidence for a surface you can run. A passing test is not evidence of browser behavior.
 
 ## Verification issues
 
