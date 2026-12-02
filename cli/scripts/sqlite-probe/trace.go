@@ -354,12 +354,7 @@ func (r *replay) apply(c *call) error {
 	if c.thread != r.thread || r.active == nil {
 		return errors.New("call outside a workload marker pair")
 	}
-	if c.errno != "" {
-		r.active.failed++
-		r.failed = append(r.failed, fmt.Sprintf("failed line=%d op=%s call=%s file=%s errno=%s", c.line, r.active.name, c.name, r.name(c.path), c.errno))
-		return nil
-	}
-	return r.success(c)
+	return r.applyResult(c)
 }
 
 func (c *call) outsideDirectory() error {
@@ -386,7 +381,15 @@ func (r *replay) name(path string) string {
 	return strings.TrimPrefix(path, r.dir+"/")
 }
 
-func (r *replay) success(c *call) error {
+func (r *replay) applyResult(c *call) error {
+	if c.errno != "" {
+		r.active.failed++
+		r.failed = append(r.failed, fmt.Sprintf("failed line=%d op=%s call=%s file=%s errno=%s", c.line, r.active.name, c.name, r.name(c.path), c.errno))
+		// Linux releases a valid descriptor before reporting a late close error.
+		if c.name != "close" {
+			return nil
+		}
+	}
 	f := r.files[r.name(c.path)]
 	switch c.name {
 	case "openat":

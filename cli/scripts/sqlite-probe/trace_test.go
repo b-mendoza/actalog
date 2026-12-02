@@ -117,6 +117,19 @@ func TestFileLifetimes(t *testing.T) {
 		"failed line=23 op=commit-1 call=pwrite64 file=b errno=ENOSPC")
 }
 
+func TestFailedCloseReleasesDescriptor(t *testing.T) {
+	trace := baseTrace(`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 5</d/a>`,
+		`7 pwrite64(5</d/a>, ""..., 10, 0) = 10`,
+		`7 unlinkat(3</d>, "a", 0) = 0`,
+		`7 close(5</d/a>(deleted)) = -1 EIO (Input/output error)`,
+		`7 pwrite64(4</d/probe.db>, ""..., 20, 0) = 20`,
+		`7 openat(3</d>, "b", O_CREAT|O_RDWR, 0600) = 5</d/b>`,
+		`7 close(5</d/b>) = 0`)
+	requireSummary(t, trace, "peak.bytes=20 line=11 op=commit-1",
+		"op=commit-1 lines=6-14 file_syncs=0 dir_syncs=0 failed=1 syncs=none writes=a:1:10,probe.db:1:20 files=create(a),unlink(a),create(b)",
+		"failed line=10 op=commit-1 call=close file=a errno=EIO")
+}
+
 func TestUnlinkClosedFile(t *testing.T) {
 	trace := baseTrace(`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 5</d/a>`,
 		`7 pwrite64(5</d/a>, ""..., 6, 0) = 6`, `7 pwrite64(5</d/a>, ""..., 2, 0) = 2`,
