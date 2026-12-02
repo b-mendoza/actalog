@@ -2,6 +2,7 @@ package snapshot
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -719,6 +720,33 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(process, "data"))
 	requireAbsent(t, filepath.Join(repo, "data"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+}
+
+func TestSnapshotRejectsDanglingStoreAncestor(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	link, target := filepath.Join(base, "link"), filepath.Join(base, "no-such-target")
+	require.NoError(t, os.Symlink(target, link))
+	data := filepath.Join(link, "data")
+	file := filepath.Join(repo, "file.txt")
+	before := readFile(t, file)
+	status := runGit(t, repo, "status", "--porcelain=v1")
+	common := strings.TrimSpace(runGit(t, repo, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+
+	result := Snapshot(t.Context(), repo, data)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, "no-such-target")
+	require.Equal(t, before, readFile(t, file))
+	require.Equal(t, status, runGit(t, repo, "status", "--porcelain=v1"))
+	requireAbsent(t, target)
+	require.Empty(t, runGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+	requireAbsent(t, filepath.Join(common, "actalog"))
 }
 
 func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
