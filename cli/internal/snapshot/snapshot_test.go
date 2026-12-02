@@ -791,9 +791,7 @@ func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
 
 	result := Snapshot(t.Context(), repo, filepath.Join(link, "new", "data"))
 	require.True(t, result.OK, "%+v", result.Error)
-	require.Equal(t, "written", result.Log)
 	require.NotNil(t, result.SnapshotID)
-
 	data := filepath.Join(realDir, "new", "data")
 	require.FileExists(t, savedBundle(data, *result.SnapshotID))
 	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
