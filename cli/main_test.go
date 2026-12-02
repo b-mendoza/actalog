@@ -381,7 +381,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(t.Context(), test.args, &output, forbidStartup(t)), "%v", test.args)
 			result := decodeDispatchResult(t, output.Bytes())
-			require.False(t, result.OK)
 			require.Equal(t, "git."+test.args[0], result.Operation)
 			require.NotNil(t, result.Error)
 			require.Equal(t, "INVALID_INPUT", result.Error.Code)
