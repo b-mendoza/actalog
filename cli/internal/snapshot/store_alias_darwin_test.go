@@ -21,6 +21,7 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 	require.NoError(t, syscall.Stat(sub, &stat))
 	device := filepath.Join(string(filepath.Separator), ".vol", strconv.FormatInt(int64(stat.Dev), 10))
 	inode := filepath.Join(device, strconv.FormatUint(stat.Ino, 10))
+	// The kernel resolves the inode alias although its parent path does not exist.
 	_, err := os.Lstat(device)
 	require.ErrorIs(t, err, fs.ErrNotExist)
 	subInfo, err := os.Stat(sub)
