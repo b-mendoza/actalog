@@ -708,33 +708,21 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	require.Equal(t, " M file.txt\n", runGit(t, repo, "status", "--porcelain=v1"))
 }
 
-func newRecoveryRouteRepo(t *testing.T, repo string, dirs []string, links map[string]string) {
-	t.Helper()
-	require.NoError(t, os.Rename(newTestRepo(t), repo))
-	for _, dir := range dirs {
-		require.NoError(t, os.Mkdir(dir, 0o700))
-	}
-	for link, target := range links {
-		require.NoError(t, os.Symlink(target, link))
-	}
-}
-
 func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
+	require.NoError(t, os.Rename(newTestRepo(t), repo))
 	in := filepath.Join(repo, "in")
-	gate := filepath.Join(repo, "gate")
 	outside := filepath.Join(base, "outside")
-	control := filepath.Join(outside, "gate")
-	chain := filepath.Join(outside, "chain")
-	pivot := filepath.Join(outside, "pivot")
 	target := filepath.Join(base, "target")
-	newRecoveryRouteRepo(t, repo, []string{in, outside, control, target, filepath.Join(target, "data")}, map[string]string{
-		chain: "pivot/../gate",
-		pivot: in,
-		gate:  target,
-	})
-	data := filepath.Join(chain, "data")
+	for _, dir := range []string{in, outside, filepath.Join(outside, "gate"), target, filepath.Join(target, "data")} {
+		require.NoError(t, os.Mkdir(dir, 0o700))
+	}
+	// The chain link enters the work tree at repo/in before it leaves through repo/gate.
+	require.NoError(t, os.Symlink("pivot/../gate", filepath.Join(outside, "chain")))
+	require.NoError(t, os.Symlink(in, filepath.Join(outside, "pivot")))
+	require.NoError(t, os.Symlink(target, filepath.Join(repo, "gate")))
+	data := filepath.Join(outside, "chain", "data")
 	requireSameDirectory(t, data, filepath.Join(target, "data"))
 
 	result := Rollback(t.Context(), repo, data, callerID)
