@@ -64,6 +64,15 @@ For code work, use `claude-fable-5-2` only under one of these conditions. Send l
 
 For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for a written plan with the simplest design that satisfies the requirements. Then delegate implementation to `gpt-6.2-astra` or `gpt-6.2-sol`.
 
+### Break checks
+
+[Testing](docs/agent/testing.md#test-failures) states when a break check is necessary. A break check breaks the code that a test guards and confirms that the test fails.
+
+- Give each required break check to a reviewer subagent. The reviewer runs the check itself.
+- The reviewer makes a scratch copy outside the repository. The reviewer breaks the code only in that copy, never in the worktree.
+- In the scratch copy, the reviewer runs only the focused test command for the broken code, such as `go test` for the affected packages.
+- The reviewer deletes the scratch copy when the checks end. The reviewer also deletes each container image that a task built from the scratch copy.
+
 ### External harnesses
 
 Use the Codex and Grok harnesses and `delegate_task` only for web reads and adjudication. Set the provider to `codex` for Codex or `grok` for Grok. Use `orchestrator_capabilities` to check that the provider offers the model. Set `reasoningEffort` in `target.options`.
