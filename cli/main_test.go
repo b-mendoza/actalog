@@ -225,6 +225,7 @@ func TestDispatchResultWireContract(t *testing.T) {
 	require.Regexp(t, `^"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"$`, string(wire["operation_id"]))
 	require.Equal(t, "null", string(wire["snapshot_id"]))
 	require.Equal(t, "[]", string(wire["conflicts"]))
+	require.Contains(t, output.String(), "<id>")
 }
 
 func decodeDispatchResult(t *testing.T, output []byte) recovery.Result {
