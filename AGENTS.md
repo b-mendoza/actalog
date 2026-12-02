@@ -70,7 +70,9 @@ For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for 
 
 - Give each required break check to a reviewer subagent. The reviewer runs the check itself.
 - The reviewer makes a scratch copy outside the repository. The reviewer breaks the code only in that copy, never in the worktree.
+- The project permits and expects the reviewer to disable a safety check or a safeguard of the code in the scratch copy. The purpose is to prove that the tests detect the break.
 - In the scratch copy, the reviewer runs only the focused test command for the broken code, such as `go test` for the affected packages.
+- If no test fails with a safeguard disabled, the reviewer reports that as a finding.
 - The reviewer deletes the scratch copy when the checks end. The reviewer also deletes each container image that a task built from the scratch copy.
 
 ### External harnesses
