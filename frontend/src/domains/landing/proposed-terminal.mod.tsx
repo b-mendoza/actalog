@@ -24,76 +24,74 @@ export function ProposedTerminal() {
   const captionId = isLog ? "record-caption" : "terminal-caption";
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <figure className="border-terminal-border bg-terminal-bg text-terminal-text overflow-hidden rounded-[12px] border">
-        <div className="border-terminal-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-          <p className="font-geist-mono text-terminal-muted text-[length:0.875rem] leading-[1.57]">
-            Illustrative mock, not real output.
-          </p>
-          <fieldset className="flex gap-1 border-0 p-0">
-            <legend className="sr-only">Proposed output</legend>
-            {PANELS.map((panel) => (
-              <button
-                key={panel.analyticsTab}
-                aria-pressed={activePanel === panel}
-                className="landing-focusable font-geist-mono text-terminal-muted aria-pressed:border-terminal-accent aria-pressed:text-terminal-text inline-flex min-h-6 min-w-6 items-center justify-center border-b-2 border-transparent px-3 text-[length:0.875rem] leading-[1.57] aria-pressed:underline"
-                data-landing-terminal-tab=""
-                type="button"
-                onClick={() => {
-                  if (activePanel === panel) return;
-                  setActivePanel(panel);
-                  trackLandingEvent("terminal_tab_changed", {
-                    tab: panel.analyticsTab,
-                  });
-                }}
-              >
-                {panel.label}
-              </button>
-            ))}
-          </fieldset>
-        </div>
-        <figcaption
-          className="font-geist-sans text-terminal-muted px-4 pt-3 text-[length:0.875rem] leading-[1.43]"
-          id={captionId}
-        >
-          {activePanel.caption}
-        </figcaption>
-        <section
-          aria-labelledby={captionId}
-          className="landing-focusable-terminal min-h-[12rem] overflow-x-auto p-4"
-          tabIndex={PANEL_TAB_INDEX}
-        >
-          <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
-            {isLog ? (
-              <code>
-                <span className="text-terminal-signed">run_7f3a</span>
-                {
-                  "\naction      a risky write\nresult      illustrative mock\nsignature   planned"
-                }
-              </code>
-            ) : (
-              <code>
-                <span className="text-terminal-muted">
-                  $ actalog run -- claude
-                </span>
-                {"\n"}
-                <span className="text-terminal-snapshot">● snapshot</span>
-                {"  snap_01  before a risky write\n"}
-                <span className="text-terminal-error">✗ agent</span>
-                {"     a write that should be undone\n"}
-                <span className="text-terminal-muted">
-                  $ actalog undo snap_01
-                </span>
-                {"\n"}
-                <span className="text-terminal-accent">↺ rollback</span>
-                {"  snap_01\n"}
-                <span className="text-terminal-muted">· log</span>
-                {"       illustrative mock"}
-              </code>
-            )}
-          </pre>
-        </section>
-      </figure>
-    </div>
+    <figure className="border-terminal-border bg-terminal-bg text-terminal-text overflow-hidden rounded-[12px] border">
+      <div className="border-terminal-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+        <p className="font-geist-mono text-terminal-muted text-[length:0.875rem] leading-[1.57]">
+          Illustrative mock, not real output.
+        </p>
+        <fieldset className="flex gap-1 border-0 p-0">
+          <legend className="sr-only">Proposed output</legend>
+          {PANELS.map((panel) => (
+            <button
+              key={panel.analyticsTab}
+              aria-pressed={activePanel === panel}
+              className="landing-focusable font-geist-mono text-terminal-muted aria-pressed:border-terminal-accent aria-pressed:text-terminal-text inline-flex min-h-6 min-w-6 items-center justify-center border-b-2 border-transparent px-3 text-[length:0.875rem] leading-[1.57] aria-pressed:underline"
+              data-landing-terminal-tab=""
+              type="button"
+              onClick={() => {
+                if (activePanel === panel) return;
+                setActivePanel(panel);
+                trackLandingEvent("terminal_tab_changed", {
+                  tab: panel.analyticsTab,
+                });
+              }}
+            >
+              {panel.label}
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      <figcaption
+        className="font-geist-sans text-terminal-muted px-4 pt-3 text-[length:0.875rem] leading-[1.43]"
+        id={captionId}
+      >
+        {activePanel.caption}
+      </figcaption>
+      <section
+        aria-labelledby={captionId}
+        className="landing-focusable-terminal min-h-[12rem] overflow-x-auto p-4"
+        tabIndex={PANEL_TAB_INDEX}
+      >
+        <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
+          {isLog ? (
+            <>
+              <span className="text-terminal-signed">run_7f3a</span>
+              {
+                "\naction      a risky write\nresult      illustrative mock\nsignature   planned"
+              }
+            </>
+          ) : (
+            <>
+              <span className="text-terminal-muted">
+                $ actalog run -- claude
+              </span>
+              {"\n"}
+              <span className="text-terminal-snapshot">● snapshot</span>
+              {"  snap_01  before a risky write\n"}
+              <span className="text-terminal-error">✗ agent</span>
+              {"     a write that should be undone\n"}
+              <span className="text-terminal-muted">
+                $ actalog undo snap_01
+              </span>
+              {"\n"}
+              <span className="text-terminal-accent">↺ rollback</span>
+              {"  snap_01\n"}
+              <span className="text-terminal-muted">· log</span>
+              {"       illustrative mock"}
+            </>
+          )}
+        </pre>
+      </section>
+    </figure>
   );
 }
