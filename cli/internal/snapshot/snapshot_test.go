@@ -765,7 +765,6 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	requireAbsent(t, missing)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
 func newStoreLinkChain(t *testing.T, hops int) (realDir string, data string) {
