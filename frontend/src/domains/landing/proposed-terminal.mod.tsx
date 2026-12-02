@@ -2,25 +2,26 @@ import { useState } from "react";
 
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
-const PRE_TAB_INDEX = 0;
-const TERMINAL_PANEL = "terminal";
-const RECORD_PANEL = "record";
-const TERMINAL_WALKTHROUGH_CAPTION =
-  "Walkthrough of the planned wrap, snapshot, and undo.";
-const RECORD_WALKTHROUGH_CAPTION = "Walkthrough of the planned signed log.";
+const PANEL_TAB_INDEX = 0;
+const TERMINAL_PANEL = {
+  analyticsTab: "terminal",
+  label: "Terminal",
+  caption: "Walkthrough of the planned wrap, snapshot, and undo.",
+} as const;
 
-const TABS = [
-  { panel: TERMINAL_PANEL, label: "Terminal" },
-  { panel: RECORD_PANEL, label: "Log" },
-] as const;
+const LOG_PANEL = {
+  analyticsTab: "record",
+  label: "Log",
+  caption: "Walkthrough of the planned signed log.",
+} as const;
+
+const PANELS = [TERMINAL_PANEL, LOG_PANEL] as const;
 
 export function ProposedTerminal() {
-  const [panel, setPanel] = useState<"terminal" | "record">(TERMINAL_PANEL);
-  const isRecord = panel === RECORD_PANEL;
-  const captionId = isRecord ? "record-caption" : "terminal-caption";
-  const walkthroughCaption = isRecord
-    ? RECORD_WALKTHROUGH_CAPTION
-    : TERMINAL_WALKTHROUGH_CAPTION;
+  const [activePanel, setActivePanel] =
+    useState<(typeof PANELS)[number]>(TERMINAL_PANEL);
+  const isLog = activePanel === LOG_PANEL;
+  const captionId = isLog ? "record-caption" : "terminal-caption";
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -31,20 +32,22 @@ export function ProposedTerminal() {
           </p>
           <fieldset className="flex gap-1 border-0 p-0">
             <legend className="sr-only">Proposed output</legend>
-            {TABS.map((tab) => (
+            {PANELS.map((panel) => (
               <button
-                key={tab.panel}
-                aria-pressed={panel === tab.panel}
+                key={panel.analyticsTab}
+                aria-pressed={activePanel === panel}
                 className="landing-focusable font-geist-mono text-terminal-muted aria-pressed:border-terminal-accent aria-pressed:text-terminal-text inline-flex min-h-6 min-w-6 items-center justify-center border-b-2 border-transparent px-3 text-[length:0.875rem] leading-[1.57] aria-pressed:underline"
                 data-landing-terminal-tab=""
                 type="button"
                 onClick={() => {
-                  if (panel === tab.panel) return;
-                  setPanel(tab.panel);
-                  trackLandingEvent("terminal_tab_changed", { tab: tab.panel });
+                  if (activePanel === panel) return;
+                  setActivePanel(panel);
+                  trackLandingEvent("terminal_tab_changed", {
+                    tab: panel.analyticsTab,
+                  });
                 }}
               >
-                {tab.label}
+                {panel.label}
               </button>
             ))}
           </fieldset>
@@ -53,15 +56,15 @@ export function ProposedTerminal() {
           className="font-geist-sans text-terminal-muted px-4 pt-3 text-[length:0.875rem] leading-[1.43]"
           id={captionId}
         >
-          {walkthroughCaption}
+          {activePanel.caption}
         </figcaption>
         <section
           aria-labelledby={captionId}
           className="landing-focusable-terminal min-h-[12rem] overflow-x-auto p-4"
-          tabIndex={PRE_TAB_INDEX}
+          tabIndex={PANEL_TAB_INDEX}
         >
           <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
-            {isRecord ? (
+            {isLog ? (
               <code>
                 <span className="text-terminal-signed">run_7f3a</span>
                 {
