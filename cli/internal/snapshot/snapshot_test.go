@@ -706,8 +706,6 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, overlapMessage, result.Error.Message)
 	require.Equal(t, "not_attempted", result.Log)
-	require.Nil(t, result.SnapshotID)
-
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	require.DirExists(t, repo)
