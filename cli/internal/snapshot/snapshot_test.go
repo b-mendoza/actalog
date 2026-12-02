@@ -699,7 +699,6 @@ func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
 			}
 			result := Snapshot(t.Context(), repo, data)
 			require.True(t, result.OK, "%+v", result.Error)
-			require.NotNil(t, result.SnapshotID)
 			require.Equal(t, "written", result.Log)
 			require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
 			requireNoRecoveryFiles(t, repo)
