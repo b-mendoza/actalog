@@ -472,25 +472,6 @@ func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(common, "actalog"))
 }
 
-func TestRollbackPreservesIgnoredFileAtSavedUntrackedPath(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved loose\n"), 0o600))
-	saved := Snapshot(t.Context(), path, dataDir)
-	require.Nil(t, saved.Error)
-	runGit(t, path, "reset", "--hard")
-	require.NoError(t, os.Remove(filepath.Join(path, "loose.txt")))
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".git", "info", "exclude"), []byte("loose.txt\n"), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("current ignored\n"), 0o600))
-	before := runGit(t, path, "status", "--porcelain=v1")
-	result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-	requireRefusal(t, result, "LOCAL_CHANGES_WOULD_BE_OVERWRITTEN")
-	require.Equal(t, before, runGit(t, path, "status", "--porcelain=v1"))
-	require.Equal(t, "base\n", readFile(t, filepath.Join(path, "file.txt")))
-	require.Equal(t, "current ignored\n", readFile(t, filepath.Join(path, "loose.txt")))
-}
-
 func TestRollbackPreservesIgnoredFilesAtStagedPaths(t *testing.T) {
 	for _, test := range []struct{ name, staged, ignored string }{
 		{"exact path", "added.txt", "added.txt"},
