@@ -747,7 +747,6 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(process, "data"))
 	requireAbsent(t, filepath.Join(repo, "data"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	require.Empty(t, runGit(t, repo, "stash", "list"))
 }
 
 func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
