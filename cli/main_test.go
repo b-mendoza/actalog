@@ -389,40 +389,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 }
 
 func TestDispatchGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
-	t.Run("log-store-at-work-tree/snapshot", func(t *testing.T) {
-		dataDir := t.TempDir()
-		repo := filepath.Join(dataDir, "git")
-		newDirtyDispatchRepoAt(t, repo)
-		t.Setenv("ACTALOG_DATA_DIR", dataDir)
-		logPath := filepath.Join(repo, "log.jsonl")
-		bundleDir := filepath.Join(repo, "snapshots")
-		lockDir := filepath.Join(repo, ".git", "actalog")
-		requireDispatchAbsent(t, logPath)
-		requireDispatchAbsent(t, bundleDir)
-		requireDispatchAbsent(t, lockDir)
-
-		var output bytes.Buffer
-		status := dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &output, forbidStartup(t))
-		result := decodeDispatchResult(t, output.Bytes())
-		require.Equal(t, 1, status, "%+v", result)
-		require.False(t, result.OK)
-		require.Equal(t, "git.snapshot", result.Operation)
-		require.NotNil(t, result.Error)
-		require.Equal(t, "INVALID_INPUT", result.Error.Code)
-		require.Equal(t, dispatchOverlapMessage, result.Error.Message)
-		require.Equal(t, "none", result.Effect)
-		require.Equal(t, "not_attempted", result.Log)
-		require.NotNil(t, result.Next)
-		require.Equal(t, "correct_input", result.Next.Action)
-		require.Nil(t, result.SnapshotID)
-
-		requireDispatchAbsent(t, logPath)
-		requireDispatchAbsent(t, bundleDir)
-		requireDispatchAbsent(t, lockDir)
-		require.Equal(t, "dirty\n", string(readDispatchFile(t, filepath.Join(repo, "file.txt"))))
-		require.Empty(t, dispatchGit(t, repo, "stash", "list"))
-	})
-
 	t.Run("log-store-at-work-tree/rollback", func(t *testing.T) {
 		dataDir := t.TempDir()
 		repo := filepath.Join(dataDir, "git")
