@@ -86,6 +86,8 @@ go -C cli build -o "$tools/analyzers" ./lint/cmd/analyzers
 
 Run `20261202T073904Z` used HEAD `0a08c13188122c9eca3c5c9d0482232fe438d9ec`. Scoped status: `?? cli/scripts/sqlite-probe/`. No commit held the probe files at run time. The host digest was `d144c3f0f4c862b143472f203e6c76cdc937922e57af49a422d5c48438989beb`. It matches `source_sha256` in `environment.txt`, the digest of `source.sha256`. Commit `d639a5b508541b6eb393c03f86a1e15c8d77964b` on the branch of pull request 328 holds the same probe files. The digest command above gives the recorded digest for that commit.
 
+Later changes add `ListEventBodies` to `queries.sql` and add its generated method. They move the dependency-list decision from `driverVersion` to `driverVersionIn`. They make the reader release the descriptor of a failed `close`. They also add tests. The recorded digest, traces, test counts, and mutation record describe the source before these changes.
+
 Each ID below cites one trace in `$d`. An ID alone cites the complete marker span. A pair name cites its `/begin` and `/end` lines, inclusive. Read the `.report.txt` of the same stem for settings, samples and completed transactions. Read its `.summary.txt` for replay results. `sha256.txt` covers all six traces and both sets of companion files.
 
 | ID  | Trace file                    | setup/begin to close/end | Trace SHA-256                                                    |
