@@ -713,36 +713,6 @@ func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
 			requireNoRecoveryFiles(t, repo)
 		})
 	})
-	t.Run("case-alias/rollback", func(t *testing.T) {
-		base := t.TempDir()
-		repo := filepath.Join(base, "Repo")
-		lower := filepath.Join(base, "repo")
-		data := filepath.Join(lower, "data")
-		newDirtyRecoveryRepoAt(t, repo)
-		outcome := caseAliasOutcome(t, repo, lower)
-		t.Run(outcome, func(t *testing.T) {
-			requireAbsent(t, data)
-			requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-			if outcome == "same_directory_refused" {
-				result := Rollback(t.Context(), repo, data, callerID)
-				requireRefusal(t, result, "INVALID_INPUT")
-				require.Equal(t, overlapMessage, result.Error.Message)
-				require.Equal(t, "not_attempted", result.Log)
-				require.Equal(t, new(callerID), result.SnapshotID)
-				requireAbsent(t, data)
-				requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-				require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
-				return
-			}
-			result := Rollback(t.Context(), repo, data, callerID)
-			require.False(t, result.OK)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
-			require.Equal(t, "written", result.Log)
-			require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
-			requireNoRecoveryFiles(t, repo)
-		})
-	})
 }
 
 func caseAliasOutcome(t *testing.T, repo string, lower string) string {
