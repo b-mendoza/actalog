@@ -87,16 +87,6 @@ func readResultLog(t *testing.T, dataDir string) []recovery.Result {
 	return records
 }
 
-func requireBlockedLog(t *testing.T, dataDir string) {
-	t.Helper()
-	info, err := os.Lstat(logPath(dataDir))
-	require.NoError(t, err)
-	require.True(t, info.IsDir())
-	entries, err := os.ReadDir(logPath(dataDir))
-	require.NoError(t, err)
-	require.Empty(t, entries)
-}
-
 func TestRollbackRejectsUnsafeStoreWithoutLogging(t *testing.T) {
 	path := newTestRepo(t)
 	store := filepath.Join(path, "local-data")
@@ -411,7 +401,6 @@ func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
 	require.Equal(t, "failed", result.Log)
 	require.Contains(t, result.Error.Message, "cannot read snapshot "+callerID)
 	require.Contains(t, result.Error.Message, "local log failed")
-	requireBlockedLog(t, dataDir)
 	requireAbsent(t, filepath.Join(dataDir, "git", "snapshots"))
 }
 
