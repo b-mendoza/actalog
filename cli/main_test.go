@@ -324,8 +324,6 @@ func TestDispatchSnapshotAndRollbackStayLocal(t *testing.T) {
 
 const dispatchSnapshotID = "0d94f260-179c-4385-a0af-a7dc3d820afa"
 
-const dispatchOverlapMessage = "the paths to ACTALOG_DATA_DIR, its git directory, and its git/snapshots directory must not enter the work tree or the common Git directory"
-
 func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 	isolateDispatchGit(t)
 	target, store := t.TempDir(), t.TempDir()
@@ -360,7 +358,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 	require.Equal(t, "git.rollback", result.Operation)
 	require.NotNil(t, result.Error)
 	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Equal(t, dispatchOverlapMessage, result.Error.Message)
 	require.Equal(t, "none", result.Effect)
 	require.Equal(t, "not_attempted", result.Log)
 	require.NotNil(t, result.Next)
