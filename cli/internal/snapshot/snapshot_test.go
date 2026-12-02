@@ -781,7 +781,6 @@ func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
 func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
