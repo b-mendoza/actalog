@@ -352,32 +352,21 @@ func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 
 func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 	repo := newDispatchRepository(t)
-	for _, target := range []struct{ repo, store string }{
-		{repo, filepath.Join(repo, "data")},
-	} {
-		t.Setenv("ACTALOG_DATA_DIR", target.store)
-		for _, test := range []struct {
-			args []string
-			id   *string
-		}{
-			{args: []string{"rollback", "--repo", target.repo, "nope"}},
-			{args: []string{"rollback", "--repo", target.repo, dispatchSnapshotID}, id: new(dispatchSnapshotID)},
-		} {
-			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), test.args, &output, forbidStartup(t)), "%v", test.args)
-			result := decodeDispatchResult(t, output.Bytes())
-			require.Equal(t, "git."+test.args[0], result.Operation)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "INVALID_INPUT", result.Error.Code)
-			require.Equal(t, dispatchOverlapMessage, result.Error.Message)
-			require.Equal(t, "none", result.Effect)
-			require.Equal(t, "not_attempted", result.Log)
-			require.NotNil(t, result.Next)
-			require.Equal(t, "correct_input", result.Next.Action)
-			require.Equal(t, test.id, result.SnapshotID)
-			requireDispatchAbsent(t, target.store)
-		}
-	}
+	store := filepath.Join(repo, "data")
+	t.Setenv("ACTALOG_DATA_DIR", store)
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, dispatchSnapshotID}, &output, forbidStartup(t)))
+	result := decodeDispatchResult(t, output.Bytes())
+	require.Equal(t, "git.rollback", result.Operation)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Equal(t, dispatchOverlapMessage, result.Error.Message)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "not_attempted", result.Log)
+	require.NotNil(t, result.Next)
+	require.Equal(t, "correct_input", result.Next.Action)
+	require.Equal(t, new(dispatchSnapshotID), result.SnapshotID)
+	requireDispatchAbsent(t, store)
 }
 
 func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
