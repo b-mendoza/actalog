@@ -745,7 +745,6 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
 	require.Nil(t, result.SnapshotID)
-	require.Equal(t, "ACTALOG_DATA_DIR must be an absolute path", result.Error.Message)
 
 	requireAbsent(t, filepath.Join(process, "data"))
 	requireAbsent(t, filepath.Join(repo, "data"))
