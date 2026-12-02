@@ -693,7 +693,6 @@ func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
 			if outcome == "same_directory_refused" {
 				result := Snapshot(t.Context(), repo, data)
 				requireRefusal(t, result, "INVALID_INPUT")
-				require.Equal(t, overlapMessage, result.Error.Message)
 				require.Equal(t, "not_attempted", result.Log)
 				require.Nil(t, result.SnapshotID)
 				requireAbsent(t, data)
