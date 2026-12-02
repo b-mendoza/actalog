@@ -313,6 +313,14 @@ func TestMainRunsCommand(t *testing.T) {
 	}
 }
 
+func TestDriverVersionMissing(t *testing.T) {
+	version, err := driverVersionIn([]*debug.Module{{Path: "example.org/unrelated"}})
+	want := "module " + driverModule + " is not in the build information"
+	if version != "" || err == nil || err.Error() != want {
+		t.Fatalf("version=%q error=%v, want empty version and %q", version, err, want)
+	}
+}
+
 const identityEnv = "SQLITE_PROBE_TEST_IDENTITY_ERROR"
 
 func TestRunDriverIdentity(t *testing.T) {
