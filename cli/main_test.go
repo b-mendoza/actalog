@@ -605,7 +605,7 @@ func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 		input, code, action string
 		id                  *string
 	}{
-		{"../../record", "INVALID_INPUT", "correct_input", nil},
+		{"../" + dispatchSnapshotID, "INVALID_INPUT", "correct_input", nil},
 		{dispatchSnapshotID, "SNAPSHOT_NOT_FOUND", "inspect_state", new(dispatchSnapshotID)},
 		{secondID, "OPERATION_FAILED", "inspect_state", new(secondID)},
 	} {
