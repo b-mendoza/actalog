@@ -21,6 +21,8 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 [Taskfile.yml](../Taskfile.yml) defines the commands.
 The [analyzer entry point](../lint/cmd/analyzers/main.go) registers the custom checks.
 See [Git hooks](../../docs/architecture.md#git-hooks) for repository hooks.
+The [disposable SQLite trace probe](../scripts/sqlite-probe/README.md) is a second Go module with its own [`go.mod`](../scripts/sqlite-probe/go.mod).
+The Taskfile commands do not select it; the [backend CI workflow](../../.github/workflows/backend-checks.yaml) builds, vets, and tests it in separate steps.
 
 ## HTTP API
 
