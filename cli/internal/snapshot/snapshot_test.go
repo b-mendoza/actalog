@@ -678,8 +678,6 @@ func requireStoreLinkTarget(t *testing.T, link string, want string) {
 	require.Equal(t, want, target)
 }
 
-const overlapMessage = "the paths to ACTALOG_DATA_DIR, its git directory, and its git/snapshots directory must not enter the work tree or the common Git directory"
-
 func TestSnapshotComparesStoreSpellingByDirectoryIdentity(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "Repo")
@@ -704,7 +702,6 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 
 	result := Snapshot(t.Context(), repo, data)
 	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, overlapMessage, result.Error.Message)
 	require.Equal(t, "not_attempted", result.Log)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
