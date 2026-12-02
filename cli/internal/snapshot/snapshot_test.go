@@ -370,9 +370,11 @@ func TestSnapshotRejectsActiveGitStates(t *testing.T) {
 	for _, marker := range []string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
 		t.Run(marker, func(t *testing.T) {
 			path := newTestRepo(t)
+			dataDir := t.TempDir()
 			require.NoError(t, os.WriteFile(filepath.Join(path, ".git", marker), []byte("active"), 0o600))
-			result := Snapshot(t.Context(), path, t.TempDir())
+			result := Snapshot(t.Context(), path, dataDir)
 			requireRefusal(t, result, "UNSUPPORTED_TARGET")
+			require.Equal(t, []recovery.Result{result}, readResultLog(t, dataDir))
 			require.NoDirExists(t, filepath.Join(path, ".git", "actalog"))
 		})
 	}
