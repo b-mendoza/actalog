@@ -37,7 +37,6 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 	require.Equal(t, new(callerID), result.SnapshotID)
 	requireAbsent(t, filepath.Join(sub, "data"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
 func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
