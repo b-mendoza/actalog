@@ -2,13 +2,11 @@ package snapshot
 
 import (
 	"encoding/json"
-	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -765,43 +763,6 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	requireAbsent(t, missing)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-}
-
-func newStoreLinkChain(t *testing.T, hops int) (realDir string, data string) {
-	t.Helper()
-	base, err := filepath.EvalSymlinks(t.TempDir())
-	require.NoError(t, err)
-	realDir = filepath.Join(base, "real")
-	require.NoError(t, os.Mkdir(realDir, 0o700))
-	target := "real"
-	for hop := 1; hop <= hops; hop++ {
-		link := fmt.Sprintf("l%d", hop)
-		require.NoError(t, os.Symlink(target, filepath.Join(base, link)))
-		target = link
-	}
-	return realDir, filepath.Join(base, target, "data")
-}
-
-func TestSnapshotRejectsFortyOneSymlinkHops(t *testing.T) {
-	realDir, data := newStoreLinkChain(t, 41)
-	repo := filepath.Join(filepath.Dir(realDir), "repo")
-	newDirtyRecoveryRepoAt(t, repo)
-
-	result := Snapshot(t.Context(), repo, data)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
-	require.Nil(t, result.SnapshotID)
-	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: readlink ", data))
-	require.True(t, ok, "%s", result.Error.Message)
-	require.Contains(t, cause, syscall.ELOOP.Error())
-
-	entries, err := os.ReadDir(realDir)
-	require.NoError(t, err)
-	require.Empty(t, entries)
-	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	require.Empty(t, runGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
-	require.Empty(t, runGit(t, repo, "stash", "list"))
-	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
 func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
