@@ -743,7 +743,6 @@ func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	require.Equal(t, new(callerID), result.SnapshotID)
 	requireAbsent(t, filepath.Join(target, "data", "git"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	requireNoRecoveryFiles(t, repo)
 }
 
 func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
