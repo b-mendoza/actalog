@@ -13,6 +13,7 @@ test("terminal panels switch in both directions without events for the selected 
   const terminal = screen.getByRole("button", { name: "Terminal" });
   const log = screen.getByRole("button", { name: "Log" });
   expect(terminal).toHaveAttribute("aria-pressed", "true");
+  expect(log).toHaveAttribute("aria-pressed", "false");
   expect(
     screen.getByRole("region", {
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
@@ -21,6 +22,7 @@ test("terminal panels switch in both directions without events for the selected 
 
   await user.click(log);
   expect(log).toHaveAttribute("aria-pressed", "true");
+  expect(terminal).toHaveAttribute("aria-pressed", "false");
   expect(
     screen.getByRole("region", {
       name: "Walkthrough of the planned signed log.",
@@ -35,6 +37,7 @@ test("terminal panels switch in both directions without events for the selected 
 
   await user.click(terminal);
   expect(terminal).toHaveAttribute("aria-pressed", "true");
+  expect(log).toHaveAttribute("aria-pressed", "false");
   expect(
     screen.getByRole("region", {
       name: "Walkthrough of the planned wrap, snapshot, and undo.",
