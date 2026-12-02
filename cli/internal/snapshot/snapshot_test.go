@@ -710,7 +710,7 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	require.DirExists(t, repo)
 	requireNoRecoveryFiles(t, repo)
-	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+	require.Equal(t, " M file.txt\n", runGit(t, repo, "status", "--porcelain=v1"))
 	require.Empty(t, runGit(t, repo, "stash", "list"))
 }
 
