@@ -698,9 +698,8 @@ func TestSnapshotComparesStoreSpellingByDirectoryIdentity(t *testing.T) {
 
 func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	data := t.TempDir()
-	git := filepath.Join(data, "git")
-	require.NoError(t, os.Mkdir(git, 0o700))
-	repo := filepath.Join(git, "snapshots")
+	require.NoError(t, os.Mkdir(filepath.Join(data, "git"), 0o700))
+	repo := filepath.Join(data, "git", "snapshots")
 	newDirtyRecoveryRepoAt(t, repo)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
