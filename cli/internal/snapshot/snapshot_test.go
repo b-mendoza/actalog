@@ -755,9 +755,8 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	require.NoError(t, os.Rename(newTestRepo(t), repo))
 	data := filepath.Join(base, "data")
 	require.NoError(t, os.MkdirAll(filepath.Join(data, "git"), 0o700))
-	bundles := filepath.Join(data, "git", "snapshots")
 	missing := filepath.Join(base, "no-such-target")
-	require.NoError(t, os.Symlink(missing, bundles))
+	require.NoError(t, os.Symlink(missing, filepath.Join(data, "git", "snapshots")))
 
 	result := Rollback(t.Context(), repo, base+"/./data", callerID)
 	requireRefusal(t, result, "INVALID_INPUT")
