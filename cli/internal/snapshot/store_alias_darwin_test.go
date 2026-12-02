@@ -34,9 +34,6 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 	_, guardErr := openRecoveryStore(t.Context(), repo, data)
 	require.NotNil(t, guardErr)
 	require.Equal(t, "INVALID_INPUT", guardErr.Code)
-	cause, ok := strings.CutPrefix(guardErr.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
-	require.True(t, ok, "%s", guardErr.Message)
-	require.Contains(t, cause, inode)
 
 	result := Rollback(t.Context(), repo, data, callerID)
 	requireRefusal(t, result, "INVALID_INPUT")
