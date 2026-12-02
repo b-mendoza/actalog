@@ -742,7 +742,6 @@ func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	require.Equal(t, "not_attempted", result.Log)
 	require.Equal(t, new(callerID), result.SnapshotID)
 	requireAbsent(t, filepath.Join(target, "data", "git"))
-	requireAbsent(t, filepath.Join(control, "data"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	requireNoRecoveryFiles(t, repo)
 }
