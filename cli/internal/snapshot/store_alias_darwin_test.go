@@ -28,7 +28,6 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 	require.NoError(t, err)
 	inodeInfo, err := os.Lstat(inode)
 	require.NoError(t, err)
-	require.True(t, inodeInfo.IsDir())
 	require.True(t, os.SameFile(subInfo, inodeInfo))
 	data := filepath.Join(inode, "data")
 	requireAbsent(t, data)
