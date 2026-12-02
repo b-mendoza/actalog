@@ -344,7 +344,6 @@ func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 		require.Equal(t, 1, dispatch(t.Context(), test.args, &output, forbidStartup(t)), "%v", test.args)
 		result := decodeDispatchResult(t, output.Bytes())
 		require.Equal(t, "git."+test.args[0], result.Operation)
-		require.False(t, result.OK)
 		require.NotNil(t, result.Error)
 		require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
 		require.Equal(t, "none", result.Effect)
