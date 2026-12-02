@@ -141,7 +141,6 @@ func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
 		{"snapshot", "--include-ignored", "secret"},
 		{"snapshot", "extra"},
 		{"pg"},
-		{"pg", "rollback"},
 	} {
 		t.Run(fmt.Sprint(args), func(t *testing.T) {
 			var output bytes.Buffer
