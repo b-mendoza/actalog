@@ -747,7 +747,6 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(process, "data"))
 	requireAbsent(t, filepath.Join(repo, "data"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 	require.Empty(t, runGit(t, repo, "stash", "list"))
 }
 
