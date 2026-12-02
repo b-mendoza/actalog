@@ -84,7 +84,7 @@ go -C cli build -o "$tools/analyzers" ./lint/cmd/analyzers
 
 ## Tested source identity
 
-Run `20261202T073904Z` used HEAD `0a08c13188122c9eca3c5c9d0482232fe438d9ec`. Scoped status: `?? cli/scripts/sqlite-probe/`. No commit holds the probe files. The host digest was `d144c3f0f4c862b143472f203e6c76cdc937922e57af49a422d5c48438989beb`. It matches `source_sha256` in `environment.txt`, the digest of `source.sha256`.
+Run `20261202T073904Z` used HEAD `0a08c13188122c9eca3c5c9d0482232fe438d9ec`. Scoped status: `?? cli/scripts/sqlite-probe/`. No commit held the probe files at run time. The host digest was `d144c3f0f4c862b143472f203e6c76cdc937922e57af49a422d5c48438989beb`. It matches `source_sha256` in `environment.txt`, the digest of `source.sha256`. Commit `d639a5b508541b6eb393c03f86a1e15c8d77964b` on the branch of pull request 328 holds the same probe files. The digest command above gives the recorded digest for that commit.
 
 Each ID below cites one trace in `$d`. An ID alone cites the complete marker span. A pair name cites its `/begin` and `/end` lines, inclusive. Read the `.report.txt` of the same stem for settings, samples and completed transactions. Read its `.summary.txt` for replay results. `sha256.txt` covers all six traces and both sets of companion files.
 
