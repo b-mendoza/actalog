@@ -627,13 +627,10 @@ func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
 			dependencies := startupDependencies{
 				newTelemetry: func(context.Context, string, *slog.Logger) (healthRuntime, error) {
 					events = append(events, "construct")
-					if testCase.factoryErr != nil {
-						return healthRuntime{}, testCase.factoryErr
-					}
 					return healthRuntime{logger: remote, shutdown: func() error {
 						events = append(events, "shutdown")
 						return testCase.shutdownErr
-					}}, nil
+					}}, testCase.factoryErr
 				},
 				runHTTP: func(context.Context, *http.Server, *slog.Logger) error {
 					events = append(events, "http")
