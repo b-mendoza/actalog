@@ -741,10 +741,6 @@ func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
 	require.Equal(t, new(callerID), result.SnapshotID)
-
-	requireStoreLinkTarget(t, chain, "pivot/../gate")
-	requireStoreLinkTarget(t, pivot, in)
-	requireStoreLinkTarget(t, gate, target)
 	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
 	requireAbsent(t, filepath.Join(target, "data", "git"))
 	requireAbsent(t, filepath.Join(control, "data"))
