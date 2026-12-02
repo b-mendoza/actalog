@@ -50,12 +50,6 @@ export function ProposedTerminal() {
           ))}
         </fieldset>
       </div>
-      <figcaption
-        className="font-geist-sans text-terminal-muted px-4 pt-3 text-[length:0.875rem] leading-[1.43]"
-        id={CAPTION_ID}
-      >
-        {activePanel.caption}
-      </figcaption>
       <section
         aria-describedby={CAPTION_ID}
         aria-label={activePanel.label}
@@ -92,6 +86,12 @@ export function ProposedTerminal() {
           )}
         </pre>
       </section>
+      <figcaption
+        className="font-geist-sans text-terminal-muted px-4 pb-3 text-[length:0.875rem] leading-[1.43]"
+        id={CAPTION_ID}
+      >
+        {activePanel.caption}
+      </figcaption>
     </figure>
   );
 }
