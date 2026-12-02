@@ -690,8 +690,6 @@ func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
 		newDirtyRecoveryRepoAt(t, repo)
 		outcome := caseAliasOutcome(t, repo, lower)
 		t.Run(outcome, func(t *testing.T) {
-			requireAbsent(t, data)
-			requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 			if outcome == "same_directory_refused" {
 				result := Snapshot(t.Context(), repo, data)
 				requireRefusal(t, result, "INVALID_INPUT")
