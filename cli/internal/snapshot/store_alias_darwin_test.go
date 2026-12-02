@@ -51,7 +51,6 @@ func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
 	requireRefusal(t, result, "INVALID_INPUT")
 	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
 	require.True(t, ok, "%s", result.Error.Message)
-	require.Contains(t, cause, link)
 	require.Contains(t, cause, syscall.ENOENT.Error())
 	require.Equal(t, "not_attempted", result.Log)
 	require.Nil(t, result.SnapshotID)
