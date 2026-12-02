@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"os"
@@ -17,6 +18,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"actalog/scripts/sqlite-probe/db"
 )
 
 // A child that hangs fails its own test at this deadline. The wait delay ends the wait when a process below the child keeps a pipe open.
@@ -64,7 +67,9 @@ func TestRunWorkload(t *testing.T) {
 			}
 			checkRunReport(t, out.String(), candidate)
 			checkOnDisk(t, dir, os.ModeDir|0o700)
-			checkOnDisk(t, filepath.Join(dir, "probe.db"), 0o600)
+			path := filepath.Join(dir, "probe.db")
+			checkOnDisk(t, path, 0o600)
+			checkStoredBodies(t, path)
 			checkEntries(t, dir, []string{databaseName})
 		})
 	}
@@ -124,6 +129,28 @@ func checkOnDisk(t *testing.T, path string, mode os.FileMode) {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	if !ok || info.Mode() != mode || strconv.FormatUint(uint64(stat.Uid), 10) != strconv.Itoa(os.Getuid()) {
 		t.Fatalf("invalid metadata for %s: %v", path, info)
+	}
+}
+
+func checkStoredBodies(t *testing.T, path string) {
+	t.Helper()
+	const wantCount, wantBytes = 6, 12
+	// The workload has closed this private database. Read it without creating WAL sidecars.
+	pool, err := sql.Open("sqlite", "file:"+path+"?mode=ro&immutable=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bodies, err := db.New(pool).ListEventBodies(t.Context())
+	if readErr := errors.Join(err, pool.Close()); readErr != nil {
+		t.Fatal(readErr)
+	}
+	if len(bodies) != wantCount {
+		t.Fatalf("got %d event bodies, want %d", len(bodies), wantCount)
+	}
+	for i, body := range bodies {
+		if len(body) != wantBytes {
+			t.Errorf("event body %d has %d bytes, want %d", i+1, len(body), wantBytes)
+		}
 	}
 }
 
