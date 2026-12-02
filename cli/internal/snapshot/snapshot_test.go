@@ -766,8 +766,7 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 }
 
 func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
-	base, err := filepath.EvalSymlinks(t.TempDir())
-	require.NoError(t, err)
+	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
 	newDirtyRecoveryRepoAt(t, repo)
 	loop := filepath.Join(base, "loop")
