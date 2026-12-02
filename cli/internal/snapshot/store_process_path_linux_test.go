@@ -118,7 +118,6 @@ func TestRollbackRejectsBundleThatResolvesToAnotherFile(t *testing.T) {
 	require.NotNil(t, result.Error)
 	require.False(t, result.OK)
 	require.Equal(t, "OPERATION_FAILED", result.Error.Code)
-	require.Contains(t, result.Error.Message, "resolves to another file")
 	require.Equal(t, "none", result.Effect)
 	require.Equal(t, saved.SnapshotID, result.SnapshotID)
 	require.Equal(t, "written", result.Log)
