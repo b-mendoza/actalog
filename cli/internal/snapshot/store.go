@@ -62,12 +62,16 @@ func (store recoveryStore) checkStore() error {
 	if err != nil {
 		return err
 	}
-	for _, candidate := range []string{store.dataDir, store.logDir, store.bundleDir} {
-		if err := check.checkCandidate(candidate); err != nil {
-			return err
-		}
+	parent := filepath.Dir(store.dataDir)
+	dir, err := check.walk("/", parent, strings.TrimPrefix(store.bundleDir, parent))
+	if err != nil {
+		return inspectionError(store.dataDir, err)
 	}
-	return nil
+	if dir == "" {
+		// A directory above the data directory is absent, so the store is absent.
+		return nil
+	}
+	return check.inspectEntries(store)
 }
 
 func loadRoots(repo repository) (*storeWalk, error) {
@@ -84,31 +88,71 @@ func loadRoots(repo repository) (*storeWalk, error) {
 		return nil, err
 	}
 	check := &storeWalk{workTree: workTree, commonDir: commonDir}
-	err = check.checkDirectory("/", root)
+	err = check.checkIdentity(root)
 	return check, err
 }
 
-func (check *storeWalk) checkCandidate(candidate string) error {
-	check.hops = 0
-	_, err := check.walk("/", candidate, true)
-	if err == nil || errors.Is(err, errStoreOverlap) {
-		return err
+func (store recoveryStore) entriesToInspect() []string {
+	entries := []string{store.dataDir, store.logDir, store.bundleDir}
+	if store.dataDir == "/" {
+		return entries[1:] // loadRoots checked the root itself.
 	}
-	return fmt.Errorf("cannot inspect recovery store directory %q: %w", candidate, err)
+	return entries
 }
 
-func (check *storeWalk) walk(dir string, path string, allowMissing bool) (string, error) {
+func (check *storeWalk) inspectEntries(store recoveryStore) error {
+	for _, entry := range store.entriesToInspect() {
+		info, err := os.Lstat(entry)
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			if missingErr := confirmMissing(entry, strings.TrimPrefix(store.bundleDir, entry)); missingErr != nil {
+				return inspectionError(entry, missingErr)
+			}
+			return nil
+		case err != nil:
+			return inspectionError(entry, err)
+		}
+		if err := check.checkEntry(entry, info); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (check *storeWalk) checkEntry(entry string, info fs.FileInfo) error {
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return fmt.Errorf("store directory must not be a symlink: %s", entry)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("store directory is not a directory: %s", entry)
+	}
+	return check.checkIdentity(info)
+}
+
+func inspectionError(entry string, err error) error {
+	if errors.Is(err, errStoreOverlap) {
+		return err
+	}
+	return fmt.Errorf("cannot inspect recovery store directory %q: %w", entry, err)
+}
+
+// walk takes and returns a lookup spelling: the path as written for the kernel.
+// With a storeTail, an absent component returns "", nil only if all longer
+// prefixes through that tail are absent. All link target components must exist.
+// checkStore uses the spelling only to detect an absent ancestor; inspectEntries
+// uses the configured entry paths.
+func (check *storeWalk) walk(dir string, path string, storeTail string) (string, error) {
 	if filepath.IsAbs(path) {
 		dir = "/"
 	}
 	for path != "" {
 		part, tail, _ := strings.Cut(path, "/")
-		next, err := check.resolveComponent(dir, part, allowMissing)
+		next, err := check.resolveComponent(dir, part, storeTail != "")
 		if err != nil {
 			return "", err
 		}
 		if next == "" {
-			return "", confirmMissing(filepath.Join(dir, part), tail)
+			return "", confirmMissing(filepath.Join(dir, part), filepath.Join(tail, storeTail))
 		}
 		dir, path = next, tail
 	}
@@ -118,10 +162,11 @@ func (check *storeWalk) walk(dir string, path string, allowMissing bool) (string
 // resolveComponent returns an empty path and a nil error for an allowed missing entry.
 // A missing entry in a symlink target is an error.
 func (check *storeWalk) resolveComponent(dir string, part string, allowMissing bool) (string, error) {
-	if part == "" || part == "." {
+	if part == "" {
 		return dir, nil
 	}
-	path := filepath.Join(dir, part)
+	// A .. after a symlink can name a different parent from the lexical parent.
+	path := strings.TrimSuffix(dir, "/") + "/" + part
 	info, err := os.Lstat(path)
 	if allowMissing && errors.Is(err, fs.ErrNotExist) {
 		return "", nil
@@ -129,38 +174,66 @@ func (check *storeWalk) resolveComponent(dir string, part string, allowMissing b
 	if err != nil {
 		return "", err
 	}
-	if info.Mode()&fs.ModeSymlink != 0 {
-		return check.follow(path)
-	}
-	if err := check.checkDirectory(path, info); err != nil {
+	if err := check.checkAncestor(dir, path, info); err != nil {
 		return "", err
 	}
+	// Keep the link spelling for the next lookup.
+	// Equal directory identities do not guarantee the same mounts below them.
 	return path, nil
 }
 
-func (check *storeWalk) follow(link string) (string, error) {
-	// Share the hop budget across all targets in one candidate to bound cycles.
-	const maxHops = 40
-	check.hops++
-	if check.hops > maxHops {
-		return "", &fs.PathError{Op: "readlink", Path: link, Err: syscall.ELOOP}
+func (check *storeWalk) checkAncestor(parent string, path string, info fs.FileInfo) error {
+	if info.Mode()&fs.ModeSymlink != 0 {
+		return check.checkLink(parent, path)
 	}
-	target, err := os.Readlink(link)
-	if err != nil {
-		return "", err
-	}
-	// The kernel does not resolve an empty target to the link's directory.
-	if target == "" {
-		return "", &fs.PathError{Op: "readlink", Path: link, Err: syscall.ENOENT}
-	}
-	// A dangling symlink already occupies the path that the writer would need to create.
-	return check.walk(filepath.Dir(link), target, false)
-}
-
-func (check *storeWalk) checkDirectory(path string, info fs.FileInfo) error {
 	if !info.IsDir() {
 		return &fs.PathError{Op: "stat", Path: path, Err: syscall.ENOTDIR}
 	}
+	return check.checkIdentity(info)
+}
+
+func (check *storeWalk) checkLink(parent string, link string) error {
+	// One hop budget bounds all ancestor links, including cycles.
+	const maxHops = 40
+	check.hops++
+	if check.hops > maxHops {
+		return &fs.PathError{Op: "readlink", Path: link, Err: syscall.ELOOP}
+	}
+	target, err := os.Readlink(link)
+	if err != nil {
+		return err
+	}
+	// The kernel does not resolve an empty target to the link's directory.
+	if target == "" {
+		return &fs.PathError{Op: "readlink", Path: link, Err: syscall.ENOENT}
+	}
+	// A dangling symlink already occupies the path that the writer would need to create.
+	textPath, err := check.walk(parent, target, "")
+	if err != nil {
+		return err
+	}
+	return check.checkLinkDestination(link, textPath)
+}
+
+func (check *storeWalk) checkLinkDestination(link string, textPath string) error {
+	actual, err := os.Stat(link)
+	if err != nil {
+		return err
+	}
+	if identityErr := check.checkIdentity(actual); identityErr != nil {
+		return identityErr
+	}
+	expected, err := os.Stat(textPath)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(actual, expected) {
+		return fmt.Errorf("%s resolves to another file at %s", link, textPath)
+	}
+	return nil
+}
+
+func (check *storeWalk) checkIdentity(info fs.FileInfo) error {
 	if os.SameFile(info, check.workTree) || os.SameFile(info, check.commonDir) {
 		return errStoreOverlap
 	}
