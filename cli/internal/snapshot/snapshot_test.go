@@ -109,7 +109,8 @@ func TestRollbackRejectsUnsafeStoreWithoutLogging(t *testing.T) {
 			store := filepath.Join(path, "local-data")
 			result := Rollback(t.Context(), path, store, test.id)
 			requireRefusal(t, result, "INVALID_INPUT")
-			require.Equal(t, overlapMessage, result.Error.Message)
+			// The store error takes priority over the snapshot ID error.
+			require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR")
 			require.Equal(t, "not_attempted", result.Log)
 			require.Equal(t, test.want, result.SnapshotID)
 			requireAbsent(t, store)
