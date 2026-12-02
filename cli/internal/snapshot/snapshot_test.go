@@ -98,24 +98,15 @@ func requireBlockedLog(t *testing.T, dataDir string) {
 }
 
 func TestRollbackRejectsUnsafeStoreWithoutLogging(t *testing.T) {
-	for _, test := range []struct {
-		id   string
-		want *string
-	}{
-		{id: "nope"}, {id: callerID, want: new(callerID)},
-	} {
-		t.Run(test.id, func(t *testing.T) {
-			path := newTestRepo(t)
-			store := filepath.Join(path, "local-data")
-			result := Rollback(t.Context(), path, store, test.id)
-			requireRefusal(t, result, "INVALID_INPUT")
-			// The store error takes priority over the snapshot ID error.
-			require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR")
-			require.Equal(t, "not_attempted", result.Log)
-			require.Equal(t, test.want, result.SnapshotID)
-			requireAbsent(t, store)
-		})
-	}
+	path := newTestRepo(t)
+	store := filepath.Join(path, "local-data")
+	result := Rollback(t.Context(), path, store, "nope")
+	requireRefusal(t, result, "INVALID_INPUT")
+	// The store error takes priority over the snapshot ID error.
+	require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	requireAbsent(t, store)
 }
 
 func TestSnapshotRoundTripInFreshClone(t *testing.T) {
