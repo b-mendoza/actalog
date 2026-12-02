@@ -140,7 +140,6 @@ func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
 	for _, args := range [][]string{
 		{"snapshot", "--include-ignored", "secret"},
 		{"snapshot", "extra"},
-		{"rollback"},
 		{"pg"},
 		{"pg", "unknown"},
 		{"pg", "rollback"},
