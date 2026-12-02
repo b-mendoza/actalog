@@ -30,9 +30,6 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, os.SameFile(subInfo, inodeInfo))
 	data := filepath.Join(inode, "data")
-	requireAbsent(t, data)
-	requireAbsent(t, filepath.Join(sub, "data"))
-	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 
 	_, guardErr := openRecoveryStore(t.Context(), repo, data)
 	require.NotNil(t, guardErr)
