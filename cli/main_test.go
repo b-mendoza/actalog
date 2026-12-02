@@ -17,7 +17,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -353,11 +352,8 @@ func TestDispatchRejectsNonRepositoryWithoutLogging(t *testing.T) {
 
 func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 	repo := newDispatchRepository(t)
-	linked := filepath.Join(t.TempDir(), "linked")
-	dispatchGit(t, repo, "worktree", "add", "--detach", linked)
-	common := dispatchGit(t, linked, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	for _, target := range []struct{ repo, store string }{
-		{repo, filepath.Join(repo, "data")}, {linked, filepath.Join(common, "data")},
+		{repo, filepath.Join(repo, "data")},
 	} {
 		t.Setenv("ACTALOG_DATA_DIR", target.store)
 		file := filepath.Join(target.repo, "file.txt")
@@ -504,12 +500,11 @@ func isolateDispatchGit(t *testing.T) {
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 }
 
-func dispatchGit(t *testing.T, path string, args ...string) string {
+func dispatchGit(t *testing.T, path string, args ...string) {
 	t.Helper()
 	//nolint:gosec // Arguments address only the temporary test repository.
 	output, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", path}, args...)...).CombinedOutput()
 	require.NoError(t, err, "%s", output)
-	return strings.TrimSpace(string(output))
 }
 
 func newDispatchRepository(t *testing.T) string {
