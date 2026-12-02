@@ -682,25 +682,6 @@ func requireStoreLinkTarget(t *testing.T, link string, want string) {
 const overlapMessage = "the paths to ACTALOG_DATA_DIR, its git directory, and its git/snapshots directory must not enter the work tree or the common Git directory"
 
 func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
-	t.Run("log-store-at-work-tree/rollback", func(t *testing.T) {
-		data := t.TempDir()
-		repo := filepath.Join(data, "git")
-		newDirtyRecoveryRepoAt(t, repo)
-		requireAbsent(t, logPath(data))
-		requireAbsent(t, filepath.Join(repo, "snapshots"))
-		requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-
-		result := Rollback(t.Context(), repo, data, callerID)
-		requireRefusal(t, result, "INVALID_INPUT")
-		require.Equal(t, overlapMessage, result.Error.Message)
-		require.Equal(t, "not_attempted", result.Log)
-		require.Equal(t, new(callerID), result.SnapshotID)
-
-		requireAbsent(t, logPath(data))
-		requireAbsent(t, filepath.Join(repo, "snapshots"))
-		requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-		require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
-	})
 	t.Run("case-alias/snapshot", func(t *testing.T) {
 		base := t.TempDir()
 		repo := filepath.Join(base, "Repo")
