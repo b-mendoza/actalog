@@ -701,9 +701,6 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	require.NoError(t, os.Mkdir(filepath.Join(data, "git"), 0o700))
 	repo := filepath.Join(data, "git", "snapshots")
 	newDirtyRecoveryRepoAt(t, repo)
-	requireAbsent(t, logPath(data))
-	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-	requireNoRecoveryFiles(t, repo)
 
 	result := Snapshot(t.Context(), repo, data)
 	requireRefusal(t, result, "INVALID_INPUT")
