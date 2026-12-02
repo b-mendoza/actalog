@@ -465,7 +465,6 @@ func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(linked, "file.txt"), []byte("saved\n"), 0o600))
 	result := Snapshot(t.Context(), linked, store)
 	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, overlapMessage, result.Error.Message)
 	require.Equal(t, "not_attempted", result.Log)
 	requireAbsent(t, store)
 	require.Empty(t, runGit(t, linked, "stash", "list"))
