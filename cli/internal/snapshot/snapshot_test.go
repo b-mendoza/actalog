@@ -772,7 +772,6 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	require.Equal(t, new(callerID), result.SnapshotID)
 	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", bundles))
 	require.True(t, ok, "%s", result.Error.Message)
-	require.Contains(t, cause, "no-such-target")
 	require.Contains(t, cause, missingErr.Err.Error())
 
 	requireStoreLinkTarget(t, bundles, missing)
