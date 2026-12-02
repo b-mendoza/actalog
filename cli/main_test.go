@@ -130,7 +130,13 @@ func TestDispatchUsageSkipsConfiguration(t *testing.T) {
 	t.Setenv("ACTALOG_DATA_DIR", "relative")
 	var output bytes.Buffer
 	require.Equal(t, 1, dispatch(t.Context(), []string{"serve", "extra"}, &output, forbidStartup(t)))
-	assertUsageResult(t, output.Bytes())
+	result := decodeDispatchResult(t, output.Bytes())
+	require.Equal(t, "usage", result.Operation)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "INVALID_INPUT", result.Error.Code)
+	require.Contains(t, result.Error.Message, "serve")
+	require.Equal(t, "not_attempted", result.Log)
+	require.NotContains(t, output.String(), "synthetic_credential")
 }
 
 func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
