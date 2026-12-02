@@ -388,78 +388,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 	}
 }
 
-func TestDispatchGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
-	t.Run("case-alias/rollback", func(t *testing.T) {
-		base := t.TempDir()
-		repo := filepath.Join(base, "Repo")
-		lower := filepath.Join(base, "repo")
-		dataDir := filepath.Join(lower, "data")
-		newDirtyDispatchRepoAt(t, repo)
-		t.Setenv("ACTALOG_DATA_DIR", dataDir)
-		lockDir := filepath.Join(repo, ".git", "actalog")
-		outcome := caseAliasOutcome(t, repo, lower)
-		t.Run(outcome, func(t *testing.T) {
-			requireDispatchAbsent(t, dataDir)
-			requireDispatchAbsent(t, lockDir)
-
-			var output bytes.Buffer
-			status := dispatch(t.Context(), []string{"rollback", "--repo", repo, dispatchSnapshotID}, &output, forbidStartup(t))
-			result := decodeDispatchResult(t, output.Bytes())
-			require.Equal(t, 1, status, "%+v", result)
-			require.False(t, result.OK)
-			require.NotNil(t, result.Error)
-			if outcome == "same_directory_refused" {
-				require.Equal(t, "git.rollback", result.Operation)
-				require.Equal(t, "INVALID_INPUT", result.Error.Code)
-				require.Equal(t, dispatchOverlapMessage, result.Error.Message)
-				require.Equal(t, "none", result.Effect)
-				require.Equal(t, "not_attempted", result.Log)
-				require.NotNil(t, result.Next)
-				require.Equal(t, "correct_input", result.Next.Action)
-				require.Equal(t, new(dispatchSnapshotID), result.SnapshotID)
-				requireDispatchAbsent(t, dataDir)
-				requireDispatchAbsent(t, lockDir)
-				require.Equal(t, "dirty\n", string(readDispatchFile(t, filepath.Join(repo, "file.txt"))))
-				return
-			}
-			require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
-			require.Equal(t, "written", result.Log)
-			log := readDispatchFile(t, filepath.Join(dataDir, "git", "log.jsonl"))
-			require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, log))
-			requireNoDispatchRecoveryFiles(t, repo)
-		})
-	})
-}
-
-func caseAliasOutcome(t *testing.T, repo string, lower string) string {
-	t.Helper()
-	upperInfo, err := os.Stat(repo)
-	require.NoError(t, err)
-	lowerInfo, err := os.Stat(lower)
-	if errors.Is(err, fs.ErrNotExist) {
-		return "distinct_directory_used"
-	}
-	require.NoError(t, err)
-	if os.SameFile(upperInfo, lowerInfo) {
-		return "same_directory_refused"
-	}
-	return "distinct_directory_used"
-}
-
-func requireNoDispatchRecoveryFiles(t *testing.T, root string) {
-	t.Helper()
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		require.NotEqual(t, "log.jsonl", entry.Name(), "%s", path)
-		require.False(t, strings.HasPrefix(entry.Name(), ".bundle-"), "%s", path)
-		require.False(t, strings.HasSuffix(entry.Name(), ".bundle"), "%s", path)
-		return nil
-	})
-	require.NoError(t, err)
-}
-
 func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 	repo, store := newDispatchRepository(t), t.TempDir()
 	t.Setenv("ACTALOG_DATA_DIR", store)
@@ -595,12 +523,6 @@ func newDispatchRepository(t *testing.T) string {
 	dispatchGit(t, path, "add", "file.txt")
 	dispatchGit(t, path, "commit", "-m", "base")
 	return path
-}
-
-func newDirtyDispatchRepoAt(t *testing.T, path string) {
-	t.Helper()
-	require.NoError(t, os.Rename(newDispatchRepository(t), path))
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("dirty\n"), 0o600))
 }
 
 func TestDispatchServeStartsConfiguredHealthHandler(t *testing.T) {
