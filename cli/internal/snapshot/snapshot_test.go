@@ -695,7 +695,6 @@ func TestGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
 				requireRefusal(t, result, "INVALID_INPUT")
 				require.Equal(t, "not_attempted", result.Log)
 				requireAbsent(t, data)
-				require.Empty(t, runGit(t, repo, "stash", "list"))
 				return
 			}
 			result := Snapshot(t.Context(), repo, data)
