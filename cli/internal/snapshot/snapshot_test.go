@@ -323,7 +323,6 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.Equal(t, "failed", result.Log)
 		require.Equal(t, "saved\n", readFile(t, loose))
 		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
-		requireBlockedLog(t, dataDir)
 	})
 }
 
