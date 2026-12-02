@@ -2,12 +2,14 @@ package snapshot
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -210,7 +212,8 @@ func TestSnapshotRemovesTemporaryBundleWhenGitFails(t *testing.T) {
 
 func TestCleanSnapshotDoesNotMoveHead(t *testing.T) {
 	path := newTestRepo(t)
-	dataDir := t.TempDir()
+	dataDir := filepath.Join(t.TempDir(), "data")
+	requireAbsent(t, dataDir)
 	before := runGit(t, path, "rev-parse", "HEAD")
 	result := Snapshot(t.Context(), path, dataDir)
 	require.Nil(t, result.Error)
@@ -722,6 +725,110 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
+type linkedRollbackStore struct {
+	repo, id, before, status, moved string
+}
+
+func newLinkedRollbackStore(t *testing.T, data string, entry string) linkedRollbackStore {
+	t.Helper()
+	repo := filepath.Join(t.TempDir(), "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	saved := Snapshot(t.Context(), repo, data)
+	require.True(t, saved.OK, "%+v", saved.Error)
+	require.NotNil(t, saved.SnapshotID)
+	bundle := savedBundle(data, *saved.SnapshotID)
+	original, err := os.Lstat(bundle)
+	require.NoError(t, err)
+	require.True(t, original.Mode().IsRegular())
+	runGit(t, repo, "restore", "file.txt")
+	before := readFile(t, filepath.Join(repo, "file.txt"))
+	require.Equal(t, "base\n", before)
+	status := runGit(t, repo, "status", "--porcelain=v1")
+	require.Empty(t, status)
+
+	moved := filepath.Join(t.TempDir(), "moved")
+	require.NoError(t, os.Rename(entry, moved))
+	require.NoError(t, os.Symlink(moved, entry))
+	for _, path := range []string{filepath.Clean(data), filepath.Join(data, "git"), filepath.Join(data, "git", "snapshots")} {
+		info, statErr := os.Lstat(path)
+		require.NoError(t, statErr)
+		require.Equal(t, path == entry, info.Mode()&fs.ModeSymlink != 0, "%s", path)
+		require.Equal(t, path != entry, info.IsDir(), "%s", path)
+	}
+	reachable, err := os.Lstat(bundle)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(original, reachable))
+	return linkedRollbackStore{repo: repo, id: *saved.SnapshotID, before: before, status: status, moved: moved}
+}
+
+func (fixture linkedRollbackStore) requireRefused(t *testing.T, result recovery.Result, entry string) {
+	t.Helper()
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "store directory must not be a symlink: "+entry, result.Error.Message)
+	require.Equal(t, "not_attempted", result.Log)
+	require.Equal(t, &fixture.id, result.SnapshotID)
+	require.Equal(t, fixture.before, readFile(t, filepath.Join(fixture.repo, "file.txt")))
+	require.Equal(t, fixture.status, runGit(t, fixture.repo, "status", "--porcelain=v1"))
+}
+
+func TestGitStoreDirectoryRefusal(t *testing.T) {
+	t.Run("rollback_git_symlink", func(t *testing.T) {
+		data := t.TempDir()
+		entry := filepath.Join(data, "git")
+		fixture := newLinkedRollbackStore(t, data, entry)
+		log := filepath.Join(fixture.moved, "log.jsonl")
+		require.NoError(t, os.Remove(log))
+		requireAbsent(t, log)
+		result := Rollback(t.Context(), fixture.repo, data, fixture.id)
+		fixture.requireRefused(t, result, entry)
+		requireAbsent(t, log)
+	})
+
+	t.Run("rollback_snapshots_symlink", func(t *testing.T) {
+		parent := t.TempDir()
+		link := filepath.Join(t.TempDir(), "link")
+		require.NoError(t, os.Symlink(parent, link))
+		data := link + "/./data"
+		entry := filepath.Join(data, "git", "snapshots")
+		fixture := newLinkedRollbackStore(t, data, entry)
+		log := logPath(filepath.Join(parent, "data"))
+		before := readFile(t, log)
+		result := Rollback(t.Context(), fixture.repo, data, fixture.id)
+		fixture.requireRefused(t, result, entry)
+		require.Equal(t, before, readFile(t, log))
+	})
+
+	t.Run("rollback_data_symlink", func(t *testing.T) {
+		data := filepath.Join(t.TempDir(), "data")
+		fixture := newLinkedRollbackStore(t, data, data)
+		log := logPath(fixture.moved)
+		before := readFile(t, log)
+		result := Rollback(t.Context(), fixture.repo, data, fixture.id)
+		fixture.requireRefused(t, result, data)
+		require.Equal(t, before, readFile(t, log))
+	})
+
+	t.Run("rollback_snapshots_file", func(t *testing.T) {
+		repo, data := newTestRepo(t), t.TempDir()
+		require.NoError(t, os.Mkdir(filepath.Join(data, "git"), 0o700))
+		entry := filepath.Join(data, "git", "snapshots")
+		require.NoError(t, os.WriteFile(entry, []byte("not a directory"), 0o600))
+		requireAbsent(t, logPath(data))
+		file := filepath.Join(repo, "file.txt")
+		before := readFile(t, file)
+		status := runGit(t, repo, "status", "--porcelain=v1")
+
+		result := Rollback(t.Context(), repo, data, callerID)
+		requireRefusal(t, result, "INVALID_INPUT")
+		require.Equal(t, "not_attempted", result.Log)
+		require.Equal(t, new(callerID), result.SnapshotID)
+		require.Equal(t, before, readFile(t, file))
+		require.Equal(t, status, runGit(t, repo, "status", "--porcelain=v1"))
+		requireAbsent(t, logPath(data))
+		require.Equal(t, "store directory is not a directory: "+entry, result.Error.Message)
+	})
+}
+
 func TestSnapshotRejectsDanglingStoreAncestor(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
@@ -749,6 +856,87 @@ func TestSnapshotRejectsDanglingStoreAncestor(t *testing.T) {
 	requireAbsent(t, filepath.Join(common, "actalog"))
 }
 
+func TestSnapshotRejectsUnsearchableStoreAncestor(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	closed, out := filepath.Join(base, "closed"), filepath.Join(base, "out")
+	require.NoError(t, os.Mkdir(closed, 0o700))
+	closedInfo, err := os.Stat(closed)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.Chmod(closed, closedInfo.Mode().Perm())) })
+	require.NoError(t, os.Chmod(closed, 0o000))
+	require.NoError(t, os.Mkdir(out, 0o700))
+	link := filepath.Join(base, "link")
+	require.NoError(t, os.Symlink("closed/../out", link))
+	data := filepath.Join(link, "data")
+	file := filepath.Join(repo, "file.txt")
+	before := readFile(t, file)
+	status := runGit(t, repo, "status", "--porcelain=v1")
+	common := strings.TrimSpace(runGit(t, repo, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+
+	_, probeErr := os.Stat(link)
+	require.True(t, probeErr == nil || errors.Is(probeErr, syscall.EACCES), "stat link: %v", probeErr)
+
+	result := Snapshot(t.Context(), repo, data)
+	if probeErr == nil {
+		t.Log("kernel resolved the link; check the completed snapshot")
+		require.True(t, result.OK, "%+v", result.Error)
+		require.Equal(t, "completed", result.Effect)
+		require.Equal(t, "written", result.Log)
+		return
+	}
+
+	t.Log("kernel denied search through the link; check the early refusal")
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, syscall.EACCES.Error())
+	require.Equal(t, before, readFile(t, file))
+	require.Equal(t, status, runGit(t, repo, "status", "--porcelain=v1"))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+	require.Empty(t, runGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
+	requireAbsent(t, filepath.Join(common, "actalog"))
+	requireAbsent(t, filepath.Join(out, "data"))
+}
+
+func TestRollbackRejectsStoreAtPathLengthLimit(t *testing.T) {
+	parent := t.TempDir()
+	// Reduce the next component when it would make the data path too long.
+	// Stop when not even a one-byte component fits.
+	const componentWidth = 128
+	for width := componentWidth; width > 0; {
+		next := filepath.Join(parent, strings.Repeat("d", width))
+		_, err := os.Lstat(filepath.Join(next, "data"))
+		if errors.Is(err, syscall.ENAMETOOLONG) {
+			width /= 2
+			continue
+		}
+		require.ErrorIs(t, err, fs.ErrNotExist)
+		require.NoError(t, os.Mkdir(next, 0o700))
+		parent = next
+	}
+	data := filepath.Join(parent, "data")
+	requireAbsent(t, data)
+	_, err := os.Lstat(filepath.Join(data, "git"))
+	require.ErrorIs(t, err, syscall.ENAMETOOLONG)
+
+	repo := newTestRepo(t)
+	file := filepath.Join(repo, "file.txt")
+	before := readFile(t, file)
+	result := Rollback(t.Context(), repo, data, callerID)
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Equal(t, new(callerID), result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, syscall.ENAMETOOLONG.Error())
+	requireAbsent(t, data)
+	require.Equal(t, before, readFile(t, file))
+}
+
 func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
@@ -765,6 +953,54 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	requireAbsent(t, missing)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+}
+
+func TestSnapshotFortySymlinkHopsFollowKernelLimit(t *testing.T) {
+	base, baseErr := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, baseErr)
+	realDir := filepath.Join(base, "real")
+	require.NoError(t, os.Mkdir(realDir, 0o700))
+	target := "real"
+	for hop := 1; hop <= 40; hop++ {
+		link := fmt.Sprintf("l%d", hop)
+		require.NoError(t, os.Symlink(target, filepath.Join(base, link)))
+		target = link
+	}
+	data := filepath.Join(base, target, "data")
+	repo := filepath.Join(filepath.Dir(realDir), "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	_, probeErr := os.Stat(filepath.Dir(data))
+	if probeErr != nil {
+		require.ErrorIs(t, probeErr, syscall.ELOOP)
+	}
+
+	result := Snapshot(t.Context(), repo, data)
+	if probeErr == nil {
+		t.Log("kernel resolved 40 hops; check the completed snapshot")
+		require.True(t, result.OK, "%+v", result.Error)
+		require.Equal(t, "completed", result.Effect)
+		require.Equal(t, "written", result.Log)
+		require.NotNil(t, result.SnapshotID)
+		info, err := os.Lstat(savedBundle(filepath.Join(realDir, "data"), *result.SnapshotID))
+		require.NoError(t, err)
+		require.True(t, info.Mode().IsRegular())
+		return
+	}
+
+	t.Log("kernel refused 40 hops; check the early refusal")
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+	require.Nil(t, result.SnapshotID)
+	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
+	require.True(t, ok, "%s", result.Error.Message)
+	require.Contains(t, cause, syscall.ELOOP.Error())
+	entries, err := os.ReadDir(realDir)
+	require.NoError(t, err)
+	require.Empty(t, entries)
+	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
+	require.Empty(t, runGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
+	require.Empty(t, runGit(t, repo, "stash", "list"))
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 }
 
 func TestSnapshotUsesKernelParentOfPivot(t *testing.T) {
