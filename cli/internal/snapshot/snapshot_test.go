@@ -530,22 +530,24 @@ func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
 	require.Equal(t, "other\n", readFile(t, filepath.Join(other, "file.txt")))
 }
 
-func TestSnapshotRejectsByteChangingGitSettings(t *testing.T) {
-	for _, setting := range []string{"autocrlf", "attributes"} {
-		t.Run(setting, func(t *testing.T) {
-			path := newTestRepo(t)
-			if setting == "autocrlf" {
-				runGit(t, path, "config", "core.autocrlf", "true")
-			} else {
-				require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt text eol=crlf\n"), 0o600))
-			}
-			require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-			result := Snapshot(t.Context(), path, t.TempDir())
-			requireRefusal(t, result, "UNSUPPORTED_TARGET")
-			require.Equal(t, "saved\n", readFile(t, filepath.Join(path, "file.txt")))
-			require.Empty(t, runGit(t, path, "stash", "list"))
-		})
-	}
+func TestSnapshotRejectsAutoCRLF(t *testing.T) {
+	path := newTestRepo(t)
+	runGit(t, path, "config", "core.autocrlf", "true")
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	result := Snapshot(t.Context(), path, t.TempDir())
+	requireRefusal(t, result, "UNSUPPORTED_TARGET")
+	require.Equal(t, "saved\n", readFile(t, filepath.Join(path, "file.txt")))
+	require.Empty(t, runGit(t, path, "stash", "list"))
+}
+
+func TestSnapshotRejectsByteChangingAttributes(t *testing.T) {
+	path := newTestRepo(t)
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt text eol=crlf\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
+	result := Snapshot(t.Context(), path, t.TempDir())
+	requireRefusal(t, result, "UNSUPPORTED_TARGET")
+	require.Equal(t, "saved\n", readFile(t, filepath.Join(path, "file.txt")))
+	require.Empty(t, runGit(t, path, "stash", "list"))
 }
 
 func TestRollbackRejectsByteChangingAttributesForAbsentSavedPath(t *testing.T) {
