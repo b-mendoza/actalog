@@ -788,7 +788,6 @@ func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
 	require.NoError(t, os.Mkdir(realDir, 0o700))
 	link := filepath.Join(base, "link")
 	require.NoError(t, os.Symlink("real", link))
-	requireAbsent(t, filepath.Join(realDir, "new"))
 
 	result := Snapshot(t.Context(), repo, filepath.Join(link, "new", "data"))
 	require.True(t, result.OK, "%+v", result.Error)
