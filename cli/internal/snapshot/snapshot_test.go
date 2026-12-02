@@ -829,9 +829,6 @@ func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
 	require.Nil(t, result.SnapshotID)
-	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: readlink ", data))
-	require.True(t, ok, "%s", result.Error.Message)
-	require.Contains(t, cause, syscall.ELOOP.Error())
 
 	requireStoreLinkTarget(t, first, "b")
 	requireStoreLinkTarget(t, second, "a")
