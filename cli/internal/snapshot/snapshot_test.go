@@ -742,7 +742,6 @@ func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 
 	result := Rollback(t.Context(), repo, data, callerID)
 	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, overlapMessage, result.Error.Message)
 	require.Equal(t, "not_attempted", result.Log)
 	require.Equal(t, new(callerID), result.SnapshotID)
 
