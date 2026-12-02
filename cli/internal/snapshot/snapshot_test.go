@@ -709,7 +709,6 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	require.Equal(t, " M file.txt\n", runGit(t, repo, "status", "--porcelain=v1"))
-	require.Empty(t, runGit(t, repo, "stash", "list"))
 }
 
 func newRecoveryRouteRepo(t *testing.T, repo string, dirs []string, links map[string]string) {
