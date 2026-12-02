@@ -271,16 +271,6 @@ func TestRollbackDoesNotOverwriteLocalChanges(t *testing.T) {
 	require.Equal(t, "local\n", readFile(t, filepath.Join(path, "file.txt")))
 }
 
-func requireCompletedLogFailure(t *testing.T, result recovery.Result) {
-	t.Helper()
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOG_FAILED", result.Error.Code)
-	require.Contains(t, result.Error.Message, "local log failed")
-	require.Equal(t, "completed", result.Effect)
-	require.Equal(t, "failed", result.Log)
-}
-
 func observeLockedFinish(t *testing.T, lock string) resultFinisher {
 	t.Helper()
 	return func(storeDir string, result recovery.Result, err error) recovery.Result {
@@ -324,8 +314,13 @@ func TestLockOutlivesResultAppend(t *testing.T) {
 		require.NoError(t, os.Mkdir(logPath(dataDir), 0o700))
 		finish := observeLockedFinish(t, lockFile(path))
 		result := finish.rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-		requireCompletedLogFailure(t, result)
+		require.False(t, result.OK)
+		require.NotNil(t, result.Error)
+		require.Equal(t, "LOG_FAILED", result.Error.Code)
+		require.Contains(t, result.Error.Message, "local log failed")
 		require.Contains(t, result.Error.Message, "operation.lock")
+		require.Equal(t, "completed", result.Effect)
+		require.Equal(t, "failed", result.Log)
 		require.Equal(t, "saved\n", readFile(t, loose))
 		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
 		requireBlockedLog(t, dataDir)
