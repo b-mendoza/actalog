@@ -611,6 +611,7 @@ func TestLinkedWorktreeUsesCommonOperationLock(t *testing.T) {
 
 	capture := Snapshot(t.Context(), linked, dataDir)
 	requireRefusal(t, capture, "LOCK_HELD")
+	require.Equal(t, "wait_for_lock", capture.Next.Action)
 	require.Contains(t, capture.Error.Message, lockFile(path))
 	require.Equal(t, "written", capture.Log)
 	restored := Rollback(t.Context(), linked, dataDir, *saved.SnapshotID)

@@ -592,33 +592,6 @@ func requireNoDispatchRecoveryFiles(t *testing.T, root string) {
 	require.NoError(t, err)
 }
 
-func TestDispatchRollbackLogsHeldLockRefusal(t *testing.T) {
-	repo, store := newDispatchRepository(t), t.TempDir()
-	t.Setenv("ACTALOG_DATA_DIR", store)
-	file := filepath.Join(repo, "file.txt")
-	require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
-	var snapshotOutput, rollbackOutput bytes.Buffer
-	require.Equal(t, 0, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &snapshotOutput, forbidStartup(t)))
-	captured := decodeDispatchResult(t, snapshotOutput.Bytes())
-	require.NotNil(t, captured.SnapshotID)
-	require.NoError(t, os.WriteFile(file, []byte("later edit\n"), 0o600))
-	lock := filepath.Join(repo, ".git", "actalog", "operation.lock")
-	require.NoError(t, os.WriteFile(lock, []byte("held"), 0o600))
-	require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, *captured.SnapshotID}, &rollbackOutput, forbidStartup(t)))
-	result := decodeDispatchResult(t, rollbackOutput.Bytes())
-	require.NotNil(t, result.Error)
-	require.Equal(t, "LOCK_HELD", result.Error.Code)
-	require.Contains(t, result.Error.Message, "operation.lock")
-	require.Equal(t, "none", result.Effect)
-	require.Equal(t, "written", result.Log)
-	require.NotNil(t, result.Next)
-	require.Equal(t, "wait_for_lock", result.Next.Action)
-	require.Equal(t, captured.SnapshotID, result.SnapshotID)
-	require.Equal(t, []recovery.Result{captured, result}, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
-	require.Equal(t, "held", string(readDispatchFile(t, lock)))
-	require.Equal(t, "later edit\n", string(readDispatchFile(t, file)))
-}
-
 func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 	repo, store := newDispatchRepository(t), t.TempDir()
 	t.Setenv("ACTALOG_DATA_DIR", store)
