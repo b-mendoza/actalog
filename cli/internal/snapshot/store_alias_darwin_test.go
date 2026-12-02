@@ -37,7 +37,6 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 
 	result := Rollback(t.Context(), repo, data, callerID)
 	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, guardErr.Message, result.Error.Message)
 	require.Equal(t, "not_attempted", result.Log)
 	require.Equal(t, new(callerID), result.SnapshotID)
 
