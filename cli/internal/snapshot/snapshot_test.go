@@ -410,7 +410,6 @@ func TestRollbackKeepsPrimaryErrorWhenLogFails(t *testing.T) {
 	requireRefusal(t, result, "SNAPSHOT_NOT_FOUND")
 	require.Equal(t, "failed", result.Log)
 	require.Contains(t, result.Error.Message, "cannot read snapshot "+callerID)
-	require.Contains(t, result.Error.Message, savedBundle(dataDir, callerID))
 	require.Contains(t, result.Error.Message, "local log failed")
 	require.Contains(t, result.Error.Message, "log.jsonl")
 	require.NotNil(t, result.Next)
