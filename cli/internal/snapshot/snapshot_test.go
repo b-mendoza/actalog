@@ -646,15 +646,6 @@ func newDirtyRecoveryRepoAt(t *testing.T, repo string) {
 	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("dirty\n"), 0o600))
 }
 
-func requireSameDirectory(t *testing.T, left string, right string) {
-	t.Helper()
-	a, err := os.Stat(left)
-	require.NoError(t, err)
-	b, err := os.Stat(right)
-	require.NoError(t, err)
-	require.True(t, os.SameFile(a, b), "%s and %s", left, right)
-}
-
 func requireStoreLinkTarget(t *testing.T, link string, want string) {
 	t.Helper()
 	target, err := os.Readlink(link)
@@ -707,7 +698,11 @@ func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	require.NoError(t, os.Symlink(in, filepath.Join(outside, "pivot")))
 	require.NoError(t, os.Symlink(target, filepath.Join(repo, "gate")))
 	data := filepath.Join(outside, "chain", "data")
-	requireSameDirectory(t, data, filepath.Join(target, "data"))
+	routed, err := os.Stat(data)
+	require.NoError(t, err)
+	direct, err := os.Stat(filepath.Join(target, "data"))
+	require.NoError(t, err)
+	require.True(t, os.SameFile(routed, direct))
 
 	result := Rollback(t.Context(), repo, data, callerID)
 	requireRefusal(t, result, "INVALID_INPUT")
