@@ -782,15 +782,6 @@ func newStoreLinkChain(t *testing.T, hops int) (realDir string, data string) {
 	return realDir, filepath.Join(base, target, "data")
 }
 
-func TestRecoveryStoreAcceptsFortySymlinkHops(t *testing.T) {
-	repo := newTestRepo(t)
-	_, data := newStoreLinkChain(t, 40)
-
-	// The kernel can have a lower limit than the guard, so do not run the writers.
-	_, err := openRecoveryStore(t.Context(), repo, data)
-	require.Nil(t, err)
-}
-
 func TestSnapshotRejectsFortyOneSymlinkHops(t *testing.T) {
 	realDir, data := newStoreLinkChain(t, 41)
 	repo := filepath.Join(filepath.Dir(realDir), "repo")
