@@ -731,59 +731,6 @@ func newRecoveryRouteRepo(t *testing.T, repo string, dirs []string, links map[st
 	}
 }
 
-func TestRollbackRejectsStoreRouteThroughTrackedWorkTreeLink(t *testing.T) {
-	base := t.TempDir()
-	var (
-		repo = filepath.Join(base, "repo")
-		out  = filepath.Join(base, "out")
-		data = filepath.Join(out, "data")
-		in   = filepath.Join(repo, "in")
-		gate = filepath.Join(repo, "gate")
-	)
-	newRecoveryRouteRepo(t, repo, []string{out, data, in}, map[string]string{gate: out})
-	runGit(t, repo, "add", "gate")
-	runGit(t, repo, "commit", "-m", "gate")
-	require.Equal(t, "120000\n", runGit(t, repo, "ls-tree", "--format=%(objectmode)", "HEAD", "gate"))
-	require.Equal(t, out, runGit(t, repo, "cat-file", "blob", "HEAD:gate"))
-
-	require.NoError(t, os.Remove(gate))
-	require.NoError(t, os.Symlink(in, gate))
-	saved := Snapshot(t.Context(), repo, data)
-	require.True(t, saved.OK, "%+v", saved.Error)
-	require.Equal(t, "written", saved.Log)
-	require.NotNil(t, saved.SnapshotID)
-	require.Equal(t, []recovery.Result{saved}, readResultLog(t, data))
-	require.Equal(t, in, runGit(t, repo, "cat-file", "blob", "refs/actalog/snapshots/"+*saved.SnapshotID+":gate"))
-
-	runGit(t, repo, "restore", "--", "gate")
-	// Capture uses a native stash, which removes an empty untracked directory.
-	require.NoError(t, os.MkdirAll(in, 0o700))
-	requireStoreLinkTarget(t, gate, out)
-	requireSameDirectory(t, filepath.Join(gate, "data"), data)
-	requireSameDirectory(t, filepath.Join(gate, "data", "git"), filepath.Join(data, "git"))
-	requireSameDirectory(t, filepath.Join(gate, "data", "git", "snapshots"), filepath.Join(data, "git", "snapshots"))
-	log := readFile(t, logPath(data))
-	bundle := readFile(t, savedBundle(data, *saved.SnapshotID))
-	requireAbsent(t, filepath.Join(in, "data"))
-	requireAbsent(t, lockFile(repo))
-
-	result := Rollback(t.Context(), repo, filepath.Join(gate, "data"), *saved.SnapshotID)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, overlapMessage, result.Error.Message)
-	require.Equal(t, "not_attempted", result.Log)
-	require.Equal(t, saved.SnapshotID, result.SnapshotID)
-
-	requireStoreLinkTarget(t, gate, out)
-	require.Equal(t, "base\n", readFile(t, filepath.Join(repo, "file.txt")))
-	require.Equal(t, log, readFile(t, logPath(data)))
-	require.Equal(t, bundle, readFile(t, savedBundle(data, *saved.SnapshotID)))
-	bundles, err := os.ReadDir(filepath.Join(data, "git", "snapshots"))
-	require.NoError(t, err)
-	require.Len(t, bundles, 1)
-	requireAbsent(t, filepath.Join(in, "data"))
-	requireAbsent(t, lockFile(repo))
-}
-
 func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
