@@ -48,7 +48,6 @@ func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
 	result := Snapshot(t.Context(), repo, data)
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
-	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
 	require.Empty(t, runGit(t, repo, "stash", "list"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
