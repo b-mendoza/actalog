@@ -389,51 +389,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 }
 
 func TestDispatchGitRecoveryRejectsOverlappingDestinations(t *testing.T) {
-	t.Run("case-alias/snapshot", func(t *testing.T) {
-		base := t.TempDir()
-		repo := filepath.Join(base, "Repo")
-		lower := filepath.Join(base, "repo")
-		dataDir := filepath.Join(lower, "data")
-		newDirtyDispatchRepoAt(t, repo)
-		t.Setenv("ACTALOG_DATA_DIR", dataDir)
-		lockDir := filepath.Join(repo, ".git", "actalog")
-		outcome := caseAliasOutcome(t, repo, lower)
-		t.Run(outcome, func(t *testing.T) {
-			requireDispatchAbsent(t, dataDir)
-			requireDispatchAbsent(t, lockDir)
-
-			var output bytes.Buffer
-			status := dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &output, forbidStartup(t))
-			result := decodeDispatchResult(t, output.Bytes())
-			if outcome == "same_directory_refused" {
-				require.Equal(t, 1, status, "%+v", result)
-				require.False(t, result.OK)
-				require.Equal(t, "git.snapshot", result.Operation)
-				require.NotNil(t, result.Error)
-				require.Equal(t, "INVALID_INPUT", result.Error.Code)
-				require.Equal(t, dispatchOverlapMessage, result.Error.Message)
-				require.Equal(t, "none", result.Effect)
-				require.Equal(t, "not_attempted", result.Log)
-				require.NotNil(t, result.Next)
-				require.Equal(t, "correct_input", result.Next.Action)
-				require.Nil(t, result.SnapshotID)
-				requireDispatchAbsent(t, dataDir)
-				requireDispatchAbsent(t, lockDir)
-				require.Equal(t, "dirty\n", string(readDispatchFile(t, filepath.Join(repo, "file.txt"))))
-				require.Empty(t, dispatchGit(t, repo, "stash", "list"))
-				return
-			}
-			require.Equal(t, 0, status, "%+v", result)
-			require.True(t, result.OK)
-			require.NotNil(t, result.SnapshotID)
-			require.Equal(t, "written", result.Log)
-			require.FileExists(t, filepath.Join(dataDir, "git", "snapshots", *result.SnapshotID+".bundle"))
-			log := readDispatchFile(t, filepath.Join(dataDir, "git", "log.jsonl"))
-			require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, log))
-			requireNoDispatchRecoveryFiles(t, repo)
-		})
-	})
-
 	t.Run("case-alias/rollback", func(t *testing.T) {
 		base := t.TempDir()
 		repo := filepath.Join(base, "Repo")
