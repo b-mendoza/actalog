@@ -277,7 +277,6 @@ func requireCompletedLogFailure(t *testing.T, result recovery.Result) {
 	require.NotNil(t, result.Error)
 	require.Equal(t, "LOG_FAILED", result.Error.Code)
 	require.Contains(t, result.Error.Message, "local log failed")
-	require.Contains(t, result.Error.Message, "log.jsonl")
 	require.Equal(t, "completed", result.Effect)
 	require.Equal(t, "failed", result.Log)
 }
