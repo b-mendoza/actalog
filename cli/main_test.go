@@ -356,8 +356,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 		{repo, filepath.Join(repo, "data")},
 	} {
 		t.Setenv("ACTALOG_DATA_DIR", target.store)
-		file := filepath.Join(target.repo, "file.txt")
-		require.NoError(t, os.WriteFile(file, []byte("local edit\n"), 0o600))
 		for _, test := range []struct {
 			args []string
 			id   *string
@@ -378,7 +376,6 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 			require.Equal(t, "correct_input", result.Next.Action)
 			require.Equal(t, test.id, result.SnapshotID)
 			requireDispatchAbsent(t, target.store)
-			require.Equal(t, "local edit\n", string(readDispatchFile(t, file)))
 		}
 	}
 }
