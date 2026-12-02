@@ -518,6 +518,7 @@ func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
 	other := newTestRepo(t)
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("selected\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(other, "file.txt"), []byte("other\n"), 0o600))
+	runGit(t, other, "add", "file.txt")
 	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
 	t.Setenv("GIT_WORK_TREE", other)
 	t.Setenv("GIT_INDEX_FILE", filepath.Join(other, ".git", "index"))
