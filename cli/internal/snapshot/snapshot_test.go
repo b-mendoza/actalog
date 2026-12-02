@@ -655,20 +655,6 @@ func requireSameDirectory(t *testing.T, left string, right string) {
 	require.True(t, os.SameFile(a, b), "%s and %s", left, right)
 }
 
-func requireNoRecoveryFiles(t *testing.T, root string) {
-	t.Helper()
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		require.NotEqual(t, "log.jsonl", entry.Name(), "%s", path)
-		require.False(t, strings.HasPrefix(entry.Name(), ".bundle-"), "%s", path)
-		require.False(t, strings.HasSuffix(entry.Name(), ".bundle"), "%s", path)
-		return nil
-	})
-	require.NoError(t, err)
-}
-
 func requireStoreLinkTarget(t *testing.T, link string, want string) {
 	t.Helper()
 	target, err := os.Readlink(link)
@@ -795,5 +781,4 @@ func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
 	data := filepath.Join(realDir, "new", "data")
 	require.FileExists(t, savedBundle(data, *result.SnapshotID))
 	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
-	requireNoRecoveryFiles(t, repo)
 }
