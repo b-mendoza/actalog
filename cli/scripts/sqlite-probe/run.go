@@ -168,7 +168,11 @@ func driverVersion() (string, error) {
 	if !ok {
 		return "", errors.New("build information is absent")
 	}
-	for _, dep := range info.Deps {
+	return driverVersionIn(info.Deps)
+}
+
+func driverVersionIn(deps []*debug.Module) (string, error) {
+	for _, dep := range deps {
 		if dep.Path != driverModule {
 			continue
 		}
