@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
+const CAPTION_ID = "proposed-terminal-caption";
 const PANEL_TAB_INDEX = 0;
 const TERMINAL_PANEL = {
   analyticsTab: "terminal",
@@ -20,8 +21,6 @@ const PANELS = [TERMINAL_PANEL, LOG_PANEL] as const;
 export function ProposedTerminal() {
   const [activePanel, setActivePanel] =
     useState<(typeof PANELS)[number]>(TERMINAL_PANEL);
-  const isLog = activePanel === LOG_PANEL;
-  const captionId = isLog ? "record-caption" : "terminal-caption";
 
   return (
     <figure className="border-terminal-border bg-terminal-bg text-terminal-text overflow-hidden rounded-[12px] border">
@@ -53,17 +52,18 @@ export function ProposedTerminal() {
       </div>
       <figcaption
         className="font-geist-sans text-terminal-muted px-4 pt-3 text-[length:0.875rem] leading-[1.43]"
-        id={captionId}
+        id={CAPTION_ID}
       >
         {activePanel.caption}
       </figcaption>
       <section
-        aria-labelledby={captionId}
+        aria-describedby={CAPTION_ID}
+        aria-label={activePanel.label}
         className="landing-focusable-terminal min-h-[12rem] overflow-x-auto p-4"
         tabIndex={PANEL_TAB_INDEX}
       >
         <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
-          {isLog ? (
+          {activePanel === LOG_PANEL ? (
             <>
               <span className="text-terminal-signed">run_7f3a</span>
               {
