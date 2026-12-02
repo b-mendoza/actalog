@@ -767,6 +767,36 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
+func TestSnapshotUsesKernelParentOfPivot(t *testing.T) {
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	newDirtyRecoveryRepoAt(t, repo)
+	physical := filepath.Join(base, "physical")
+	lexical := filepath.Join(base, "out")
+	out := filepath.Join(physical, "out")
+	require.NoError(t, os.MkdirAll(filepath.Join(physical, "inner"), 0o700))
+	require.NoError(t, os.Mkdir(out, 0o700))
+	require.NoError(t, os.Mkdir(lexical, 0o700))
+	require.NoError(t, os.Symlink("physical/inner", filepath.Join(base, "pivot")))
+	link := filepath.Join(base, "link")
+	require.NoError(t, os.Symlink("pivot/../out", link))
+	outInfo, err := os.Stat(out)
+	require.NoError(t, err)
+	linkInfo, err := os.Stat(link)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(outInfo, linkInfo))
+
+	result := Snapshot(t.Context(), repo, filepath.Join(link, "data"))
+	require.True(t, result.OK, "%+v", result.Error)
+	require.Equal(t, "completed", result.Effect)
+	require.Equal(t, "written", result.Log)
+	require.NotNil(t, result.SnapshotID)
+	data := filepath.Join(out, "data")
+	require.FileExists(t, savedBundle(data, *result.SnapshotID))
+	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
+	requireAbsent(t, filepath.Join(lexical, "data"))
+}
+
 func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "repo")
