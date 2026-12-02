@@ -9,3 +9,6 @@ INSERT INTO events (body) VALUES (?);
 
 -- name: CountEvents :one
 SELECT count(*) FROM events;
+
+-- name: ListEventBodies :many
+SELECT body FROM events ORDER BY id;

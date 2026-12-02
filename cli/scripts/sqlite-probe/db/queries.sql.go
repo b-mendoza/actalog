@@ -40,3 +40,30 @@ func (q *Queries) InsertEvent(ctx context.Context, body []byte) error {
 	_, err := q.db.ExecContext(ctx, insertEvent, body)
 	return err
 }
+
+const listEventBodies = `-- name: ListEventBodies :many
+SELECT body FROM events ORDER BY id
+`
+
+func (q *Queries) ListEventBodies(ctx context.Context) ([][]byte, error) {
+	rows, err := q.db.QueryContext(ctx, listEventBodies)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items [][]byte
+	for rows.Next() {
+		var body []byte
+		if err := rows.Scan(&body); err != nil {
+			return nil, err
+		}
+		items = append(items, body)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
