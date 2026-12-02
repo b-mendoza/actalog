@@ -84,8 +84,10 @@ func TestCommitAttribution(t *testing.T) {
 		`7 close(6</x>) = 0`,
 	}, "\n")
 	requireSummary(t, trace, "trace.lines=45", "trace.thread=7", "trace.dir=/d", "markers.commit_pairs=6", "commits.one_sync=2", "commits.first_database_sync=3",
+		"op=setup lines=1-7 file_syncs=1 dir_syncs=0 failed=0 syncs=fsync(probe.db) writes=none files=create(.),create(probe.db),create(probe.db-wal)",
 		"op=commit-2 lines=11-14 file_syncs=0 dir_syncs=1 failed=1 syncs=fsync(.) writes=none files=none",
 		"op=commit-3 lines=15-22 file_syncs=2 dir_syncs=1 failed=0 syncs=fsync(probe.db-wal),fsync(probe.db),fsync(.) writes=probe.db:2:5 files=truncate(probe.db)",
+		"op=close lines=34-39 file_syncs=1 dir_syncs=0 failed=0 syncs=fsync(probe.db) writes=none files=none",
 		"failed line=12 op=commit-2 call=fsync file=probe.db errno=EIO")
 }
 
