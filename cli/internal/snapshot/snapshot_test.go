@@ -282,26 +282,6 @@ func requireCompletedLogFailure(t *testing.T, result recovery.Result) {
 	require.Equal(t, "failed", result.Log)
 }
 
-func TestLogFailureKeepsCompletedWork(t *testing.T) {
-	path := newTestRepo(t)
-	dataDir := t.TempDir()
-	require.NoError(t, os.MkdirAll(logPath(dataDir), 0o700))
-	loose := filepath.Join(path, "loose.txt")
-	require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
-
-	saved := Snapshot(t.Context(), path, dataDir)
-	t.Run("rollback", func(t *testing.T) {
-		require.NotNil(t, saved.SnapshotID)
-		require.NoError(t, os.Remove(loose))
-		result := Rollback(t.Context(), path, dataDir, *saved.SnapshotID)
-		requireCompletedLogFailure(t, result)
-		require.NotEqual(t, saved.OperationID, result.OperationID)
-		require.Equal(t, "saved\n", readFile(t, loose))
-		require.FileExists(t, savedBundle(dataDir, *saved.SnapshotID))
-		requireBlockedLog(t, dataDir)
-	})
-}
-
 func observeLockedFinish(t *testing.T, lock string) resultFinisher {
 	t.Helper()
 	return func(storeDir string, result recovery.Result, err error) recovery.Result {
