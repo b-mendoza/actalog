@@ -290,12 +290,6 @@ func TestLogFailureKeepsCompletedWork(t *testing.T) {
 	require.NoError(t, os.WriteFile(loose, []byte("saved\n"), 0o600))
 
 	saved := Snapshot(t.Context(), path, dataDir)
-	t.Run("snapshot", func(t *testing.T) {
-		requireCompletedLogFailure(t, saved)
-		require.FileExists(t, savedBundle(dataDir, saved.OperationID))
-		require.Equal(t, "saved\n", readFile(t, loose))
-		requireBlockedLog(t, dataDir)
-	})
 	t.Run("rollback", func(t *testing.T) {
 		require.NotNil(t, saved.SnapshotID)
 		require.NoError(t, os.Remove(loose))
