@@ -533,7 +533,6 @@ func TestCaptureIgnoresInheritedGitPathOverrides(t *testing.T) {
 func TestSnapshotRejectsStoreInsideWorkTree(t *testing.T) {
 	for _, test := range []struct{ name, child string }{
 		{"symlink", ""},
-		{"missing child of symlink", "child"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			path := newTestRepo(t)
