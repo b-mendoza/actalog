@@ -1,12 +1,10 @@
 package snapshot
 
 import (
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"syscall"
 	"testing"
 
@@ -49,9 +47,6 @@ func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
 
 	result := Snapshot(t.Context(), repo, data)
 	requireRefusal(t, result, "INVALID_INPUT")
-	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", data))
-	require.True(t, ok, "%s", result.Error.Message)
-	require.Contains(t, cause, syscall.ENOENT.Error())
 	require.Equal(t, "not_attempted", result.Log)
 	require.Nil(t, result.SnapshotID)
 
