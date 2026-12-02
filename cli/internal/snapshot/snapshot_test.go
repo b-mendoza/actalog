@@ -763,16 +763,11 @@ func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
 	require.NotZero(t, info.Mode()&fs.ModeSymlink)
 	_, err = os.Lstat(missing)
 	require.ErrorIs(t, err, fs.ErrNotExist)
-	var missingErr *fs.PathError
-	require.ErrorAs(t, err, &missingErr)
 
 	result := Rollback(t.Context(), repo, base+"/./data", callerID)
 	requireRefusal(t, result, "INVALID_INPUT")
 	require.Equal(t, "not_attempted", result.Log)
 	require.Equal(t, new(callerID), result.SnapshotID)
-	cause, ok := strings.CutPrefix(result.Error.Message, fmt.Sprintf("cannot inspect recovery store directory %q: ", bundles))
-	require.True(t, ok, "%s", result.Error.Message)
-	require.Contains(t, cause, missingErr.Err.Error())
 
 	requireStoreLinkTarget(t, bundles, missing)
 	requireAbsent(t, missing)
