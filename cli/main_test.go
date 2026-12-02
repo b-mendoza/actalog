@@ -17,6 +17,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -366,6 +367,29 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 	requireDispatchAbsent(t, store)
 }
 
+func TestDispatchRollbackWithMissingStore(t *testing.T) {
+	repo, store := newDispatchRepository(t), filepath.Join(t.TempDir(), "missing")
+	t.Setenv("ACTALOG_DATA_DIR", store)
+	requireDispatchAbsent(t, store)
+	file := filepath.Join(repo, "file.txt")
+	before := readDispatchFile(t, file)
+	status := dispatchGit(t, repo, "status", "--porcelain=v1")
+	require.Empty(t, status)
+
+	var output bytes.Buffer
+	require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, dispatchSnapshotID}, &output, forbidStartup(t)))
+	result := decodeDispatchResult(t, output.Bytes())
+	require.False(t, result.OK)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
+	require.Equal(t, "none", result.Effect)
+	require.Equal(t, "written", result.Log)
+	require.Equal(t, new(dispatchSnapshotID), result.SnapshotID)
+	require.Equal(t, before, readDispatchFile(t, file))
+	require.Equal(t, status, dispatchGit(t, repo, "status", "--porcelain=v1"))
+	require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
+}
+
 func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 	repo, store := newDispatchRepository(t), t.TempDir()
 	t.Setenv("ACTALOG_DATA_DIR", store)
@@ -482,11 +506,12 @@ func isolateDispatchGit(t *testing.T) {
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 }
 
-func dispatchGit(t *testing.T, path string, args ...string) {
+func dispatchGit(t *testing.T, path string, args ...string) string {
 	t.Helper()
 	//nolint:gosec // Arguments address only the temporary test repository.
 	output, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", path}, args...)...).CombinedOutput()
 	require.NoError(t, err, "%s", output)
+	return strings.TrimSpace(string(output))
 }
 
 func newDispatchRepository(t *testing.T) string {
