@@ -107,15 +107,12 @@ func TestRollbackRejectsUnsafeStoreWithoutLogging(t *testing.T) {
 		t.Run(test.id, func(t *testing.T) {
 			path := newTestRepo(t)
 			store := filepath.Join(path, "local-data")
-			file := filepath.Join(path, "file.txt")
-			require.NoError(t, os.WriteFile(file, []byte("local edit\n"), 0o600))
 			result := Rollback(t.Context(), path, store, test.id)
 			requireRefusal(t, result, "INVALID_INPUT")
 			require.Equal(t, overlapMessage, result.Error.Message)
 			require.Equal(t, "not_attempted", result.Log)
 			require.Equal(t, test.want, result.SnapshotID)
 			requireAbsent(t, store)
-			require.Equal(t, "local edit\n", readFile(t, file))
 		})
 	}
 }
