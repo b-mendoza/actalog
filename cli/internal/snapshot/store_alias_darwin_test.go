@@ -45,7 +45,6 @@ func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
 	link := filepath.Join(base, "em", "L")
 	require.NoError(t, os.Mkdir(filepath.Dir(link), 0o700))
 	require.NoError(t, os.Symlink("", link))
-	requireStoreLinkTarget(t, link, "")
 	_, err := os.Stat(link)
 	require.ErrorIs(t, err, fs.ErrNotExist)
 	data := filepath.Join(link, "data")

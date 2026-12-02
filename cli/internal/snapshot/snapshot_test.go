@@ -646,13 +646,6 @@ func newDirtyRecoveryRepoAt(t *testing.T, repo string) {
 	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("dirty\n"), 0o600))
 }
 
-func requireStoreLinkTarget(t *testing.T, link string, want string) {
-	t.Helper()
-	target, err := os.Readlink(link)
-	require.NoError(t, err)
-	require.Equal(t, want, target)
-}
-
 func TestSnapshotComparesStoreSpellingByDirectoryIdentity(t *testing.T) {
 	base := t.TempDir()
 	repo := filepath.Join(base, "Repo")
