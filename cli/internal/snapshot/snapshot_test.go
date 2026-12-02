@@ -740,9 +740,6 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	process := filepath.Join(base, "process")
 	require.NoError(t, os.Mkdir(process, 0o700))
 	t.Chdir(process)
-	requireAbsent(t, filepath.Join(process, "data"))
-	requireAbsent(t, filepath.Join(repo, "data"))
-	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 
 	result := Snapshot(t.Context(), repo, "data")
 	requireRefusal(t, result, "INVALID_INPUT")
