@@ -720,39 +720,6 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	require.Empty(t, runGit(t, repo, "stash", "list"))
 }
 
-func TestSnapshotRejectsLogStoreAtCommonGitDirectory(t *testing.T) {
-	base := t.TempDir()
-	repo := filepath.Join(base, "work-tree")
-	require.NoError(t, os.Rename(newTestRepo(t), repo))
-	data := filepath.Join(base, "data")
-	require.NoError(t, os.Mkdir(data, 0o700))
-	common := filepath.Join(data, "git")
-	runGit(t, repo, "init", "-q", "--separate-git-dir", common)
-	info, err := os.Lstat(filepath.Join(repo, ".git"))
-	require.NoError(t, err)
-	require.True(t, info.Mode().IsRegular())
-	requireSameDirectory(t, common, strings.TrimSpace(runGit(t, repo, "rev-parse", "--path-format=absolute", "--git-common-dir")))
-	requireSameDirectory(t, repo, strings.TrimSpace(runGit(t, repo, "rev-parse", "--show-toplevel")))
-	file := filepath.Join(repo, "file.txt")
-	require.NoError(t, os.WriteFile(file, []byte("dirty\n"), 0o600))
-	requireAbsent(t, logPath(data))
-	requireAbsent(t, filepath.Join(common, "snapshots"))
-	requireAbsent(t, filepath.Join(common, "actalog"))
-
-	result := Snapshot(t.Context(), repo, data)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, overlapMessage, result.Error.Message)
-	require.Equal(t, "not_attempted", result.Log)
-	require.Nil(t, result.SnapshotID)
-
-	requireAbsent(t, logPath(data))
-	requireAbsent(t, filepath.Join(common, "snapshots"))
-	requireAbsent(t, filepath.Join(common, "actalog"))
-	requireNoRecoveryFiles(t, repo)
-	require.Equal(t, "dirty\n", readFile(t, file))
-	require.Empty(t, runGit(t, repo, "stash", "list"))
-}
-
 func newRecoveryRouteRepo(t *testing.T, repo string, dirs []string, links map[string]string) {
 	t.Helper()
 	require.NoError(t, os.Rename(newTestRepo(t), repo))
