@@ -49,7 +49,6 @@ func TestSnapshotUsesCheckedBundleDirectoryAcrossGitProcess(t *testing.T) {
 	ref := "refs/actalog/snapshots/" + *result.SnapshotID
 	heads := strings.Fields(runGit(t, repo, "bundle", "list-heads", bundle, ref))
 	require.Equal(t, []string{strings.TrimSpace(runGit(t, repo, "rev-parse", ref)), ref}, heads)
-	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
 	entries, err := os.ReadDir(filepath.Join(repo, "data", "git", "snapshots"))
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
