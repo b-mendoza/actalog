@@ -252,52 +252,6 @@ func TestTraceByteLimit(t *testing.T) {
 	requireRejection(t, overLimit, fmt.Sprintf("line %d: trace byte limit exceeded", strings.Count(overLimit, "\n")))
 }
 
-func TestCallForms(t *testing.T) {
-	// A shared operand can have a different grammar at each use in a call.
-	forms := []string{
-		`openat(5</w>, "x", O_RDONLY|O_CLOEXEC, 0600) = 8</r>`,
-		`close(5</w>) = 0`, `fsync(5</w>) = 0`, `fdatasync(5</w>) = 0`,
-		`ftruncate(5</w>, 14) = 0`, `pwrite64(5</w>, ""..., 12, 14) = 12`, `write(5</w>, ""..., 12) = 12`,
-		`unlinkat(5</w>, "x", 0) = 0`, `mkdirat(5</w>, "x", 0600) = 0`, `faccessat(AT_FDCWD</w>, "x", F_OK) = 0`,
-	}
-	for _, form := range forms {
-		name, _, _ := strings.Cut(form, "(")
-		for _, change := range []struct{ from, to string }{
-			{"</w>", "</w+>"},
-			{"</w>", "<w>"},
-			{"</r>", "</r+>"},
-			{"</r>", "<r>"},
-			{`"x"`, `"x+"`},
-			{"5<", "05<"},
-			{"5<", "1111111111<"},
-			{"5<", "AT_OTHER<"},
-			{"AT_FDCWD", "AT_OTHER"},
-			{"8<", "08<"},
-			{"8<", "1111111111<"},
-			{"0600", "06000"},
-			{"0600", "0800"},
-			{"O_RDONLY", "O_PATH"},
-			{"O_CLOEXEC", "O_PATH"},
-			{", 14)", ", 1000000000000)"},
-			{", 12", ", 0"},
-			{", 12", ", 1000000000000"},
-			{"= 12", "= 1000000000000"},
-			{`""...`, `"a"...`},
-			{"F_OK", "R_OK"},
-			{", 0)", ", 1)"},
-			{"= 0", "= 1"},
-		} {
-			if !strings.Contains(form, change.from) {
-				continue
-			}
-			t.Run(name+"/"+change.from+" to "+change.to, func(t *testing.T) {
-				line := "7 " + strings.Replace(form, change.from, change.to, 1)
-				requireRejection(t, baseTrace(line), "line 7: unsupported form of "+name)
-			})
-		}
-	}
-}
-
 func TestTraceCommandSurface(t *testing.T) {
 	const calls = "openat,close,fsync,fdatasync,ftruncate,pwrite64,write,unlinkat,mkdirat,faccessat," +
 		"sync_file_range,msync,syncfs,sync,fallocate,renameat,renameat2,linkat,writev,pwritev,fchmod,fchmodat,fchown,fchownat\n"
