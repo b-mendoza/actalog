@@ -40,8 +40,15 @@ func privateParent(t *testing.T) string {
 	return parent
 }
 
-func runArgs(dir string) []string {
-	return []string{"run", "-dir", dir, "-commits", "2", "-events", "3", "-body-bytes", "12", "-max-total-bytes", "1048576", "-pragma", "journal_mode=WAL"}
+func runArgs(dir string, pragmas ...string) []string {
+	args := []string{"run", "-dir", dir, "-commits", "2", "-events", "3", "-body-bytes", "12", "-max-total-bytes", "1048576"}
+	if len(pragmas) == 0 {
+		pragmas = []string{"journal_mode=WAL"}
+	}
+	for _, pragma := range pragmas {
+		args = append(args, "-pragma", pragma)
+	}
+	return args
 }
 
 type workloadCandidate struct {
@@ -400,8 +407,7 @@ func TestRunWithoutBaseline(t *testing.T) {
 }
 
 func TestRunConnectionError(t *testing.T) {
-	args := runArgs(filepath.Join(privateParent(t), "store"))
-	args[len(args)-1] = "synchronous=SELECT"
+	args := runArgs(filepath.Join(privateParent(t), "store"), "synchronous=SELECT")
 	var out, diag bytes.Buffer
 	status := command(args, strings.NewReader(""), &out, &diag)
 	if status != 1 || diag.String() != "probe: SQL logic error: near \"SELECT\": syntax error (1)\n" || strings.Contains(out.String(), "effective.") {
