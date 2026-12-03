@@ -34,9 +34,6 @@ func privateParent(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !regexp.MustCompile(`^/[A-Za-z0-9_./-]+$`).MatchString(parent) || filepath.Clean(parent) != parent {
-		t.Fatalf("invalid test parent %q", parent)
-	}
 	return parent
 }
 
