@@ -39,7 +39,7 @@ const (
 )
 
 var (
-	directorySyntax = regexp.MustCompile("^/" + pathChar + "+$")
+	directorySyntax = regexp.MustCompile(`^/[A-Za-z0-9_./-]+$`)
 	pragmaSyntax    = regexp.MustCompile(`^[a-z_]+=[A-Za-z0-9_]+$`)
 	observedPaths   = []string{".", databaseName, databaseName + "-journal", databaseName + "-wal", databaseName + "-shm"}
 	bodySeed        = []byte{'x'}

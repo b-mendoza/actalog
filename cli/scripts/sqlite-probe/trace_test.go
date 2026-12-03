@@ -2,290 +2,125 @@ package main
 
 import (
 	"bytes"
-	"errors"
-	"fmt"
-	"io"
+	"slices"
 	"strings"
 	"testing"
-	"testing/iotest"
 )
+
+func traceLine(call string) string { return "123   13:04:21.120000 " + call + " <0.000039>\n" }
+func traceMark(op string, edge string) string {
+	return traceLine(`faccessat(AT_FDCWD</src>, "` + markerRoot + "/" + op + "/" + edge + `", F_OK) = -1 ENOTDIR (Not a directory)`)
+}
+
+func span(op string, calls ...string) string {
+	s := []string{traceMark(op, edgeBegin)}
+	for _, c := range calls {
+		s = append(s, traceLine(c))
+	}
+	return strings.Join(s, "") + traceMark(op, edgeEnd)
+}
 
 const (
-	mkdir    = `7 mkdirat(AT_FDCWD</w>, "/d", 0700) = 0`
-	openDir  = `7 openat(AT_FDCWD</w>, "/d", O_RDONLY) = 3</d>`
-	createDB = `7 openat(3</d>, "probe.db", O_CREAT|O_RDWR, 0600) = 4</d/probe.db>`
-	syncDB   = `7 fsync(4</d/probe.db>) = 0`
-	closeDB  = `7 close(4</d/probe.db>) = 0`
-	closeDir = `7 close(3</d>) = 0`
-	// The last filler line has between one and two times this path length, which is below the line limit of the scanner.
-	fillerPathBytes = 30000
+	makeDir  = `mkdirat(AT_FDCWD</src>, "/store", 0700) = 0`
+	createDB = `openat(4</store>, "db", O_RDWR|O_CREAT|O_EXCL, 0600) = 7</store/db>`
+	syncDB   = `fdatasync(7</store/db>) = 0`
 )
 
-func markerLine(operationEdge string) string {
-	return `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/` + operationEdge + `", F_OK) = -1 ENOTDIR (Not a directory)`
-}
-
-func baseTrace(commit ...string) string {
-	lines := []string{markerLine("setup/begin"), mkdir, openDir, createDB, markerLine("setup/end"), markerLine("commit-1/begin")}
-	lines = append(lines, commit...)
-	lines = append(lines, markerLine("commit-1/end"), markerLine("verify/begin"), markerLine("verify/end"), markerLine("close/begin"), closeDB, closeDir, markerLine("close/end"))
-	return strings.Join(lines, "\n") + "\n"
-}
-
-func requireSummary(t *testing.T, trace string, want ...string) {
+func checkTrace(t *testing.T, input string, status int, wants ...string) {
 	t.Helper()
 	var out, diag bytes.Buffer
-	status := command([]string{"summarize"}, strings.NewReader(trace), &out, &diag)
-	if status != 0 || diag.Len() != 0 {
-		t.Fatalf("status=%d diagnostic=%q", status, diag.String())
+	got := command([]string{"summarize", "-dir", "/store"}, strings.NewReader(input), &out, &diag)
+	if got != status {
+		t.Fatalf("status=%d; out=%s diag=%s", got, &out, &diag)
 	}
-	for _, line := range want {
-		if !strings.Contains("\n"+out.String(), "\n"+line+"\n") {
-			t.Errorf("missing %q in:\n%s", line, &out)
+	text := out.String()
+	if status != 0 {
+		text = diag.String()
+	}
+	for _, w := range wants {
+		if !strings.Contains(text, w) {
+			t.Errorf("missing %q in %s", w, text)
 		}
 	}
 }
 
-func TestCommitAttribution(t *testing.T) {
-	trace := strings.Join([]string{
-		markerLine("setup/begin"), mkdir, openDir, createDB,
-		`7 openat(3</d>, "probe.db-wal", O_CREAT|O_RDWR, 0600) = 5</d/probe.db-wal>`, syncDB, markerLine("setup/end"),
-		markerLine("commit-1/begin"), `7 fdatasync(5</d/probe.db-wal>) = 0`, markerLine("commit-1/end"),
-		markerLine("commit-2/begin"),
-		`7 fsync(4</d/probe.db>) = -1 EIO (Input/output error)`,
-		`7 fsync(3</d>) = 0`,
-		markerLine("commit-2/end"),
-		markerLine("commit-3/begin"),
-		`7 fsync(5</d/probe.db-wal>) = 0`,
-		syncDB,
-		`7 fsync(3</d>) = 0`,
-		`7 pwrite64(4</d/probe.db>, ""..., 3, 0) = 3`,
-		`7 pwrite64(4</d/probe.db>, ""..., 2, 3) = 2`,
-		`7 ftruncate(4</d/probe.db>, 4) = 0`,
-		markerLine("commit-3/end"),
-		markerLine("commit-4/begin"),
-		`7 fsync(5</d/probe.db-wal>) = 0`,
-		markerLine("commit-4/end"),
-		markerLine("commit-5/begin"),
-		markerLine("commit-5/end"),
-		markerLine("commit-6/begin"),
-		`7 fsync(5</d/probe.db-wal>) = 0`, syncDB,
-		markerLine("commit-6/end"),
-		markerLine("verify/begin"), markerLine("verify/end"), markerLine("close/begin"), syncDB, `7 close(5</d/probe.db-wal>) = 0`, closeDB, closeDir, markerLine("close/end"),
-		`8 write(1</w/report>, ""..., 1) = 1`,
-		`7 openat(AT_FDCWD</w>, "/dx/probe.db", O_RDONLY) = 4</dx/probe.db>`,
-		`7 fsync(4</dx/probe.db>) = -1 EIO (Input/output error)`,
-		`7 close(4</dx/probe.db>) = 0`,
-		`7 openat(AT_FDCWD</w>, "/x", O_RDONLY) = 6</x>`,
-		`7 close(6</x>) = 0`,
-	}, "\n")
-	requireSummary(t, trace, "trace.lines=45", "trace.thread=7", "trace.dir=/d", "markers.commit_pairs=6", "commits.one_sync=2", "commits.first_database_sync=3",
-		"op=setup lines=1-7 file_syncs=1 dir_syncs=0 failed=0 syncs=fsync(probe.db) writes=none files=create(.),create(probe.db),create(probe.db-wal)",
-		"op=commit-2 lines=11-14 file_syncs=0 dir_syncs=1 failed=1 syncs=fsync(.) writes=none files=none",
-		"op=commit-3 lines=15-22 file_syncs=2 dir_syncs=1 failed=0 syncs=fsync(probe.db-wal),fsync(probe.db),fsync(.) writes=probe.db:2:5 files=truncate(probe.db)",
-		"op=close lines=34-39 file_syncs=1 dir_syncs=0 failed=0 syncs=fsync(probe.db) writes=none files=none",
-		"failed line=12 op=commit-2 call=fsync file=probe.db errno=EIO")
+func TestTraceSyncs(t *testing.T) {
+	setup := span("setup", makeDir, createDB, `openat(AT_FDCWD</src>, "/store", O_RDONLY) = 4</store>`)
+	checkTrace(t, setup+span("single", syncDB, `fsync(4</store>) = 0`, `fdatasync(7</store/db>) = -1 EIO (I/O error)`, `msync(0x2000, 4096, MS_SYNC) = 0`, `sync_file_range(7</store/db>, 0, 0, 0) = 0`, `syncfs(7</store/db>) = 0`, `sync() = 0`, `flock(7</store/db>, LOCK_SH) = 0`), 0, "file_syncs=1 dir_syncs=1 unknown_syncs=0", "fdatasync(/store/db)=1", "fdatasync(/store/db) failed=EIO=1", "failed line=9 op=single fdatasync(/store/db) EIO", "msync(-)=1", "sync_file_range(/store/db)=1", "syncfs(/store/db)=1", "sync(-)=1", "flock(/store/db)=1")
 }
 
-func TestFileLifetimes(t *testing.T) {
-	trace := baseTrace(`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 5</d/a>`,
-		`7 pwrite64(5</d/a>, ""..., 10, 0) = 10`,
-		`7 ftruncate(5</d/a>, 4) = 0`,
-		`7 pwrite64(5</d/a>, ""..., 2, 1) = 2`,
-		`7 openat(3</d>, "a", O_RDONLY) = 6</d/a>`,
-		`7 unlinkat(3</d>, "a", 0) = 0`,
-		`7 close(5</d/a>(deleted)) = 0`,
-		`7 openat(3</d>, "b", O_CREAT|O_RDWR, 0600) = 5</d/b>`,
-		`7 pwrite64(5</d/b>, ""..., 20, 2) = 20`,
-		`7 close(6</d/a>(deleted)) = 0`,
-		`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 6</d/a>`,
-		`7 pwrite64(6</d/a>, ""..., 3, 0) = 3`,
-		`7 close(5</d/b>) = 0`,
-		`7 openat(3</d>, "b", O_CREAT|O_TRUNC|O_RDWR, 0600) = 5</d/b>`,
-		`7 pwrite64(5</d/b>, ""..., 23, 0) = 23`,
-		`7 pwrite64(5</d/b>, ""..., 999999, 0) = -1 ENOSPC (No space left on device)`)
-	trace = `7 openat(AT_FDCWD</w>, "/x", O_RDONLY) = 9</x>` + "\n" + trace
-	requireSummary(t, trace, "peak.bytes=26 line=16 op=commit-1", "peak.descriptors=4 line=12 op=commit-1",
-		"file=. creates=1 removes=0 truncates=0 unlinked_open=0 peak_bytes=0 peak_line=0 end=present",
-		"file=a creates=2 removes=1 truncates=1 unlinked_open=1 peak_bytes=10 peak_line=9 end=present",
-		"file=b creates=1 removes=0 truncates=1 unlinked_open=0 peak_bytes=23 peak_line=22 end=present",
-		"op=commit-1 lines=7-24 file_syncs=0 dir_syncs=0 failed=1 syncs=none writes=a:3:15,b:2:43 files=create(a),truncate(a),unlink(a),create(b),create(a),truncate(b)",
-		"failed line=23 op=commit-1 call=pwrite64 file=b errno=ENOSPC")
+func TestTraceInterruptedAndCollapsed(t *testing.T) {
+	setup := span("setup", makeDir, createDB)
+	checkTrace(t, setup+span("commit-1", syncDB)+span("commit-2", syncDB)+traceMark("commit-3", edgeBegin)+traceLine(syncDB), 0, "markers.commit_pairs=2", "op=commit-1 count=2", "op=commit-3 interrupted count=1")
 }
 
-func TestFailedCloseReleasesDescriptor(t *testing.T) {
-	trace := baseTrace(`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 5</d/a>`,
-		`7 pwrite64(5</d/a>, ""..., 10, 0) = 10`,
-		`7 unlinkat(3</d>, "a", 0) = 0`,
-		`7 close(5</d/a>(deleted)) = -1 EIO (Input/output error)`,
-		`7 pwrite64(4</d/probe.db>, ""..., 20, 0) = 20`,
-		`7 openat(3</d>, "b", O_CREAT|O_RDWR, 0600) = 5</d/b>`,
-		`7 close(5</d/b>) = 0`)
-	requireSummary(t, trace, "peak.bytes=20 line=11 op=commit-1",
-		"op=commit-1 lines=6-14 file_syncs=0 dir_syncs=0 failed=1 syncs=none writes=a:1:10,probe.db:1:20 files=create(a),unlink(a),create(b)",
-		"failed line=10 op=commit-1 call=close file=a errno=EIO")
-}
-
-func TestUnlinkClosedFile(t *testing.T) {
-	trace := baseTrace(`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 5</d/a>`,
-		`7 pwrite64(5</d/a>, ""..., 6, 0) = 6`, `7 pwrite64(5</d/a>, ""..., 2, 0) = 2`,
-		`7 close(5</d/a>) = 0`, `7 pwrite64(4</d/probe.db>, ""..., 2, 0) = 2`,
-		`7 unlinkat(3</d>, "a", 0) = 0`, `7 pwrite64(4</d/probe.db>, ""..., 7, 0) = 7`)
-	requireSummary(t, trace, "peak.bytes=8 line=11 op=commit-1",
-		"file=a creates=1 removes=1 truncates=0 unlinked_open=0 peak_bytes=6 peak_line=8 end=removed")
-}
-
-func TestSetupDirectory(t *testing.T) {
-	calls := []string{`7 openat(AT_FDCWD</w>, "/x", O_RDONLY) = 9</real/x>`, `7 mkdirat(AT_FDCWD</w>, "/x", 0700) = -1 EEXIST (File exists)`, mkdir, `7 openat(AT_FDCWD</d>, ".", O_RDONLY) = 9</d>`}
-	requireSummary(t, strings.Replace(baseTrace(), mkdir, strings.Join(calls, "\n"), 1), "trace.dir=/d")
-}
-
-func TestTraceOutsideContract(t *testing.T) {
-	base := baseTrace()
-	cases := []struct{ name, trace, why string }{
-		{"prefix before arguments", baseTrace(`7 fsync(junk(4</d/probe.db>) = 0`), "line 7: unsupported form of fsync"},
-		{"error result", baseTrace(`7 fsync(4</d/probe.db>) = -2 EIO (error)`), "line 7: unsupported form of fsync"},
-		{"relative marker below root", strings.Replace(base, `</w>, "/dev/null/sqlite-probe-marker/`, `</dev/null/sqlite-probe-marker>, "`, 1), "line 1: not a marker"},
-		{"second directory in setup", strings.Replace(base, mkdir, mkdir+"\n"+mkdir, 1), "line 3: mkdirat on directory"},
-		{"orphan end", markerLine("setup/end") + "\n" + base, "line 1: unexpected end: setup"},
-		{"mkdir before setup", mkdir + "\n" + base, "line 1: mkdirat outside measured directory: /d"},
-		{"mkdir on another thread", strings.Replace(base, "7 mkdirat", "8 mkdirat", 1), "line 2: mkdirat outside measured directory: /d"},
-		{"directory alphabet", baseTrace(`7 openat(AT_FDCWD</w+>, "/x", O_RDONLY) = 5</x>`), "line 7: unsupported form of openat"},
-		{"unclean open result", baseTrace(`7 openat(AT_FDCWD</w>, "/else/probe.db", O_RDONLY) = 5</w/../d/probe.db>`), "line 7: path is not clean: /w/../d/probe.db"},
-		{"unclean descriptor", baseTrace(`7 fsync(9</w/../d/probe.db>) = -1 EIO (Input/output error)`), "line 7: path is not clean: /w/../d/probe.db"},
-		{"relative parent", baseTrace(`7 openat(3</d>, "../else", O_RDONLY) = 5</else>`), "line 7: path is not clean: ../else"},
-		{"bare descriptor", baseTrace(`7 fsync(4) = 0`), "line 7: unsupported form of fsync"},
-		{"positive sync result", baseTrace(`7 fsync(4</d/probe.db>) = 1`), "line 7: unsupported form of fsync"},
-		{"zero-padded thread", strings.ReplaceAll(base, "7 ", "07 "), "line 1: not a call line"},
-		{"relative result annotation", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_RDONLY) = 5<x>`), "line 7: unsupported form of openat"},
-		{"tracked descriptor, outside path", baseTrace(`7 fsync(4</other/x>) = 0`), "line 7: descriptor 4 names /other/x, not /d/probe.db"},
-		{"untracked descriptor, inside path", baseTrace(`7 fsync(9</d/probe.db>) = -1 EIO (Input/output error)`), "line 7: descriptor 9 has no open in trace"},
-		{"deleted without unlink", strings.Replace(base, "close(4</d/probe.db>)", "close(4</d/probe.db>(deleted))", 1), "line 11: descriptor 4 (deleted) marker disagrees with link state"},
-		{"unlinked without deleted", baseTrace(`7 unlinkat(3</d>, "probe.db", 0) = 0`), "line 12: descriptor 4 (deleted) marker disagrees with link state"},
-		{"no database in setup", strings.ReplaceAll(strings.ReplaceAll(base, createDB+"\n", ""), closeDB+"\n", ""), "line 4: setup did not create probe.db in the measured directory"},
-		{"append descriptor", baseTrace(`7 openat(3</d>, "probe.db", O_RDWR|O_APPEND) = 5</d/probe.db>`), "line 7: unsupported form of openat"},
-		{"create without mode", baseTrace(`7 openat(3</d>, "probe.db", O_CREAT|O_RDWR) = 5</d/probe.db>`), "line 7: O_CREAT without mode"},
-		{"open returns 05", baseTrace(`7 openat(3</d>, "probe.db", O_RDONLY) = 05</d/probe.db>`), "line 7: unsupported form of openat"},
-		{"ten-digit descriptor", baseTrace(`7 openat(3</d>, "probe.db", O_RDONLY) = 1111111111</d/probe.db>`), "line 7: unsupported form of openat"},
-		{"other call", baseTrace(`7 renameat(AT_FDCWD</w>, "old", 3</d>, "new") = 0`), "line 7: call outside the model: renameat"},
-		{"short write", baseTrace(`7 pwrite64(4</d/probe.db>, ""..., 8, 0) = 1`), "line 7: write result differs from length"},
-		{"result above length", baseTrace(`7 pwrite64(4</d/probe.db>, ""..., 1, 0) = 8`), "line 7: write result differs from length"},
-		{"zero-length write", baseTrace(`7 pwrite64(4</d/probe.db>, ""..., 0, 100) = 0`), "line 7: unsupported form of pwrite64"},
-		{"13-digit offset", baseTrace(`7 pwrite64(4</d/probe.db>, ""..., 1, 1000000000000) = 1`), "line 7: unsupported form of pwrite64"},
-		{"13-digit write length", baseTrace(`8 write(1</w/report>, ""..., 1000000000000) = 1`), "line 7: unsupported form of write"},
-		{"captured write body", baseTrace(`7 pwrite64(4</d/probe.db>, "a"..., 1, 0) = 1`), "line 7: unsupported form of pwrite64"},
-		{"write without offset inside", baseTrace(`7 write(4</d/probe.db>, ""..., 1) = 1`), "line 7: write in measured directory"},
-		{"second directory", baseTrace(`7 mkdirat(AT_FDCWD</w>, "/d/sub", 0700) = 0`), "line 7: mkdirat in measured directory"},
-		{"bad mode", strings.Replace(base, "0700", "0999", 1), "line 2: unsupported form of mkdirat"},
-		{"sync outside directory", baseTrace(`7 fsync(9</dx/probe.db>) = 0`), "line 7: fsync outside measured directory: /dx/probe.db"},
-		{"create before setup", `7 openat(AT_FDCWD</w>, "/var/tmp/x", O_RDONLY|O_CREAT, 0600) = 9</var/tmp/x>` + "\n" + base, "line 1: openat with O_CREAT outside measured directory: /var/tmp/x"},
-		{"unlink after close", base + `7 unlinkat(AT_FDCWD</w>, "/var/tmp/x", 0) = 0`, "line 14: unlinkat outside measured directory: /var/tmp/x"},
-		{"other thread", baseTrace(`8 fsync(4</d/probe.db>) = 0`), "line 7: call outside a workload marker pair"},
-		{"outside a pair", strings.Replace(base, markerLine("setup/end"), markerLine("setup/end")+"\n"+syncDB, 1), "line 6: call outside a workload marker pair"},
-		{"symbolic link", baseTrace(`7 openat(AT_FDCWD</w>, "/d/x", O_RDWR|O_CREAT, 0600) = 5</real/x>`), "line 7: open returned /real/x for /d/x"},
-		{"link into the directory", baseTrace(`7 openat(AT_FDCWD</w>, "/else/x", O_RDONLY) = 5</d/x>`), "line 7: open returned /d/x for /else/x"},
-		{"open of unknown file", baseTrace(`7 openat(AT_FDCWD</w>, "/d/x", O_RDWR) = 5</d/x>`), "line 7: open of a file the trace did not create"},
-		{"descriptor opened twice", baseTrace(`7 openat(AT_FDCWD</w>, "/d/x", O_RDWR|O_CREAT, 0600) = 4</d/x>`), "line 7: descriptor 4 opened twice"},
-		{"created again while open", baseTrace(`7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 5</d/a>`, `7 unlinkat(3</d>, "a", 0) = 0`, `7 openat(3</d>, "a", O_CREAT|O_RDWR, 0600) = 6</d/a>`), "line 9: file created again while removed file is open"},
-		{"unfinished", baseTrace(`7 fsync(4</d/probe.db> <unfinished ...>`), "line 7: unsupported form of fsync"},
-		{"truncate the directory", baseTrace(`7 ftruncate(3</d>, 100) = 0`), "line 7: ftruncate on directory"},
-		{"name with a space", baseTrace(`7 openat(AT_FDCWD</w>, "/d/a b", O_RDONLY) = -1 ENOENT (No such file or directory)`), "line 7: unsupported form of openat"},
-		{"marker with wrong errno", strings.Replace(base, "ENOTDIR (Not a directory)", "ENOENT (No such file or directory)", 1), "line 1: not a marker"},
-		{"marker with R_OK", strings.Replace(base, "F_OK", "R_OK", 1), "line 1: unsupported form of faccessat"},
-		{"nested begin", baseTrace(markerLine("commit-1/begin")), "line 7: unexpected begin: commit-1"},
-		{"marker on other thread", strings.Replace(base, markerLine("commit-1/end"), strings.Replace(markerLine("commit-1/end"), "7 ", "8 ", 1), 1), "line 7: marker on another thread"},
-		{"no close pair", strings.Split(base, markerLine("close/begin"))[0], "line 10: trace ends before close/end"},
-		{"commit-2 first", strings.ReplaceAll(base, "commit-1", "commit-2"), "line 6: unexpected begin: commit-2"},
-		{"over budget", base + strings.Repeat("8 close(3</x>) = 0\n", maxTraceLines+1-strings.Count(base, "\n")), fmt.Sprintf("line %d: trace line limit exceeded", maxTraceLines+1)},
-		{"joined failures", baseTrace(`7 fsync(9</outside>) = -1 EIO (Input/output error)` + "\t" + `7 fsync(4</d/probe.db>) = -1 ENOSPC (No space left on device)`), "line 7: unsupported form of fsync"},
-		{"path-only truncation", baseTrace(`7 openat(3</d>, "probe.db", O_RDONLY|O_TRUNC|O_PATH) = 5</d/probe.db>`), "line 7: unsupported form of openat"},
-		{"invalid setup directory", strings.Replace(base, mkdir, `7 mkdirat(AT_FDCWD</w>, "/", 0700) = 0`, 1), "line 2: invalid path: /"},
-		{"write-only open outside", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_WRONLY) = 5</x>`), "line 7: openat with O_WRONLY outside measured directory: /x"},
-		{"read-write open outside", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_RDWR) = 5</x>`), "line 7: openat with O_RDWR outside measured directory: /x"},
-		{"truncate on open outside", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_RDONLY|O_TRUNC) = 5</x>`), "line 7: openat with O_TRUNC outside measured directory: /x"},
-		{"verify first", strings.Join([]string{markerLine("verify/begin"), markerLine("verify/end"), markerLine("close/begin"), markerLine("close/end")}, "\n"), "line 1: unexpected begin: verify"},
-		{"no commit", strings.Replace(base, markerLine("commit-1/begin")+"\n"+markerLine("commit-1/end")+"\n", "", 1), "line 6: unexpected begin: verify"},
-		{"verify after verify", strings.Replace(base, markerLine("close/begin"), markerLine("verify/begin")+"\n"+markerLine("verify/end")+"\n"+markerLine("close/begin"), 1), "line 10: unexpected begin: verify"},
-		{"close after close", base + markerLine("close/begin") + "\n" + markerLine("close/end"), "line 14: unexpected begin: close"},
-		{"skipped commit", strings.Replace(base, markerLine("verify/begin"), strings.ReplaceAll(markerLine("commit-1/begin")+"\n"+markerLine("commit-1/end"), "commit-1", "commit-3")+"\n"+markerLine("verify/begin"), 1), "line 8: unexpected begin: commit-3"},
-		{"second unlink", baseTrace(`7 openat(3</d>, "a", O_RDWR|O_CREAT, 0600) = 5</d/a>`, `7 unlinkat(3</d>, "a", 0) = 0`, `7 unlinkat(3</d>, "a", 0) = 0`), "line 9: unlink of a file the trace did not create"},
-		{"unknown edge", strings.Replace(base, "setup/begin", "setup/other", 1), "line 1: unknown marker edge"},
-		{"wrong end", strings.Replace(base, markerLine("commit-1/end"), markerLine("verify/end"), 1), "line 7: unexpected end: verify"},
-		{"unlink unknown file", baseTrace(`7 unlinkat(3</d>, "missing", 0) = 0`), "line 7: unlink of a file the trace did not create"},
-		{"unlink with nonzero flag", baseTrace(`7 openat(3</d>, "a", O_RDWR|O_CREAT, 0600) = 5</d/a>`, `7 close(5</d/a>) = 0`, `7 unlinkat(3</d>, "a", 1) = 0`), "line 9: unsupported form of unlinkat"},
-		{"exclusive create of a linked file", baseTrace(`7 openat(3</d>, "a", O_RDWR|O_CREAT|O_EXCL, 0600) = 5</d/a>`, closeDB, `7 openat(AT_FDCWD</>, "/d/probe.db", O_RDWR|O_CREAT|O_EXCL|O_TRUNC, 0600) = -1 EEXIST (File exists)`, `7 openat(AT_FDCWD</>, "/d/probe.db", O_RDWR|O_CREAT|O_EXCL|O_TRUNC, 0600) = 4</d/probe.db>`), "line 10: O_CREAT with O_EXCL on a file that exists"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			requireRejection(t, tc.trace, tc.why)
-		})
-	}
-}
-
-func requireRejection(t *testing.T, trace string, why string) {
-	t.Helper()
-	var out, diag bytes.Buffer
-	status := command([]string{"summarize"}, strings.NewReader(trace), &out, &diag)
-	if status != 1 || out.Len() != 0 || diag.String() != "probe: "+why+"\n" {
-		t.Fatalf("status=%d output=%q diagnostic=%q, want %q", status, out.String(), diag.String(), why)
-	}
-}
-
-// sizedTrace returns a trace of the given size that the reader accepts. The added lines are writes outside the measured directory.
-func sizedTrace(size int) string {
-	const head, tail = `8 write(1</w`, `>, ""..., 1) = 1` + "\n"
-	line := head + strings.Repeat("x", fillerPathBytes) + tail
-	base := baseTrace()
-	lines := (size-len(base))/len(line) - 1
-	last := size - len(base) - lines*len(line) - len(head) - len(tail)
-	return base + strings.Repeat(line, lines) + head + strings.Repeat("x", last) + tail
-}
-
-func TestTraceByteLimit(t *testing.T) {
-	atLimit := sizedTrace(maxTraceBytes)
-	requireSummary(t, atLimit, fmt.Sprintf("trace.lines=%d", strings.Count(atLimit, "\n")))
-	overLimit := sizedTrace(maxTraceBytes + 1)
-	requireRejection(t, overLimit, fmt.Sprintf("line %d: trace byte limit exceeded", strings.Count(overLimit, "\n")))
-}
-
-func TestTraceCommandSurface(t *testing.T) {
-	const calls = "openat,close,fsync,fdatasync,ftruncate,pwrite64,write,unlinkat,mkdirat,faccessat," +
-		"sync_file_range,msync,syncfs,sync,fallocate,renameat,renameat2,linkat,writev,pwritev,fchmod,fchmodat,fchown,fchownat\n"
-	for _, tc := range []struct {
-		args            string
-		input           io.Reader
-		status          int
-		out, diagnostic string
-	}{
-		{"", strings.NewReader(""), 2, "", "probe: " + usage + "\n"},
-		{"summarize x", strings.NewReader(""), 2, "", "probe: usage: probe summarize < <strace output>\n"},
-		{"summarize", io.MultiReader(strings.NewReader(baseTrace()), iotest.ErrReader(errors.New("scan failed"))), 1, "", "probe: line 14: scan failed\n"},
-		{"trace-calls", strings.NewReader(""), 0, calls, ""},
-		{"trace-calls x", strings.NewReader(""), 2, "", "probe: usage: probe trace-calls\n"},
+func TestTraceUnknownPeaks(t *testing.T) {
+	for _, tc := range []struct{ call, reason string }{
+		{`openat(AT_FDCWD</src>, "/store/old", O_RDWR) = 8</store/old>`, "preexisting /store/old"},
+		{`writev(7</store/db>, [{iov_base=""..., iov_len=1}], 1) = 1`, "writev"},
+		{`pwritev(7</store/db>, [{iov_base=""..., iov_len=1}], 1, 8) = 1`, "pwritev"},
+		{`fallocate(7</store/db>, 0, 0, 4096) = 0`, "fallocate"},
+		{`renameat(4</store>, "db", 4</store>, "other") = 0`, "renameat"},
+		{`linkat(4</store>, "db", 4</store>, "other", 0) = 0`, "linkat"},
 	} {
-		t.Run(tc.args, func(t *testing.T) {
-			var out, diag bytes.Buffer
-			status := command(strings.Fields(tc.args), tc.input, &out, &diag)
-			if status != tc.status || out.String() != tc.out {
-				t.Fatalf("status=%d out=%q diagnostic=%q", status, out.String(), diag.String())
-			}
-			if diag.String() != tc.diagnostic {
-				t.Fatalf("diagnostic=%q, want %q", diag.String(), tc.diagnostic)
-			}
+		t.Run(tc.reason, func(t *testing.T) {
+			checkTrace(t, span("setup", makeDir, createDB, tc.call), 0, "peak.bytes=unknown reason="+tc.reason)
 		})
 	}
 }
 
-func TestSummaryWriteFailure(t *testing.T) {
-	reader, writer := io.Pipe()
-	if err := reader.CloseWithError(errors.New("summary write failed")); err != nil {
-		t.Fatal(err)
+func TestTracePeaks(t *testing.T) {
+	checkTrace(t, span("setup", makeDir, createDB, `pwrite64(7</store/db>, ""..., 12, 2) = 10`, `ftruncate(7</store/db>, 4) = 0`, `unlinkat(4</store>, "db", 0) = 0`, `openat(AT_FDCWD</src>, "/tmp", O_RDWR|O_TMPFILE, 0600) = 9</tmp/#874>(deleted)`, `pwrite64(9</tmp/#874>(deleted), ""..., 16, 0) = 16`, `close(7</store/db>(deleted)) = 0`, `close(9</tmp/#874>(deleted)) = 0`, createDB, `pwrite64(7</store/db>, ""..., 17, 0) = 17`), 0, "peak.bytes=20\n", "peak.descriptors=2\n", "file=/tmp/#874 outside peak.bytes=16 flags_modes_counts=map[0600:1 o_tmpfile:1 opens:1]", "file=/store/db inside peak.bytes=17 flags_modes_counts=map[0600:2 o_creat:2 opens:2 unlinks:1]")
+}
+
+func TestTraceOwnership(t *testing.T) {
+	setup := span("setup", makeDir, createDB)
+	split := "123   13:04:21.120000 fsync(7</store/db> <unfinished ...>\n"
+	checkTrace(t, setup+traceMark("single", edgeBegin)+split, 1, "line 6: split syscall")
+	checkTrace(t, split+setup, 1, "line 1: split syscall")
+	checkTrace(t, setup+traceLine(syncDB), 1, "line 5: store call outside")
+	checkTrace(t, traceLine(syncDB)+setup, 1, "line 1: store call outside")
+}
+
+func TestTraceReusedStdout(t *testing.T) {
+	create := strings.Replace(createDB, "7</store/db>", "1</store/db>", 1)
+	checkTrace(t, span("setup", makeDir, create, `write(1</store/db>, ""..., 4096) = 4096`), 0, "peak.bytes=unknown reason=write", "file=/store/db inside peak.bytes=unknown reason=write")
+	checkTrace(t, span("setup", `openat(AT_FDCWD</src>, "/out/report", O_WRONLY|O_CREAT|O_EXCL, 0600) = 1</out/report>`, `write(1</out/report>, ""..., 4096) = 4096`), 0, "peak.bytes=0\n")
+}
+
+func TestTraceQuotedNonPath(t *testing.T) {
+	const label = `prctl(PR_SET_NAME, "/store/worker") = 0`
+	checkTrace(t, span("setup", label)+traceLine(label), 0, "prctl(-)=1")
+}
+
+func TestTraceUnresolvedWrite(t *testing.T) {
+	for _, c := range []string{`write(1, ""..., 4) = 4`, `writev(7, [{iov_base=""..., iov_len=4}], 1) = 4`, `pwrite64(7, ""..., 4, 0) = 4`, `ftruncate(7, 4) = 0`, `fallocate(7, 0, 0, 4) = 0`} {
+		name, _, _ := strings.Cut(c, "(")
+		t.Run(name, func(t *testing.T) {
+			checkTrace(t, span("setup", c), 0, "peak.bytes=unknown reason=unresolved "+name+" path\n")
+		})
 	}
-	for _, name := range []string{"summarize", "trace-calls"} {
-		var diag bytes.Buffer
-		status := command([]string{name}, strings.NewReader(baseTrace()), writer, &diag)
-		if status != 1 || diag.String() != "probe: summary write failed\n" {
-			t.Fatalf("%s: status=%d diagnostic=%q", name, status, diag.String())
+}
+
+func TestTraceSplitWithoutStorePath(t *testing.T) {
+	input := traceMark("single", edgeBegin) + "123   13:04:21.120000 sync( <unfinished ...>\n"
+	checkTrace(t, input, 1, "line 2: split syscall")
+}
+
+func TestTraceUnequalCommitRows(t *testing.T) {
+	input := span("setup", makeDir, createDB) + span("commit-1", syncDB) + span("commit-2", syncDB, syncDB)
+	var out, diag bytes.Buffer
+	if status := command([]string{"summarize", "-dir", "/store"}, strings.NewReader(input), &out, &diag); status != 0 {
+		t.Fatalf("status=%d: %s", status, &diag)
+	}
+	var rows []string
+	for line := range strings.SplitSeq(out.String(), "\n") {
+		if strings.HasPrefix(line, "op=") {
+			rows = append(rows, line)
 		}
+	}
+	want := []string{"op=setup count=1 file_syncs=0 dir_syncs=0 unknown_syncs=0 mkdirat(/store)=1 openat(/store/db)=1", "op=commit-1 count=1 file_syncs=1 dir_syncs=0 unknown_syncs=0 fdatasync(/store/db)=1", "op=commit-2 count=1 file_syncs=2 dir_syncs=0 unknown_syncs=0 fdatasync(/store/db)=2"}
+	if !slices.Equal(rows, want) {
+		t.Errorf("ordered rows = %q; want %q", rows, want)
 	}
 }
