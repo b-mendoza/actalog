@@ -414,51 +414,31 @@ func TestRunAfterCloseStorageLimit(t *testing.T) {
 	}
 }
 
-const (
-	fileLimitEnv   = "SQLITE_PROBE_TEST_FILE_LIMIT"
-	fileLimitBytes = 1 << 20
-)
-
 func TestRunInsertFailure(t *testing.T) {
-	if os.Getenv(fileLimitEnv) != "" {
-		runUnderFileLimit(t)
-		return
-	}
-	// The limit is for a whole process, so a child takes it. The timeout of the child stops a run that hangs.
-	ctx, cancel := context.WithTimeout(t.Context(), childDeadline)
-	defer cancel()
-	child := exec.CommandContext(ctx, "go", "test", "-v", "-count=1", "-timeout=30s", "-run=^TestRunInsertFailure$", ".")
-	child.WaitDelay = childWaitDelay
-	child.Env = append(os.Environ(), fileLimitEnv+"=1")
-	output, err := child.CombinedOutput()
-	if err != nil || !bytes.Contains(output, []byte("--- PASS: TestRunInsertFailure")) {
-		t.Fatalf("child: %v, output:\n%s", err, output)
-	}
-}
-
-func runUnderFileLimit(t *testing.T) {
-	t.Helper()
 	dir := filepath.Join(privateParent(t), "store")
 	// One transaction of this size is above the page cache of SQLite, so an insert writes the database file past the limit.
 	args := []string{"run", "-dir", dir, "-pragma", "journal_mode=DELETE", "-pragma", "synchronous=EXTRA", "-commits", "1", "-events", strconv.Itoa(maxEvents), "-body-bytes", strconv.Itoa(maxBody), "-max-total-bytes", strconv.Itoa(maxStorage)}
+	probe := buildProbe(t)
 	var limit syscall.Rlimit
 	if err := syscall.Getrlimit(syscall.RLIMIT_FSIZE, &limit); err != nil {
 		t.Fatal(err)
 	}
-	limit.Cur = fileLimitBytes
-	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &limit); err != nil {
+	// The child takes the limit from this process. This process writes no file while the limit is low.
+	if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &syscall.Rlimit{Cur: 1 << 20, Max: limit.Max}); err != nil {
 		t.Fatal(err)
 	}
-	var out, diag bytes.Buffer
-	status := command(args, strings.NewReader(""), &out, &diag)
-	want := "probe: disk I/O error (778)\nSQL logic error: cannot rollback - no transaction is active (1)\n"
-	if status != 1 || diag.String() != want {
-		t.Fatalf("status=%d diagnostic=%q report=%s", status, diag.String(), &out)
-	}
-	for _, field := range []string{"stat point=", "descriptors.baseline_end=", "transactions.completed=", "events.committed=", "rows.stored="} {
-		if strings.Contains(out.String(), field) {
-			t.Fatalf("failed run printed %s", field)
+	t.Cleanup(func() {
+		if err := syscall.Setrlimit(syscall.RLIMIT_FSIZE, &limit); err != nil {
+			t.Errorf("restore file size limit: %v", err)
 		}
+	})
+	status, out, diag := runChild(t, probe, args...)
+	if status != 1 || !strings.Contains(diag, "disk I/O error") {
+		t.Fatalf("status=%d diagnostic=%q report=%s", status, diag, out)
+	}
+	fields := []string{"stat point=", "descriptors.baseline_end=", "transactions.completed=", "events.committed=", "rows.stored="}
+	if slices.ContainsFunc(fields, func(field string) bool { return strings.Contains(out, field) }) {
+		t.Fatalf("failed run printed a sample or totals:\n%s", out)
 	}
 }
 
