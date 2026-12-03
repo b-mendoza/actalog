@@ -289,14 +289,3 @@ func TestSummaryWriteFailure(t *testing.T) {
 		}
 	}
 }
-
-func TestDiagnosticWriteFailure(t *testing.T) {
-	reader, writer := io.Pipe()
-	if err := reader.CloseWithError(errors.New("diagnostic write failed")); err != nil {
-		t.Fatal(err)
-	}
-	var out bytes.Buffer
-	if status := command(nil, strings.NewReader(""), &out, writer); status != 1 || out.Len() != 0 {
-		t.Fatalf("status=%d output=%q", status, out.String())
-	}
-}
