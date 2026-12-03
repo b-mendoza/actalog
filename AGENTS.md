@@ -46,7 +46,7 @@ Follow this section only in the Claude Code harness. Select a model for each chi
 
 ### Effort and escalation
 
-For each `Agent` child task, set `effort`. For each `gemini-4-neon` child task, set `thought_level` in `target.options`. Do not inherit a level or use a default. Use only these levels:
+Set `effort` for each `Agent` child task and `thought_level` in `target.options` for each `gemini-4-neon` child task. Do not inherit a level or use a default. Use only these levels:
 
 - `low`: Mechanical work with one correct result, such as a search, a read, or a rename.
 - `medium`: Work that needs judgment. Start here when you are not sure.
