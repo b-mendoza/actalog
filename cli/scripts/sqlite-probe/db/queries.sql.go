@@ -9,6 +9,26 @@ import (
 	"context"
 )
 
+const clearBodies = `-- name: ClearBodies :exec
+UPDATE events SET body = X''
+`
+
+func (q *Queries) ClearBodies(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, clearBodies)
+	return err
+}
+
+const countBatchBodies = `-- name: CountBatchBodies :one
+SELECT count(*) FROM events WHERE length(body) = 65536
+`
+
+func (q *Queries) CountBatchBodies(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countBatchBodies)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countEvents = `-- name: CountEvents :one
 SELECT count(*) FROM events
 `
