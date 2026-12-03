@@ -54,11 +54,59 @@ docker run --rm -v "$PWD/$p":/probe -w /probe "$image" sh -ec '
   after `SIGKILL` (exit 137). Run `recover` on that store. The first pragma read in
   `setup` triggers hot-journal or WAL recovery. `verify` counts the surviving rows.
 
+## Linux comparison
+
+The table comes from one run on 2026-12-03. The raw output is not in the repository. `J`, `S`, and `W` mean the
+`probe.db-journal`, `probe.db-shm`, and `probe.db-wal` files. File counts use
+`O_CREAT` opens and successful unlinks, in that order. An `O_CREAT` open can reuse a file.
+Mode values come from traced open arguments or file snapshots.
+Sentinel counts list `probe.db`, `S`, `W` in that order. A dash means no linked file.
+
+| Measure                                                          | DELETE/EXTRA                        | WAL/FULL                              |
+| ---------------------------------------------------------------- | ----------------------------------- | ------------------------------------- |
+| Commit: event transactions / rows                                | 22 / 85                             | 22 / 85                               |
+| Commit: file syncs (all / single / batch)                        | 71 / 3 / 5                          | 32 / 1 / 3                            |
+| Commit: directory syncs (all / single / batch)                   | 46 / 2 / 2                          | 2 / 0 / 0                             |
+| Commit: other sync calls                                         | 0                                   | 0                                     |
+| Commit: transient files inside / outside                         | J 23/23 / none                      | J, S, W each 1/1 / none               |
+| Commit: file modes                                               | `0600`                              | `0600`                                |
+| Commit: peak bytes / descriptors                                 | 4252176 / 3                         | 8552816 / 4                           |
+| Interrupt: event transactions                                    | 2                                   | 2                                     |
+| Interrupt: file syncs (all / pending batch)                      | 11 / 2                              | 7 / 0                                 |
+| Interrupt: directory syncs (all / pending batch)                 | 7 / 1                               | 2 / 0                                 |
+| Interrupt: other sync calls                                      | 0                                   | 0                                     |
+| Interrupt: transient files inside / outside                      | J 4/3 / none                        | J 1/1; S, W each 1/0 / none           |
+| Interrupt: file modes                                            | `0600`                              | `0600`                                |
+| Interrupt: peak bytes / descriptors                              | 2483712 / 3                         | 2529496 / 4                           |
+| Recover: event transactions                                      | 0                                   | 0                                     |
+| Recover: file syncs (setup / verify / close)                     | 2 / 0 / 0                           | 0 / 0 / 2                             |
+| Recover: directory syncs (setup / verify / close)                | 0 / 0 / 0                           | 0 / 0 / 1                             |
+| Recover: other sync calls                                        | 0                                   | 0                                     |
+| Recover: transient files inside / outside                        | J 0/1 / none                        | S, W each 1/1 (already linked) / none |
+| Recover: file modes                                              | `0600`                              | `0600`                                |
+| Recover: peak bytes / descriptors                                | unknown / 3                         | unknown / 5                           |
+| Recover: outcome                                                 | 2 rows; J gone before close         | 2 rows; S and W gone after close      |
+| Privacy: event transactions / rows at each step                  | 2 / 64                              | 2 / 64                                |
+| Privacy: file syncs (all / restrict / rewrite / checkpoint)      | 14 / 3 / 3 / 0                      | 13 / 2 / 1 / 2                        |
+| Privacy: directory syncs (all / restrict / rewrite / checkpoint) | 8 / 2 / 2 / 0                       | 2 / 0 / 0 / 0                         |
+| Privacy: other sync calls                                        | 0                                   | 0                                     |
+| Privacy: transient files inside / outside                        | J 4/4 / none                        | J, S, W each 1/1 / none               |
+| Privacy: file modes                                              | `0600`                              | `0600`                                |
+| Privacy: peak bytes / descriptors                                | 4280920 / 3                         | 8536384 / 5                           |
+| Privacy: sentinels at baseline                                   | 72 / — / —                          | 72 / 0 / 72                           |
+| Privacy: sentinels after restriction                             | 72 / — / —                          | 72 / 0 / 136                          |
+| Privacy: sentinels after rewrite                                 | 0 / — / —                           | 72 / 0 / 136                          |
+| Privacy: sentinels after checkpoint step                         | 0 / — / —                           | 0 / 0 / 0                             |
+| Untraced commit: min / p50 / p95 / max (ns)                      | 689916 / 763750 / 1585209 / 2228083 | 78291 / 106042 / 308209 / 396125      |
+
 ## Limits
 
 Docker Desktop uses a Linux VM, not native hardware. A process kill is not power loss.
-Preexisting files make the recovery byte peaks unknown. TRUNCATE and PERSIST journal modes
+Latency is one sample per candidate. An earlier run gave a DELETE p50 about 4.6 times higher.
+Preexisting files make the recovery byte peaks unknown. Linux reports
+`effective.fullfsync=0` for both candidates. TRUNCATE and PERSIST journal modes
 were not measured. Their behavior is unknown.
 
 The privacy probe commits a logical restriction, then rewrites with `VACUUM`.
-The scan excludes freed blocks and unnamed `O_TMPFILE` copies.
+WAL still had sentinel bytes in linked files until the truncate checkpoint.
+The scan excludes freed blocks and unnamed `O_TMPFILE` copies. This run saw no `O_TMPFILE` open.
