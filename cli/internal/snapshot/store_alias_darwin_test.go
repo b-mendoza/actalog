@@ -36,8 +36,7 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 			require.True(t, os.SameFile(subInfo, inodeInfo))
 
 			result := Rollback(t.Context(), repo, filepath.Join(inode, tc.data), callerID)
-			requireRefusal(t, result, "INVALID_INPUT")
-			require.Equal(t, "not_attempted", result.Log)
+			requireStoreRefusal(t, result)
 			require.Equal(t, new(callerID), result.SnapshotID)
 			requireAbsent(t, filepath.Join(sub, tc.created))
 			requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
