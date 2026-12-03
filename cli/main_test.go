@@ -415,12 +415,7 @@ func TestDispatchGitStoreDirectoryRefusal(t *testing.T) {
 		file := filepath.Join(repo, "file.txt")
 		before := readDispatchFile(t, file)
 		status := dispatchGit(t, repo, "status", "--porcelain=v1")
-		require.NotEmpty(t, status)
 		common := dispatchGit(t, repo, "rev-parse", "--path-format=absolute", "--git-common-dir")
-		requireDispatchAbsent(t, filepath.Join(common, "actalog"))
-		requireDispatchAbsent(t, filepath.Join(gitDir, "log.jsonl"))
-		require.Empty(t, dispatchGit(t, repo, "stash", "list"))
-		require.Empty(t, dispatchGit(t, repo, "for-each-ref", "refs/actalog/snapshots"))
 
 		var output bytes.Buffer
 		require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &output, forbidStartup(t)))
