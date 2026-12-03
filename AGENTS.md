@@ -72,7 +72,7 @@ For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for 
 - The reviewer makes a scratch copy outside the repository. The reviewer breaks the code only in that copy, never in the worktree.
 - The project permits and expects the reviewer to disable a safety check or a safeguard of the code in the scratch copy. The purpose is to prove that the tests detect the break.
 - In the scratch copy, the reviewer runs only the focused test command for the broken code, such as `go test` for the affected packages.
-- There is one exception. For a rule that only the tests for a different operating system detect, the reviewer also runs the test task for that system in the scratch copy, such as `go tool task verify:linux` for Linux.
+- There is one exception. For a rule that only the tests for a different operating system detect, the reviewer also runs the test task for that system in the scratch copy, such as `go -C cli tool task verify:linux` for Linux.
 - If no test fails with a safeguard disabled, the reviewer reports that as a finding.
 - The reviewer deletes the scratch copy when the checks end. The reviewer also deletes each container image that a task built from the scratch copy.
 
