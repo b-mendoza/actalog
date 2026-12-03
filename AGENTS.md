@@ -77,7 +77,7 @@ For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for 
 - If no test fails with a safeguard disabled, the reviewer reports that as a finding.
 - The reviewer deletes the scratch copy when the checks end. The reviewer also deletes each container image that a task built from the scratch copy.
 
-### External harnesses
+### Codex and Grok
 
 Use `delegate_task` with Codex and Grok only for web reads and adjudication. Set the provider to `codex` for Codex or `grok` for Grok. Use `orchestrator_capabilities` to check that the provider offers the model. Set `reasoningEffort` in `target.options` for Codex. Set `reasoning_effort` in `target.options` for Grok.
 
