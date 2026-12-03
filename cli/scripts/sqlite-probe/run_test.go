@@ -293,28 +293,18 @@ func TestDriverVersionMissing(t *testing.T) {
 	}
 }
 
-const identityEnv = "SQLITE_PROBE_TEST_IDENTITY_ERROR"
-
 func TestRunDriverIdentity(t *testing.T) {
-	if why := os.Getenv(identityEnv); why != "" {
-		runWithoutIdentity(t, why)
-		return
-	}
-	// The build information belongs to a binary, so a child builds one test binary for each case.
 	for _, tc := range []struct{ name, flag, why string }{
-		{"no build information", "-ldflags=-X=runtime.modinfo=", "build information is absent"},
-		{"replaced driver", "-modfile=" + replacedModfile(t), "module " + driverModule + " has a replacement"},
+		{"no build information", "-ldflags=-X=runtime.modinfo=", "probe: build information is absent\n"},
+		{"replaced driver", "-modfile=" + replacedModfile(t), "probe: module " + driverModule + " has a replacement\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), childDeadline)
-			defer cancel()
-			child := exec.CommandContext(ctx, "go", "test", "-v", "-count=1", "-timeout=30s", "-run=^TestRunDriverIdentity$", ".")
-			child.WaitDelay = childWaitDelay
-			child.Env = append(os.Environ(), identityEnv+"="+tc.why, "GOFLAGS="+os.Getenv("GOFLAGS")+" "+tc.flag)
-			output, err := child.CombinedOutput()
-			if err != nil || !bytes.Contains(output, []byte("--- PASS: TestRunDriverIdentity")) {
-				t.Fatalf("child: %v, output:\n%s", err, output)
+			parent := privateParent(t)
+			status, out, diag := runChild(t, buildProbe(t, tc.flag), runArgs(filepath.Join(parent, "store"))...)
+			if status != 1 || out != "" || diag != tc.why {
+				t.Fatalf("status=%d stdout=%q stderr=%q", status, out, diag)
 			}
+			checkEntries(t, parent, nil)
 		})
 	}
 }
@@ -339,17 +329,6 @@ func replacedModfile(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return filepath.Join(dir, "go.mod")
-}
-
-func runWithoutIdentity(t *testing.T, why string) {
-	t.Helper()
-	parent := privateParent(t)
-	var out, diag bytes.Buffer
-	status := command(runArgs(filepath.Join(parent, "store")), strings.NewReader(""), &out, &diag)
-	if status != 1 || diag.String() != "probe: "+why+"\n" || out.Len() != 0 {
-		t.Fatalf("status=%d diagnostic=%q report=%s", status, diag.String(), &out)
-	}
-	checkEntries(t, parent, nil)
 }
 
 func TestRunWithoutBaseline(t *testing.T) {
