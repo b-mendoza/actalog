@@ -41,7 +41,7 @@ Follow this section only in the Claude Code harness. Select a model for each chi
 
 - When the harness does not offer `claude-haiku-5-5`, use `gpt-6.2-sol` at `low` effort.
 - `CLAUDE_CODE_SUBAGENT_MODEL` sets the default to `gpt-6.2-sol[1m]`. A model in the agent definition overrides the default. A `model` argument overrides the definition.
-- Do not use `fork`. It always uses the orchestrator's model. For `Explore` and `Plan`, set `model` to `haiku` or `fable`. These built-in types do not use the default and cannot run `gpt-6.2-sol`.
+- Do not use `fork`. For `Explore` and `Plan`, set `model` to `haiku` or `fable`.
 
 ### Effort and escalation
 
