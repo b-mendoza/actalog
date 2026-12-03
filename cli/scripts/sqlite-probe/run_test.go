@@ -205,7 +205,6 @@ func TestRunInvalidInput(t *testing.T) {
 		{"unknown-pragma", "-pragma", "absent=ON", `invalid value "absent=ON" for flag -pragma: unsupported pragma "absent=ON"`},
 		{"repeated-pragma", "append", "-pragma journal_mode=DELETE", `invalid value "journal_mode=DELETE" for flag -pragma: repeated pragma journal_mode`},
 		{"missing-number", "-events", "", "-events must be between 1 and 64"},
-		{"unknown-flag", "append", "-bogus", "flag provided but not defined: -bogus"},
 		{"positional", "append", "extra", "unexpected positional argument"},
 	}
 	for _, n := range []struct {
@@ -266,18 +265,6 @@ func checkEntries(t *testing.T, parent string, want []string) {
 	}
 }
 
-func TestFlagErrorDoesNotLeakToProcessStderr(t *testing.T) {
-	// The child calls command with its own diagnostic buffer. Its stderr must remain empty.
-	ctx, cancel := context.WithTimeout(t.Context(), childDeadline)
-	defer cancel()
-	child := exec.CommandContext(ctx, "go", "test", "-v", "-count=1", "-run=^TestRunInvalidInput$/^unknown-flag$", ".")
-	child.WaitDelay = childWaitDelay
-	output, err := child.CombinedOutput()
-	if err != nil || !bytes.Contains(output, []byte("PASS: TestRunInvalidInput/unknown-flag")) || bytes.Contains(output, []byte("flag provided but not defined")) {
-		t.Fatalf("flag error: %v, output=%q", err, output)
-	}
-}
-
 func buildProbe(t *testing.T, flags ...string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "probe")
@@ -315,6 +302,7 @@ func TestMainRunsCommand(t *testing.T) {
 		diagnostic string
 	}{
 		{[]string{"trace-calls", "x"}, "probe: usage: probe trace-calls\n"},
+		{[]string{"run", "-bogus"}, "probe: flag provided but not defined: -bogus\n"},
 	} {
 		status, out, diag := runChild(t, probe, tc.args...)
 		if status != 2 || out != "" || diag != tc.diagnostic {
