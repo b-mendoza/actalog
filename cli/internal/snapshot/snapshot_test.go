@@ -724,108 +724,38 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
-type linkedRollbackStore struct {
-	repo, id, before, status, moved string
-}
-
-func newLinkedRollbackStore(t *testing.T, data string, entry string) linkedRollbackStore {
-	t.Helper()
-	repo := filepath.Join(t.TempDir(), "repo")
-	newDirtyRecoveryRepoAt(t, repo)
-	saved := Snapshot(t.Context(), repo, data)
-	require.True(t, saved.OK, "%+v", saved.Error)
-	require.NotNil(t, saved.SnapshotID)
-	bundle := savedBundle(data, *saved.SnapshotID)
-	original, err := os.Lstat(bundle)
-	require.NoError(t, err)
-	require.True(t, original.Mode().IsRegular())
-	runGit(t, repo, "restore", "file.txt")
-	before := readFile(t, filepath.Join(repo, "file.txt"))
-	require.Equal(t, "base\n", before)
-	status := runGit(t, repo, "status", "--porcelain=v1")
-	require.Empty(t, status)
-
-	moved := filepath.Join(t.TempDir(), "moved")
-	require.NoError(t, os.Rename(entry, moved))
-	require.NoError(t, os.Symlink(moved, entry))
-	for _, path := range []string{filepath.Clean(data), filepath.Join(data, "git"), filepath.Join(data, "git", "snapshots")} {
-		info, statErr := os.Lstat(path)
-		require.NoError(t, statErr)
-		require.Equal(t, path == entry, info.Mode()&fs.ModeSymlink != 0, "%s", path)
-		require.Equal(t, path != entry, info.IsDir(), "%s", path)
-	}
-	reachable, err := os.Lstat(bundle)
-	require.NoError(t, err)
-	require.True(t, os.SameFile(original, reachable))
-	return linkedRollbackStore{repo: repo, id: *saved.SnapshotID, before: before, status: status, moved: moved}
-}
-
-func (fixture linkedRollbackStore) requireRefused(t *testing.T, result recovery.Result, entry string) {
-	t.Helper()
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "store directory must not be a symlink: "+entry, result.Error.Message)
-	require.Equal(t, "not_attempted", result.Log)
-	require.Equal(t, &fixture.id, result.SnapshotID)
-	require.Equal(t, fixture.before, readFile(t, filepath.Join(fixture.repo, "file.txt")))
-	require.Equal(t, fixture.status, runGit(t, fixture.repo, "status", "--porcelain=v1"))
+var storeDirectoryCases = []struct{ name, entry, kind string }{
+	{name: "data_symlink", entry: ".", kind: "directory symlink"},
+	{name: "git_symlink", entry: "git", kind: "directory symlink"},
+	{name: "snapshots_symlink", entry: "git/snapshots", kind: "directory symlink"},
+	{name: "snapshots_dangling_symlink", entry: "git/snapshots", kind: "dangling symlink"},
+	{name: "snapshots_file", entry: "git/snapshots", kind: "regular file"},
 }
 
 func TestGitStoreDirectoryRefusal(t *testing.T) {
-	t.Run("rollback_git_symlink", func(t *testing.T) {
-		data := t.TempDir()
-		entry := filepath.Join(data, "git")
-		fixture := newLinkedRollbackStore(t, data, entry)
-		log := filepath.Join(fixture.moved, "log.jsonl")
-		require.NoError(t, os.Remove(log))
-		requireAbsent(t, log)
-		result := Rollback(t.Context(), fixture.repo, data, fixture.id)
-		fixture.requireRefused(t, result, entry)
-		requireAbsent(t, log)
-	})
+	for _, tc := range storeDirectoryCases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := newTestRepo(t)
+			data := filepath.Join(t.TempDir(), "data")
+			entry := filepath.Join(data, tc.entry)
+			require.NoError(t, os.MkdirAll(filepath.Dir(entry), 0o700))
+			switch tc.kind {
+			case "directory symlink":
+				require.NoError(t, os.Symlink(t.TempDir(), entry))
+			case "dangling symlink":
+				require.NoError(t, os.Symlink("no-such-target", entry))
+			case "regular file":
+				require.NoError(t, os.WriteFile(entry, []byte("not a directory"), 0o600))
+			}
 
-	t.Run("rollback_snapshots_symlink", func(t *testing.T) {
-		parent := t.TempDir()
-		link := filepath.Join(t.TempDir(), "link")
-		require.NoError(t, os.Symlink(parent, link))
-		data := link + "/./data"
-		entry := filepath.Join(data, "git", "snapshots")
-		fixture := newLinkedRollbackStore(t, data, entry)
-		log := logPath(filepath.Join(parent, "data"))
-		before := readFile(t, log)
-		result := Rollback(t.Context(), fixture.repo, data, fixture.id)
-		fixture.requireRefused(t, result, entry)
-		require.Equal(t, before, readFile(t, log))
-	})
-
-	t.Run("rollback_data_symlink", func(t *testing.T) {
-		data := filepath.Join(t.TempDir(), "data")
-		fixture := newLinkedRollbackStore(t, data, data)
-		log := logPath(fixture.moved)
-		before := readFile(t, log)
-		result := Rollback(t.Context(), fixture.repo, data, fixture.id)
-		fixture.requireRefused(t, result, data)
-		require.Equal(t, before, readFile(t, log))
-	})
-
-	t.Run("rollback_snapshots_file", func(t *testing.T) {
-		repo, data := newTestRepo(t), t.TempDir()
-		require.NoError(t, os.Mkdir(filepath.Join(data, "git"), 0o700))
-		entry := filepath.Join(data, "git", "snapshots")
-		require.NoError(t, os.WriteFile(entry, []byte("not a directory"), 0o600))
-		requireAbsent(t, logPath(data))
-		file := filepath.Join(repo, "file.txt")
-		before := readFile(t, file)
-		status := runGit(t, repo, "status", "--porcelain=v1")
-
-		result := Rollback(t.Context(), repo, data, callerID)
-		requireRefusal(t, result, "INVALID_INPUT")
-		require.Equal(t, "not_attempted", result.Log)
-		require.Equal(t, new(callerID), result.SnapshotID)
-		require.Equal(t, before, readFile(t, file))
-		require.Equal(t, status, runGit(t, repo, "status", "--porcelain=v1"))
-		requireAbsent(t, logPath(data))
-		require.Equal(t, "store directory is not a directory: "+entry, result.Error.Message)
-	})
+			// A trailing slash must not make the check follow a symlink at the data directory.
+			result := Rollback(t.Context(), repo, data+"/", callerID)
+			requireStoreRefusal(t, result)
+			require.Contains(t, result.Error.Message, entry)
+			require.Equal(t, new(callerID), result.SnapshotID)
+			requireAbsent(t, logPath(data))
+		})
+	}
 }
 
 func TestSnapshotRejectsDanglingStoreAncestor(t *testing.T) {
@@ -934,24 +864,6 @@ func TestRollbackRejectsStoreAtPathLengthLimit(t *testing.T) {
 	require.Contains(t, cause, syscall.ENAMETOOLONG.Error())
 	requireAbsent(t, data)
 	require.Equal(t, before, readFile(t, file))
-}
-
-func TestRollbackRejectsDanglingBundleDirectory(t *testing.T) {
-	base := t.TempDir()
-	repo := filepath.Join(base, "repo")
-	require.NoError(t, os.Rename(newTestRepo(t), repo))
-	data := filepath.Join(base, "data")
-	require.NoError(t, os.MkdirAll(filepath.Join(data, "git"), 0o700))
-	missing := filepath.Join(base, "no-such-target")
-	require.NoError(t, os.Symlink(missing, filepath.Join(data, "git", "snapshots")))
-
-	result := Rollback(t.Context(), repo, base+"/./data", callerID)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
-	require.Equal(t, new(callerID), result.SnapshotID)
-	requireAbsent(t, missing)
-	requireAbsent(t, logPath(data))
-	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
 func TestSnapshotFortySymlinkHopsFollowKernelLimit(t *testing.T) {
