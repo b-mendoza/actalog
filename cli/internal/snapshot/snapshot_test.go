@@ -96,12 +96,9 @@ func readResultLog(t *testing.T, dataDir string) []recovery.Result {
 func TestRollbackRejectsUnsafeStoreWithoutLogging(t *testing.T) {
 	path := newTestRepo(t)
 	store := filepath.Join(path, "local-data")
+	// An invalid snapshot ID must not cause a log append before the store check.
 	result := Rollback(t.Context(), path, store, "nope")
-	requireRefusal(t, result, "INVALID_INPUT")
-	// The store error takes priority over the snapshot ID error.
-	require.Contains(t, result.Error.Message, "ACTALOG_DATA_DIR")
-	require.Equal(t, "not_attempted", result.Log)
-	require.Nil(t, result.SnapshotID)
+	requireStoreRefusal(t, result)
 	requireAbsent(t, store)
 }
 
