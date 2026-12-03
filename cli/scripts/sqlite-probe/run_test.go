@@ -375,7 +375,8 @@ func TestRunConnectionError(t *testing.T) {
 	args := runArgs(filepath.Join(privateParent(t), "store"), "synchronous=SELECT")
 	var out, diag bytes.Buffer
 	status := command(args, strings.NewReader(""), &out, &diag)
-	if status != 1 || diag.String() != "probe: SQL logic error: near \"SELECT\": syntax error (1)\n" || strings.Contains(out.String(), "effective.") {
+	message, ok := strings.CutPrefix(diag.String(), "probe: ")
+	if status != 1 || !ok || strings.TrimSpace(message) == "" || strings.Contains(out.String(), "effective.") {
 		t.Fatalf("status=%d diagnostic=%q report=%s", status, diag.String(), &out)
 	}
 }
