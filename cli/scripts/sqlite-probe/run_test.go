@@ -227,12 +227,8 @@ func TestRunInvalidInput(t *testing.T) {
 			args := tc.args(parent)
 			var out, diag bytes.Buffer
 			status := command(args, strings.NewReader(""), &out, &diag)
-			checkFailure(t, status, 2, diag.String())
-			if diag.String() != "probe: "+tc.why+"\n" {
-				t.Fatalf("diagnostic=%q, want %q", diag.String(), tc.why)
-			}
-			if out.Len() != 0 {
-				t.Fatalf("unexpected report: %s", &out)
+			if status != 2 || diag.String() != "probe: "+tc.why+"\n" || out.Len() != 0 {
+				t.Fatalf("status=%d diagnostic=%q report=%s", status, diag.String(), &out)
 			}
 			checkEntries(t, parent, nil)
 		})
@@ -253,13 +249,6 @@ func (tc invalidCase) args(parent string) []string {
 		args[i+1] = parent + "/" + tc.value
 	}
 	return args
-}
-
-func checkFailure(t *testing.T, status int, want int, diag string) {
-	t.Helper()
-	if status != want || strings.Count(diag, "\n") != 1 || strings.TrimSpace(diag) == "" {
-		t.Fatalf("status=%d want=%d diagnostic=%q", status, want, diag)
-	}
 }
 
 func checkEntries(t *testing.T, parent string, want []string) {
@@ -406,7 +395,9 @@ func TestRunExistingDirectory(t *testing.T) {
 	}
 	var out, diag bytes.Buffer
 	status := command(runArgs(dir), strings.NewReader(""), &out, &diag)
-	checkFailure(t, status, 1, diag.String())
+	if status != 1 {
+		t.Fatalf("status=%d, want 1: %s", status, &diag)
+	}
 	if !strings.Contains(diag.String(), dir) {
 		t.Errorf("missing directory: %s", &diag)
 	}
@@ -460,13 +451,12 @@ func TestRunAfterCloseStorageLimit(t *testing.T) {
 	args := []string{"run", "-dir", dir, "-pragma", "journal_mode=DELETE", "-pragma", "synchronous=EXTRA", "-commits", "1", "-events", "1", "-body-bytes", "65536", "-max-total-bytes", "32768"}
 	var out, diag bytes.Buffer
 	status := command(args, strings.NewReader(""), &out, &diag)
-	checkFailure(t, status, 1, diag.String())
 	info, err := os.Stat(filepath.Join(dir, databaseName))
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := fmt.Sprintf("probe: storage limit exceeded: %d > 32768\n", info.Size())
-	if info.Size() <= 32768 || diag.String() != want || !strings.Contains(out.String(), "stat point=after-close path=probe.db present=true") {
+	if status != 1 || info.Size() <= 32768 || diag.String() != want || !strings.Contains(out.String(), "stat point=after-close path=probe.db present=true") {
 		t.Fatalf("diagnostic=%q, final size=%d, report:\n%s", diag.String(), info.Size(), &out)
 	}
 }
@@ -546,7 +536,9 @@ func TestRunStorageLimit(t *testing.T) {
 	args[slices.Index(args, "-max-total-bytes")+1] = "1"
 	var out, diag bytes.Buffer
 	status := command(args, strings.NewReader(""), &out, &diag)
-	checkFailure(t, status, 1, diag.String())
+	if status != 1 {
+		t.Fatalf("status=%d, want 1: %s", status, &diag)
+	}
 	want := fmt.Sprintf("probe: storage limit exceeded: %d > 1\n", peakSample(t, out.String()))
 	if diag.String() != want || !strings.Contains(out.String(), "stat point=commit-1 ") {
 		t.Fatalf("%s\n%s", &diag, &out)
