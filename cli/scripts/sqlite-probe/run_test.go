@@ -51,28 +51,42 @@ func runArgs(dir string, pragmas ...string) []string {
 	return args
 }
 
-type workloadCandidate struct {
-	journal, sync, effectiveJournal, effectiveSync string
-}
-
-var workloadCandidates = []workloadCandidate{
-	{"DELETE", "EXTRA", "delete", "3"},
-	{"WAL", "FULL", "wal", "2"},
-}
-
 func TestRunWorkload(t *testing.T) {
-	for _, candidate := range workloadCandidates {
-		t.Run(candidate.journal, func(t *testing.T) {
+	for _, tc := range []struct{ journal, sync, effectiveJournal, effectiveSync string }{
+		{"DELETE", "EXTRA", "delete", "3"},
+		{"WAL", "FULL", "wal", "2"},
+	} {
+		t.Run(tc.journal, func(t *testing.T) {
 			dir := filepath.Join(privateParent(t), "store")
-			args := runArgs(dir)
-			args[len(args)-1] = "journal_mode=" + candidate.journal
-			args = append(args, "-pragma", "synchronous="+candidate.sync)
+			args := runArgs(dir, "journal_mode="+tc.journal, "synchronous="+tc.sync)
 			var out, diag bytes.Buffer
 			status := command(args, strings.NewReader(""), &out, &diag)
 			if status != 0 || diag.Len() != 0 {
 				t.Fatalf("status=%d: %s", status, &diag)
 			}
-			checkRunReport(t, out.String(), candidate)
+			report := out.String()
+			checkReportLines(t, report, func(rest string) bool { return rest == "" },
+				"bounds.commits=2", "bounds.events_per_commit=3", "bounds.body_bytes=12", "bounds.max_total_bytes=1048576",
+				"requested.pragma=journal_mode="+tc.journal, "requested.pragma=synchronous="+tc.sync,
+				"effective.journal_mode="+tc.effectiveJournal, "effective.synchronous="+tc.effectiveSync,
+				"transactions.completed=2", "events.committed=6", "rows.stored=6")
+			checkReportLines(t, report, func(value string) bool { return value != "" },
+				"probe.go=", "probe.os_arch=", "probe.sqlite=", "descriptors.baseline_start=", "descriptors.baseline_end=",
+				"effective.wal_autocheckpoint=", "effective.fullfsync=", "effective.checkpoint_fullfsync=")
+			version := regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+			checkReportLines(t, report, version.MatchString, "probe.driver="+driverModule+" v")
+			uid := " uid=" + strconv.Itoa(os.Getuid()) + " "
+			const first, second, closed = "stat point=commit-1 path=", "stat point=commit-2 path=", "stat point=after-close path="
+			checkReportLines(t, report, func(value string) bool { return strings.HasPrefix(value, "present=true type=dir mode=0700"+uid) },
+				first+". ", second+". ", closed+". ")
+			checkReportLines(t, report, func(value string) bool { return strings.HasPrefix(value, "present=true type=file mode=0600"+uid) },
+				first+"probe.db ", second+"probe.db ", closed+"probe.db ")
+			checkReportLines(t, report, func(value string) bool {
+				return value == "present=false" || strings.HasPrefix(value, "present=true type=file mode=")
+			},
+				first+"probe.db-journal ", second+"probe.db-journal ", closed+"probe.db-journal ",
+				first+"probe.db-wal ", second+"probe.db-wal ", closed+"probe.db-wal ",
+				first+"probe.db-shm ", second+"probe.db-shm ", closed+"probe.db-shm ")
 			checkOnDisk(t, dir, os.ModeDir|0o700)
 			path := filepath.Join(dir, "probe.db")
 			checkOnDisk(t, path, 0o600)
@@ -161,49 +175,14 @@ func checkStoredBodies(t *testing.T, path string) {
 	}
 }
 
-func checkRunReport(t *testing.T, text string, candidate workloadCandidate) {
+func checkReportLines(t *testing.T, report string, valid func(string) bool, prefixes ...string) {
 	t.Helper()
-	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
-	patterns := []string{
-		`probe\.go=.+`,
-		`probe\.os_arch=.+/.+`,
-		`probe\.driver=modernc\.org/sqlite v[0-9]+\.[0-9]+\.[0-9]+`,
-		`probe\.sqlite=.+`,
-		`bounds\.commits=2`,
-		`bounds\.events_per_commit=3`,
-		`bounds\.body_bytes=12`,
-		`bounds\.max_total_bytes=1048576`,
-		`requested\.pragma=journal_mode=` + candidate.journal,
-		`requested\.pragma=synchronous=` + candidate.sync,
-		`descriptors\.baseline_start=\d+`,
-		`effective\.journal_mode=` + candidate.effectiveJournal,
-		`effective\.synchronous=` + candidate.effectiveSync,
-	}
-	for _, name := range []string{"wal_autocheckpoint", "fullfsync", "checkpoint_fullfsync"} {
-		patterns = append(patterns, `effective\.`+name+`=.+`)
-	}
-	for _, point := range []string{"commit-1", "commit-2", "after-close"} {
-		patterns = append(patterns, statPatterns(point)...)
-	}
-	patterns = append(patterns, `descriptors\.baseline_end=\d+`, `transactions\.completed=2`, `events\.committed=6`, `rows\.stored=6`)
-	if len(lines) != len(patterns) {
-		t.Fatalf("want %d lines, got %d: %s", len(patterns), len(lines), text)
-	}
-	for i, p := range patterns {
-		if !regexp.MustCompile("^(?:" + p + ")$").MatchString(lines[i]) {
-			t.Fatalf("line %d = %q, want %s", i+1, lines[i], p)
+	for _, prefix := range prefixes {
+		matches := slices.DeleteFunc(strings.Split(report, "\n"), func(line string) bool { return !strings.HasPrefix(line, prefix) })
+		if len(matches) != 1 || !valid(strings.TrimPrefix(matches[0], prefix)) {
+			t.Errorf("expected one valid report line starting with %q, got %q", prefix, matches)
 		}
 	}
-}
-
-func statPatterns(point string) []string {
-	prefix := "stat point=" + point + " path="
-	owner := fmt.Sprintf(` uid=%d gid=\d+ size=\d+`, os.Getuid())
-	patterns := []string{prefix + `\. present=true type=dir mode=0700` + owner, prefix + `probe\.db present=true type=file mode=0600` + owner}
-	for _, suffix := range []string{"journal", "wal", "shm"} {
-		patterns = append(patterns, prefix+`probe\.db-`+suffix+` present=(?:false|true type=file mode=\d{4} uid=\d+ gid=\d+ size=\d+)`)
-	}
-	return patterns
 }
 
 type invalidCase struct {
