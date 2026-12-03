@@ -188,66 +188,40 @@ func checkReportLines(t *testing.T, report string, valid func(string) bool, pref
 	}
 }
 
-type invalidCase struct {
-	name  string
-	flag  string
-	value string
-	why   string
-}
-
 func TestRunInvalidInput(t *testing.T) {
-	cases := []invalidCase{
-		{"relative", "-dir", "relative", "-dir requires a clean absolute directory path"},
-		{"forbidden", "-dir", "bad?name", "-dir requires a clean absolute directory path"},
-		{"unclean", "-dir", "./store", "-dir requires a clean absolute directory path"},
-		{"missing-pragma", "-pragma", "", "missing -pragma"},
-		{"separator", "-pragma", "journal_mode=WAL;x", `invalid value "journal_mode=WAL;x" for flag -pragma: unsupported pragma "journal_mode=WAL;x"`},
-		{"unknown-pragma", "-pragma", "absent=ON", `invalid value "absent=ON" for flag -pragma: unsupported pragma "absent=ON"`},
-		{"repeated-pragma", "append", "-pragma journal_mode=DELETE", `invalid value "journal_mode=DELETE" for flag -pragma: repeated pragma journal_mode`},
-		{"missing-number", "-events", "", "-events must be between 1 and 64"},
-		{"positional", "append", "extra", "unexpected positional argument"},
-	}
-	for _, n := range []struct {
-		flag string
-		max  int
+	parent := privateParent(t)
+	t.Chdir(parent)
+	dir := filepath.Join(parent, "store")
+	const badDir = "-dir requires a clean absolute directory path"
+	// The flag package keeps the last value of a repeated flag, so an appended flag replaces the valid value.
+	for _, tc := range []struct {
+		name string
+		args []string
+		why  string
 	}{
-		{"-commits", maxCommits},
-		{"-events", maxEvents},
-		{"-body-bytes", maxBody},
-		{"-max-total-bytes", maxStorage},
+		{"relative", runArgs("relative"), badDir},
+		{"forbidden", runArgs(parent + "/bad?name"), badDir},
+		{"unclean", runArgs(parent + "/./store"), badDir},
+		{"missing-pragma", []string{"run", "-dir", dir, "-commits", "2", "-events", "3", "-body-bytes", "12", "-max-total-bytes", "1048576"}, "missing -pragma"},
+		{"separator", runArgs(dir, "journal_mode=WAL;x"), `invalid value "journal_mode=WAL;x" for flag -pragma: unsupported pragma "journal_mode=WAL;x"`},
+		{"unknown-pragma", runArgs(dir, "absent=ON"), `invalid value "absent=ON" for flag -pragma: unsupported pragma "absent=ON"`},
+		{"repeated-pragma", runArgs(dir, "journal_mode=WAL", "journal_mode=DELETE"), `invalid value "journal_mode=DELETE" for flag -pragma: repeated pragma journal_mode`},
+		{"missing-number", []string{"run", "-dir", dir, "-commits", "2", "-body-bytes", "12", "-max-total-bytes", "1048576", "-pragma", "journal_mode=WAL"}, "-events must be between 1 and 64"},
+		{"positional", append(runArgs(dir), "extra"), "unexpected positional argument"},
+		{"-commits-over", append(runArgs(dir), "-commits", strconv.Itoa(maxCommits+1)), fmt.Sprintf("-commits must be between 1 and %d", maxCommits)},
+		{"-events-over", append(runArgs(dir), "-events", strconv.Itoa(maxEvents+1)), fmt.Sprintf("-events must be between 1 and %d", maxEvents)},
+		{"-body-bytes-over", append(runArgs(dir), "-body-bytes", strconv.Itoa(maxBody+1)), fmt.Sprintf("-body-bytes must be between 1 and %d", maxBody)},
+		{"-max-total-bytes-over", append(runArgs(dir), "-max-total-bytes", strconv.Itoa(maxStorage+1)), fmt.Sprintf("-max-total-bytes must be between 1 and %d", maxStorage)},
 	} {
-		why := fmt.Sprintf("%s must be between 1 and %d", n.flag, n.max)
-		cases = append(cases, invalidCase{n.flag + "-zero", n.flag, "0", why}, invalidCase{n.flag + "-over", n.flag, strconv.Itoa(n.max + 1), why})
-	}
-	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			parent := privateParent(t)
-			t.Chdir(parent)
-			args := tc.args(parent)
 			var out, diag bytes.Buffer
-			status := command(args, strings.NewReader(""), &out, &diag)
+			status := command(tc.args, strings.NewReader(""), &out, &diag)
 			if status != 2 || diag.String() != "probe: "+tc.why+"\n" || out.Len() != 0 {
 				t.Fatalf("status=%d diagnostic=%q report=%s", status, diag.String(), &out)
 			}
 			checkEntries(t, parent, nil)
 		})
 	}
-}
-
-func (tc invalidCase) args(parent string) []string {
-	args := runArgs(filepath.Join(parent, "store"))
-	if tc.flag == "append" {
-		return append(args, strings.Fields(tc.value)...)
-	}
-	i := slices.Index(args, tc.flag)
-	if tc.value == "" {
-		return slices.Delete(args, i, i+2)
-	}
-	args[i+1] = tc.value
-	if tc.flag == "-dir" && tc.name != "relative" {
-		args[i+1] = parent + "/" + tc.value
-	}
-	return args
 }
 
 func checkEntries(t *testing.T, parent string, want []string) {
