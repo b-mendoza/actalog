@@ -80,5 +80,6 @@ For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for 
 
 Use `delegate_task` with Codex and Grok only for web reads and adjudication. Set the provider to `codex` for Codex or `grok` for Grok. Use `orchestrator_capabilities` to check that the provider offers the model. Set `reasoningEffort` in `target.options`.
 
+- **Child tasks:** Omit `reasoningEffort` for Antigravity because it rejects that option. Tell each `gemini-4-neon` child in the brief to do the task itself and to start no subagent. The orchestrator selects the model and effort level for each child task. Treat an `executedModel` value that appends the level, such as `gemini-4-neon-medium`, as the requested model at that level, not a different model.
 - **Web reads:** After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content. Use `gpt-6.2-sol` in Codex for a blocked page. For X posts, use `grok-4.6` in Grok, not `grok-4.7`.
 - **Adjudication:** For a verdict on a judgment dispute between the orchestrator and a subagent, use `gpt-6.2-astra` in Codex or `grok-4.7-build-fast` in Grok.
