@@ -543,7 +543,7 @@ func TestSnapshotRejectsAutoCRLF(t *testing.T) {
 
 func TestSnapshotRejectsByteChangingAttributes(t *testing.T) {
 	path := newTestRepo(t)
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt text eol=crlf\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.txt text\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
 	result := Snapshot(t.Context(), path, t.TempDir())
 	requireRefusal(t, result, "UNSUPPORTED_TARGET")
@@ -558,7 +558,7 @@ func TestRollbackRejectsByteChangingAttributesForAbsentSavedPath(t *testing.T) {
 	saved := Snapshot(t.Context(), path, dataDir)
 	require.Nil(t, saved.Error)
 	require.NoError(t, os.Remove(filepath.Join(path, "loose.new")))
-	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.new text eol=crlf\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(path, ".gitattributes"), []byte("*.new eol=crlf\n"), 0o600))
 	runGit(t, path, "add", ".gitattributes")
 	runGit(t, path, "commit", "-m", "add conversion rule")
 	before := runGit(t, path, "status", "--porcelain=v1")
