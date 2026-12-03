@@ -415,21 +415,6 @@ func TestRunExistingDirectory(t *testing.T) {
 	}
 }
 
-func peakSample(t *testing.T, report string) int64 {
-	t.Helper()
-	sums := make(map[string]int64)
-	var peak int64
-	for _, m := range regexp.MustCompile(`(?m)^stat point=(\S+) path=\S+ present=true type=file [^\n]* size=(\d+)$`).FindAllStringSubmatch(report, -1) {
-		size, err := strconv.ParseInt(m[2], 10, 64)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sums[m[1]] += size
-		peak = max(peak, sums[m[1]])
-	}
-	return peak
-}
-
 func TestRunAfterCloseStorageLimit(t *testing.T) {
 	parent := privateParent(t)
 	dir := filepath.Join(parent, "store")
@@ -533,7 +518,7 @@ func TestRunStorageLimit(t *testing.T) {
 	if status != 1 {
 		t.Fatalf("status=%d, want 1: %s", status, &diag)
 	}
-	want := fmt.Sprintf("probe: storage limit exceeded: %d > 1\n", peakSample(t, out.String()))
+	want := fmt.Sprintf("probe: storage limit exceeded: %d > 1\n", sampledFileSize(t, out.String()))
 	if diag.String() != want || !strings.Contains(out.String(), "stat point=commit-1 ") {
 		t.Fatalf("%s\n%s", &diag, &out)
 	}
@@ -542,4 +527,17 @@ func TestRunStorageLimit(t *testing.T) {
 			t.Fatalf("failed run printed %s", field)
 		}
 	}
+}
+
+func sampledFileSize(t *testing.T, report string) int64 {
+	t.Helper()
+	var sum int64
+	for _, m := range regexp.MustCompile(`(?m)^stat point=\S+ path=\S+ present=true type=file [^\n]* size=(\d+)$`).FindAllStringSubmatch(report, -1) {
+		size, err := strconv.ParseInt(m[1], 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum += size
+	}
+	return sum
 }
