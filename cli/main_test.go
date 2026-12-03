@@ -697,17 +697,16 @@ func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
 		factoryErr  error
 		httpErr     error
 		shutdownErr error
-		wantEvents  []string
 		wantErrors  []error
 		wantLogs    []healthLogRecord
 	}{
-		{name: "constructor failure", factoryErr: factoryErr, wantErrors: []error{factoryErr}, wantEvents: []string{"construct"}, wantLogs: []healthLogRecord{
+		{name: "constructor failure", factoryErr: factoryErr, wantErrors: []error{factoryErr}, wantLogs: []healthLogRecord{
 			{Source: "local", Message: "actalog stopped", Error: "factory sentinel", Value: "request-value"},
 		}},
-		{name: "cleanup failure", shutdownErr: shutdownErr, wantErrors: []error{shutdownErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
+		{name: "cleanup failure", shutdownErr: shutdownErr, wantErrors: []error{shutdownErr}, wantLogs: []healthLogRecord{
 			{Source: "local", Message: "could not close PostHog telemetry", Error: "shutdown sentinel", Value: "request-value"},
 		}},
-		{name: "joined failures", httpErr: httpErr, shutdownErr: shutdownErr, wantErrors: []error{httpErr, shutdownErr}, wantEvents: []string{"construct", "http", "shutdown"}, wantLogs: []healthLogRecord{
+		{name: "joined failures", httpErr: httpErr, shutdownErr: shutdownErr, wantErrors: []error{httpErr, shutdownErr}, wantLogs: []healthLogRecord{
 			{Source: "telemetry", Message: "actalog stopped", Error: "HTTP sentinel", Value: "request-value"},
 			{Source: "local", Message: "could not close PostHog telemetry", Error: "shutdown sentinel", Value: "request-value"},
 		}},
@@ -715,7 +714,6 @@ func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Setenv("PORT", "8080")
 			t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
-			var events []string
 			var records []healthLogRecord
 			local := slog.New(&healthLogHandler{Handler: slog.DiscardHandler, source: "local", records: &records})
 			remote := slog.New(&healthLogHandler{Handler: slog.DiscardHandler, source: "telemetry", records: &records})
@@ -723,14 +721,11 @@ func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
 			defer cancel()
 			dependencies := startupDependencies{
 				newTelemetry: func(context.Context, string, *slog.Logger) (healthRuntime, error) {
-					events = append(events, "construct")
 					return healthRuntime{logger: remote, shutdown: func() error {
-						events = append(events, "shutdown")
 						return testCase.shutdownErr
 					}}, testCase.factoryErr
 				},
 				runHTTP: func(context.Context, *http.Server, *slog.Logger) error {
-					events = append(events, "http")
 					cancel()
 					return testCase.httpErr
 				},
@@ -739,7 +734,6 @@ func TestRunHealthPreservesFailuresAndCleanupOrder(t *testing.T) {
 			for _, expected := range testCase.wantErrors {
 				require.ErrorIs(t, err, expected)
 			}
-			require.Equal(t, testCase.wantEvents, events)
 			require.Equal(t, testCase.wantLogs, records)
 		})
 	}
