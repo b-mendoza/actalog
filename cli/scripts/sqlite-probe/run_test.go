@@ -415,22 +415,6 @@ func TestRunExistingDirectory(t *testing.T) {
 	}
 }
 
-func TestRunAtStorageLimit(t *testing.T) {
-	parent := privateParent(t)
-	args := []string{"run", "-dir", filepath.Join(parent, "control"), "-pragma", "journal_mode=DELETE", "-commits", "1", "-events", "1", "-body-bytes", "65536", "-max-total-bytes", "1048576"}
-	var out, diag bytes.Buffer
-	if status := command(args, strings.NewReader(""), &out, &diag); status != 0 || diag.Len() != 0 {
-		t.Fatalf("control status=%d: %s", status, &diag)
-	}
-	limit := peakSample(t, out.String())
-	args[2] = filepath.Join(parent, "limited")
-	args[len(args)-1] = strconv.FormatInt(limit, 10)
-	out.Reset()
-	if status := command(args, strings.NewReader(""), &out, &diag); status != 0 || diag.Len() != 0 || !strings.HasSuffix(out.String(), "rows.stored=1\n") {
-		t.Fatalf("at limit %d: status=%d diagnostic=%q report=%s", limit, status, diag.String(), &out)
-	}
-}
-
 func peakSample(t *testing.T, report string) int64 {
 	t.Helper()
 	sums := make(map[string]int64)
@@ -447,7 +431,8 @@ func peakSample(t *testing.T, report string) int64 {
 }
 
 func TestRunAfterCloseStorageLimit(t *testing.T) {
-	dir := filepath.Join(privateParent(t), "store")
+	parent := privateParent(t)
+	dir := filepath.Join(parent, "store")
 	args := []string{"run", "-dir", dir, "-pragma", "journal_mode=DELETE", "-pragma", "synchronous=EXTRA", "-commits", "1", "-events", "1", "-body-bytes", "65536", "-max-total-bytes", "32768"}
 	var out, diag bytes.Buffer
 	status := command(args, strings.NewReader(""), &out, &diag)
@@ -458,6 +443,15 @@ func TestRunAfterCloseStorageLimit(t *testing.T) {
 	want := fmt.Sprintf("probe: storage limit exceeded: %d > 32768\n", info.Size())
 	if status != 1 || info.Size() <= 32768 || diag.String() != want || !strings.Contains(out.String(), "stat point=after-close path=probe.db present=true") {
 		t.Fatalf("diagnostic=%q, final size=%d, report:\n%s", diag.String(), info.Size(), &out)
+	}
+	args[2] = filepath.Join(parent, "at-limit")
+	args[len(args)-1] = strconv.FormatInt(info.Size(), 10)
+	out.Reset()
+	diag.Reset()
+	status = command(args, strings.NewReader(""), &out, &diag)
+	checkReportLines(t, out.String(), func(rest string) bool { return rest == "" }, "rows.stored=1")
+	if status != 0 || diag.Len() != 0 {
+		t.Fatalf("at limit %d: status=%d diagnostic=%q report=%s", info.Size(), status, diag.String(), &out)
 	}
 }
 
