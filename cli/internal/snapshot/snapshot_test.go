@@ -358,7 +358,7 @@ func TestRollbackIndexFallbackRetainsUnstagedChange(t *testing.T) {
 }
 
 func TestSnapshotRejectsActiveGitStates(t *testing.T) {
-	for _, marker := range []string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "index.lock"} {
+	for _, marker := range []string{"MERGE_HEAD", "rebase-apply", "rebase-merge", "CHERRY_PICK_HEAD", "REVERT_HEAD", "REBASE_HEAD", "sequencer", "BISECT_START", "index.lock"} {
 		t.Run(marker, func(t *testing.T) {
 			path := newTestRepo(t)
 			dataDir := t.TempDir()
