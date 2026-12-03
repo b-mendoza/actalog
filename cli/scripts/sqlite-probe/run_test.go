@@ -57,6 +57,8 @@ func TestRunWorkload(t *testing.T) {
 		{"WAL", "FULL", "wal", "2"},
 	} {
 		t.Run(tc.journal, func(t *testing.T) {
+			// With no collection, a finalizer cannot close a descriptor that the command left open.
+			defer debug.SetGCPercent(debug.SetGCPercent(-1))
 			dir := filepath.Join(privateParent(t), "store")
 			args := runArgs(dir, "journal_mode="+tc.journal, "synchronous="+tc.sync)
 			var out, diag bytes.Buffer
@@ -90,6 +92,7 @@ func TestRunWorkload(t *testing.T) {
 			checkOnDisk(t, dir, os.ModeDir|0o700)
 			path := filepath.Join(dir, "probe.db")
 			checkOnDisk(t, path, 0o600)
+			checkNoDescriptor(t, path)
 			checkStoredBodies(t, path)
 			checkEntries(t, dir, []string{databaseName})
 		})
@@ -514,17 +517,6 @@ func runUnderFileLimit(t *testing.T) {
 			t.Fatalf("failed run printed %s", field)
 		}
 	}
-}
-
-func TestRunClosesDatabase(t *testing.T) {
-	// With no collection, a finalizer cannot close a descriptor that the command left open.
-	defer debug.SetGCPercent(debug.SetGCPercent(-1))
-	dir := filepath.Join(privateParent(t), "store")
-	var out, diag bytes.Buffer
-	if status := command(runArgs(dir), strings.NewReader(""), &out, &diag); status != 0 || diag.Len() != 0 {
-		t.Fatalf("status=%d: %s", status, &diag)
-	}
-	checkNoDescriptor(t, filepath.Join(dir, databaseName))
 }
 
 func checkNoDescriptor(t *testing.T, path string) {
