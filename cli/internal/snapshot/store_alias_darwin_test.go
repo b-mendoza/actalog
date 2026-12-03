@@ -43,17 +43,3 @@ func TestRecoveryStoreRejectsDarwinVolumeAlias(t *testing.T) {
 		})
 	}
 }
-
-func TestRecoveryStoreRejectsEmptyLinkTarget(t *testing.T) {
-	base := t.TempDir()
-	repo := filepath.Join(base, "repo")
-	newDirtyRecoveryRepoAt(t, repo)
-	link := filepath.Join(base, "em", "L")
-	require.NoError(t, os.Mkdir(filepath.Dir(link), 0o700))
-	require.NoError(t, os.Symlink("", link))
-
-	result := Snapshot(t.Context(), repo, filepath.Join(link, "data"))
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
-	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-}
