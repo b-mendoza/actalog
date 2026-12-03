@@ -11,28 +11,24 @@ import (
 )
 
 const (
-	setupBegin  = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/setup/begin", F_OK) = -1 ENOTDIR (Not a directory)`
-	setupEnd    = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/setup/end", F_OK) = -1 ENOTDIR (Not a directory)`
-	commitBegin = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-1/begin", F_OK) = -1 ENOTDIR (Not a directory)`
-	commitEnd   = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-1/end", F_OK) = -1 ENOTDIR (Not a directory)`
-	verifyBegin = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/verify/begin", F_OK) = -1 ENOTDIR (Not a directory)`
-	verifyEnd   = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/verify/end", F_OK) = -1 ENOTDIR (Not a directory)`
-	closeBegin  = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/close/begin", F_OK) = -1 ENOTDIR (Not a directory)`
-	closeEnd    = `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/close/end", F_OK) = -1 ENOTDIR (Not a directory)`
-	mkdir       = `7 mkdirat(AT_FDCWD</w>, "/d", 0700) = 0`
-	openDir     = `7 openat(AT_FDCWD</w>, "/d", O_RDONLY) = 3</d>`
-	createDB    = `7 openat(3</d>, "probe.db", O_CREAT|O_RDWR, 0600) = 4</d/probe.db>`
-	syncDB      = `7 fsync(4</d/probe.db>) = 0`
-	closeDB     = `7 close(4</d/probe.db>) = 0`
-	closeDir    = `7 close(3</d>) = 0`
+	mkdir    = `7 mkdirat(AT_FDCWD</w>, "/d", 0700) = 0`
+	openDir  = `7 openat(AT_FDCWD</w>, "/d", O_RDONLY) = 3</d>`
+	createDB = `7 openat(3</d>, "probe.db", O_CREAT|O_RDWR, 0600) = 4</d/probe.db>`
+	syncDB   = `7 fsync(4</d/probe.db>) = 0`
+	closeDB  = `7 close(4</d/probe.db>) = 0`
+	closeDir = `7 close(3</d>) = 0`
 	// The last filler line has between one and two times this path length, which is below the line limit of the scanner.
 	fillerPathBytes = 30000
 )
 
+func markerLine(operationEdge string) string {
+	return `7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/` + operationEdge + `", F_OK) = -1 ENOTDIR (Not a directory)`
+}
+
 func baseTrace(commit ...string) string {
-	lines := []string{setupBegin, mkdir, openDir, createDB, setupEnd, commitBegin}
+	lines := []string{markerLine("setup/begin"), mkdir, openDir, createDB, markerLine("setup/end"), markerLine("commit-1/begin")}
 	lines = append(lines, commit...)
-	lines = append(lines, commitEnd, verifyBegin, verifyEnd, closeBegin, closeDB, closeDir, closeEnd)
+	lines = append(lines, markerLine("commit-1/end"), markerLine("verify/begin"), markerLine("verify/end"), markerLine("close/begin"), closeDB, closeDir, markerLine("close/end"))
 	return strings.Join(lines, "\n") + "\n"
 }
 
@@ -52,30 +48,30 @@ func requireSummary(t *testing.T, trace string, want ...string) {
 
 func TestCommitAttribution(t *testing.T) {
 	trace := strings.Join([]string{
-		setupBegin, mkdir, openDir, createDB,
-		`7 openat(3</d>, "probe.db-wal", O_CREAT|O_RDWR, 0600) = 5</d/probe.db-wal>`, syncDB, setupEnd,
-		commitBegin, `7 fdatasync(5</d/probe.db-wal>) = 0`, commitEnd,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-2/begin", F_OK) = -1 ENOTDIR (Not a directory)`,
+		markerLine("setup/begin"), mkdir, openDir, createDB,
+		`7 openat(3</d>, "probe.db-wal", O_CREAT|O_RDWR, 0600) = 5</d/probe.db-wal>`, syncDB, markerLine("setup/end"),
+		markerLine("commit-1/begin"), `7 fdatasync(5</d/probe.db-wal>) = 0`, markerLine("commit-1/end"),
+		markerLine("commit-2/begin"),
 		`7 fsync(4</d/probe.db>) = -1 EIO (Input/output error)`,
 		`7 fsync(3</d>) = 0`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-2/end", F_OK) = -1 ENOTDIR (Not a directory)`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-3/begin", F_OK) = -1 ENOTDIR (Not a directory)`,
+		markerLine("commit-2/end"),
+		markerLine("commit-3/begin"),
 		`7 fsync(5</d/probe.db-wal>) = 0`,
 		syncDB,
 		`7 fsync(3</d>) = 0`,
 		`7 pwrite64(4</d/probe.db>, ""..., 3, 0) = 3`,
 		`7 pwrite64(4</d/probe.db>, ""..., 2, 3) = 2`,
 		`7 ftruncate(4</d/probe.db>, 4) = 0`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-3/end", F_OK) = -1 ENOTDIR (Not a directory)`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-4/begin", F_OK) = -1 ENOTDIR (Not a directory)`,
+		markerLine("commit-3/end"),
+		markerLine("commit-4/begin"),
 		`7 fsync(5</d/probe.db-wal>) = 0`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-4/end", F_OK) = -1 ENOTDIR (Not a directory)`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-5/begin", F_OK) = -1 ENOTDIR (Not a directory)`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-5/end", F_OK) = -1 ENOTDIR (Not a directory)`,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-6/begin", F_OK) = -1 ENOTDIR (Not a directory)`,
+		markerLine("commit-4/end"),
+		markerLine("commit-5/begin"),
+		markerLine("commit-5/end"),
+		markerLine("commit-6/begin"),
 		`7 fsync(5</d/probe.db-wal>) = 0`, syncDB,
-		`7 faccessat(AT_FDCWD</w>, "/dev/null/sqlite-probe-marker/commit-6/end", F_OK) = -1 ENOTDIR (Not a directory)`,
-		verifyBegin, verifyEnd, closeBegin, syncDB, `7 close(5</d/probe.db-wal>) = 0`, closeDB, closeDir, closeEnd,
+		markerLine("commit-6/end"),
+		markerLine("verify/begin"), markerLine("verify/end"), markerLine("close/begin"), syncDB, `7 close(5</d/probe.db-wal>) = 0`, closeDB, closeDir, markerLine("close/end"),
 		`8 write(1</w/report>, ""..., 1) = 1`,
 		`7 openat(AT_FDCWD</w>, "/dx/probe.db", O_RDONLY) = 4</dx/probe.db>`,
 		`7 fsync(4</dx/probe.db>) = -1 EIO (Input/output error)`,
@@ -149,9 +145,9 @@ func TestTraceOutsideContract(t *testing.T) {
 	cases := []struct{ name, trace, why string }{
 		{"prefix before arguments", baseTrace(`7 fsync(junk(4</d/probe.db>) = 0`), "line 7: unsupported form of fsync"},
 		{"error result", baseTrace(`7 fsync(4</d/probe.db>) = -2 EIO (error)`), "line 7: unsupported form of fsync"},
-		{"relative marker below root", strings.Replace(base, setupBegin, `7 faccessat(AT_FDCWD</dev/null/sqlite-probe-marker>, "setup/begin", F_OK) = -1 ENOTDIR (Not a directory)`, 1), "line 1: not a marker"},
+		{"relative marker below root", strings.Replace(base, `</w>, "/dev/null/sqlite-probe-marker/`, `</dev/null/sqlite-probe-marker>, "`, 1), "line 1: not a marker"},
 		{"second directory in setup", strings.Replace(base, mkdir, mkdir+"\n"+mkdir, 1), "line 3: mkdirat on directory"},
-		{"orphan end", setupEnd + "\n" + base, "line 1: unexpected end: setup"},
+		{"orphan end", markerLine("setup/end") + "\n" + base, "line 1: unexpected end: setup"},
 		{"mkdir before setup", mkdir + "\n" + base, "line 1: mkdirat outside measured directory: /d"},
 		{"mkdir on another thread", strings.Replace(base, "7 mkdirat", "8 mkdirat", 1), "line 2: mkdirat outside measured directory: /d"},
 		{"directory alphabet", baseTrace(`7 openat(AT_FDCWD</w+>, "/x", O_RDONLY) = 5</x>`), "line 7: unsupported form of openat"},
@@ -185,7 +181,7 @@ func TestTraceOutsideContract(t *testing.T) {
 		{"create before setup", `7 openat(AT_FDCWD</w>, "/var/tmp/x", O_RDONLY|O_CREAT, 0600) = 9</var/tmp/x>` + "\n" + base, "line 1: openat with O_CREAT outside measured directory: /var/tmp/x"},
 		{"unlink after close", base + `7 unlinkat(AT_FDCWD</w>, "/var/tmp/x", 0) = 0`, "line 14: unlinkat outside measured directory: /var/tmp/x"},
 		{"other thread", baseTrace(`8 fsync(4</d/probe.db>) = 0`), "line 7: call outside a workload marker pair"},
-		{"outside a pair", strings.Replace(base, setupEnd, setupEnd+"\n"+syncDB, 1), "line 6: call outside a workload marker pair"},
+		{"outside a pair", strings.Replace(base, markerLine("setup/end"), markerLine("setup/end")+"\n"+syncDB, 1), "line 6: call outside a workload marker pair"},
 		{"symbolic link", baseTrace(`7 openat(AT_FDCWD</w>, "/d/x", O_RDWR|O_CREAT, 0600) = 5</real/x>`), "line 7: open returned /real/x for /d/x"},
 		{"link into the directory", baseTrace(`7 openat(AT_FDCWD</w>, "/else/x", O_RDONLY) = 5</d/x>`), "line 7: open returned /d/x for /else/x"},
 		{"open of unknown file", baseTrace(`7 openat(AT_FDCWD</w>, "/d/x", O_RDWR) = 5</d/x>`), "line 7: open of a file the trace did not create"},
@@ -196,9 +192,9 @@ func TestTraceOutsideContract(t *testing.T) {
 		{"name with a space", baseTrace(`7 openat(AT_FDCWD</w>, "/d/a b", O_RDONLY) = -1 ENOENT (No such file or directory)`), "line 7: unsupported form of openat"},
 		{"marker with wrong errno", strings.Replace(base, "ENOTDIR (Not a directory)", "ENOENT (No such file or directory)", 1), "line 1: not a marker"},
 		{"marker with R_OK", strings.Replace(base, "F_OK", "R_OK", 1), "line 1: unsupported form of faccessat"},
-		{"nested begin", baseTrace(commitBegin), "line 7: unexpected begin: commit-1"},
-		{"marker on other thread", strings.Replace(base, commitEnd, strings.Replace(commitEnd, "7 ", "8 ", 1), 1), "line 7: marker on another thread"},
-		{"no close pair", strings.Split(base, closeBegin)[0], "line 10: trace ends before close/end"},
+		{"nested begin", baseTrace(markerLine("commit-1/begin")), "line 7: unexpected begin: commit-1"},
+		{"marker on other thread", strings.Replace(base, markerLine("commit-1/end"), strings.Replace(markerLine("commit-1/end"), "7 ", "8 ", 1), 1), "line 7: marker on another thread"},
+		{"no close pair", strings.Split(base, markerLine("close/begin"))[0], "line 10: trace ends before close/end"},
 		{"commit-2 first", strings.ReplaceAll(base, "commit-1", "commit-2"), "line 6: unexpected begin: commit-2"},
 		{"over budget", base + strings.Repeat("8 close(3</x>) = 0\n", maxTraceLines+1-strings.Count(base, "\n")), fmt.Sprintf("line %d: trace line limit exceeded", maxTraceLines+1)},
 		{"joined failures", baseTrace(`7 fsync(9</outside>) = -1 EIO (Input/output error)` + "\t" + `7 fsync(4</d/probe.db>) = -1 ENOSPC (No space left on device)`), "line 7: unsupported form of fsync"},
@@ -207,14 +203,14 @@ func TestTraceOutsideContract(t *testing.T) {
 		{"write-only open outside", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_WRONLY) = 5</x>`), "line 7: openat with O_WRONLY outside measured directory: /x"},
 		{"read-write open outside", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_RDWR) = 5</x>`), "line 7: openat with O_RDWR outside measured directory: /x"},
 		{"truncate on open outside", baseTrace(`7 openat(AT_FDCWD</w>, "/x", O_RDONLY|O_TRUNC) = 5</x>`), "line 7: openat with O_TRUNC outside measured directory: /x"},
-		{"verify first", strings.Join([]string{verifyBegin, verifyEnd, closeBegin, closeEnd}, "\n"), "line 1: unexpected begin: verify"},
-		{"no commit", strings.Replace(base, commitBegin+"\n"+commitEnd+"\n", "", 1), "line 6: unexpected begin: verify"},
-		{"verify after verify", strings.Replace(base, closeBegin, verifyBegin+"\n"+verifyEnd+"\n"+closeBegin, 1), "line 10: unexpected begin: verify"},
-		{"close after close", base + closeBegin + "\n" + closeEnd, "line 14: unexpected begin: close"},
-		{"skipped commit", strings.Replace(base, verifyBegin, strings.ReplaceAll(commitBegin+"\n"+commitEnd, "commit-1", "commit-3")+"\n"+verifyBegin, 1), "line 8: unexpected begin: commit-3"},
+		{"verify first", strings.Join([]string{markerLine("verify/begin"), markerLine("verify/end"), markerLine("close/begin"), markerLine("close/end")}, "\n"), "line 1: unexpected begin: verify"},
+		{"no commit", strings.Replace(base, markerLine("commit-1/begin")+"\n"+markerLine("commit-1/end")+"\n", "", 1), "line 6: unexpected begin: verify"},
+		{"verify after verify", strings.Replace(base, markerLine("close/begin"), markerLine("verify/begin")+"\n"+markerLine("verify/end")+"\n"+markerLine("close/begin"), 1), "line 10: unexpected begin: verify"},
+		{"close after close", base + markerLine("close/begin") + "\n" + markerLine("close/end"), "line 14: unexpected begin: close"},
+		{"skipped commit", strings.Replace(base, markerLine("verify/begin"), strings.ReplaceAll(markerLine("commit-1/begin")+"\n"+markerLine("commit-1/end"), "commit-1", "commit-3")+"\n"+markerLine("verify/begin"), 1), "line 8: unexpected begin: commit-3"},
 		{"second unlink", baseTrace(`7 openat(3</d>, "a", O_RDWR|O_CREAT, 0600) = 5</d/a>`, `7 unlinkat(3</d>, "a", 0) = 0`, `7 unlinkat(3</d>, "a", 0) = 0`), "line 9: unlink of a file the trace did not create"},
 		{"unknown edge", strings.Replace(base, "setup/begin", "setup/other", 1), "line 1: unknown marker edge"},
-		{"wrong end", strings.Replace(base, commitEnd, verifyEnd, 1), "line 7: unexpected end: verify"},
+		{"wrong end", strings.Replace(base, markerLine("commit-1/end"), markerLine("verify/end"), 1), "line 7: unexpected end: verify"},
 		{"unlink unknown file", baseTrace(`7 unlinkat(3</d>, "missing", 0) = 0`), "line 7: unlink of a file the trace did not create"},
 		{"unlink with nonzero flag", baseTrace(`7 openat(3</d>, "a", O_RDWR|O_CREAT, 0600) = 5</d/a>`, `7 close(5</d/a>) = 0`, `7 unlinkat(3</d>, "a", 1) = 0`), "line 9: unsupported form of unlinkat"},
 		{"exclusive create of a linked file", baseTrace(`7 openat(3</d>, "a", O_RDWR|O_CREAT|O_EXCL, 0600) = 5</d/a>`, closeDB, `7 openat(AT_FDCWD</>, "/d/probe.db", O_RDWR|O_CREAT|O_EXCL|O_TRUNC, 0600) = -1 EEXIST (File exists)`, `7 openat(AT_FDCWD</>, "/d/probe.db", O_RDWR|O_CREAT|O_EXCL|O_TRUNC, 0600) = 4</d/probe.db>`), "line 10: O_CREAT with O_EXCL on a file that exists"},
