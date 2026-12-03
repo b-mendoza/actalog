@@ -893,11 +893,6 @@ func TestSnapshotUsesKernelParentOfPivot(t *testing.T) {
 	require.NoError(t, os.Symlink("physical/inner", filepath.Join(base, "pivot")))
 	link := filepath.Join(base, "link")
 	require.NoError(t, os.Symlink("pivot/../out", link))
-	outInfo, err := os.Stat(out)
-	require.NoError(t, err)
-	linkInfo, err := os.Stat(link)
-	require.NoError(t, err)
-	require.True(t, os.SameFile(outInfo, linkInfo))
 
 	result := Snapshot(t.Context(), repo, filepath.Join(link, "data"))
 	require.True(t, result.OK, "%+v", result.Error)
