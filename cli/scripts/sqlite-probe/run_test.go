@@ -278,16 +278,48 @@ func TestFlagErrorDoesNotLeakToProcessStderr(t *testing.T) {
 	}
 }
 
-func TestMainRunsCommand(t *testing.T) {
+func buildProbe(t *testing.T, flags ...string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "probe")
+	args := append([]string{"build"}, flags...)
+	status, out, diag := runChild(t, "go", append(args, "-o", path, ".")...)
+	if status != 0 {
+		t.Fatalf("go build: status=%d stdout=%q stderr=%q", status, out, diag)
+	}
+	return path
+}
+
+func runChild(t *testing.T, program string, args ...string) (status int, stdout string, stderr string) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), childDeadline)
 	defer cancel()
-	child := exec.CommandContext(ctx, "go", "run", ".", "trace-calls", "x")
+	//nolint:gosec // The tests select the Go tool, the built probe, or sandbox-exec. No shell reads the arguments.
+	child := exec.CommandContext(ctx, program, args...)
 	child.WaitDelay = childWaitDelay
 	var out, diag bytes.Buffer
 	child.Stdout, child.Stderr = &out, &diag
-	// go run prints the exit status of the program at the end of its own stderr.
-	if err := child.Run(); err == nil || out.Len() != 0 || !strings.HasSuffix(diag.String(), "probe: usage: probe trace-calls\nexit status 2\n") {
-		t.Fatalf("go run: %v, stdout=%q stderr=%q", err, out.String(), diag.String())
+	err := child.Run()
+	if err != nil {
+		exit, ok := errors.AsType[*exec.ExitError](err)
+		if !ok || exit.ExitCode() < 0 || ctx.Err() != nil {
+			t.Fatalf("%s: %v, stderr=%q", program, err, diag.String())
+		}
+	}
+	return child.ProcessState.ExitCode(), out.String(), diag.String()
+}
+
+func TestMainRunsCommand(t *testing.T) {
+	probe := buildProbe(t)
+	for _, tc := range []struct {
+		args       []string
+		diagnostic string
+	}{
+		{[]string{"trace-calls", "x"}, "probe: usage: probe trace-calls\n"},
+	} {
+		status, out, diag := runChild(t, probe, tc.args...)
+		if status != 2 || out != "" || diag != tc.diagnostic {
+			t.Fatalf("%v: status=%d stdout=%q stderr=%q", tc.args, status, out, diag)
+		}
 	}
 }
 
