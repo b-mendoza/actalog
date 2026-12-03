@@ -60,6 +60,12 @@ func requireRefusal(t *testing.T, result recovery.Result, code string) {
 	require.Equal(t, "none", result.Effect)
 }
 
+func requireStoreRefusal(t *testing.T, result recovery.Result) {
+	t.Helper()
+	requireRefusal(t, result, "INVALID_INPUT")
+	require.Equal(t, "not_attempted", result.Log)
+}
+
 func requireAbsent(t *testing.T, path string) {
 	t.Helper()
 	_, err := os.Lstat(path)
@@ -465,8 +471,7 @@ func TestSnapshotRejectsStoreInsideGitDirectory(t *testing.T) {
 	store := filepath.Join(common, "local-data")
 	require.NoError(t, os.WriteFile(filepath.Join(linked, "file.txt"), []byte("saved\n"), 0o600))
 	result := Snapshot(t.Context(), linked, store)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
+	requireStoreRefusal(t, result)
 	requireAbsent(t, store)
 	require.Empty(t, runGit(t, linked, "stash", "list"))
 	require.Equal(t, "saved\n", readFile(t, filepath.Join(linked, "file.txt")))
@@ -673,8 +678,7 @@ func TestSnapshotRejectsBundleDirectoryAtWorkTree(t *testing.T) {
 	newDirtyRecoveryRepoAt(t, repo)
 
 	result := Snapshot(t.Context(), repo, data)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
+	requireStoreRefusal(t, result)
 	requireAbsent(t, logPath(data))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 	require.Equal(t, " M file.txt\n", runGit(t, repo, "status", "--porcelain=v1"))
@@ -702,8 +706,7 @@ func TestRollbackRejectsStoreRouteThroughIndirectWorkTreeLink(t *testing.T) {
 	require.True(t, os.SameFile(routed, direct))
 
 	result := Rollback(t.Context(), repo, data, callerID)
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
+	requireStoreRefusal(t, result)
 	require.Equal(t, new(callerID), result.SnapshotID)
 	requireAbsent(t, filepath.Join(target, "data", "git"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
@@ -718,8 +721,7 @@ func TestSnapshotRejectsRelativeDataDirectory(t *testing.T) {
 	t.Chdir(process)
 
 	result := Snapshot(t.Context(), repo, "data")
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
+	requireStoreRefusal(t, result)
 	requireAbsent(t, filepath.Join(process, "data"))
 	requireAbsent(t, filepath.Join(repo, "data"))
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
@@ -1043,8 +1045,7 @@ func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
 	require.NoError(t, os.Symlink("a", filepath.Join(loop, "b")))
 
 	result := Snapshot(t.Context(), repo, filepath.Join(loop, "a", "data"))
-	requireRefusal(t, result, "INVALID_INPUT")
-	require.Equal(t, "not_attempted", result.Log)
+	requireStoreRefusal(t, result)
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
