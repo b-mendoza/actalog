@@ -15,6 +15,3 @@ UPDATE events SET body = X'';
 
 -- name: CountBatchBodies :one
 SELECT count(*) FROM events WHERE length(body) = 65536;
-
--- name: ListEventBodies :many
-SELECT body FROM events ORDER BY id;
