@@ -79,7 +79,7 @@ For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for 
 
 ### Codex and Grok
 
-Use `delegate_task` with Codex and Grok only for web reads and adjudication. Set the provider to `codex` for Codex or `grok` for Grok. Use `orchestrator_capabilities` to check that the provider offers the model. Set `reasoningEffort` in `target.options` for Codex. Set `reasoning_effort` in `target.options` for Grok.
+Use `delegate_task` with Codex and Grok only for web reads and adjudication. Set the provider to `codex` for Codex or `grok` for Grok. Use `orchestrator_capabilities` to check that the provider offers the model. In `target.options`, set `reasoningEffort` for Codex and `reasoning_effort` for Grok.
 
 - **Web reads:** After the first blocked fetch, delegate the read. Do not try other URLs, user agents, or scrapers to get past the block. Require quotes to come from retrieved content. Use `gpt-6.2-sol` in Codex for a blocked page. For X posts, use `grok-4.6` in Grok, not `grok-4.7`.
 - **Adjudication:** For a verdict on a judgment dispute between the orchestrator and a subagent, use `gpt-6.2-astra` in Codex or `grok-4.7-build-fast` in Grok.
