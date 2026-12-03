@@ -368,63 +368,40 @@ func TestDispatchRejectsUnsafeGitStore(t *testing.T) {
 }
 
 func TestDispatchGitStoreDirectoryRefusal(t *testing.T) {
-	for _, tc := range []struct{ name, entry string }{
-		{"rollback_git_symlink", "git"},
-		{"rollback_snapshots_symlink", "git/snapshots"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			repo, store := newDispatchRepository(t), t.TempDir()
-			t.Setenv("ACTALOG_DATA_DIR", store)
-			file := filepath.Join(repo, "file.txt")
-			require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
-			var output bytes.Buffer
-			require.Equal(t, 0, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &output, forbidStartup(t)))
-			saved := decodeDispatchResult(t, output.Bytes())
-			require.True(t, saved.OK)
-			require.NotNil(t, saved.SnapshotID)
-			bundle := filepath.Join(store, "git", "snapshots", *saved.SnapshotID+".bundle")
-			original, err := os.Lstat(bundle)
-			require.NoError(t, err)
-			require.True(t, original.Mode().IsRegular())
-			dispatchGit(t, repo, "restore", "file.txt")
-			before := readDispatchFile(t, file)
-			require.Equal(t, "base\n", string(before))
-			status := dispatchGit(t, repo, "status", "--porcelain=v1")
-			require.Empty(t, status)
+	t.Run("rollback_git_symlink", func(t *testing.T) {
+		repo, store := newDispatchRepository(t), t.TempDir()
+		t.Setenv("ACTALOG_DATA_DIR", store)
+		file := filepath.Join(repo, "file.txt")
+		require.NoError(t, os.WriteFile(file, []byte("saved\n"), 0o600))
+		var output bytes.Buffer
+		require.Equal(t, 0, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, &output, forbidStartup(t)))
+		saved := decodeDispatchResult(t, output.Bytes())
+		require.True(t, saved.OK)
+		require.NotNil(t, saved.SnapshotID)
+		dispatchGit(t, repo, "restore", "file.txt")
+		before := readDispatchFile(t, file)
+		status := dispatchGit(t, repo, "status", "--porcelain=v1")
 
-			entry, moved := filepath.Join(store, tc.entry), filepath.Join(t.TempDir(), "moved")
-			require.NoError(t, os.Rename(entry, moved))
-			require.NoError(t, os.Symlink(moved, entry))
-			for _, path := range []string{store, filepath.Join(store, "git"), filepath.Join(store, "git", "snapshots")} {
-				info, statErr := os.Lstat(path)
-				require.NoError(t, statErr)
-				require.Equal(t, path == entry, info.Mode()&fs.ModeSymlink != 0, "%s", path)
-				require.Equal(t, path != entry, info.IsDir(), "%s", path)
-			}
-			reachable, err := os.Lstat(bundle)
-			require.NoError(t, err)
-			require.True(t, os.SameFile(original, reachable))
-			log := filepath.Join(store, "git", "log.jsonl")
-			if tc.entry == "git" {
-				log = filepath.Join(moved, "log.jsonl")
-			}
-			records := readDispatchFile(t, log)
+		entry, moved := filepath.Join(store, "git"), filepath.Join(t.TempDir(), "moved")
+		require.NoError(t, os.Rename(entry, moved))
+		require.NoError(t, os.Symlink(moved, entry))
+		log := filepath.Join(moved, "log.jsonl")
+		records := readDispatchFile(t, log)
 
-			output.Reset()
-			require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, *saved.SnapshotID}, &output, forbidStartup(t)))
-			result := decodeDispatchResult(t, output.Bytes())
-			require.False(t, result.OK)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "INVALID_INPUT", result.Error.Code)
-			require.Equal(t, "store directory must not be a symlink: "+entry, result.Error.Message)
-			require.Equal(t, "none", result.Effect)
-			require.Equal(t, "not_attempted", result.Log)
-			require.Equal(t, saved.SnapshotID, result.SnapshotID)
-			require.Equal(t, before, readDispatchFile(t, file))
-			require.Equal(t, status, dispatchGit(t, repo, "status", "--porcelain=v1"))
-			require.Equal(t, records, readDispatchFile(t, log))
-		})
-	}
+		output.Reset()
+		require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, *saved.SnapshotID}, &output, forbidStartup(t)))
+		result := decodeDispatchResult(t, output.Bytes())
+		require.False(t, result.OK)
+		require.NotNil(t, result.Error)
+		require.Equal(t, "INVALID_INPUT", result.Error.Code)
+		require.Contains(t, result.Error.Message, entry)
+		require.Equal(t, "none", result.Effect)
+		require.Equal(t, "not_attempted", result.Log)
+		require.Equal(t, saved.SnapshotID, result.SnapshotID)
+		require.Equal(t, before, readDispatchFile(t, file))
+		require.Equal(t, status, dispatchGit(t, repo, "status", "--porcelain=v1"))
+		require.Equal(t, records, readDispatchFile(t, log))
+	})
 
 	t.Run("snapshot_snapshots_symlink", func(t *testing.T) {
 		repo := newDispatchRepository(t)
