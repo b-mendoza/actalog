@@ -110,3 +110,42 @@ were not measured. Their behavior is unknown.
 The privacy probe commits a logical restriction, then rewrites with `VACUUM`.
 WAL still had sentinel bytes in linked files until the truncate checkpoint.
 The scan excludes freed blocks and unnamed `O_TMPFILE` copies. This run saw no `O_TMPFILE` open.
+
+## Native Mac trace (NOT RUN)
+
+Use a native arm64 Mac with the Go toolchain, macOS SDK, and root access.
+Check `csrutil status` for DTrace access. The local SDK had `#define F_FULLFSYNC 51` on line 260.
+Run from the probe module. Use a disposable store whose path has no spaces.
+
+```sh
+sw_vers
+csrutil status
+sdk=$(xcrun --show-sdk-path)
+grep -n '^#define[[:space:]]*F_FULLFSYNC[[:space:]]' "$sdk/usr/include/sys/fcntl.h"
+sudo dtrace -l -n syscall::fsync:entry -n syscall::fcntl:entry -n syscall::access:entry -n syscall::faccessat:entry
+work=$(mktemp -d /tmp/sqlite-probe.XXXXXXXX)
+GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 GOWORK=off go build -buildvcs=false -o "$work/probe" .
+for pair in DELETE:EXTRA WAL:FULL; do
+  j=${pair%:*}; s=${pair#*:}
+  sudo dtrace -q -o "$work/$j.trace" -n '
+syscall::fsync:entry /pid == $target/ {
+    printf("thread=%d call=fsync cmd=fsync fd=%d path=%s\n", tid, (int)arg0, fds[arg0].fi_pathname);
+}
+syscall::fcntl:entry /pid == $target && arg1 == 51/ {
+    printf("thread=%d call=fcntl cmd=F_FULLFSYNC fd=%d path=%s\n", tid, (int)arg0, fds[arg0].fi_pathname);
+}
+syscall::access:entry /pid == $target/ {
+    printf("thread=%d call=access marker=%s\n", tid, copyinstr(arg0));
+}
+syscall::faccessat:entry /pid == $target/ {
+    printf("thread=%d call=faccessat marker=%s\n", tid, copyinstr(arg1));
+}
+' -c "$work/probe run -scenario commit -dir $work/$j -journal $j -sync $s -commits 20" > "$work/$j.run"
+done
+```
+
+Match `/dev/null/sqlite-probe-marker/<operation>/<edge>` by thread. Either `access` or `faccessat` can mark it.
+A `fcntl` entry with `cmd=F_FULLFSYNC` shows a full-flush request. An `fsync` entry shows an ordinary sync request.
+Entry probes do not show success. Missing probes or markers make attribution unknown.
+The probe has no flag to enable fullfsync. This trace checks the current configuration only.
+`sudo -n` needs a password on this host. The script was not run or syntax-checked.
