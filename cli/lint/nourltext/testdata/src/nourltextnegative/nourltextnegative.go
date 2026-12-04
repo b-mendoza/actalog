@@ -1,6 +1,9 @@
 package nourltextnegative
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 const constantEndpoint = "https://" + "example.test"
 
@@ -17,6 +20,9 @@ func allowedText(name string, baseURL string) []string {
 func notASchemeJoin(host string) []string {
 	return []string{
 		"https:" + host + "//",
+		strings.Join([]string{host, "https://"}, ""),
 		host + ("https://" + host),
+		strings.Join([]string{"https://example.test"}, ""),
+		strings.Join([]string{}, "https://"),
 	}
 }

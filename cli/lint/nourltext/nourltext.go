@@ -19,7 +19,7 @@ const diagnosticMessage = "build this URL with url.URL and set each part in its 
 
 const httpsScheme = "https://"
 
-// Analyzer reports text joins and fmt.Sprintf formats that start with an HTTP URL scheme.
+// Analyzer reports text joins that start with an HTTP URL scheme.
 var Analyzer = &analysis.Analyzer{
 	Name:     "nourltext",
 	Doc:      "report URLs built by joining text that starts with an HTTP URL scheme",
@@ -61,8 +61,13 @@ func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
 	if len(call.Args) < 2 {
 		return false
 	}
+	callee := typeutil.Callee(info, call)
+	if isFunction(callee, "strings", "Join") {
+		literal, ok := ast.Unparen(call.Args[0]).(*ast.CompositeLit)
+		return ok && len(literal.Elts) > 1 && hasURLScheme(leadingText(info, literal.Elts[0]))
+	}
 	format, _ := constantText(info, call.Args[0])
-	return hasURLScheme(format) && isFunction(typeutil.Callee(info, call), "fmt", "Sprintf")
+	return hasURLScheme(format) && isFunction(callee, "fmt", "Sprintf")
 }
 
 func isFunction(object types.Object, path string, name string) bool {
