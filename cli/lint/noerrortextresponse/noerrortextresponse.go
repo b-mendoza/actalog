@@ -6,6 +6,8 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticMessage = "send a fixed public message instead of this error text; " +
@@ -19,39 +21,42 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	errorType, _ := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
-	for _, file := range pass.Files {
-		checkFile(pass, file, errorType)
+	if writerType := linttype.ResponseWriterInterface(pass.Pkg); writerType != nil {
+		errorType, _ := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
+		for _, file := range pass.Files {
+			checkFile(pass, file, errorType, writerType)
+		}
 	}
+
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func checkFile(pass *analysis.Pass, file *ast.File, errorType *types.Interface) {
+func checkFile(pass *analysis.Pass, file *ast.File, errorType *types.Interface, writerType *types.Interface) {
 	for node := range ast.Preorder(file) {
-		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call) {
+		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType) {
 			reportErrorTextArguments(pass, errorType, call)
 		}
 	}
 }
 
-func writesResponse(info *types.Info, call *ast.CallExpr) bool {
+func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Interface) bool {
 	callee := info.Types[call.Fun]
 	if !callee.IsValue() {
 		return false
 	}
-	return hasWriterReceiver(methodSelection(info, call.Fun)) ||
-		takesResponseWriter(info, call, callee.Type)
+	return hasWriterReceiver(methodSelection(info, call.Fun), writerType) ||
+		takesResponseWriter(info, call, callee.Type, writerType)
 }
 
-func hasWriterReceiver(selection *types.Selection) bool {
+func hasWriterReceiver(selection *types.Selection, writerType *types.Interface) bool {
 	if selection == nil {
 		return false
 	}
 	receiver := selection.Recv()
-	return isResponseWriter(receiver)
+	return types.Implements(receiver, writerType)
 }
 
-func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.Type) bool {
+func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.Type, writerType *types.Interface) bool {
 	signature, callable := calleeType.Underlying().(*types.Signature)
 	if !callable {
 		return false
@@ -62,10 +67,10 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 		fixedParams--
 	}
 	for index := range fixedParams {
-		if isResponseWriter(signature.Params().At(index).Type()) {
+		if types.Implements(signature.Params().At(index).Type(), writerType) {
 			return true
 		}
-		if index < len(call.Args) && isResponseWriter(info.TypeOf(call.Args[index])) {
+		if index < len(call.Args) && types.Implements(info.TypeOf(call.Args[index]), writerType) {
 			return true
 		}
 	}
@@ -90,12 +95,6 @@ func isErrorTextCall(typeInfo *types.Info, errorType *types.Interface, node ast.
 	}
 	selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	return isSelector && selector.Sel.Name == "Error" && types.Implements(typeInfo.TypeOf(selector.X), errorType)
-}
-
-func isResponseWriter(valueType types.Type) bool {
-	named, isNamed := types.Unalias(valueType).(*types.Named)
-	return isNamed && named.Obj().Pkg() != nil &&
-		named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == "ResponseWriter"
 }
 
 func methodSelection(info *types.Info, expression ast.Expr) *types.Selection {

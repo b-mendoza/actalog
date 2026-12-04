@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 )
 
 type errorResponse struct {
@@ -30,4 +31,8 @@ func responseCalls(w http.ResponseWriter, err error) {
 	write(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 	_, _ = fmt.Fprint(w, err.Error())                          // want "send a fixed public message instead of this error text"
 	http.Error(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+}
+
+func concreteResponseWriter(w httptest.ResponseRecorder, err error) {
+	_, _ = fmt.Fprint(&w, err.Error()) // want "send a fixed public message instead of this error text"
 }
