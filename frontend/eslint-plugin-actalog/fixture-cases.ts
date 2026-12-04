@@ -10,8 +10,6 @@ const REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE =
   "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.";
 const NO_E2E_NETWORK_MOCK_GUIDANCE =
   "route, routeFromHAR, and routeWebSocket replace real network behavior in an end-to-end test. Remove the mocking call and use the real frontend and backend services.";
-const NO_TEST_OBJECT_TYPE_GUIDANCE =
-  "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 const NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE =
   'expect(value instanceof Type) checks a boolean and does not narrow value for later assertions. Use expect.assert(value instanceof Type) before assertions that need the narrowed value. unicorn/no-instanceof-builtins rejects instanceof with Array, Function, String, Number, Boolean, BigInt, and Symbol. For Array, use expect.assert(Array.isArray(value)). For the other six types, use a typeof check, such as expect.assert(typeof value === "string"). For a negative check, use expect(value).not.toBeInstanceOf(Type).';
 
@@ -163,11 +161,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       NO_E2E_NETWORK_MOCK_GUIDANCE,
       NO_E2E_NETWORK_MOCK_GUIDANCE,
     ],
-  ],
-  [
-    "no-test-object-type",
-    "no-test-object-type.ts",
-    [NO_TEST_OBJECT_TYPE_GUIDANCE, NO_TEST_OBJECT_TYPE_GUIDANCE],
   ],
   [
     "no-test-instanceof-assertion",

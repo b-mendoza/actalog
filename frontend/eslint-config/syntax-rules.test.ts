@@ -17,7 +17,6 @@ const RULE_IDS = {
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
-  TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
   PreferStringRaw: `${PLUGIN_NAMES.Unicorn}/prefer-string-raw`,
@@ -61,13 +60,13 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects network mocks and local object types in end-to-end tests",
     "e2e/policy.test.ts",
-    [RULE_IDS.E2ENetworkMock, RULE_IDS.TestObjectType],
+    [RULE_IDS.E2ENetworkMock, RULE_IDS.RestrictedSyntax],
     "page.route('/api', handler); interface Body {}",
   ],
   [
     "rejects default rule exports and local object types in rule tests",
     "eslint-plugin-actalog/rules/policy.test.ts",
-    [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
+    [RULE_IDS.RuleContract, RULE_IDS.RestrictedSyntax],
     "export default {}; interface Body {}",
   ],
   ["allows server test names", "src/plain.mod.server.test.ts", []],
@@ -130,7 +129,7 @@ const cases: readonly SyntaxCase[] = [
     "src/shared/database/store.server.test.ts",
     [
       RULE_IDS.ModuleFileName,
-      RULE_IDS.TestObjectType,
+      RULE_IDS.RestrictedSyntax,
       RULE_IDS.TestInstanceofAssertion,
     ],
     "interface Body {}\nexpect(value instanceof Error);",
@@ -140,7 +139,7 @@ const cases: readonly SyntaxCase[] = [
     "src/shared/middlewares/state.mod.test.ts",
     [
       RULE_IDS.RestrictedSyntax,
-      RULE_IDS.TestObjectType,
+      RULE_IDS.RestrictedSyntax,
       RULE_IDS.TestInstanceofAssertion,
     ],
     "let value = 0;\ntype Body = {};\nexpect(value instanceof Error);",
@@ -166,7 +165,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects local object types in tooling tests",
     "eslint-config/policy.test.ts",
-    [RULE_IDS.TestObjectType],
+    [RULE_IDS.RestrictedSyntax],
     "interface Body {}",
   ],
   [
@@ -178,7 +177,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "keeps test policies for mts files",
     "src/policy.test.mts",
-    [RULE_IDS.ModuleFileName, RULE_IDS.TestObjectType],
+    [RULE_IDS.ModuleFileName, RULE_IDS.RestrictedSyntax],
     "interface Body {}",
   ],
   ["allows TSX tests without JSX", "src/policy.mod.test.tsx", []],

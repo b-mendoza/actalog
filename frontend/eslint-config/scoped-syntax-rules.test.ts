@@ -12,6 +12,8 @@ const SELECTOR_ORDER = new Intl.Collator("en");
 const compareSelectors = (left: string, right: string) =>
   SELECTOR_ORDER.compare(left, right);
 
+const OBJECT_TYPE_MESSAGE =
+  "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 const MODULE_STATE_MESSAGE =
   "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
 const WEB_SERVER_MESSAGE =
@@ -38,6 +40,9 @@ const scopedSelectors = {
     "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
   ],
   serverTryCatch: ['TryStatement[handler.type="CatchClause"]'],
+  testObjectType: [
+    "TSTypeAliasDeclaration[typeAnnotation.type='TSTypeLiteral'], TSInterfaceDeclaration",
+  ],
 };
 type SyntaxScope = keyof typeof scopedSelectors;
 const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
@@ -59,14 +64,17 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
   ["src/routes/a.server.ts", ["serverTryCatch"]],
   ["src/shared/middlewares/a.mod.ts", ["serverModuleState"]],
   ["src/shared/middlewares/a.ts", ["serverModuleState"]],
-  ["src/shared/middlewares/a.mod.server.test.ts", ["serverModuleState"]],
-  ["src/shared/middlewares/a.test.ts", ["serverModuleState"]],
-  ["src/domains/a.mod.server.test.ts", []],
-  ["src/domains/a.mod.test.ts", []],
-  ["src/domains/a.mod.test.tsx", []],
-  ["src/domains/a.test.mts", []],
-  ["src/routes/api/a.test.ts", ["serverModuleState"]],
-  ["e2e/a.test.ts", []],
+  [
+    "src/shared/middlewares/a.mod.server.test.ts",
+    ["serverModuleState", "testObjectType"],
+  ],
+  ["src/shared/middlewares/a.test.ts", ["serverModuleState", "testObjectType"]],
+  ["src/domains/a.mod.server.test.ts", ["testObjectType"]],
+  ["src/domains/a.mod.test.ts", ["testObjectType"]],
+  ["src/domains/a.mod.test.tsx", ["testObjectType"]],
+  ["src/domains/a.test.mts", ["testObjectType"]],
+  ["src/routes/api/a.test.ts", ["serverModuleState", "testObjectType"]],
+  ["e2e/a.test.ts", ["testObjectType"]],
   ["playwright.config.ts", ["playwrightWebServer"]],
   ["e2e/playwright.config.ts", ["playwrightWebServer"]],
   ["src/routes/playwright.config.ts", ["playwrightWebServer"]],
@@ -80,7 +88,7 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
     ["playwrightWebServer", "serverModuleState"],
   ],
   ["eslint-plugin-actalog/rules/a.ts", []],
-  ["eslint-plugin-actalog/rules/a.test.ts", []],
+  ["eslint-plugin-actalog/rules/a.test.ts", ["testObjectType"]],
   ["eslint-plugin-actalog/rules/playwright.config.ts", ["playwrightWebServer"]],
   ["eslint-plugin-actalog/rules/nested/a.ts", []],
 ];
@@ -129,6 +137,20 @@ export function cleanup() {
     messages: [
       "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
     ],
+  },
+  {
+    name: "no-test-object-type",
+    filePath: "eslint-config/policy.test.ts",
+    positive: `import type { Payload } from "../support/test-object-schema.ts";
+
+export const payload: Payload = { value: "ready" };
+export type Handler = (input: string) => void;`,
+    negative: `type Local = { value: string };
+interface LocalInterface {
+  value: string;
+}
+export type { Local, LocalInterface };`,
+    messages: [OBJECT_TYPE_MESSAGE, OBJECT_TYPE_MESSAGE],
   },
 ];
 

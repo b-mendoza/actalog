@@ -1,6 +1,6 @@
 import type { Linter } from "eslint";
 
-import { SEVERITY_LEVELS } from "./constants.ts";
+import { SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
 const lifecycleHookNamePattern =
   "^use(Mount|OnMount|Unmount|OnUnmount|DidMount|WillUnmount|EffectOnce|Once|Init|Initialize|FirstRender)([A-Z0-9_]|$)";
@@ -90,6 +90,17 @@ const scopedSyntaxPolicies: ScopedSyntaxPolicy[] = [
         selector: 'TryStatement[handler.type="CatchClause"]',
         message:
           "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
+      },
+    ],
+  },
+  {
+    files: testFiles,
+    restrictions: [
+      {
+        selector:
+          "TSTypeAliasDeclaration[typeAnnotation.type='TSTypeLiteral'], TSInterfaceDeclaration",
+        message:
+          "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
       },
     ],
   },
