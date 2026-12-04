@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
@@ -31,19 +32,21 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
+// Check each use rather than only calls so a local function value cannot hide a skip or sleep.
 func checkTestFile(pass *analysis.Pass, file inspector.Cursor) {
-	for cursor := range file.Preorder((*ast.SelectorExpr)(nil)) {
-		selector, _ := cursor.Node().(*ast.SelectorExpr)
-		function, _ := pass.TypesInfo.ObjectOf(selector.Sel).(*types.Func)
+	for cursor := range file.Preorder((*ast.Ident)(nil)) {
+		identifier, _ := cursor.Node().(*ast.Ident)
+		function, _ := pass.TypesInfo.Uses[identifier].(*types.Func)
 		if function == nil || function.Pkg() == nil {
 			continue
+		}
+		if cursor.ParentEdgeKind() == edge.SelectorExpr_Sel {
+			cursor = cursor.Parent()
 		}
 		reportForbiddenFunction(pass, cursor, function)
 	}
 }
 
-// Check the resolved selector rather than only calls so a local function value
-// cannot hide a skip or sleep. This also covers calls wrapped in parentheses.
 func reportForbiddenFunction(pass *analysis.Pass, cursor inspector.Cursor, function *types.Func) {
 	switch function.Pkg().Path() + "." + function.Name() {
 	case "testing.Skip", "testing.Skipf", "testing.SkipNow":
