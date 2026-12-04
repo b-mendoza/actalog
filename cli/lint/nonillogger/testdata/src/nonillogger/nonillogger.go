@@ -29,6 +29,10 @@ func methodRestrictedConstraint[T interface {
 	return logger == nil // want "remove this nil check"
 }
 
+func typedNilCheck(logger *slog.Logger) bool {
+	return logger == (*slog.Logger)(nil) // want "remove this nil check"
+}
+
 type service struct {
 	logger *slog.Logger
 }

@@ -22,3 +22,11 @@ func emptyConstraint[T interface {
 }](logger T) bool {
 	return logger == nil
 }
+
+func boxedTypedNil(logger *slog.Logger) bool {
+	return logger == any((*slog.Logger)(nil))
+}
+
+func notAConversion(logger *slog.Logger, call func(*slog.Logger) *slog.Logger) bool {
+	return logger == call(nil)
+}

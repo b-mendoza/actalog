@@ -44,5 +44,25 @@ func reportNilLoggerCheck(pass *analysis.Pass, comparison *ast.BinaryExpr) {
 }
 
 func comparesLoggerWithNil(typeInfo *types.Info, operand ast.Expr, other ast.Expr) bool {
-	return typeInfo.Types[other].IsNil() && linttype.IsNamed(linttype.PointerElem(typeInfo.TypeOf(operand)), "log/slog", "Logger")
+	if !isNilPointerExpression(typeInfo, other) {
+		return false
+	}
+	return linttype.IsNamed(linttype.PointerElem(typeInfo.TypeOf(operand)), "log/slog", "Logger")
+}
+
+func isNilPointerExpression(typeInfo *types.Info, expression ast.Expr) bool {
+	expression = ast.Unparen(expression)
+	if typeInfo.Types[expression].IsNil() {
+		return true
+	}
+	conversion, ok := expression.(*ast.CallExpr)
+	if !ok || len(conversion.Args) != 1 || !typeInfo.Types[conversion.Fun].IsType() {
+		return false
+	}
+	// An interface conversion can box a typed nil into a non-nil value.
+	return isPointerType(typeInfo.TypeOf(conversion)) && isNilPointerExpression(typeInfo, conversion.Args[0])
+}
+
+func isPointerType(valueType types.Type) bool {
+	return linttype.PointerElem(valueType) != nil
 }
