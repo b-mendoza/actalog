@@ -25,7 +25,7 @@ var Analyzer = &analysis.Analyzer{
 func run(pass *analysis.Pass) (any, error) {
 	// Only a method signature with an empty interface needs a contract lookup.
 	interfaces := sync.OnceValue(func() []*types.Interface {
-		return importedInterfaces(pass.Pkg)
+		return append(importedInterfaces(pass.Pkg), referencedInterfaces(pass)...)
 	})
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for cursor := range files.Root().Preorder((*ast.Ident)(nil), (*ast.InterfaceType)(nil)) {
@@ -105,6 +105,39 @@ func packageInterfaces(pkg *types.Package) []*types.Interface {
 		}
 	}
 	return interfaces
+}
+
+// Referenced types include instances and anonymous API types that are not in
+// package scopes. Inspect each such type once without walking imports again.
+func referencedInterfaces(pass *analysis.Pass) []*types.Interface {
+	collector := interfaceCollector{seen: make(map[types.Type]bool)}
+	for identifier, object := range pass.TypesInfo.Uses {
+		if object.Pkg() == nil || object.Pkg() == pass.Pkg {
+			continue
+		}
+		collector.add(object.Type())
+		if instance, ok := pass.TypesInfo.Instances[identifier]; ok {
+			collector.add(instance.Type)
+		}
+	}
+	return collector.interfaces
+}
+
+type interfaceCollector struct {
+	seen       map[types.Type]bool
+	interfaces []*types.Interface
+}
+
+func (c *interfaceCollector) add(typ types.Type) {
+	typ = types.Unalias(typ)
+	if c.seen[typ] {
+		return
+	}
+	c.seen[typ] = true
+
+	if iface, ok := typ.Underlying().(*types.Interface); ok && iface.IsMethodSet() && iface.NumMethods() > 0 {
+		c.interfaces = append(c.interfaces, iface)
+	}
 }
 
 func requiredExternalMethod(method *types.Func, interfaces []*types.Interface) bool {

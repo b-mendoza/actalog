@@ -3,6 +3,7 @@ package noemptyinterface
 import (
 	"database/sql/driver"
 
+	"contract"
 	_ "noemptyinterfacealiases"
 )
 
@@ -21,3 +22,10 @@ func (*scannerWithBody) Scan(src any) error {
 type partialRows struct{}
 
 func (partialRows) Next(values []driver.Value) error { return nil } // want "replace the empty interface"
+
+type mismatchedAdapter struct{}
+
+func (mismatchedAdapter) Scan(value any)   {} // want "replace the empty interface"
+func (mismatchedAdapter) Put(value string) {}
+
+var _ contract.Receiver[int]

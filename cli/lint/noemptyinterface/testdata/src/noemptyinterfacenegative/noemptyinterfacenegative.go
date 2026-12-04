@@ -1,6 +1,10 @@
 package noemptyinterfacenegative
 
-import "database/sql/driver"
+import (
+	"database/sql/driver"
+
+	"contract"
+)
 
 type any int
 
@@ -15,3 +19,10 @@ type completeRows struct{}
 func (completeRows) Next(values []driver.Value) error { return nil }
 func (*completeRows) Columns() []string               { return nil }
 func (*completeRows) Close() error                    { return nil }
+
+type adapter struct{}
+
+func (adapter) Scan(value interface{}) {}
+func (adapter) Put(value int)          {}
+
+var _ contract.Receiver[int] = adapter{}
