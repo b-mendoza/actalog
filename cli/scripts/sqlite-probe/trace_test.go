@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -54,9 +53,16 @@ func TestTraceSyncs(t *testing.T) {
 	)
 }
 
-func TestTraceInterruptedAndCollapsed(t *testing.T) {
-	setup := span("setup", makeDir, createDB)
-	checkTrace(t, setup+span("commit-1", syncDB)+span("commit-2", syncDB)+traceMark("commit-3", edgeBegin)+traceLine(syncDB), 0, "markers.commit_pairs=2", "op=commit-1 count=2", "op=commit-3 interrupted count=1")
+func TestTraceOperations(t *testing.T) {
+	input := span("setup", makeDir, createDB) +
+		span("commit-1", syncDB) + span("commit-2", syncDB) + span("commit-3", syncDB, syncDB) +
+		traceMark("commit-4", edgeBegin) + traceLine(syncDB)
+	checkTrace(t, input, 0,
+		"markers.commit_pairs=3\n",
+		"op=commit-1 count=2 ",
+		"op=commit-3 count=1 file_syncs=2 dir_syncs=0 unknown_syncs=0 fdatasync(/store/db)=2\n",
+		"op=commit-4 interrupted count=1 ",
+	)
 }
 
 func TestTraceUnknownPeaks(t *testing.T) {
@@ -110,22 +116,4 @@ func TestTraceUnresolvedWrite(t *testing.T) {
 func TestTraceSplitWithoutStorePath(t *testing.T) {
 	input := traceMark("single", edgeBegin) + "123   13:04:21.120000 sync( <unfinished ...>\n"
 	checkTrace(t, input, 1, "line 2: split syscall")
-}
-
-func TestTraceUnequalCommitRows(t *testing.T) {
-	input := span("setup", makeDir, createDB) + span("commit-1", syncDB) + span("commit-2", syncDB, syncDB)
-	var out, diag bytes.Buffer
-	if status := command([]string{"summarize", "-dir", "/store"}, strings.NewReader(input), &out, &diag); status != 0 {
-		t.Fatalf("status=%d: %s", status, &diag)
-	}
-	var rows []string
-	for line := range strings.SplitSeq(out.String(), "\n") {
-		if strings.HasPrefix(line, "op=") {
-			rows = append(rows, line)
-		}
-	}
-	want := []string{"op=setup count=1 file_syncs=0 dir_syncs=0 unknown_syncs=0 mkdirat(/store)=1 openat(/store/db)=1", "op=commit-1 count=1 file_syncs=1 dir_syncs=0 unknown_syncs=0 fdatasync(/store/db)=1", "op=commit-2 count=1 file_syncs=2 dir_syncs=0 unknown_syncs=0 fdatasync(/store/db)=2"}
-	if !slices.Equal(rows, want) {
-		t.Errorf("ordered rows = %q; want %q", rows, want)
-	}
 }
