@@ -436,6 +436,26 @@ vi.fn(function () {
 const externalIdSchema = z.string();
 ```
 
+### Custom lint rules
+
+Use a core or third-party rule if it covers the required behavior. For example, restrict a named import with `no-restricted-imports` instead of writing a custom rule:
+
+```ts
+"no-restricted-imports": [
+  "error",
+  {
+    paths: [
+      {
+        name: "vitest",
+        importNames: ["expectTypeOf"],
+        allowTypeImports: true,
+        message: "Use a runtime assertion to check behavior in this test.",
+      },
+    ],
+  },
+],
+```
+
 Register custom rules in `eslint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.

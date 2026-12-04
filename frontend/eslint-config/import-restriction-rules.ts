@@ -1,6 +1,6 @@
 import { defineConfig } from "eslint/config";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
+import { SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
 // Each query API needs its own repair message, including source re-exports.
 const restrictedQueryImports = [
@@ -74,6 +74,16 @@ const sourceRestrictedImportPatterns = [
 
 const staticTypeAssertionMessage =
   "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.";
+
+const testRestrictedImports = [
+  ...restrictedQueryImports,
+  {
+    name: "vitest",
+    importNames: ["expectTypeOf"],
+    allowTypeImports: true,
+    message: staticTypeAssertionMessage,
+  },
+];
 
 const globalRestrictedImportPatterns = [
   ...restrictedImportPatterns,
@@ -206,11 +216,49 @@ export const importRestrictionRules = defineConfig(
   {
     files: testFiles,
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`]:
+      "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
+        {
+          paths: testRestrictedImports,
+          patterns: globalRestrictedImportPatterns,
+        },
+      ],
       "no-restricted-globals": [
         SEVERITY_LEVELS.Error,
         { name: "expectTypeOf", message: staticTypeAssertionMessage },
+      ],
+    },
+  },
+  {
+    // Rule options replace the base test array. Keep both sets of restrictions.
+    files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        SEVERITY_LEVELS.Error,
+        {
+          paths: testRestrictedImports,
+          patterns: nonServerSourceRestrictedImportPatterns,
+        },
+      ],
+    },
+  },
+  {
+    files: testFiles.map((glob) => ["e2e/**", glob]),
+    rules: {
+      "no-restricted-imports": [
+        SEVERITY_LEVELS.Error,
+        { paths: testRestrictedImports, patterns: e2eRestrictedImportPatterns },
+      ],
+    },
+  },
+  {
+    // The existing script exception includes test extensions other than .ts and .tsx.
+    files: testFiles.map((glob) => ["scripts/**", glob]),
+    ignores: scriptTestIgnores,
+    rules: {
+      "no-restricted-imports": [
+        SEVERITY_LEVELS.Error,
+        { paths: testRestrictedImports, patterns: restrictedImportPatterns },
       ],
     },
   },

@@ -22,8 +22,6 @@ const NO_TEST_OBJECT_TYPE_GUIDANCE =
   "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 const NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE =
   'expect(value instanceof Type) checks a boolean and does not narrow value for later assertions. Use expect.assert(value instanceof Type) before assertions that need the narrowed value. unicorn/no-instanceof-builtins rejects instanceof with Array, Function, String, Number, Boolean, BigInt, and Symbol. For Array, use expect.assert(Array.isArray(value)). For the other six types, use a typeof check, such as expect.assert(typeof value === "string"). For a negative check, use expect(value).not.toBeInstanceOf(Type).';
-const NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE =
-  "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.";
 
 const NO_DISCARDED_RESULT_GUIDANCE =
   "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
@@ -208,17 +206,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
       NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
       NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE,
-    ],
-  ],
-  [
-    "no-test-type-assertion-import",
-    "no-test-type-assertion-import.ts",
-    [
-      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
-      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
-      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
-      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
-      NO_TEST_TYPE_ASSERTION_IMPORT_GUIDANCE,
     ],
   ],
 

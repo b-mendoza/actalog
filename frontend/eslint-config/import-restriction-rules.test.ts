@@ -3,8 +3,6 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { PLUGIN_NAMES } from "./constants.ts";
-
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
 describe("effective import restrictions after the Oxlint bridge", () => {
@@ -20,11 +18,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       languageOptions: { parserOptions: { projectService: false } },
     },
     ruleFilter: ({ ruleId }) =>
-      [
-        "no-restricted-imports",
-        "no-restricted-globals",
-        `${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`,
-      ].includes(ruleId),
+      ["no-restricted-imports", "no-restricted-globals"].includes(ruleId),
   });
 
   // Allow time for the cold load of eslint.config.ts and its plugins.
@@ -163,6 +157,72 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     expect(result.messages).toEqual([]);
   });
   it.each([
+    'import { expectTypeOf as assertType } from "vitest";',
+    'import * as vitest from "vitest";',
+    'import { "expectTypeOf" as stringName } from "vitest";',
+    'export { expectTypeOf as reExported } from "vitest";',
+    'export * from "vitest";',
+  ])(
+    "rejects runtime Vitest assertion imports and exports: %s",
+    async (code) => {
+      const [result] = await linter.lintText(code, {
+        filePath: "eslint-config/policy.test.ts",
+      });
+
+      expect.assert(result != null);
+      expect(result.messages).toEqual([
+        expect.objectContaining({
+          ruleId: "no-restricted-imports",
+        }),
+      ]);
+      expect(result.messages[0]?.message).toContain(
+        "expectTypeOf tests a static type. Remove this assertion.",
+      );
+    },
+  );
+
+  it("allows type-only Vitest assertions and unrelated runtime imports", async () => {
+    const [result] = await linter.lintText(
+      `import {
+  expect as expectTypeOf,
+  type expectTypeOf as TypeAssertion,
+} from "vitest";
+import {
+  expect as bridgedExpect,
+  type expectTypeOf as BridgedTypeAssertion,
+} from "./reexports.ts";
+import type * as TypeNamespace from "vitest";
+export type { expectTypeOf as ExportedType } from "vitest";
+export { type expectTypeOf as InlineType, expect } from "vitest";
+export type * from "vitest";
+export { strictEqual as expectTypeOf } from "node:assert";
+export { bridgedExpect, expectTypeOf as runtimeExpect };
+export type { BridgedTypeAssertion, TypeAssertion, TypeNamespace };`,
+      {
+        filePath: "eslint-config/policy.test.ts",
+      },
+    );
+
+    expect.assert(result != null);
+    expect(result.messages).toEqual([]);
+  });
+
+  it.each([
+    [
+      "e2e/policy.test.ts",
+      'import { expectTypeOf } from "vitest";',
+      ["no-restricted-imports"],
+    ],
+    [
+      "scripts/policy.test.mts",
+      'import { expectTypeOf } from "vitest";',
+      ["no-restricted-imports"],
+    ],
+    [
+      "src/policy.test.mts",
+      'import { expectTypeOf } from "vitest";',
+      ["no-restricted-imports"],
+    ],
     [
       "src/policy.mod.test.ts",
       'expectTypeOf("value");',
@@ -177,17 +237,17 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     [
       "scripts/policy.test.ts",
       'import { expectTypeOf } from "vitest";',
-      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
+      ["no-restricted-imports"],
     ],
     [
       "src/policy.mod.server.test.ts",
       'import { expectTypeOf } from "vitest";',
-      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
+      ["no-restricted-imports"],
     ],
     [
       "src/routes/-policy.test.tsx",
       'import { expectTypeOf } from "vitest";',
-      [`${PLUGIN_NAMES.Actalog}/no-test-type-assertion-import`],
+      ["no-restricted-imports"],
     ],
     [
       "src/policy.test.mts",
