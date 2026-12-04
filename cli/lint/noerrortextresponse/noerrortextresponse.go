@@ -22,14 +22,17 @@ var Analyzer = &analysis.Analyzer{
 func run(pass *analysis.Pass) (any, error) {
 	errorType, _ := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
 	for _, file := range pass.Files {
-		for node := range ast.Preorder(file) {
-			if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call) {
-				reportErrorTextArguments(pass, errorType, call)
-			}
+		checkFile(pass, file, errorType)
+	}
+	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
+}
+
+func checkFile(pass *analysis.Pass, file *ast.File, errorType *types.Interface) {
+	for node := range ast.Preorder(file) {
+		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call) {
+			reportErrorTextArguments(pass, errorType, call)
 		}
 	}
-
-	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
 // writesResponse reports whether call takes an http.ResponseWriter argument or is a
