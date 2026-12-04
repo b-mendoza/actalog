@@ -5,6 +5,8 @@ import (
 	"go/ast"
 
 	"golang.org/x/tools/go/analysis"
+
+	"actalog/lint/internal/wrappedfunclit"
 )
 
 const diagnosticMessage = "move this deferred cleanup into a named function and defer a call to it; " +
@@ -24,7 +26,7 @@ func run(pass *analysis.Pass) (any, error) {
 			if !isDefer {
 				return true
 			}
-			if _, isFunctionLiteral := ast.Unparen(deferStatement.Call.Fun).(*ast.FuncLit); isFunctionLiteral {
+			if wrappedfunclit.IsLiteral(deferStatement.Call.Fun, pass.TypesInfo) {
 				pass.Reportf(deferStatement.Call.Fun.Pos(), diagnosticMessage)
 			}
 			return true

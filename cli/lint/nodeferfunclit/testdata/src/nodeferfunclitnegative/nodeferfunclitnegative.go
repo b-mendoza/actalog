@@ -9,3 +9,11 @@ func deferredNamedCalls(value resource, cancel func()) {
 	defer value.Close()
 	go func() {}()
 }
+
+func makeCleanup(cleanup func()) func() {
+	return cleanup
+}
+
+func deferredReturnedFunction() {
+	defer makeCleanup(func() {})()
+}

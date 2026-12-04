@@ -11,3 +11,9 @@ func deferredParenthesizedLiteral(release func(int)) {
 		release(value)
 	})(1)
 }
+
+type cleanup func()
+
+func deferredConvertedLiteral() {
+	defer cleanup(func() {})() // want "move this deferred cleanup into a named function and defer a call to it"
+}
