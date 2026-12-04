@@ -97,24 +97,4 @@ export const sourceRules = defineConfig(
         SEVERITY_LEVELS.Off,
     },
   },
-  {
-    files: ["src/**/*.{ts,tsx,mts,cts}"],
-    ignores: [
-      "src/routes/**",
-      "src/router.tsx",
-      "src/start.ts",
-      "src/routeTree.gen.ts",
-      "src/tests/setup-test-environment.ts",
-      "src/**/*.mod.ts",
-      "src/**/*.mod.tsx",
-      "src/**/*.mod.server.ts",
-      "src/**/*.mod.test.ts",
-      "src/**/*.mod.test.tsx",
-      "src/**/*.mod.server.test.ts",
-    ],
-    rules: {
-      [`${PLUGIN_NAMES.Actalog}/require-module-file-name`]:
-        SEVERITY_LEVELS.Error,
-    },
-  },
 );

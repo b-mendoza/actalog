@@ -4,11 +4,11 @@
 
 The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`. The Oxlint configuration generator excludes JS plugins.
 
-`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It builds the enabled rule list from the plugin. Positive fixtures expect no messages from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The fixture check excludes this rule. The ESLint configuration test checks its message and file scopes. The fixture check compares exact messages in source-position order within each file. It fails on parser or project-service errors and on empty lint results. It runs in `pnpm test`.
+`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It enables all registered rules. Positive fixtures expect no messages from the rule under test. Negative fixtures expect exact messages in source-position order within each file. The check fails on parser or project-service errors and on empty lint results. These checks run in `pnpm test`.
 
 Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures run from the frontend root. The check sorts file results by file path with the English locale. It keeps ESLint's message order within each file.
 
-[index.ts](index.ts) lists the rules. Rule messages explain each repair. [source-rules.ts](../eslint-config/source-rules.ts) defines file-name exemptions.
+[index.ts](index.ts) lists the rules. Rule messages explain each repair.
 
 ## Core Query import restrictions
 
@@ -47,5 +47,3 @@ These restrictions do not check parent `Suspense` or error boundaries. They do n
 
 - The test-prerequisite rule checks bare returns directly in an `if` consequent or its block, inside an inline test callback. It does not follow stored callbacks or helper functions. It resolves named Vitest imports and `test` and `it` through Vitest namespace imports. It treats unresolved or definition-free `it` and `test` references as global test APIs. Its built-in `instanceof` repairs match constructor identifier names without scope analysis. These repairs use `Array.isArray` or `typeof`. They do not preserve boxed-primitive or shadowed-constructor behavior.
 - The render-helper rule checks named runtime `render` imports and direct namespace `render` calls from `@testing-library/react` and `@testing-library/react/pure`. It resolves namespace import references. It also resolves re-exports that TypeScript resolves to the Testing Library `render`. A wrapper is a different symbol and passes. It does not check extraction from a namespace, such as `const { render } = testingLibrary`.
-
-- The migrated policy rules do not select file paths. Their ESLint configuration must supply the file scopes. The module-name rule reports unconditionally.

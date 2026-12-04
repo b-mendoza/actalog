@@ -13,9 +13,9 @@ const FILE_ORDER = new Intl.Collator("en");
 const frontendDirectory = path.join(import.meta.dirname, "..");
 
 const rules = Object.fromEntries(
-  Object.keys(actalog.rules)
-    .filter((ruleId) => ruleId !== "require-module-file-name")
-    .map((ruleId) => [`actalog/${ruleId}`, "error"] as const),
+  Object.keys(actalog.rules).map(
+    (ruleId) => [`actalog/${ruleId}`, "error"] as const,
+  ),
 );
 
 const lintOptions: ESLint.Options = {

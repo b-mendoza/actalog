@@ -13,7 +13,6 @@ import requireBackendRequestSignal from "./rules/require-backend-request-signal.
 import requireColocatedTest from "./rules/require-colocated-test.ts";
 import requireFetchBodyHandling from "./rules/require-fetch-body-handling.ts";
 import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
-import requireModuleFileName from "./rules/require-module-file-name.ts";
 import requireRelativeBackendPath from "./rules/require-relative-backend-path.ts";
 import requireRuleContract from "./rules/require-rule-contract.ts";
 import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts";
@@ -41,7 +40,6 @@ export default {
     "require-backend-request-signal": requireBackendRequestSignal,
     "require-colocated-test": requireColocatedTest,
     "require-ky-json-schema": requireKyJsonSchema,
-    "require-module-file-name": requireModuleFileName,
     "require-relative-backend-path": requireRelativeBackendPath,
     "require-rule-contract": requireRuleContract,
     "require-strict-msw-server": requireStrictMswServer,

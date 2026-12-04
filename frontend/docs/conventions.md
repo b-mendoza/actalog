@@ -456,15 +456,20 @@ Use a core or third-party rule if it covers the required behavior. For example, 
 ],
 ```
 
-Register custom rules in `eslint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
+Register each custom rule in the plugin. Enable it in the policy block for its scope:
+
+```ts
+{
+  files: ["src/**/*.server.{ts,tsx}"],
+  rules: { "actalog/require-fetch-body-handling": "error" },
+}
+```
+
+Add a positive fixture and a negative fixture for each custom rule. Record the exact messages in source order. Give the failing binding or source and the exact repair API or import path in each message.
 
 Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
 
 Name the `create` parameter of each custom rule `context`. The rule-contract check finds `context.report` calls only by that name.
-
-Add a positive fixture and a negative fixture for each custom rule. A rule that reports every file in its scope has no accepted shape. Add no fixtures for that rule. Check its message in the ESLint configuration test. Keep the exact count and ordered messages in `eslint-plugin-actalog/fixture-cases.ts`. These expectations check which code the rule accepts and rejects.
-
-Name the failing binding or source and the exact repair API or import path in each error message. This makes the correction specific to the failure.
 
 Identify an external API member by its declaration in the module export, not by a compatible type. This keeps inherited and mapped members distinct from unrelated methods with the same name. Keep the syntax result when type information is absent or inconclusive. To filter syntax reports, skip a report only for `"no-match"`:
 

@@ -17,7 +17,6 @@ const RULE_IDS = {
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
-  ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
   PreferStringRaw: `${PLUGIN_NAMES.Unicorn}/prefer-string-raw`,
   ControlRegex: `${PLUGIN_NAMES.SonarJS}/no-control-regex`,
@@ -54,7 +53,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and a server TSX module",
     "src/state.mod.server.tsx",
-    [RULE_IDS.ModuleFileName, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
     "let value = 0;",
   ],
   [
@@ -76,17 +75,17 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects the test.server suffix order",
     "src/d-test.mod.test.server.ts",
-    [RULE_IDS.ModuleFileName],
+    [RULE_IDS.RestrictedSyntax],
   ],
   [
     "rejects nested router names without mod",
     "src/nested/router.tsx",
-    [RULE_IDS.ModuleFileName],
+    [RULE_IDS.RestrictedSyntax],
   ],
   [
     "rejects test helper names without mod",
     "src/tests/utils/helper.ts",
-    [RULE_IDS.ModuleFileName],
+    [RULE_IDS.RestrictedSyntax],
   ],
   [
     "rejects classes and lifecycle hook names in tooling",
@@ -109,7 +108,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and missing mod in database server modules",
     "src/shared/database/store.server.ts",
-    [RULE_IDS.ModuleFileName, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
     "let value = 0;",
   ],
   [
@@ -128,7 +127,7 @@ const cases: readonly SyntaxCase[] = [
     "keeps filename and test policies in server tests",
     "src/shared/database/store.server.test.ts",
     [
-      RULE_IDS.ModuleFileName,
+      RULE_IDS.RestrictedSyntax,
       RULE_IDS.RestrictedSyntax,
       RULE_IDS.TestInstanceofAssertion,
     ],
@@ -147,7 +146,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects missing mod in ordinary server names",
     "src/store.server.ts",
-    [RULE_IDS.ModuleFileName],
+    [RULE_IDS.RestrictedSyntax],
     "let value = 0;",
   ],
   [
@@ -177,19 +176,19 @@ const cases: readonly SyntaxCase[] = [
   [
     "keeps test policies for mts files",
     "src/policy.test.mts",
-    [RULE_IDS.ModuleFileName, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
     "interface Body {}",
   ],
   ["allows TSX tests without JSX", "src/policy.mod.test.tsx", []],
   [
     "rejects CJS names without mod",
     "src/policy.cts",
-    [RULE_IDS.ModuleFileName],
+    [RULE_IDS.RestrictedSyntax],
   ],
   [
     "rejects ESM names without mod",
     "src/policy.mts",
-    [RULE_IDS.ModuleFileName],
+    [RULE_IDS.RestrictedSyntax],
   ],
   ["allows JavaScript names without mod", "src/policy.js", []],
   [
@@ -387,7 +386,7 @@ export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${
       result.messages.map(({ ruleId, message }) => ({ ruleId, message })),
     ).toEqual([
       {
-        ruleId: RULE_IDS.ModuleFileName,
+        ruleId: RULE_IDS.RestrictedSyntax,
         message:
           "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
       },
