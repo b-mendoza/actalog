@@ -12,3 +12,9 @@ func TestAllowedChecks(t *testing.T) {
 	require.NotContains(t, []string{"a"}, "b")
 	require.Contains(t, map[string]logRecord{}, "key")
 }
+
+func Contains(t *testing.T, records []logRecord, expected logRecord) {}
+
+func TestOtherPackageFunction(t *testing.T) {
+	Contains(t, []logRecord{{}}, logRecord{})
+}
