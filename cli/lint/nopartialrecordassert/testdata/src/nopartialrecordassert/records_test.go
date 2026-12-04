@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"nopartialrecordassertnegative"
 )
 
 type logRecord struct {
@@ -29,6 +30,25 @@ func TestPartialChecks(t *testing.T) {
 	require.New(&testContext{T: t}).NotContains(records, logRecord{Message: "success"})    // want "compare the complete slice with require\\.New\\(&testContext\\{T: t\\}\\)\\.Equal, or with require\\.New\\(&testContext\\{T: t\\}\\)\\.ElementsMatch when"
 }
 
+type helper struct{ *require.Assertions }
+
+func (helper) Equal() {}
+
+func TestShadowedRepair(t *testing.T) {
+	h := helper{require.New(t)}
+	h.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with h\\.Assertions\\.Equal, or with h\\.Assertions\\.ElementsMatch"
+}
+
+func TestUnshadowedRepair(t *testing.T) {
+	wrapper := struct{ *require.Assertions }{require.New(t)}
+	wrapper.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with wrapper\\.Equal, or with wrapper\\.ElementsMatch"
+}
+
+func TestPromotedRepairThroughPrivateField(t *testing.T) {
+	var opaque nopartialrecordassertnegative.OpaqueAssertions
+	opaque.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with the package-level Testify require\\.Equal, or with the package-level Testify require\\.ElementsMatch"
+}
+
 func TestAlternativeCallForms(t *testing.T) {
 	records := []logRecord{{}}
 	(*require.Assertions).NotContains(require.New(t), records, logRecord{}) // want "compare the complete slice with \\(\\*require\\.Assertions\\)\\.Equal, or with \\(\\*require\\.Assertions\\)\\.ElementsMatch"
@@ -41,6 +61,16 @@ func TestAlternativeCallForms(t *testing.T) {
 	require.Contains(                              // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch.*unpack the arguments"
 		tupleArgs(t),
 	)
+}
+
+func TestShadowedMethodExpression(t *testing.T) {
+	h := helper{require.New(t)}
+	helper.NotContains(h, []logRecord{{}}, logRecord{}) // want "compare the complete slice with h\\.Assertions\\.Equal, or with h\\.Assertions\\.ElementsMatch"
+	helper.NotContains(helperArgs(t))                   // want "compare the complete slice with receiver\\.Assertions\\.Equal, or with receiver\\.Assertions\\.ElementsMatch.*unpack the arguments"
+}
+
+func helperArgs(t *testing.T) (helper, []logRecord, logRecord) {
+	return helper{require.New(t)}, []logRecord{{}}, logRecord{}
 }
 
 func tupleArgs(t *testing.T) (require.TestingT, []logRecord, logRecord) {

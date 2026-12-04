@@ -206,21 +206,11 @@ func argumentTuple(info *types.Info, call *ast.CallExpr) *types.Tuple {
 }
 
 func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, callee ast.Expr, collection string) {
-	// The repair keeps the reported call's package or receiver because
-	// testifylint go-require rejects require outside the test goroutine.
-	qualifier := ""
-	if selector, isSelector := callee.(*ast.SelectorExpr); isSelector {
-		var receiver strings.Builder
-		if err := printer.Fprint(&receiver, pass.Fset, selector.X); err != nil {
-			pass.Reportf(call.Pos(), "cannot render assertion receiver: %v", err)
-			return
-		}
-		qualifier = receiver.String() + "."
-	}
-	formatSuffix := ""
+	methods := [2]string{"Equal", "ElementsMatch"}
 	if strings.HasSuffix(referencedFunction(pass.TypesInfo, callee).Name(), "f") {
-		formatSuffix = "f"
+		methods = [2]string{"Equalf", "ElementsMatchf"}
 	}
+	qualifier := repairQualifier(pass, call, callee, methods)
 	note := ""
 	if callee != ast.Unparen(call.Fun) {
 		note = "; if you keep an alias, bind the comparison where its receiver is in scope"
@@ -228,7 +218,90 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, callee ast.Expr
 	if argumentTuple(pass.TypesInfo, call) != nil {
 		note += "; unpack the arguments before the comparison"
 	}
-	pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+"Equal"+formatSuffix, qualifier+"ElementsMatch"+formatSuffix, collection, note)
+	pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+methods[0], qualifier+methods[1], collection, note)
+}
+
+func repairQualifier(pass *analysis.Pass, call *ast.CallExpr, callee ast.Expr, methods [2]string) string {
+	// Keep assert or require as written. Switching to require could stop a
+	// goroutine that does not own the test.
+	selector, isSelector := callee.(*ast.SelectorExpr)
+	if !isSelector {
+		return ""
+	}
+	selection := pass.TypesInfo.Selections[selector]
+	if selection == nil || resolvesRepairs(pass.TypesInfo, selector, methods) {
+		return expressionText(pass, selector.X) + "."
+	}
+	path, accessible := embeddedPath(selection, pass.Pkg)
+	if !accessible {
+		return "the package-level Testify " + selection.Obj().Pkg().Name() + "."
+	}
+	if selection.Kind() == types.MethodExpr {
+		return explicitReceiver(pass, call) + path
+	}
+	return expressionText(pass, selector.X) + path
+}
+
+func explicitReceiver(pass *analysis.Pass, call *ast.CallExpr) string {
+	if argumentTuple(pass.TypesInfo, call) != nil {
+		return "receiver"
+	}
+	if name, isName := ast.Unparen(call.Args[0]).(*ast.Ident); isName {
+		return name.Name
+	}
+	return "(" + expressionText(pass, call.Args[0]) + ")"
+}
+
+func expressionText(pass *analysis.Pass, expr ast.Expr) string {
+	var text strings.Builder
+	// A strings.Builder never returns a write error.
+	if err := printer.Fprint(&text, pass.Fset, expr); err != nil {
+		return ""
+	}
+	return text.String()
+}
+
+func resolvesRepairs(info *types.Info, selector *ast.SelectorExpr, methods [2]string) bool {
+	selection := info.Selections[selector]
+	function, isFunction := selection.Obj().(*types.Func)
+	if !isFunction {
+		return false
+	}
+	for _, name := range methods {
+		want, _, _ := types.LookupFieldOrMethod(function.Signature().Recv().Type(), false, function.Pkg(), name)
+		got, _, _ := types.LookupFieldOrMethod(selection.Recv(), info.Types[selector.X].Addressable(), function.Pkg(), name)
+		if got == nil || got != want {
+			return false
+		}
+	}
+	return true
+}
+
+func embeddedPath(selection *types.Selection, pkg *types.Package) (string, bool) {
+	receiver := selection.Recv()
+	var path strings.Builder
+	path.WriteByte('.')
+	indices := selection.Index()
+	for _, index := range indices[:len(indices)-1] {
+		field := embeddedField(receiver, index)
+		found, steps, _ := types.LookupFieldOrMethod(receiver, false, pkg, field.Name())
+		if found != field || len(steps) != 1 || steps[0] != index {
+			return "", false
+		}
+		path.WriteString(field.Name())
+		path.WriteByte('.')
+		receiver = field.Type()
+	}
+	return path.String(), true
+}
+
+func embeddedField(receiver types.Type, index int) *types.Var {
+	underlying := receiver.Underlying()
+	if pointer, isPointer := underlying.(*types.Pointer); isPointer {
+		underlying = pointer.Elem().Underlying()
+	}
+	// Each nonfinal selection index names an embedded struct field.
+	return underlying.(*types.Struct).Field(index) //nolint:forcetypeassert // The selection guarantees a struct here.
 }
 
 func recordCollection(containerType types.Type) string {

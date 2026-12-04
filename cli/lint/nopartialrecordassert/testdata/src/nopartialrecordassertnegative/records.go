@@ -9,3 +9,11 @@ type logRecord struct {
 func productionHelper(t require.TestingT, records []logRecord) {
 	require.Contains(t, records, logRecord{})
 }
+
+type privateAssertions struct{ *require.Assertions }
+
+type OpaqueAssertions struct {
+	privateAssertions
+	Assertions string
+	Equal      string
+}
