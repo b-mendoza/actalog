@@ -325,6 +325,46 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "unicorn/text-encoding-identifier-case",
   // Oxlint reports optional calls to Error.
   "unicorn/throw-new-error",
+
+  // TypeScript ESLint parity failures.
+  // Oxlint misses optional calls to Array.
+  "no-array-constructor",
+  // Oxlint misses shadowing in named functions passed to memo.
+  "no-shadow",
+  // Oxlint reports bare Array under array-simple.
+  "typescript/array-type",
+  // Oxlint reports setter signatures as methods.
+  "typescript/method-signature-style",
+  // Oxlint reports interpolation of an object with Symbol.toPrimitive.
+  "typescript/no-base-to-string",
+  // Oxlint misses deprecated properties of contextual unions.
+  "typescript/no-deprecated",
+  // Oxlint misses duplicate negative enum values.
+  "typescript/no-duplicate-enum-values",
+  // Oxlint reports valid overload implementation return types.
+  "typescript/no-invalid-void-type",
+  // Oxlint panics in its type-aware checker on upstream enum cases.
+  "typescript/no-mixed-enums",
+  // Oxlint reports interpolated spaces near special line breaks.
+  "typescript/no-unnecessary-template-expression",
+  // Oxlint reports generics that preserve callback and property relationships.
+  "typescript/no-unnecessary-type-parameters",
+  // Oxlint reports empty JSX expression containers as unsafe assignments.
+  "typescript/no-unsafe-assignment",
+  // Oxlint reports access through unions of string literal keys.
+  "typescript/no-unsafe-enum-assignment",
+  // Oxlint reports indexing after typed optional member access.
+  "typescript/no-unsafe-member-access",
+  // Oxlint reports defaults in implementations of callable overloads.
+  "typescript/no-useless-default-assignment",
+  // Oxlint reports nonempty TypeScript export assignments.
+  "typescript/no-useless-empty-export",
+  // Oxlint reports bitwise combinations of enum members.
+  "typescript/prefer-literal-enum-member",
+  // Oxlint reports incomplete accessor signatures.
+  "typescript/related-getter-setter-pairs",
+  // Oxlint misses a typed Promise rejection handler reached by a computed key.
+  "typescript/use-unknown-in-catch-callback-variable",
 ]);
 
 export const policyConfigs = defineConfig(

@@ -55,6 +55,11 @@ const parityOwners = [
     file: "src/router.tsx",
   },
   {
+    oxlintRule: "typescript/no-mixed-enums",
+    eslintRule: "@typescript-eslint/no-mixed-enums",
+    file: "src/start.ts",
+  },
+  {
     oxlintRule: "vitest/no-focused-tests",
     eslintRule: "vitest/no-focused-tests",
     file: "src/example.mod.test.tsx",
