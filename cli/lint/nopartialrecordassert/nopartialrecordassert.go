@@ -12,7 +12,7 @@ import (
 )
 
 const diagnosticFormat = "compare the complete %s with %s, or with %s when its order is not deterministic; " +
-	"a membership check on a %s of records misses an extra record, such as a false success log"
+	"a membership check on a %s of records misses an extra record, such as a false success log%s"
 
 var checkedPackages = map[string]bool{
 	"github.com/stretchr/testify/assert":  true,
@@ -66,10 +66,8 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	if selection := methodSelection(pass.TypesInfo, ast.Unparen(call.Fun)); selection != nil && selection.Kind() == types.MethodVal {
 		containerIndex = 0
 	}
-	if containerIndex >= len(call.Args) {
-		return
-	}
-	if collection := recordCollection(pass.TypesInfo.TypeOf(call.Args[containerIndex])); collection != "" {
+	container := argumentType(pass.TypesInfo, call, containerIndex)
+	if collection := recordCollection(container); collection != "" {
 		reportPartialCheck(pass, call, function.Name(), collection)
 	}
 }
@@ -79,6 +77,24 @@ func methodSelection(info *types.Info, callee ast.Expr) *types.Selection {
 		return info.Selections[selector]
 	}
 	return nil
+}
+
+func argumentType(info *types.Info, call *ast.CallExpr, index int) types.Type {
+	if tuple := argumentTuple(info, call); tuple != nil && index < tuple.Len() {
+		return tuple.At(index).Type()
+	}
+	if index < len(call.Args) {
+		return info.TypeOf(call.Args[index])
+	}
+	return nil
+}
+
+func argumentTuple(info *types.Info, call *ast.CallExpr) *types.Tuple {
+	if len(call.Args) != 1 {
+		return nil
+	}
+	tuple, _ := info.TypeOf(call.Args[0]).(*types.Tuple)
+	return tuple
 }
 
 func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName string, collection string) {
@@ -97,7 +113,11 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName st
 	if strings.HasSuffix(functionName, "f") {
 		formatSuffix = "f"
 	}
-	pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+"Equal"+formatSuffix, qualifier+"ElementsMatch"+formatSuffix, collection)
+	note := ""
+	if argumentTuple(pass.TypesInfo, call) != nil {
+		note += "; unpack the arguments before the comparison"
+	}
+	pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+"Equal"+formatSuffix, qualifier+"ElementsMatch"+formatSuffix, collection, note)
 }
 
 func recordCollection(containerType types.Type) string {

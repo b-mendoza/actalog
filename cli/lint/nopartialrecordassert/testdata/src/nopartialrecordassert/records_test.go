@@ -32,6 +32,13 @@ func TestPartialChecks(t *testing.T) {
 func TestAlternativeCallForms(t *testing.T) {
 	records := []logRecord{{}}
 	(*require.Assertions).NotContains(require.New(t), records, logRecord{}) // want "compare the complete slice with \\(\\*require\\.Assertions\\)\\.Equal, or with \\(\\*require\\.Assertions\\)\\.ElementsMatch"
+	require.Contains(                              // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch.*unpack the arguments"
+		tupleArgs(t),
+	)
+}
+
+func tupleArgs(t *testing.T) (require.TestingT, []logRecord, logRecord) {
+	return t, []logRecord{{}}, logRecord{}
 }
 
 type recordSlice interface{ ~[]logRecord | ~[]string }
