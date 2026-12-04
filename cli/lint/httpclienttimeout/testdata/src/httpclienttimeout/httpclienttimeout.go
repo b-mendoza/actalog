@@ -15,6 +15,10 @@ func makeLiteral[T interface{ http.Client }]() T {
 	return T{} // want "set a positive Timeout"
 }
 
+type clientPtr *http.Client
+
+var elided = []clientPtr{{}}                       // want "set a positive Timeout"
+var control = &http.Client{}                       // want "set a positive Timeout"
 var initializedWithoutTimeout = new(http.Client{}) // want "set a positive Timeout"
 
 func clients(transport http.RoundTripper) []*http.Client {

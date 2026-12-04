@@ -12,6 +12,26 @@ func IsNamed(valueType types.Type, packagePath string, name string) bool {
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == packagePath && named.Obj().Name() == name
 }
 
+// Dereference resolves an exact type and removes one pointer layer, if present.
+func Dereference(valueType types.Type) types.Type {
+	exact := exactType(valueType)
+	if element := pointerElem(exact); element != nil {
+		return element
+	}
+	return exact
+}
+
+func pointerElem(valueType types.Type) types.Type {
+	if valueType == nil {
+		return nil
+	}
+	pointer, ok := valueType.Underlying().(*types.Pointer)
+	if !ok {
+		return nil
+	}
+	return pointer.Elem()
+}
+
 func exactType(valueType types.Type) types.Type {
 	unaliased := types.Unalias(valueType)
 	parameter, ok := unaliased.(*types.TypeParam)

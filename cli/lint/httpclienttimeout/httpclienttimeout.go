@@ -44,12 +44,9 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func reportLiteralWithoutTimeout(pass *analysis.Pass, literal *ast.CompositeLit) {
-	literalType := pass.TypesInfo.TypeOf(literal)
 	// An elided literal inside []*http.Client{...} has the pointer type.
-	if pointer, isPointer := types.Unalias(literalType).(*types.Pointer); isPointer {
-		literalType = pointer.Elem()
-	}
-	if !isHTTPClient(literalType) || setsTimeout(pass.TypesInfo, literal) {
+	clientType := linttype.Dereference(pass.TypesInfo.TypeOf(literal))
+	if !isHTTPClient(clientType) || setsTimeout(pass.TypesInfo, literal) {
 		return
 	}
 	pass.Reportf(literal.Pos(), diagnosticMessage)
