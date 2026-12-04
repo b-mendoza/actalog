@@ -49,7 +49,7 @@ Oxlint runs native rules only. ESLint runs JS plugin rules, including `actalog/*
 
 ESLint uses scoped `no-restricted-syntax` selectors for file names, server syntax, test object types, Playwright configuration, and custom lint rule contracts. `eslint-config/syntax-rules.ts` builds a block for each combination of scopes. Each file gets all selectors that apply to it.
 
-The custom rule fixtures run with type information in the Vitest `tooling` project. `lint:eslint` and `fix:eslint` use a content-based cache. `lint:colocated-test` runs `require-colocated-test` without the cache on `src/**/*.test.{ts,tsx}` in each `pnpm lint`. The rule reads other files, but the cache checks only the linted file and its configuration.
+The custom rule fixtures run with type information in the Vitest `tooling` project. `lint:eslint` and `fix:eslint` use the metadata cache. CI restores the cache, but each checkout gives new file times, so CI lints every file again. A content cache would reuse results for unchanged files after a type change in a dependency. `lint:colocated-test` runs `require-colocated-test` without the cache on `src/**/*.test.{ts,tsx}` in each `pnpm lint`. The rule reads other files, but the cache checks only the linted file and its configuration.
 
 The `zod-compiler` Vite plugin compiles exported Zod schemas at build time. It runs schema modules during the build to find them. Vitest does not load the plugin, so unit tests run plain Zod. The end-to-end suite runs the compiled build.
 
