@@ -80,6 +80,8 @@ func isDiscardOrWrite(value inspector.Cursor) bool {
 	switch parent := value.Parent().Node().(type) {
 	case *ast.ExprStmt:
 		return true
+	case *ast.RangeStmt:
+		return parent.Key == value.Node() || parent.Value == value.Node()
 	case *ast.AssignStmt:
 		if value.ParentEdgeKind() == edge.AssignStmt_Lhs {
 			return parent.Tok == token.ASSIGN || parent.Tok == token.DEFINE

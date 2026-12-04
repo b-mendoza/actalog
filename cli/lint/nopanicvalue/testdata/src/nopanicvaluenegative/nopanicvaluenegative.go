@@ -40,6 +40,15 @@ func overwritePanicValue() {
 	}
 }
 
+func overwritePanicValueInRange(values []any) {
+	recovered := recover()
+	for recovered = range values {
+		if recovered == nil {
+			return
+		}
+	}
+}
+
 func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()
