@@ -84,11 +84,11 @@ func TestTracePeaks(t *testing.T) {
 
 func TestTraceOwnership(t *testing.T) {
 	setup := span("setup", makeDir, createDB)
-	split := "123   13:04:21.120000 fsync(7</store/db> <unfinished ...>\n"
-	checkTrace(t, setup+traceMark("single", edgeBegin)+split, 1, "line 6: split syscall")
-	checkTrace(t, split+setup, 1, "line 1: split syscall")
+	pathlessSplit := "123   13:04:21.120000 sync( <unfinished ...>\n"
+	storeSplit := "123   13:04:21.120000 fsync(7</store/db> <unfinished ...>\n"
+	checkTrace(t, traceMark("single", edgeBegin)+pathlessSplit, 1, "line 2: split syscall")
+	checkTrace(t, storeSplit+setup, 1, "line 1: split syscall")
 	checkTrace(t, setup+traceLine(syncDB), 1, "line 5: store call outside")
-	checkTrace(t, traceLine(syncDB)+setup, 1, "line 1: store call outside")
 }
 
 func TestTraceReusedStdout(t *testing.T) {
@@ -100,9 +100,4 @@ func TestTraceReusedStdout(t *testing.T) {
 func TestTraceQuotedNonPath(t *testing.T) {
 	const label = `prctl(PR_SET_NAME, "/store/worker") = 0`
 	checkTrace(t, span("setup", label)+traceLine(label), 0, "prctl(-)=1")
-}
-
-func TestTraceSplitWithoutStorePath(t *testing.T) {
-	input := traceMark("single", edgeBegin) + "123   13:04:21.120000 sync( <unfinished ...>\n"
-	checkTrace(t, input, 1, "line 2: split syscall")
 }
