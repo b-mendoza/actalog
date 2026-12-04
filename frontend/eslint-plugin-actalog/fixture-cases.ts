@@ -67,7 +67,24 @@ const repeat = (message: string, count: number): readonly string[] =>
 const placementMessage = (source: string) =>
   `This function defines the literal \`${source}\`. The literal uses no binding from an enclosing function or block. The function creates a new object or array each time it evaluates the literal. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to other code, give the receiver a copy when the receiver can change it. If the receiver compares objects by identity or uses them as keys, keep only the fixed inputs at module scope. Pass them in as arguments and build a new object where the literal is now.`;
 
+const resultUnwrapMessage = (method: string) =>
+  `Do not call \`${method}()\` on a neverthrow result. Use an \`isErr()\` guard: \`const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;\`. Or return the result to a caller that checks it.`;
+
+const RESULT_UNWRAP_METHODS = [
+  "match",
+  "unwrapOr",
+  "_unsafeUnwrap",
+  "_unsafeUnwrapErr",
+];
+
 export const fixtureCases: readonly FixtureCase[] = [
+  [
+    "no-result-unwrap",
+    "no-result-unwrap.ts",
+    [...RESULT_UNWRAP_METHODS, ...RESULT_UNWRAP_METHODS].map((method) =>
+      resultUnwrapMessage(method),
+    ),
+  ],
   [
     "no-function-scope-static-literal",
     "no-function-scope-static-literal.ts",

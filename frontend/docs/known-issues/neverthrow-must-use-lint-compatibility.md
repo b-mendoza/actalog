@@ -30,6 +30,8 @@ Oxlint runs the active copy of this rule. `.oxlintrc.json` enables its `checkThe
 
 `neverthrow/must-use-result` reports unchecked `Result` and `ResultAsync` values. It checks discarded calls to known constructors and user functions. It also checks stored results that code does not handle.
 
+`actalog/no-result-unwrap` checks how code uses a result. It reports calls to `match()`, `unwrapOr()`, `_unsafeUnwrap()`, and `_unsafeUnwrapErr()` on neverthrow results. Use `isErr()` instead. The rule does not report calls when it cannot identify the receiver type.
+
 ## Revisit criteria
 
 Recheck this reference when its evidence or dependencies change.

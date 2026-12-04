@@ -6,6 +6,7 @@ import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noModuleScopeTime from "./rules/no-module-scope-time.ts";
 import noPlaywrightElapsedWait from "./rules/no-playwright-elapsed-wait.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
+import noResultUnwrap from "./rules/no-result-unwrap.ts";
 import noSilentTestPrerequisite from "./rules/no-silent-test-prerequisite.ts";
 import noTestInstanceofAssertion from "./rules/no-test-instanceof-assertion.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
@@ -43,6 +44,7 @@ export default {
     "no-late-request-body-read": noLateRequestBodyRead,
     "no-module-scope-http-client": noModuleScopeHttpClient,
     "no-query-client-props": noQueryClientProps,
+    "no-result-unwrap": noResultUnwrap,
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
     "no-test-instanceof-assertion": noTestInstanceofAssertion,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,

@@ -9,6 +9,7 @@ const NO_DIAGNOSTICS = 0;
 const ONE_DIAGNOSTIC = 1;
 const TYPED_LINT_SETUP_TIMEOUT_MS = 30_000;
 const RULE_ID = "neverthrow/must-use-result";
+const NO_RESULT_UNWRAP_RULE_ID = "actalog/no-result-unwrap";
 
 type ResultCase = readonly [name: string, code: string, count: number];
 
@@ -53,7 +54,8 @@ describe("neverthrow policy after the Oxlint bridge", () => {
       "..",
       "eslint.config.ts",
     ),
-    ruleFilter: ({ ruleId }) => ruleId === RULE_ID,
+    ruleFilter: ({ ruleId }) =>
+      ruleId === RULE_ID || ruleId === NO_RESULT_UNWRAP_RULE_ID,
   });
 
   beforeAll(async () => {
@@ -82,5 +84,17 @@ describe("neverthrow policy after the Oxlint bridge", () => {
         message.includes("if (result.isErr()) { throw result.error; }"),
       ),
     ).toBe(true);
+  });
+
+  it("rejects a result unwrap with the real ESLint configuration", async () => {
+    const [result] = await linter.lintText(
+      'import { okAsync } from "neverthrow"; export const run = () => okAsync("value").unwrapOr("");',
+      { filePath: import.meta.filename },
+    );
+
+    expect.assert(result != null);
+    expect(result.messages).toMatchObject([
+      { ruleId: NO_RESULT_UNWRAP_RULE_ID, severity: SEVERITY_LEVELS.Error },
+    ]);
   });
 });

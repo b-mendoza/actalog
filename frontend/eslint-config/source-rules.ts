@@ -101,6 +101,7 @@ export const sourceRules = defineConfig(
     },
     rules: {
       [`${PLUGIN_NAMES.Neverthrow}/must-use-result`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Actalog}/no-result-unwrap`]: SEVERITY_LEVELS.Error,
     },
   },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.

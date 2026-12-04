@@ -6,11 +6,11 @@ This directory records dependency, tooling, and framework issues that affect loc
 
 ## Issues
 
-| Issue                                                                                         | Area         | Status                                                               | Workaround                                                                                                         |
-| --------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [`neverthrow@8.2.0` must-use lint compatibility](./neverthrow-must-use-lint-compatibility.md) | Lint tooling | The rejected plugin remains uninstalled.                             | ESLint `neverthrow/must-use-result` reports unchecked results. Oxlint checks bare, unawaited `ResultAsync` values. |
-| [`tsrs` TypeScript 7 checker limits](./tsrs-typescript-7-checker.md)                          | Type tooling | Open. Two checker versions remain. No Windows or Intel macOS binary. | `typescript@6.0.3` can check the project with the older checker.                                                   |
-| [Happy DOM fetch network-error log](./happy-dom-fetch-network-error-log.md)                   | Test tooling | Open. Expected request failures print traces while tests pass.       | None. The project keeps the traces.                                                                                |
+| Issue                                                                                         | Area         | Status                                                               | Workaround                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`neverthrow@8.2.0` must-use lint compatibility](./neverthrow-must-use-lint-compatibility.md) | Lint tooling | The rejected plugin remains uninstalled.                             | ESLint checks for unchecked results and disallowed unwrap calls. Oxlint checks bare, unawaited `ResultAsync` values. |
+| [`tsrs` TypeScript 7 checker limits](./tsrs-typescript-7-checker.md)                          | Type tooling | Open. Two checker versions remain. No Windows or Intel macOS binary. | `typescript@6.0.3` can check the project with the older checker.                                                     |
+| [Happy DOM fetch network-error log](./happy-dom-fetch-network-error-log.md)                   | Test tooling | Open. Expected request failures print traces while tests pass.       | None. The project keeps the traces.                                                                                  |
 
 ## Entry format
 
