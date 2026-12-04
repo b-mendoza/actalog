@@ -4,7 +4,7 @@
 
 The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`. The Oxlint configuration generator excludes JS plugins.
 
-`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It enables all registered rules. Positive fixtures expect no messages from the rule under test. Negative fixtures expect exact messages in source-position order within each file. The check fails on parser or project-service errors and on empty lint results. These checks run in `pnpm test`.
+`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It enables all registered rules and checks that each rule has positive and negative fixtures. Positive fixtures expect no messages from the rule under test. Negative fixtures expect exact messages in source-position order within each file. The check fails on parser or project-service errors and on empty lint results. These checks run in `pnpm test`.
 
 Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures run from the frontend root. The check sorts file results by file path with the English locale. It keeps ESLint's message order within each file.
 

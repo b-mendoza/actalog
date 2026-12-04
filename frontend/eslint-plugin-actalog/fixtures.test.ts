@@ -1,4 +1,4 @@
-import { statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { ESLint } from "eslint";
@@ -118,6 +118,29 @@ beforeAll(async () => {
   // Build the TypeScript program before the first test starts.
   await linter.lintFiles(import.meta.filename);
 }, TYPED_LINT_SETUP_TIMEOUT_MS);
+
+it("covers every registered rule with positive and negative fixtures", () => {
+  const registeredRules = Object.keys(actalog.rules).toSorted((left, right) =>
+    FILE_ORDER.compare(left, right),
+  );
+  const coveredRules = [
+    ...new Set(
+      fixtureCases
+        .filter(([, fixtureFile, expectedMessages]) => {
+          const positivePath = path.join(
+            import.meta.dirname,
+            "fixtures",
+            "positive",
+            fixtureFile,
+          );
+          return expectedMessages.length > 0 && existsSync(positivePath);
+        })
+        .map(([ruleId]) => ruleId),
+    ),
+  ].toSorted((left, right) => FILE_ORDER.compare(left, right));
+
+  expect(coveredRules).toEqual(registeredRules);
+});
 
 it.each(fixtureCases)(
   "checks %s %s",
