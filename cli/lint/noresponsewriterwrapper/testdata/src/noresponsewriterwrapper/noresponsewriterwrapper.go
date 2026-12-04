@@ -41,6 +41,10 @@ type recorderWrapper struct{ httptest.ResponseRecorder } // want "hand-written h
 
 func (*recorderWrapper) WriteHeader(int) {}
 
+type wrongSignature struct{ web.ResponseWriter } // want "hand-written http.ResponseWriter wrapper"
+
+func (wrongSignature) Write(string) {}
+
 var (
 	_ web.ResponseWriter = wrapped{}
 	_ web.ResponseWriter = doublyWrapped{}
