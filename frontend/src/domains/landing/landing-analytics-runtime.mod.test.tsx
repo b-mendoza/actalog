@@ -93,7 +93,7 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
   const observe = vi.spyOn(observer, "observe");
   vi.stubGlobal(
     "IntersectionObserver",
-    // eslint-disable-next-line prefer-arrow-callback -- The browser calls this replacement with new, so it must be constructable.
+    // oxlint-disable-next-line prefer-arrow-callback -- The browser calls this replacement with new, so it must be constructable.
     vi.fn(function (callback: IntersectionObserverCallback) {
       notify.mockImplementation(callback);
       return observer;

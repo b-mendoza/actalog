@@ -12,6 +12,11 @@ const config = await migrate(policyConfigs, undefined, {
   typeAware: true,
   jsPlugins: false,
 });
+config.options = {
+  ...config.options,
+  reportUnusedDisableDirectives: "error",
+  respectEslintDisableDirectives: false,
+};
 for (const block of [config, ...(config.overrides ?? [])]) {
   if (block.rules == null) {
     continue;

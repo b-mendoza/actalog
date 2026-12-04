@@ -52,7 +52,6 @@ test("landing data exposes contact settings without analytics settings", async (
     handler({
       request: new Request("https://frontend.test/"),
       pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(() => {
@@ -81,7 +80,6 @@ test("requests fail before downstream code runs with an empty token", async () =
     handler({
       request: new Request("https://frontend.test/"),
       pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
       context: undefined,
       handlerType: "router",
       next,
@@ -101,7 +99,6 @@ test("development has no browser analytics configuration", async () => {
     handler({
       request: new Request("https://frontend.test/"),
       pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(() => {
@@ -133,7 +130,6 @@ test("health calls never forward incoming PostHog IDs", async () => {
     handler({
       request,
       pathname: "/api/trpc",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
       context: undefined,
       handlerType: "router",
       next: async (): Promise<never> => {

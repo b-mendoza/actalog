@@ -7,7 +7,7 @@ export const directiveCommentRules = {
   [`${PLUGIN_NAMES.ESLintCommunityComments}/no-use`]: [
     SEVERITY_LEVELS.Error,
     {
-      allow: ["eslint-disable-next-line"],
+      allow: ["eslint-disable-next-line", "oxlint-disable-next-line"],
       additionalDirectives: [
         "eslint-disable",
         "oxlint-disable",
@@ -15,6 +15,13 @@ export const directiveCommentRules = {
         "oxlint-disable-next-line",
         "oxlint-enable",
       ],
+    },
+  ],
+  [`${PLUGIN_NAMES.ESLintCommunityComments}/require-description`]: [
+    SEVERITY_LEVELS.Error,
+    {
+      ignore: ["eslint-enable", "eslint-env"],
+      additionalDirectives: ["oxlint-disable-next-line"],
     },
   ],
   // Fix React Doctor findings in the code instead of adding a disable comment.

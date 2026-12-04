@@ -19,7 +19,6 @@ test("Start checks server functions even for safe methods", async () => {
       headers: { origin: "https://attacker.invalid" },
     }),
     pathname: "/_server/submit",
-    // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
     context: undefined,
     handlerType: "serverFn",
     next,
@@ -44,7 +43,6 @@ test("Start rejects unsafe router requests before app bindings", async () => {
       headers: { origin: "https://attacker.invalid" },
     }),
     pathname: "/api/trpc/update",
-    // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
     context: undefined,
     handlerType: "router",
     next,
@@ -71,7 +69,6 @@ test.each(["GET", "HEAD", "OPTIONS"])(
           headers: { origin: "https://attacker.invalid" },
         }),
         pathname: "/",
-        // eslint-disable-next-line no-undefined -- TanStack requires undefined for middleware without context.
         context: undefined,
         handlerType: "router",
         next,

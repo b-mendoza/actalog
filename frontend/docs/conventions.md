@@ -263,8 +263,7 @@ type MessageResponse = { status: string };
 ```
 
 When trimming can change an accepted value, keep the string schema untrimmed.
-Put an `eslint-disable-next-line zod/prefer-string-schema-with-trim` directive on the schema declaration.
-In the directive, explain why the untrimmed value is safe.
+Use an [ESLint exception](#lint-exceptions) on the schema declaration. Explain why the untrimmed value is safe.
 
 `zod-compiler` compiles exported schemas at build time.
 A compiled schema returns arrays and other pass-through containers by reference, not as copies.
@@ -423,7 +422,19 @@ When you add a Vitest discovery pattern, check that the ESLint test patterns cov
 
 Keep React Doctor checks on the full frontend with the configured ignored paths. A changed-file scan can miss relationships between files.
 
-Put each new ESLint rule in the configuration module for its topic. This keeps related policy together.
+### Lint exceptions
+
+Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-exceptions). Use the directive for the tool that runs the rule. For Oxlint, copy the rule ID from `.oxlintrc.json`. For ESLint, use the ESLint rule ID. After `--`, explain why the exception is necessary.
+
+```ts
+// oxlint-disable-next-line prefer-arrow-callback -- The browser uses new to call this replacement.
+vi.fn(function () {
+  return observer;
+});
+
+// eslint-disable-next-line zod/prefer-string-schema-with-trim -- Spaces are part of the external ID.
+const externalIdSchema = z.string();
+```
 
 Register custom rules in `eslint-plugin-actalog/index.ts`. The fixture tests enable registered rules except `require-module-file-name`. Enable global custom rules in `eslint-config/actalog-rules.ts`. Enable file-scoped custom rules in the topic configuration module that owns their file globs.
 

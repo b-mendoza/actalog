@@ -24,7 +24,6 @@ test("the browser configuration uses the validated project token and fixed optio
     handler({
       request: new Request("https://frontend.test/"),
       pathname: "/",
-      // eslint-disable-next-line no-undefined -- TanStack requires undefined for a request middleware without context.
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(() => {
