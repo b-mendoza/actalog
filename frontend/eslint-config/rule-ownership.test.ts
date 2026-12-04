@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
+import { listLintableFiles } from "./lintable-files.ts";
 import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
@@ -138,6 +139,32 @@ describe("lint rule ownership", () => {
   beforeAll(async () => {
     await linter.calculateConfigForFile("src/start.ts");
   }, CONFIG_LOAD_TIMEOUT_MS);
+
+  it(
+    "checks every file selected by ESLint",
+    async () => {
+      const selectionLinter = new ESLint({
+        cwd: frontendDirectory,
+        overrideConfig: {
+          languageOptions: { parserOptions: { projectService: false } },
+        },
+        ruleFilter: () => false,
+      });
+      const results = await selectionLinter.lintFiles(["."]);
+      const eslintFiles = new Set(
+        results.map(({ filePath }) =>
+          path.relative(frontendDirectory, filePath).split(path.sep).join("/"),
+        ),
+      );
+
+      const lintableFiles = await listLintableFiles(frontendDirectory, linter);
+
+      expect(lintableFiles.length).toBeGreaterThan(0);
+      expect(lintableFiles).toHaveLength(eslintFiles.size);
+      expect(new Set(lintableFiles)).toEqual(eslintFiles);
+    },
+    CONFIG_LOAD_TIMEOUT_MS,
+  );
 
   it.each(representativeFiles)(
     "gives each mapped native rule one owner in %s",
