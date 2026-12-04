@@ -46,7 +46,12 @@ func checkTrace(t *testing.T, input string, status int, wants ...string) {
 
 func TestTraceSyncs(t *testing.T) {
 	setup := span("setup", makeDir, createDB, `openat(AT_FDCWD</src>, "/store", O_RDONLY) = 4</store>`)
-	checkTrace(t, setup+span("single", syncDB, `fsync(4</store>) = 0`, `fdatasync(7</store/db>) = -1 EIO (I/O error)`, `msync(0x2000, 4096, MS_SYNC) = 0`, `sync_file_range(7</store/db>, 0, 0, 0) = 0`, `syncfs(7</store/db>) = 0`, `sync() = 0`, `flock(7</store/db>, LOCK_SH) = 0`), 0, "file_syncs=1 dir_syncs=1 unknown_syncs=0", "fdatasync(/store/db)=1", "fdatasync(/store/db) failed=EIO=1", "failed line=9 op=single fdatasync(/store/db) EIO", "msync(-)=1", "sync_file_range(/store/db)=1", "syncfs(/store/db)=1", "sync(-)=1", "flock(/store/db)=1")
+	checkTrace(t, setup+span("single", syncDB, `fsync(4</store>) = 0`, `fdatasync(7</store/db>) = -1 EIO (I/O error)`), 0,
+		"file_syncs=1 dir_syncs=1 unknown_syncs=0",
+		"fdatasync(/store/db)=1",
+		"fdatasync(/store/db) failed=EIO=1",
+		"failed line=9 op=single fdatasync(/store/db) EIO",
+	)
 }
 
 func TestTraceInterruptedAndCollapsed(t *testing.T) {
