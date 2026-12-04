@@ -36,18 +36,18 @@ func run(pass *analysis.Pass) (any, error) {
 func checkFile(pass *analysis.Pass, file *ast.File, errorMethod types.Object, writerType *types.Interface) {
 	aliases := collectMethodAliases(pass, file)
 	for node := range ast.Preorder(file) {
-		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType) {
+		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType, aliases) {
 			reportErrorTextArguments(pass, errorMethod, call, aliases)
 		}
 	}
 }
 
-func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Interface) bool {
+func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Interface, aliases methodAliases) bool {
 	callee := info.Types[call.Fun]
 	if !callee.IsValue() {
 		return false
 	}
-	return hasWriterReceiver(methodSelection(info, call.Fun), writerType) ||
+	return hasWriterReceiver(aliases.resolve(info, call.Fun), writerType) ||
 		takesResponseWriter(info, call, callee.Type, writerType)
 }
 
@@ -110,6 +110,8 @@ func collectMethodAliases(pass *analysis.Pass, file *ast.File) methodAliases {
 		switch node := node.(type) {
 		case *ast.AssignStmt:
 			aliases.recordAssignment(info, node)
+		case *ast.ValueSpec:
+			aliases.recordDeclaration(pass, node)
 		case *ast.RangeStmt:
 			aliases.forget(info, node.Key)
 			aliases.forget(info, node.Value)
@@ -128,6 +130,18 @@ func (aliases methodAliases) recordAssignment(info *types.Info, assignment *ast.
 		identifier, isIdentifier := target.(*ast.Ident)
 		if isIdentifier && len(assignment.Lhs) == len(assignment.Rhs) {
 			aliases.record(info, info.Defs[identifier], assignment.Rhs[index])
+		}
+	}
+}
+
+func (aliases methodAliases) recordDeclaration(pass *analysis.Pass, declaration *ast.ValueSpec) {
+	if len(declaration.Names) != len(declaration.Values) {
+		return
+	}
+	for index, identifier := range declaration.Names {
+		object := pass.TypesInfo.Defs[identifier]
+		if object != nil && object.Parent() != pass.Pkg.Scope() {
+			aliases.record(pass.TypesInfo, object, declaration.Values[index])
 		}
 	}
 }
