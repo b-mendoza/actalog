@@ -54,7 +54,7 @@ func hasResponseWriterField(named *types.Named, responseWriter *types.Interface)
 func isResponseWriterField(field *types.Var, responseWriter *types.Interface) bool {
 	fieldType := field.Type()
 	if field.Embedded() {
-		return types.Implements(fieldType, responseWriter)
+		return types.Implements(fieldType, responseWriter) || types.Implements(types.NewPointer(fieldType), responseWriter)
 	}
 	named, ok := types.Unalias(fieldType).(*types.Named)
 	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == "ResponseWriter"

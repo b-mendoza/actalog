@@ -1,6 +1,9 @@
 package noresponsewriterwrapper
 
-import web "net/http"
+import (
+	web "net/http"
+	"net/http/httptest"
+)
 
 type writerAlias = web.ResponseWriter
 
@@ -34,7 +37,12 @@ type doublyWrapped struct{ concrete } // want "hand-written http.ResponseWriter 
 
 func (doublyWrapped) WriteHeader(int) {}
 
+type recorderWrapper struct{ httptest.ResponseRecorder } // want "hand-written http.ResponseWriter wrapper"
+
+func (*recorderWrapper) WriteHeader(int) {}
+
 var (
 	_ web.ResponseWriter = wrapped{}
 	_ web.ResponseWriter = doublyWrapped{}
+	_ web.ResponseWriter = (*recorderWrapper)(nil)
 )
