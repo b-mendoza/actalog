@@ -28,22 +28,25 @@ var Analyzer = &analysis.Analyzer{
 	Run:      run,
 }
 
+type formatterBindings map[inspector.Cursor]map[*types.Var]token.Pos
+
 func run(pass *analysis.Pass) (any, error) {
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	bindings := make(formatterBindings)
 	for cursor := range files.Root().Preorder((*ast.BinaryExpr)(nil), (*ast.CallExpr)(nil)) {
-		if joinsURL(pass.TypesInfo, cursor) {
+		if joinsURL(pass.TypesInfo, cursor, bindings) {
 			pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
 		}
 	}
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func joinsURL(info *types.Info, cursor inspector.Cursor) bool {
+func joinsURL(info *types.Info, cursor inspector.Cursor, bindings formatterBindings) bool {
 	switch expression := cursor.Node().(type) {
 	case *ast.BinaryExpr:
 		return joinsURLText(info, cursor, expression)
 	case *ast.CallExpr:
-		return joinsURLInCall(info, cursor, expression)
+		return joinsURLInCall(info, cursor, expression, bindings)
 	default:
 		return false
 	}
@@ -58,7 +61,7 @@ func joinsURLText(info *types.Info, cursor inspector.Cursor, join *ast.BinaryExp
 	return (parent == nil || parent.Op != token.ADD) && hasURLScheme(leadingText(info, join))
 }
 
-func joinsURLInCall(info *types.Info, cursor inspector.Cursor, call *ast.CallExpr) bool {
+func joinsURLInCall(info *types.Info, cursor inspector.Cursor, call *ast.CallExpr, bindings formatterBindings) bool {
 	if len(call.Args) < 2 || spreadsEmptyArguments(call) {
 		return false
 	}
@@ -68,7 +71,7 @@ func joinsURLInCall(info *types.Info, cursor inspector.Cursor, call *ast.CallExp
 		return ok && len(literal.Elts) > 1 && hasURLScheme(leadingText(info, firstElement(info, literal)))
 	}
 	format, _ := constantText(info, call.Args[0])
-	return hasURLScheme(format) && isFormatter(info, cursor, callee)
+	return hasURLScheme(format) && bindings.isFormatter(info, cursor, callee)
 }
 
 func isFunction(object types.Object, path string, name string) bool {
@@ -127,20 +130,24 @@ func appendLeadingText(info *types.Info, expression ast.Expr, prefix *strings.Bu
 		appendLeadingText(info, join.X, prefix) && appendLeadingText(info, join.Y, prefix)
 }
 
-func isFormatter(info *types.Info, call inspector.Cursor, callee types.Object) bool {
+func (bindings formatterBindings) isFormatter(info *types.Info, call inspector.Cursor, callee types.Object) bool {
 	if isFunction(callee, "fmt", "Sprintf") {
 		return true
 	}
 	variable, ok := callee.(*types.Var)
-	return ok && isLocalFormatter(info, call, variable)
+	return ok && bindings.isLocalFormatter(info, call, variable)
 }
 
-func isLocalFormatter(info *types.Info, call inspector.Cursor, variable *types.Var) bool {
+func (bindings formatterBindings) isLocalFormatter(info *types.Info, call inspector.Cursor, variable *types.Var) bool {
 	function := enclosingFunction(call)
 	if !isDeclaredInBody(function, variable) {
 		return false
 	}
-	writes := formatterWrites(info, function)
+	writes, cached := bindings[function]
+	if !cached {
+		writes = formatterWrites(info, function)
+		bindings[function] = writes
+	}
 	pos := writes[variable]
 	return pos.IsValid() && pos < call.Node().Pos()
 }
