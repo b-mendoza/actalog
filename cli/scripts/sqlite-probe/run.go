@@ -323,8 +323,7 @@ func (w *workload) transaction(ctx context.Context, point string, body []byte) e
 	if err != nil {
 		return err
 	}
-	queries := db.New(w.conn).WithTx(tx)
-	if err = w.insert(ctx, queries, body); err != nil {
+	if err = w.insert(ctx, db.New(tx), body); err != nil {
 		return errors.Join(err, tx.Rollback())
 	}
 	if err := w.sample(point); err != nil {
