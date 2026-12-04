@@ -392,13 +392,13 @@ Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
 
 ## Lint rules and checks
 
-Put rule and ignore changes in the ESLint configuration, then regenerate the Oxlint configuration. Do not edit `.oxlintrc.json`. Keep the ESLint setting when both files contain it. The generated copy does not replace the source policy.
+Keep lint policy in `eslint-config/policy.ts` and its topic modules. Regenerate the Oxlint configuration after a policy change. Do not edit `.oxlintrc.json`. Keep the ESLint setting when both files contain it. The generated copy does not replace the source policy.
 
 ```ts
 "getter-return": SEVERITY_LEVELS.Error,
 ```
 
-Put global ignores in the `globalIgnores` call in `eslint.config.ts`. The Oxlint bridge only turns off ESLint rules that Oxlint runs. Do not let it supply ESLint ignores.
+Put global ignores in the `globalIgnores` call in `eslint-config/policy.ts`. The Oxlint bridge only turns off ESLint rules that Oxlint runs. Do not let it supply ESLint ignores.
 
 Keep `eslint-plugin-actalog/fixtures/` in the global ignores. Fixes from the main lint rewrite fixtures. Each fixture must keep the exact code that its rule accepts or rejects.
 

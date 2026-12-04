@@ -1,0 +1,230 @@
+/**
+ * This configuration is the source of the lint policy.
+ * The generate:oxlintrc script generates .oxlintrc.json from it.
+ * Run the script after each rule or ignore change. Do not edit the generated file.
+ * Oxlint has no native no-restricted-syntax rule. Scoped syntax policies use
+ * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
+ * classes, lifecycle hook names, dynamic Query imports, and IIFEs.
+ * Each scoped syntax or import policy uses its own actalog rule id.
+ * Later rule options replace the whole options array.
+ * A later severity-only setting keeps earlier options.
+ * Separate ids keep each scoped policy independent.
+ * eslint-plugin-oxlint turns off only native Oxlint rules.
+ * actalog/* runs only in ESLint.
+ * Keep these rules in ESLint only:
+ * promise/prefer-catch: oxlint skips void promise.then(a, b).
+ * unicorn/prefer-string-raw: oxlint skips values with identifier property keys.
+ * unicorn/no-array-callback-reference: oxlint skips member-expression receivers.
+ * no-misleading-character-class: oxlint skips RegExp patterns held in constants.
+ * unicorn/prefer-regexp-test: oxlint skips match calls on string literals.
+ * unicorn/filename-case: oxlint skips directory names. ESLint checks outside src/routes/.
+ * The generator lists excluded plugins and reasons.
+ * The migration tool drops ignores from blocks with files, so Oxlint applies them more widely.
+ */
+import path from "node:path";
+
+import e18e from "@e18e/eslint-plugin";
+import eslint from "@eslint/js";
+import eslintReact from "@eslint-react/eslint-plugin";
+import pluginQuery from "@tanstack/eslint-plugin-query";
+import pluginRouter from "@tanstack/eslint-plugin-router";
+import pluginStart from "@tanstack/eslint-plugin-start";
+import { defineConfig, globalIgnores } from "eslint/config";
+import love from "eslint-config-love";
+import noUnsanitized from "eslint-plugin-no-unsanitized";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactYouMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
+import unicorn from "eslint-plugin-unicorn";
+import eslintPluginZod from "eslint-plugin-zod";
+import tseslint from "typescript-eslint";
+
+import { actalogRules } from "./actalog-rules.ts";
+import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { directiveCommentRules } from "./directive-comment-rules.ts";
+import { importRestrictionRules } from "./import-restriction-rules.ts";
+import { importXRules } from "./import-x-rules.ts";
+import { jsxA11yRules } from "./jsx-a11y-rules.ts";
+import { reactRules } from "./react-rules.ts";
+import { regexpRules } from "./regexp-rules.ts";
+import { duplicateAndConflictRules } from "./rule-exceptions.ts";
+import { simpleImportSortRules } from "./simple-import-sort-rules.ts";
+import { sourceRules } from "./source-rules.ts";
+import { syntaxRules } from "./syntax-rules.ts";
+import { tailwindcssRules } from "./tailwindcss-rules.ts";
+import { testRules } from "./test-rules.ts";
+import { toolingRules } from "./tooling-rules.ts";
+import { typescriptRules } from "./typescript-rules.ts";
+import { unicornRules } from "./unicorn-rules.ts";
+
+const MAX_COMPLEXITY = 8;
+
+const loveConfigs = defineConfig(
+  // @ts-expect-error TS2345: eslint-config-love uses typescript-eslint LanguageOptions without a string index signature. https://github.com/typescript-eslint/typescript-eslint/issues/11543
+  love,
+);
+
+export const policyConfigs = defineConfig(
+  eslint.configs.recommended,
+  ...tseslint.configs.strictTypeChecked,
+  ...tseslint.configs.stylisticTypeChecked,
+  ...simpleImportSortRules,
+  ...loveConfigs,
+  ...importXRules,
+  unicorn.configs.recommended,
+  e18e.configs.recommended,
+  sonarjsConfigs.recommended,
+  ...actalogRules,
+  eslintReact.configs["strict-type-checked"],
+  reactHooks.configs.flat["recommended-latest"],
+  reactYouMightNotNeedAnEffect.configs.strict,
+  ...jsxA11yRules,
+  pluginRouter.configs["flat/recommended"],
+  pluginStart.configs["flat/recommended"],
+  pluginQuery.configs["flat/recommended-strict"],
+  eslintPluginZod.configs.strict,
+  eslintPluginZod.configs.stylistic,
+  ...regexpRules,
+  {
+    // @ts-expect-error TS2322: eslint-plugin-no-unsanitized configs use @types/eslint 9 LanguageOptions without a string index signature.
+    plugins: {
+      [PLUGIN_NAMES.NoUnsanitized]: noUnsanitized,
+    },
+    rules: {
+      // HTML sinks need sanitized values to prevent injection.
+      [`${PLUGIN_NAMES.NoUnsanitized}/method`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.NoUnsanitized}/property`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  ...tailwindcssRules,
+  ...reactRules,
+  {
+    // The Oxlint bridge turns off ESLint rules that map to native Oxlint rules.
+    // ESLint would report their valid line-level exceptions as unused.
+    linterOptions: {
+      reportUnusedDisableDirectives: "off",
+    },
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: path.join(import.meta.dirname, ".."),
+      },
+    },
+    rules: {
+      // Explicit returns and numeric conversion prevent silent value errors.
+      "getter-return": SEVERITY_LEVELS.Error,
+      "no-implicit-coercion": [
+        SEVERITY_LEVELS.Error,
+        {
+          boolean: false,
+          number: true,
+          string: false,
+        },
+      ],
+      // Distinct bindings and trailing defaults keep argument use clear.
+      [`${PLUGIN_NAMES.TypescriptESLint}/default-param-last`]:
+        SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.TypescriptESLint}/no-shadow`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Unicorn}/consistent-destructuring`]:
+        SEVERITY_LEVELS.Error,
+      // Promise APIs and strict assertions give Node calls clear contracts.
+      [`${PLUGIN_NAMES.Node}/prefer-import/assert-strict`]:
+        SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Node}/prefer-promises/dns`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Node}/prefer-promises/fs`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Unicorn}/prefer-import-meta-properties`]:
+        SEVERITY_LEVELS.Error,
+      // Direct modules and used properties keep dependencies visible.
+      [`${PLUGIN_NAMES.Unicorn}/no-barrel-files`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Unicorn}/no-unused-properties`]: SEVERITY_LEVELS.Error,
+      // Safe DOM calls prevent HTML injection.
+      [`${PLUGIN_NAMES.Unicorn}/no-unsafe-dom-html`]: SEVERITY_LEVELS.Error,
+      // A shared collator avoids allocation in each sort comparison.
+      [`${PLUGIN_NAMES.E18e}/prefer-static-collator`]: SEVERITY_LEVELS.Error,
+      // Block declarations and iterable keys can behave unlike their intent.
+      [`${PLUGIN_NAMES.SonarJS}/no-function-declaration-in-block`]:
+        SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.SonarJS}/no-for-in-iterable`]: SEVERITY_LEVELS.Error,
+
+      ...directiveCommentRules,
+
+      ...duplicateAndConflictRules,
+
+      ...typescriptRules,
+      "arrow-body-style": SEVERITY_LEVELS.Off,
+      ...syntaxRules,
+      "react-hooks/exhaustive-deps": SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.SonarJS}/cognitive-complexity`]: [
+        SEVERITY_LEVELS.Error,
+        MAX_COMPLEXITY,
+      ],
+      [`${PLUGIN_NAMES.SonarJS}/no-commented-code`]: SEVERITY_LEVELS.Error,
+      ...unicornRules,
+      complexity: [
+        SEVERITY_LEVELS.Error,
+        {
+          variant: "modified",
+          max: MAX_COMPLEXITY,
+        },
+      ],
+      // The project requires loose equality against null.
+      // One comparison then covers both null and undefined.
+      eqeqeq: [
+        SEVERITY_LEVELS.Error,
+        "always",
+        {
+          null: "never",
+        },
+      ],
+    },
+  },
+  // Keep other scoped rules before the bridge to avoid duplicate Oxlint reports.
+  ...sourceRules,
+  ...toolingRules,
+  ...testRules,
+);
+
+export const postBridgeConfigs = defineConfig(
+  {
+    // Keep this block after the bridge, even when .oxlintrc.json enables these rules.
+    // ESLint must keep the full policy where native oxlint checks miss cases.
+    rules: {
+      [`${PLUGIN_NAMES.Promise}/prefer-catch`]: [SEVERITY_LEVELS.Error],
+      [`${PLUGIN_NAMES.Unicorn}/prefer-string-raw`]: [SEVERITY_LEVELS.Error],
+      [`${PLUGIN_NAMES.Unicorn}/no-array-callback-reference`]: [
+        SEVERITY_LEVELS.Error,
+      ],
+      "no-misleading-character-class": [SEVERITY_LEVELS.Error],
+      [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: [SEVERITY_LEVELS.Error],
+    },
+  },
+  {
+    // Keep directory checks after the bridge. TanStack route names stay exempt.
+    // Unicorn has no directories-only option, so file-name reports can repeat Oxlint.
+    // Without files, the migration tool makes this ignore global and skips all routes.
+    files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
+    ignores: ["src/routes/**"],
+    rules: {
+      [`${PLUGIN_NAMES.Unicorn}/filename-case`]: [
+        SEVERITY_LEVELS.Error,
+        {
+          case: "kebabCase",
+          checkDirectories: true,
+          // Unicorn checks paths relative to cwd. Check every folder below it.
+          directoryRoots: [],
+        },
+      ],
+    },
+  },
+  // Native Oxlint lacks the full import policy. Extend the base after the bridge.
+  ...importRestrictionRules,
+  globalIgnores([
+    ".output/",
+    ".vercel/",
+    "coverage/",
+    "eslint-plugin-actalog/fixtures/",
+    "playwright-report/",
+    "src/routeTree.gen.ts",
+    "test-results/",
+  ]),
+);
