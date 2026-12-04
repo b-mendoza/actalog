@@ -2,6 +2,7 @@ package noerrortextresponse
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 )
 
@@ -27,5 +28,6 @@ func responses(w http.ResponseWriter, err error, typed *pathError) {
 func responseCalls(w http.ResponseWriter, err error) {
 	write := http.Error
 	write(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+	_, _ = fmt.Fprint(w, err.Error())                          // want "send a fixed public message instead of this error text"
 	http.Error(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 }

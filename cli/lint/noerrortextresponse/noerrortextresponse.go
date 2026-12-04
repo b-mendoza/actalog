@@ -40,7 +40,7 @@ func writesResponse(info *types.Info, call *ast.CallExpr) bool {
 		return false
 	}
 	return hasWriterReceiver(methodSelection(info, call.Fun)) ||
-		takesResponseWriter(callee.Type)
+		takesResponseWriter(info, call, callee.Type)
 }
 
 func hasWriterReceiver(selection *types.Selection) bool {
@@ -51,13 +51,21 @@ func hasWriterReceiver(selection *types.Selection) bool {
 	return isResponseWriter(receiver)
 }
 
-func takesResponseWriter(calleeType types.Type) bool {
+func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.Type) bool {
 	signature, callable := calleeType.Underlying().(*types.Signature)
 	if !callable {
 		return false
 	}
-	for parameter := range signature.Params().Variables() {
-		if isResponseWriter(parameter.Type()) {
+	fixedParams := signature.Params().Len()
+	if signature.Variadic() {
+		// A writer in formatting data does not make it the output destination.
+		fixedParams--
+	}
+	for index := range fixedParams {
+		if isResponseWriter(signature.Params().At(index).Type()) {
+			return true
+		}
+		if index < len(call.Args) && isResponseWriter(info.TypeOf(call.Args[index])) {
 			return true
 		}
 	}
