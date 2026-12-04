@@ -9,6 +9,10 @@ type Client struct{}
 
 var initialized = new(http.Client{Timeout: 100})
 
+var clientPointer *http.Client
+var explicitlyInitialized http.Client = http.Client{Timeout: time.Second}
+var _ http.Client
+
 func clients(transport http.RoundTripper) (*http.Client, Client, *Client) {
 	return &http.Client{Transport: transport, Timeout: time.Second}, Client{}, new(Client)
 }

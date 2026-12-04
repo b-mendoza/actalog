@@ -32,6 +32,8 @@ func run(pass *analysis.Pass) (any, error) {
 				reportLiteralWithoutTimeout(pass, expression)
 			case *ast.CallExpr:
 				reportNewClient(pass, expression)
+			case *ast.ValueSpec:
+				reportZeroClient(pass, expression)
 			}
 		}
 	}
@@ -74,6 +76,18 @@ func reportNewClient(pass *analysis.Pass, call *ast.CallExpr) {
 	argument := pass.TypesInfo.Types[call.Args[0]]
 	if argument.IsType() && isHTTPClient(argument.Type) {
 		pass.Reportf(call.Pos(), diagnosticMessage)
+	}
+}
+
+func reportZeroClient(pass *analysis.Pass, declaration *ast.ValueSpec) {
+	if len(declaration.Values) != 0 || !isHTTPClient(pass.TypesInfo.TypeOf(declaration.Type)) {
+		return
+	}
+	for _, name := range declaration.Names {
+		if name.Name != "_" {
+			pass.Reportf(name.Pos(), diagnosticMessage)
+			return
+		}
 	}
 }
 
