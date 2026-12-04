@@ -399,10 +399,10 @@ pnpm run generate:oxlintrc
 
 Give each rule one owner. Oxlint owns the native rules that it runs, even if ESLint registers them under a different name. Keep JS plugin rules and exceptions in `ESLINT_ONLY_RULES` in ESLint. Do not enable the same rule in both tools.
 
-For example, keep `import-x/no-duplicates` in the source policy. Oxlint runs it as `import/no-duplicates`. The bridge turns off `import-x/no-duplicates` in ESLint.
+For example, keep `import-x/first` in the source policy. Oxlint runs it as `import/first`. The bridge turns off `import-x/first` in ESLint.
 
 ```ts
-"import-x/no-duplicates": "off",
+"import-x/first": "off",
 ```
 
 Keep fixtures out of main lint and its fixes. Fixture tests need the exact code that each rule accepts or rejects. Put their path in the global ignores:
@@ -415,7 +415,7 @@ Test the policy at its source when a generated copy could hide the loss of a rul
 
 ```ts
 const config = await linter.calculateConfigForFile("src/example.mod.test.tsx");
-expect(config?.rules?.["import-x/no-duplicates"]).toEqual([0]);
+expect(config?.rules?.["import-x/first"]).toEqual([0]);
 ```
 
 When you add a Vitest discovery pattern, check that the ESLint test patterns cover it. Add a pattern only when the existing patterns do not cover it.

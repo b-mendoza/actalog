@@ -365,6 +365,12 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "typescript/related-getter-setter-pairs",
   // Oxlint misses a typed Promise rejection handler reached by a computed key.
   "typescript/use-unknown-in-catch-callback-variable",
+
+  // Import parity failures.
+  // Oxlint counts a multiline comment as an empty line after an import.
+  "import/newline-after-import",
+  // Oxlint reports different query strings for the same module as duplicates.
+  "import/no-duplicates",
 ]);
 
 export const policyConfigs = defineConfig(
