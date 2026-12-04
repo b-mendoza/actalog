@@ -37,34 +37,27 @@ func TestProbe(t *testing.T) {
 	binary := buildProbe(t)
 	for _, mode := range probeTestModes {
 		t.Run(mode.journal+"_"+mode.sync, func(t *testing.T) {
-			t.Run("commit", func(t *testing.T) { testProbeCommit(t, mode) })
-			t.Run("interrupt_recover", func(t *testing.T) {
+			t.Run("commit", func(t *testing.T) {
 				dir := probeTestStore(t)
-				interruptProbe(t, binary, dir, mode)
-				recovered := invokeProbe(mode.args("recover", dir))
-				recovered.requireSuccess(t)
-				recovered.requireLine(t, "rows=2 point=verify")
-				checkRecoverySnapshots(t, recovered, mode)
-				checkProbeRows(t, dir, 2)
+				const commits = 3
+				const wantRows = 1 + 64 + commits
+				report := runProbe(t, append(mode.args("commit", dir), "-commits", strconv.Itoa(commits)),
+					"effective.journal_mode="+strings.ToLower(mode.journal),
+					"effective.synchronous="+mode.effectiveSync,
+					fmt.Sprintf("rows=%d point=verify", wantRows),
+				)
+				checkCommitMeasurements(t, report, commits)
+				queries := closedProbeDB(t, dir)
+				checkProbeRows(t, queries, wantRows)
+				bodies, err := queries.CountBatchBodies(t.Context())
+				if err != nil || bodies != 64 {
+					t.Errorf("rows with 65536-byte bodies = %d, want 64 (error: %v)", bodies, err)
+				}
 			})
+			t.Run("interrupt_recover", func(t *testing.T) { testProbeRecovery(t, binary, mode) })
 			t.Run("privacy", func(t *testing.T) { testProbePrivacy(t, mode) })
 		})
 	}
-}
-
-func testProbeCommit(t *testing.T, mode probeTestMode) {
-	t.Helper()
-	dir := probeTestStore(t)
-	const commits = 3
-	result := invokeProbe(append(mode.args("commit", dir), "-commits", strconv.Itoa(commits)))
-	result.requireSuccess(t)
-	result.requireLine(t, "effective.journal_mode="+strings.ToLower(mode.journal))
-	result.requireLine(t, "effective.synchronous="+mode.effectiveSync)
-	const wantRows = 1 + 64 + commits
-	result.requireLine(t, fmt.Sprintf("rows=%d point=verify", wantRows))
-	checkCommitMeasurements(t, result.stdout, commits)
-	checkProbeRows(t, dir, wantRows)
-	checkBatchBodies(t, dir)
 }
 
 func checkCommitMeasurements(t *testing.T, report string, commits int) {
@@ -76,12 +69,11 @@ func checkCommitMeasurements(t *testing.T, report string, commits int) {
 	var got []string
 	transactions := 0
 	for line := range strings.SplitSeq(report, "\n") {
-		if line == "event_transactions=1" {
-			transactions++
-			continue
-		}
 		op, _, measured := strings.Cut(line, " ns=")
-		if measured && isCommitMeasurement(op) {
+		switch {
+		case line == "event_transactions=1":
+			transactions++
+		case measured && isCommitMeasurement(op):
 			got = append(got, fmt.Sprintf("%s transactions=%d", op, transactions))
 			transactions = 0
 		}
@@ -89,37 +81,45 @@ func checkCommitMeasurements(t *testing.T, report string, commits int) {
 	if !slices.Equal(got, want) {
 		t.Errorf("measured commit operations = %v, want %v", got, want)
 	}
-	probeResult{stdout: report}.requirePrefix(t, fmt.Sprintf("latency_ns count=%d ", commits))
+	if !strings.Contains("\n"+report, fmt.Sprintf("\nlatency_ns count=%d ", commits)) {
+		t.Errorf("missing latency count %d:\n%s", commits, report)
+	}
 }
 
 func isCommitMeasurement(op string) bool {
 	return op == "op=single" || op == "op=batch" || strings.HasPrefix(op, "op=commit-")
 }
 
-func checkRecoverySnapshots(t *testing.T, result probeResult, mode probeTestMode) {
+func testProbeRecovery(t *testing.T, binary string, mode probeTestMode) {
 	t.Helper()
+	dir := probeTestStore(t)
+	interruptProbe(t, binary, dir, mode)
+	name := databaseName + mode.sidecar
+	info, err := os.Stat(filepath.Join(dir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	minSize := int64(1)
+	if mode.sidecar == "-wal" {
+		minSize = 1<<20 + 1
+	}
+	if !info.Mode().IsRegular() || info.Size() < minSize {
+		t.Errorf("interrupted sidecar %s has mode %s and %d bytes, want a regular file with at least %d bytes", name, info.Mode(), info.Size(), minSize)
+	}
+
+	report := runProbe(t, mode.args("recover", dir), "rows=2 point=verify")
 	for sample, want := range map[string]bool{
-		"before-open path=" + databaseName + mode.sidecar: true,
-		"before-close path=" + databaseName:               true,
-		"after-close path=" + databaseName + "-journal":   false,
-		"after-close path=" + databaseName + "-wal":       false,
-		"after-close path=" + databaseName + "-shm":       false,
+		"before-open path=" + name:                      true,
+		"before-close path=" + databaseName:             true,
+		"after-close path=" + databaseName + "-journal": false,
+		"after-close path=" + databaseName + "-wal":     false,
+		"after-close path=" + databaseName + "-shm":     false,
 	} {
-		if result.hasPrefix("file point="+sample+" present=true ") != want {
-			t.Errorf("recovery sample %q present=%t, want %t:\n%s", sample, !want, want, result.stdout)
+		if strings.Contains("\n"+report, "\nfile point="+sample+" present=true ") != want {
+			t.Errorf("recovery sample %q present=%t, want %t:\n%s", sample, !want, want, report)
 		}
 	}
-}
-
-func buildProbe(t *testing.T) string {
-	t.Helper()
-	binDir := t.TempDir()
-	build := exec.CommandContext(t.Context(), "go", "install", ".")
-	build.Env = append(build.Environ(), "GOBIN="+binDir)
-	if output, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("build probe: %v\n%s", err, output)
-	}
-	return filepath.Join(binDir, "sqlite-probe")
+	checkProbeRows(t, closedProbeDB(t, dir), 2)
 }
 
 func interruptProbe(t *testing.T, binary string, dir string, mode probeTestMode) {
@@ -142,32 +142,83 @@ func interruptProbe(t *testing.T, binary string, dir string, mode probeTestMode)
 	if status, ok := exit.Sys().(syscall.WaitStatus); !ok || !status.Signaled() || status.Signal() != syscall.SIGKILL {
 		t.Fatalf("interrupt wait status = %v, want signal 9\nstdout:\n%s\nstderr:\n%s", exit.Sys(), &stdout, &stderr)
 	}
-	probeResult{stdout: stdout.String()}.requireLine(t, "rows=2 point=verify")
-	checkInterruptedSidecar(t, dir, mode)
-}
-
-func checkInterruptedSidecar(t *testing.T, dir string, mode probeTestMode) {
-	t.Helper()
-	path := filepath.Join(dir, databaseName+mode.sidecar)
-	size := probeFileSize(t, path)
-	if size == 0 {
-		t.Errorf("interrupted sidecar %s is empty", path)
-	}
-	if mode.journal == "WAL" && size <= 1<<20 {
-		t.Errorf("interrupted WAL is %d bytes, want more than 1 MiB of spill", size)
+	if !slices.Contains(strings.Split(stdout.String(), "\n"), "rows=2 point=verify") {
+		t.Errorf("interrupt report missing verified rows:\n%s", &stdout)
 	}
 }
 
-func probeFileSize(t *testing.T, path string) int64 {
+func testProbePrivacy(t *testing.T, mode probeTestMode) {
 	t.Helper()
-	info, err := os.Stat(path)
+	dir := probeTestStore(t)
+	report := runProbe(t, mode.args("privacy", dir),
+		"rows=64 point=baseline",
+		"rows=64 point=after-restrict",
+		"rows=64 point=after-rewrite",
+		"rows=64 point=after-checkpoint",
+	)
+	var baseline, final int
+	for line := range strings.SplitSeq(report, "\n") {
+		if !strings.Contains(line, " present=true ") {
+			continue
+		}
+		point, _, _ := strings.Cut(line, " path=")
+		switch {
+		case point == "file point=baseline" && baseline == 0:
+			baseline = sentinelCount(t, line)
+		case point == "file point=after-checkpoint":
+			final = max(final, sentinelCount(t, line))
+		}
+	}
+	if baseline == 0 {
+		t.Errorf("privacy report needs a positive baseline sentinel count:\n%s", report)
+	}
+	if final != 0 {
+		t.Errorf("sentinel remains at final snapshot:\n%s", report)
+	}
+	checkStoreSentinel(t, dir)
+	checkProbeRows(t, closedProbeDB(t, dir), 64)
+}
+
+func sentinelCount(t *testing.T, line string) int {
+	t.Helper()
+	_, value, _ := strings.Cut(line, " sentinel=")
+	count, err := strconv.Atoi(value)
+	if err != nil || count < 0 {
+		t.Fatalf("invalid sentinel count: %q", line)
+	}
+	return count
+}
+
+func checkStoreSentinel(t *testing.T, dir string) {
+	t.Helper()
+	store := os.DirFS(dir)
+	files, err := fs.ReadDir(store, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !info.Mode().IsRegular() {
-		t.Fatalf("%s has mode %s, want a regular file", path, info.Mode())
+	for _, file := range files {
+		if !file.Type().IsRegular() {
+			t.Fatalf("unexpected non-regular store file %q", file.Name())
+		}
+		data, err := fs.ReadFile(store, file.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bytes.Contains(data, []byte(sentinel)) {
+			t.Errorf("sentinel remains in %q after close", file.Name())
+		}
 	}
-	return info.Size()
+}
+
+func buildProbe(t *testing.T) string {
+	t.Helper()
+	binDir := t.TempDir()
+	build := exec.CommandContext(t.Context(), "go", "install", ".")
+	build.Env = append(build.Environ(), "GOBIN="+binDir)
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build probe: %v\n%s", err, output)
+	}
+	return filepath.Join(binDir, "sqlite-probe")
 }
 
 func probeTestStore(t *testing.T) string {
@@ -183,126 +234,20 @@ func (mode probeTestMode) args(scenario string, dir string) []string {
 	return []string{"run", "-scenario", scenario, "-dir", dir, "-journal", mode.journal, "-sync", mode.sync}
 }
 
-type probeResult struct {
-	stdout string
-	stderr string
-	status int
-}
-
-func invokeProbe(args []string) probeResult {
+func runProbe(t *testing.T, args []string, wantLines ...string) string {
+	t.Helper()
 	var stdout, stderr bytes.Buffer
-	status := command(args, strings.NewReader(""), &stdout, &stderr)
-	return probeResult{stdout: stdout.String(), stderr: stderr.String(), status: status}
-}
-
-func (result probeResult) requireSuccess(t *testing.T) {
-	t.Helper()
-	if result.status != 0 || result.stderr != "" {
-		t.Fatalf("probe exit: %d\nstdout:\n%s\nstderr:\n%s", result.status, result.stdout, result.stderr)
+	if status := command(args, strings.NewReader(""), &stdout, &stderr); status != 0 || stderr.Len() != 0 {
+		t.Fatalf("probe exit: %d\nstdout:\n%s\nstderr:\n%s", status, &stdout, &stderr)
 	}
-}
-
-func (result probeResult) requireLine(t *testing.T, want string) {
-	t.Helper()
-	if !slices.Contains(strings.Split(result.stdout, "\n"), want) {
-		t.Errorf("probe report missing %q:\n%s", want, result.stdout)
-	}
-}
-
-func (result probeResult) requirePrefix(t *testing.T, prefix string) {
-	t.Helper()
-	if !result.hasPrefix(prefix) {
-		t.Errorf("probe report missing line starting with %q:\n%s", prefix, result.stdout)
-	}
-}
-
-func (result probeResult) hasPrefix(prefix string) bool {
-	for line := range strings.SplitSeq(result.stdout, "\n") {
-		if strings.HasPrefix(line, prefix) {
-			return true
+	report := stdout.String()
+	lines := strings.Split(report, "\n")
+	for _, want := range wantLines {
+		if !slices.Contains(lines, want) {
+			t.Errorf("probe report missing %q:\n%s", want, report)
 		}
 	}
-	return false
-}
-
-func testProbePrivacy(t *testing.T, mode probeTestMode) {
-	t.Helper()
-	dir := probeTestStore(t)
-	result := invokeProbe(mode.args("privacy", dir))
-	result.requireSuccess(t)
-	result.requireLine(t, "rows=64 point=baseline")
-	result.requireLine(t, "rows=64 point=after-restrict")
-	result.requireLine(t, "rows=64 point=after-rewrite")
-	result.requireLine(t, "rows=64 point=after-checkpoint")
-	if !hasBaselineSentinel(t, result.stdout) {
-		t.Errorf("privacy report needs a positive baseline sentinel count:\n%s", result.stdout)
-	}
-	checkFinalSnapshot(t, result.stdout)
-	checkStoreSentinel(t, dir)
-	checkProbeRows(t, dir, 64)
-}
-
-func hasBaselineSentinel(t *testing.T, report string) bool {
-	t.Helper()
-	for line := range strings.SplitSeq(report, "\n") {
-		if strings.HasPrefix(line, "file point=baseline ") && !strings.HasSuffix(line, " present=false") && sentinelCount(t, line) > 0 {
-			return true
-		}
-	}
-	return false
-}
-
-func checkFinalSnapshot(t *testing.T, report string) {
-	t.Helper()
-	for line := range strings.SplitSeq(report, "\n") {
-		if strings.HasPrefix(line, "file point=after-checkpoint path=") && !strings.HasSuffix(line, " present=false") && sentinelCount(t, line) != 0 {
-			t.Errorf("sentinel remains at final snapshot: %q", line)
-		}
-	}
-}
-
-func sentinelCount(t *testing.T, line string) int {
-	t.Helper()
-	_, value, _ := strings.Cut(line, " sentinel=")
-	count, err := strconv.Atoi(value)
-	if err != nil || count < 0 {
-		t.Fatalf("invalid sentinel count: %q", line)
-	}
-	return count
-}
-
-func checkStoreSentinel(t *testing.T, dir string) {
-	t.Helper()
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if closeErr := root.Close(); closeErr != nil {
-			t.Error(closeErr)
-		}
-	})
-	files, err := fs.ReadDir(root.FS(), ".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, file := range files {
-		checkFileSentinel(t, root, file)
-	}
-}
-
-func checkFileSentinel(t *testing.T, root *os.Root, entry fs.DirEntry) {
-	t.Helper()
-	if !entry.Type().IsRegular() {
-		t.Fatalf("unexpected non-regular store file %q", entry.Name())
-	}
-	data, err := root.ReadFile(entry.Name())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bytes.Contains(data, []byte(sentinel)) {
-		t.Errorf("sentinel remains in %q after close", entry.Name())
-	}
+	return report
 }
 
 func closedProbeDB(t *testing.T, dir string) *db.Queries {
@@ -321,20 +266,9 @@ func closedProbeDB(t *testing.T, dir string) *db.Queries {
 	return db.New(pool)
 }
 
-func checkBatchBodies(t *testing.T, dir string) {
+func checkProbeRows(t *testing.T, queries *db.Queries, want int64) {
 	t.Helper()
-	n, err := closedProbeDB(t, dir).CountBatchBodies(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n != 64 {
-		t.Errorf("rows with 65536-byte bodies = %d, want 64", n)
-	}
-}
-
-func checkProbeRows(t *testing.T, dir string, want int64) {
-	t.Helper()
-	rows, err := closedProbeDB(t, dir).CountEvents(t.Context())
+	rows, err := queries.CountEvents(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -353,9 +287,10 @@ func TestRejectStoreAlias(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(alias, "store")
-	result := invokeProbe(probeTestModes[0].args("commit", dir))
-	if result.status != 2 || !strings.Contains(result.stderr, "symlink") {
-		t.Fatalf("alias: exit=%d stderr=%q", result.status, result.stderr)
+	var stdout, stderr bytes.Buffer
+	status := command(probeTestModes[0].args("commit", dir), strings.NewReader(""), &stdout, &stderr)
+	if status != 2 || !strings.Contains(stderr.String(), "symlink") {
+		t.Fatalf("alias: exit=%d stderr=%q", status, &stderr)
 	}
 	if _, err := os.Lstat(dir); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("alias created store: %v", err)
