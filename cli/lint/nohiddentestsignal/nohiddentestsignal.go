@@ -3,6 +3,7 @@ package nohiddentestsignal
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strings"
 
@@ -69,10 +70,71 @@ func inFuzzTarget(typeInfo *types.Info, literal inspector.Cursor) bool {
 	}
 	call, _ := argument.Parent().Node().(*ast.CallExpr)
 	// The callback is last, whether the receiver is bound or passed first.
-	return index == len(call.Args)-1 && isFuzzMethod(typeutil.Callee(typeInfo, call))
+	return index == len(call.Args)-1 && callsFuzz(typeInfo, argument.Parent(), call)
+}
+
+func callsFuzz(typeInfo *types.Info, cursor inspector.Cursor, call *ast.CallExpr) bool {
+	callee := typeutil.Callee(typeInfo, call)
+	if variable, ok := callee.(*types.Var); ok {
+		return isStableFuzzAlias(typeInfo, cursor, variable)
+	}
+	return isFuzzMethod(callee)
 }
 
 func isFuzzMethod(callee types.Object) bool {
 	function, ok := callee.(*types.Func)
 	return ok && function.FullName() == "(*testing.F).Fuzz"
+}
+
+func isStableFuzzAlias(typeInfo *types.Info, call inspector.Cursor, variable *types.Var) bool {
+	if variable.Kind() != types.LocalVar {
+		return false
+	}
+	for function := range call.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+		return hasStableFuzzBinding(typeInfo, function, variable)
+	}
+	return false
+}
+
+// Restrict alias resolution to a short declaration in this function. A write or
+// taking the address can make the callback run outside fuzzing.
+func hasStableFuzzBinding(typeInfo *types.Info, function inspector.Cursor, variable *types.Var) bool {
+	bound := false
+	for use := range function.Preorder((*ast.Ident)(nil)) {
+		identifier, _ := use.Node().(*ast.Ident)
+		if typeInfo.Uses[identifier] == variable && canChangeBinding(use.UnparenEnclosing()) {
+			return false
+		}
+		if typeInfo.Defs[identifier] == variable {
+			bound = bindsFuzzMethod(typeInfo, use)
+		}
+	}
+	return bound
+}
+
+func canChangeBinding(use inspector.Cursor) bool {
+	switch parent := use.Parent().Node().(type) {
+	case *ast.AssignStmt:
+		return use.ParentEdgeKind() == edge.AssignStmt_Lhs
+	case *ast.RangeStmt:
+		return parent.Key == use.Node() || parent.Value == use.Node()
+	case *ast.UnaryExpr:
+		return parent.Op == token.AND
+	default:
+		return false
+	}
+}
+
+func bindsFuzzMethod(typeInfo *types.Info, name inspector.Cursor) bool {
+	kind, index := name.ParentEdge()
+	if kind != edge.AssignStmt_Lhs {
+		return false
+	}
+	assignment, _ := name.Parent().Node().(*ast.AssignStmt)
+	if assignment.Tok != token.DEFINE || index >= len(assignment.Rhs) {
+		return false
+	}
+	selector, _ := ast.Unparen(assignment.Rhs[index]).(*ast.SelectorExpr)
+	selection := typeInfo.Selections[selector]
+	return selection != nil && selection.Kind() == types.MethodVal && isFuzzMethod(selection.Obj())
 }

@@ -19,6 +19,11 @@ func FuzzRejectInput(f *testing.F) {
 	}))
 }
 
+func FuzzAliased(f *testing.F) {
+	fuzz := f.Fuzz
+	fuzz(func(t *testing.T, data string) { t.Skip("unsupported input") })
+}
+
 func FuzzMethodExpression(f *testing.F) {
 	(*testing.F).Fuzz(f, func(t *testing.T, data string) { t.Skip("unsupported input") })
 }

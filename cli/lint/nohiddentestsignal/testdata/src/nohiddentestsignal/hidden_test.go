@@ -15,6 +15,24 @@ func TestHiddenSignals(t *testing.T) {
 	skipNow()
 }
 
+func FuzzReassignedAlias(f *testing.F) {
+	fuzz := f.Fuzz
+	fuzz = func(any) {}
+	fuzz(func(t *testing.T, data string) {
+		t.Skip("not a fuzz target") // want "remove t\\.Skip"
+	})
+}
+
+func replaceFuzz(fuzz *func(any)) { *fuzz = func(any) {} }
+
+func FuzzAddressTakenAlias(f *testing.F) {
+	fuzz := f.Fuzz
+	replaceFuzz(&fuzz)
+	fuzz(func(t *testing.T, data string) {
+		t.Skip("not a fuzz target") // want "remove t\\.Skip"
+	})
+}
+
 func FuzzOutsideTarget(f *testing.F) {
 	f.Skip("missing") // want "remove t\\.Skip; skipping hides a missing test prerequisite, so make the prerequisite explicit and fail when it is missing"
 	f.Fuzz(func(t *testing.T, value string) {
