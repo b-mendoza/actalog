@@ -35,6 +35,7 @@ const BODY_METHODS = new Set([
   "formData",
   "arrayBuffer",
   "blob",
+  "bytes",
   "clone",
 ]);
 const INDEX_PATTERN = /^\d+$/v;

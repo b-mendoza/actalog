@@ -30,3 +30,4 @@ const untypedMock = mockApi.fn();
 untypedMock.mock.calls[0]![0].json();
 const optionalRequestMock = mockApi.fn<(value: Request | undefined) => void>();
 optionalRequestMock.mock.calls[0]![0]?.clone();
+void handler.mock.calls[0]?.[0].request.bytes();
