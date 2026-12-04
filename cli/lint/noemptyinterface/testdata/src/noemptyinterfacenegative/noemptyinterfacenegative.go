@@ -53,3 +53,9 @@ type server struct{}
 func (server) Serve(value interface{}) {}
 
 var _ = contract.HandlerOption{server{}}
+
+type acceptor struct{}
+
+func (acceptor) Accept(value interface{}) {}
+
+func useAcceptor() { contract.RegisterConstrained[acceptor]() }

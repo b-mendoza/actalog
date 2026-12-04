@@ -154,6 +154,9 @@ func (c *interfaceCollector) add(typ types.Type) {
 }
 
 func (c *interfaceCollector) addSignature(signature *types.Signature) {
+	for parameter := range signature.TypeParams().TypeParams() {
+		c.add(parameter.Constraint())
+	}
 	for parameter := range signature.Params().Variables() {
 		c.add(parameter.Type())
 	}

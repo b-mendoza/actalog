@@ -21,4 +21,6 @@ type HandlerOption struct {
 	Handler interface{ Serve(any) }
 }
 
+func RegisterConstrained[T interface{ Accept(any) }]() {}
+
 func Identity[T any](value T) T { return value }
