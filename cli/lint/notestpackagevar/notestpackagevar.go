@@ -31,6 +31,8 @@ func run(pass *analysis.Pass) (any, error) {
 				reportAssignment(pass, statement)
 			case *ast.IncDecStmt:
 				reportPackageVariableWrite(pass, statement.X)
+			case *ast.RangeStmt:
+				reportRangeAssignment(pass, statement)
 			}
 		}
 	}
@@ -45,6 +47,14 @@ func reportAssignment(pass *analysis.Pass, assignment *ast.AssignStmt) {
 	for _, target := range assignment.Lhs {
 		reportPackageVariableWrite(pass, target)
 	}
+}
+
+func reportRangeAssignment(pass *analysis.Pass, statement *ast.RangeStmt) {
+	if statement.Tok != token.ASSIGN {
+		return
+	}
+	reportPackageVariableWrite(pass, statement.Key)
+	reportPackageVariableWrite(pass, statement.Value)
 }
 
 func reportPackageVariableWrite(pass *analysis.Pass, target ast.Expr) {

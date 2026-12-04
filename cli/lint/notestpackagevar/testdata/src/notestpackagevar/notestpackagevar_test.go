@@ -8,3 +8,10 @@ func TestPackageVariableWrites(t *testing.T) {
 	current.labels["name"] = "value"           // want "pass this test dependency as an argument or set a field on the test instance"
 	(*currentPtr).limit = 4                    // want "pass this test dependency as an argument or set a field on the test instance"
 }
+
+func TestPackageRangeAssignments(t *testing.T) {
+	for counter = range 2 { // want "pass this test dependency as an argument or set a field on the test instance"
+	}
+	for _, counter = range limitsTable { // want "pass this test dependency as an argument or set a field on the test instance"
+	}
+}

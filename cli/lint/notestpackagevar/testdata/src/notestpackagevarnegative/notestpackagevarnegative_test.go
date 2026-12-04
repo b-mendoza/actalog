@@ -6,7 +6,10 @@ type workflow struct {
 	download func() string
 }
 
-var shared = workflow{download: func() string { return "real" }}
+var (
+	shared       = workflow{download: func() string { return "real" }}
+	sharedValues = []int{1}
+)
 
 func TestLocalWrites(t *testing.T) {
 	instance := workflow{download: func() string { return "fake" }}
@@ -14,4 +17,15 @@ func TestLocalWrites(t *testing.T) {
 	var count int
 	count++
 	_, _ = instance, count
+}
+
+func TestLocalRangeWrites(t *testing.T) {
+	local := []int{0}
+	var index int
+	for index = range sharedValues {
+		local[index] = 1
+	}
+	for _, sharedValues := range local {
+		_ = sharedValues
+	}
 }
