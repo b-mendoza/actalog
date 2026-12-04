@@ -230,7 +230,7 @@ export const constValue = (
   return node;
 };
 
-export const directImportName = (
+const directImportName = (
   identifier: TSESTree.Identifier,
   source: string,
   sourceCode: TSESLint.SourceCode,

@@ -2,8 +2,10 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { doesReferToModuleExport } from "../type-queries.ts";
 import {
-  directImportName,
+  constValue,
   functionOwner,
   getConstDeclaratorInitializer,
   getRawPropertyName,
@@ -12,20 +14,14 @@ import {
   isTestFile,
 } from "../utilities.ts";
 
-const getImportedApi = (
-  node: TSESTree.Node,
-  source: string,
-  sourceCode: TSESLint.SourceCode,
-): string | null => {
-  const reference =
-    node.type === AST_NODE_TYPES.MemberExpression ? node.object : node;
-  if (reference.type !== AST_NODE_TYPES.Identifier) return null;
-  const imported = directImportName(reference, source, sourceCode);
-  if (imported === "*") return getStaticPropertyName(node);
-  return node.type === AST_NODE_TYPES.Identifier ? imported : null;
-};
+const SETUP_SERVER = { moduleName: "msw/node", exportName: "setupServer" };
+const AFTER_EACH = { moduleName: "vitest", exportName: "afterEach" };
+const AFTER_ALL = { moduleName: "vitest", exportName: "afterAll" };
 
-const isStrictListen = (node: TSESTree.CallExpression): boolean => {
+const isStrictListen = (
+  node: TSESTree.CallExpression,
+  sourceCode: TSESLint.SourceCode,
+): boolean => {
   const [options] = node.arguments;
   if (options?.type !== AST_NODE_TYPES.ObjectExpression) return false;
   // A later spread or dynamic key can override the strict option.
@@ -34,38 +30,43 @@ const isStrictListen = (node: TSESTree.CallExpression): boolean => {
     const key = getRawPropertyName(property.key, property.computed);
     return key == null || key === "onUnhandledFrame";
   });
-  return (
-    lastOption?.type === AST_NODE_TYPES.Property &&
-    getRawPropertyName(lastOption.key, lastOption.computed) ===
-      "onUnhandledFrame" &&
-    lastOption.value.type === AST_NODE_TYPES.Literal &&
-    lastOption.value.value === "error"
-  );
+  if (
+    lastOption?.type !== AST_NODE_TYPES.Property ||
+    getRawPropertyName(lastOption.key, lastOption.computed) !==
+      "onUnhandledFrame"
+  ) {
+    return false;
+  }
+  const value = constValue(lastOption.value, sourceCode);
+  return value.type === AST_NODE_TYPES.Literal && value.value === "error";
 };
 
-const getEnclosingHook = (
+const isInVitestHook = (
   node: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
-): string | null => {
+  hook: typeof AFTER_ALL | typeof AFTER_EACH,
+  context: RuleContext,
+): boolean => {
   const owner = functionOwner(node);
   if (
     owner.type !== AST_NODE_TYPES.ArrowFunctionExpression &&
     owner.type !== AST_NODE_TYPES.FunctionExpression
   ) {
-    return null;
+    return false;
   }
   const call = owner.parent;
-  return call.type === AST_NODE_TYPES.CallExpression &&
-    call.arguments.some((argument) => argument === owner)
-    ? getImportedApi(call.callee, "vitest", sourceCode)
-    : null;
+  return (
+    call.type === AST_NODE_TYPES.CallExpression &&
+    call.arguments.some((argument) => argument === owner) &&
+    doesReferToModuleExport(call.callee, context, hook)
+  );
 };
 
 const getLifecycleCalls = (
   calls: TSESTree.CallExpression[],
   server: TSESLint.Scope.Variable,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ) => {
+  const { sourceCode } = context;
   const isServerReference = (
     node: TSESTree.Node,
     seen = new Set<TSESLint.Scope.Variable>(),
@@ -89,12 +90,12 @@ const getLifecycleCalls = (
     method: string | null,
   ) => {
     if (method === "listen") {
-      if (isStrictListen(call)) hasStrictListen = true;
+      if (isStrictListen(call, sourceCode)) hasStrictListen = true;
       else unsafeListens.push(call);
     } else if (method === "resetHandlers") {
-      hasReset ||= getEnclosingHook(call, sourceCode) === "afterEach";
+      hasReset ||= isInVitestHook(call, AFTER_EACH, context);
     } else if (method === "close") {
-      hasClose ||= getEnclosingHook(call, sourceCode) === "afterAll";
+      hasClose ||= isInVitestHook(call, AFTER_ALL, context);
     }
   };
   for (const call of calls) {
@@ -134,10 +135,7 @@ export default defineRule({
     const calls: TSESTree.CallExpression[] = [];
     return {
       CallExpression(node) {
-        if (
-          getImportedApi(node.callee, "msw/node", context.sourceCode) ===
-          "setupServer"
-        ) {
+        if (doesReferToModuleExport(node.callee, context, SETUP_SERVER)) {
           const declaration = node.parent;
           if (
             declaration.type !== AST_NODE_TYPES.VariableDeclarator ||
@@ -162,7 +160,7 @@ export default defineRule({
       "Program:exit"() {
         for (const [server, binding] of servers) {
           const { unsafeListens, hasStrictListen, hasReset, hasClose } =
-            getLifecycleCalls(calls, server, context.sourceCode);
+            getLifecycleCalls(calls, server, context);
           if (!hasStrictListen || !hasReset || !hasClose) {
             context.report({
               node: binding,

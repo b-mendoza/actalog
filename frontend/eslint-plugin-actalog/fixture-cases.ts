@@ -335,6 +335,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       '`noOptions` is missing strict MSW lifecycle calls. Call `noOptions.listen({ onUnhandledFrame: "error" })`, `noOptions.resetHandlers()` inside an `afterEach` callback, and `noOptions.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`noOptions.listen` does not set `onUnhandledFrame` to `"error"`. Call `noOptions.listen({ onUnhandledFrame: "error" })`, `noOptions.resetHandlers()` inside an `afterEach` callback, and `noOptions.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`createServer()` creates an unnamed MSW server. Assign it with `const server = createServer();`. Call `server.listen({ onUnhandledFrame: "error" })`, `server.resetHandlers()` inside an `afterEach` callback, and `server.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
+      '`bridged` is missing strict MSW lifecycle calls. Call `bridged.listen({ onUnhandledFrame: "error" })`, `bridged.resetHandlers()` inside an `afterEach` callback, and `bridged.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
+      '`bridged.listen` does not set `onUnhandledFrame` to `"error"`. Call `bridged.listen({ onUnhandledFrame: "error" })`, `bridged.resetHandlers()` inside an `afterEach` callback, and `bridged.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
     ],
   ],
   [

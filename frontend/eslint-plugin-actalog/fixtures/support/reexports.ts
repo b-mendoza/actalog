@@ -5,3 +5,4 @@ export { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.m
 export { rm } from "node:fs/promises";
 export { rmSync } from "node:fs";
 export { expect, it, test, vi } from "vitest";
+export { setupServer } from "msw/node";

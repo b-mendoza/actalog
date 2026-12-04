@@ -1,5 +1,6 @@
 import { setupServer as createServer } from "msw/node";
 import { afterAll, afterEach as reset } from "vitest";
+import { setupServer as bridgedSetupServer } from "../support/reexports.ts";
 
 const missing = createServer();
 reset(() => missing.resetHandlers());
@@ -36,3 +37,10 @@ reset(() => {
 });
 
 createServer();
+
+const aliasedFactory = bridgedSetupServer;
+const bridged = aliasedFactory();
+const warnPolicy = "warn";
+bridged.listen({ onUnhandledFrame: warnPolicy });
+reset(() => bridged.resetHandlers());
+afterAll(() => bridged.close());
