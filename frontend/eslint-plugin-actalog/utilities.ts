@@ -248,15 +248,17 @@ export const importedName = (
   source: string,
   sourceCode: TSESLint.SourceCode,
 ): string | null => {
-  const node = constValue(expression, sourceCode);
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return importedName(node.object, source, sourceCode) === "*"
-      ? getStaticPropertyName(node)
+  const seen = new Set<TSESLint.Scope.Variable>();
+  const resolve = (current: TSESTree.Node): string | null => {
+    const node = constValue(current, sourceCode, seen);
+    if (node.type === AST_NODE_TYPES.MemberExpression) {
+      return resolve(node.object) === "*" ? getStaticPropertyName(node) : null;
+    }
+    return node.type === AST_NODE_TYPES.Identifier
+      ? directImportName(node, source, sourceCode)
       : null;
-  }
-  return node.type === AST_NODE_TYPES.Identifier
-    ? directImportName(node, source, sourceCode)
-    : null;
+  };
+  return resolve(expression);
 };
 
 export const isWithin = (
