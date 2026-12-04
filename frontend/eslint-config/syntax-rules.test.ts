@@ -15,7 +15,6 @@ const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
-  RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
   PreferStringRaw: `${PLUGIN_NAMES.Unicorn}/prefer-string-raw`,
@@ -65,7 +64,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects default rule exports and local object types in rule tests",
     "eslint-plugin-actalog/rules/policy.test.ts",
-    [RULE_IDS.RuleContract, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
     "export default {}; interface Body {}",
   ],
   ["allows server test names", "src/plain.mod.server.test.ts", []],

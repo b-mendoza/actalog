@@ -28,12 +28,6 @@ export const toolingRules = defineConfig(
     },
   },
   {
-    files: ["eslint-plugin-actalog/rules/*.ts"],
-    rules: {
-      [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
-    },
-  },
-  {
     files: ["e2e/**"],
     rules: {
       [`${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`]: SEVERITY_LEVELS.Error,

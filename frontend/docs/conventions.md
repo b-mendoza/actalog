@@ -467,9 +467,17 @@ Register each custom rule in the plugin. Enable it in the policy block for its s
 
 Add a positive fixture and a negative fixture for each custom rule. Record the exact messages in source order. Give the failing binding or source and the exact repair API or import path in each message.
 
-Resolve bindings through `sourceCode.getScope` and resolved references. Spelling alone misses aliases and shadowing.
+Name the `create` parameter `context`. The syntax selector checks `context.report` for inline messages. It does not check calls on other bindings:
 
-Name the `create` parameter of each custom rule `context`. The rule-contract check finds `context.report` calls only by that name.
+```ts
+create(context) {
+  return {
+    Program(node) {
+      context.report({ node, messageId: "policy" });
+    },
+  };
+}
+```
 
 Identify an external API member by its declaration in the module export, not by a compatible type. This keeps inherited and mapped members distinct from unrelated methods with the same name. Keep the syntax result when type information is absent or inconclusive. To filter syntax reports, skip a report only for `"no-match"`:
 

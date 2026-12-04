@@ -12,6 +12,8 @@ const SELECTOR_ORDER = new Intl.Collator("en");
 const compareSelectors = (left: string, right: string) =>
   SELECTOR_ORDER.compare(left, right);
 
+const INLINE_REPORT_MESSAGE =
+  "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
 const OBJECT_TYPE_MESSAGE =
   "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 const MODULE_STATE_MESSAGE =
@@ -42,6 +44,10 @@ const scopedSelectors = {
   serverTryCatch: ['TryStatement[handler.type="CatchClause"]'],
   testObjectType: [
     "TSTypeAliasDeclaration[typeAnnotation.type='TSTypeLiteral'], TSInterfaceDeclaration",
+  ],
+  ruleContract: [
+    "CallExpression[callee.object.name='context']:matches([callee.property.name='report'], [callee.property.value='report']) > ObjectExpression > Property:matches([key.name='message'], [key.value='message'])",
+    "ExportDefaultDeclaration:not([declaration.type='CallExpression'][declaration.callee.name='defineRule'])",
   ],
   moduleFileName: ["Program"],
 };
@@ -97,9 +103,12 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
     "src/shared/middlewares/playwright.config.ts",
     ["playwrightWebServer", "moduleFileName", "serverModuleState"],
   ],
-  ["eslint-plugin-actalog/rules/a.ts", []],
-  ["eslint-plugin-actalog/rules/a.test.ts", ["testObjectType"]],
-  ["eslint-plugin-actalog/rules/playwright.config.ts", ["playwrightWebServer"]],
+  ["eslint-plugin-actalog/rules/a.ts", ["ruleContract"]],
+  ["eslint-plugin-actalog/rules/a.test.ts", ["ruleContract", "testObjectType"]],
+  [
+    "eslint-plugin-actalog/rules/playwright.config.ts",
+    ["playwrightWebServer", "ruleContract"],
+  ],
   ["eslint-plugin-actalog/rules/nested/a.ts", []],
 ];
 
@@ -161,6 +170,43 @@ interface LocalInterface {
 }
 export type { Local, LocalInterface };`,
     messages: [OBJECT_TYPE_MESSAGE, OBJECT_TYPE_MESSAGE],
+  },
+  {
+    name: "require-rule-contract",
+    filePath: "eslint-plugin-actalog/rules/policy.ts",
+    positive: `import { defineRule } from "../../define-rule.ts";
+export default defineRule({
+  create(context) {
+    return {
+      Program(node) {
+        context.report({
+          node,
+          messageId: "valid",
+          data: { message: "allowed" },
+        });
+      },
+    };
+  },
+  meta: { messages: { valid: "{{message}}" } },
+});
+export function other(reporter: {
+  report(options: { message: string }): void;
+}) {
+  reporter.report({ message: "allowed" });
+}`,
+    negative: `export function run(context: { report(options: { message: string }): void }) {
+  context.report({ message: "inline" });
+  context["report"]({ message: "inline string key" });
+  context.report({ ["message"]: "inline computed literal" });
+}
+const wrapper = { defineRule: () => ({}) };
+export default wrapper.defineRule();`,
+    messages: [
+      INLINE_REPORT_MESSAGE,
+      INLINE_REPORT_MESSAGE,
+      INLINE_REPORT_MESSAGE,
+      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
+    ],
   },
 ];
 
