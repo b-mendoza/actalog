@@ -371,6 +371,12 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "import/newline-after-import",
   // Oxlint reports different query strings for the same module as duplicates.
   "import/no-duplicates",
+
+  // React Hooks parity failures.
+  // Oxlint misses a self-reference in a useCallback dependency.
+  "react/exhaustive-deps",
+  // Oxlint reports conditional hooks in anonymous default exports.
+  "react/rules-of-hooks",
 ]);
 
 export const policyConfigs = defineConfig(

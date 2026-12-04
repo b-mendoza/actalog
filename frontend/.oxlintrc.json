@@ -421,8 +421,6 @@
     "node/handle-callback-err": ["error", "^(err|error)$"],
     "node/no-exports-assign": ["error"],
     "node/no-new-require": ["error"],
-    "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "error",
     "react/static-components": "error",
     "react/use-memo": "error",
     "react/void-use-memo": "error",
