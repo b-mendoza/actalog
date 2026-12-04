@@ -9,6 +9,7 @@ export function request(signal: AbortSignal, id: string) {
   client.post(`/api/uploads/${id}`, { signal });
   client.patch("/", { signal });
   client("/api/health", { signal });
+  client.query("/api/health", { signal });
 }
 export function unrelated(
   client: KyInstance,

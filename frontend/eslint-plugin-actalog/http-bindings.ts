@@ -2,7 +2,7 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import type { RuleContext } from "./type-queries.ts";
-import { isModuleExport } from "./type-queries.ts";
+import { getMemberName, isModuleExport } from "./type-queries.ts";
 import {
   getConstDeclarator,
   getConstDeclaratorInitializer,
@@ -22,7 +22,15 @@ const BINDINGS_GETTER = {
   moduleName: APP_BINDINGS_MODULE,
   exportName: "getAppBindings",
 };
-const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "head"]);
+const HTTP_METHODS = new Set([
+  "get",
+  "post",
+  "put",
+  "patch",
+  "delete",
+  "head",
+  "query",
+]);
 
 const API_ROUTE_PATH_PATTERN = /(?:^|\/)src\/routes\/api\/.*\.tsx?$/v;
 const DOMAIN_SERVER_MODULE_PATH_PATTERN =
@@ -199,7 +207,7 @@ export const getHttpRequestKind = (
     return directKind;
   }
   if (callee.type !== AST_NODE_TYPES.MemberExpression) return null;
-  const method = getStaticPropertyName(callee);
+  const method = getMemberName(callee, context);
   if (method == null || !HTTP_METHODS.has(method)) return null;
   const kind = getHttpBindingKind(callee.object, context);
   return kind === "backend-client" || kind === "ky" ? kind : null;

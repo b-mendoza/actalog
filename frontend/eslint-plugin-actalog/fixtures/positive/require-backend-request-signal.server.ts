@@ -11,6 +11,7 @@ export function request(signal: AbortSignal, options: Options) {
   client.patch("/api/uploads", { signal, ["timeout"]: 100 });
   client.delete("/api/uploads", { signal: null });
   client("/api/health", { signal });
+  client.query("/api/health", { signal });
 }
 export function unrelated(
   client: KyInstance,

@@ -7,6 +7,7 @@ export function load(signal: AbortSignal, schema: import("zod").ZodType) {
   const { httpClient: client } = readBindings();
   client.get("/api/health", { signal }).json(schema);
   client("/api/health", { signal }).json(schema);
+  client.query("/api/health", { signal }).json(schema);
   request("/api/health").json(schema);
   request.post("/api/uploads").json(schema);
   const stored = request("/api/health");

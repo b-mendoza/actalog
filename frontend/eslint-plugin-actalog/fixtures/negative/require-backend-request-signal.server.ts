@@ -15,6 +15,9 @@ export function request(signal: AbortSignal, options: Options, key: string) {
   const alias = client;
   alias["get"]("/api/health", {});
   readBindings().httpClient("/api/health");
+  client.query("/api/health");
+  const method = "query";
+  client[method]("/api/health");
 }
 export function bridged() {
   bridgedBindings().httpClient.get("/api/health");
