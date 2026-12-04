@@ -4,16 +4,23 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import { doesReferToModuleExport } from "../type-queries.ts";
 import {
   constValue,
   firstParameterOwner,
   getHttpPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
-  importedName,
 } from "../utilities.ts";
 
-const FILESYSTEM_MODULES = ["node:fs", "node:fs/promises", "fs", "fs/promises"];
+const REMOVAL_EXPORTS = [
+  { moduleName: "node:fs/promises", exportName: "rm" },
+  { moduleName: "node:fs", exportName: "rm" },
+  { moduleName: "node:fs", exportName: "rmSync" },
+  { moduleName: "fs/promises", exportName: "rm" },
+  { moduleName: "fs", exportName: "rm" },
+  { moduleName: "fs", exportName: "rmSync" },
+] as const;
 const PATH_SEPARATOR = /[\/\\]/v;
 
 const literalPath = (node: TSESTree.Node): string | null => {
@@ -84,10 +91,9 @@ export default defineRule({
       CallExpression(node) {
         const [argument, options] = node.arguments;
         if (!isRecursive(options)) return;
-        const isRemoval = FILESYSTEM_MODULES.some((source) => {
-          const name = importedName(node.callee, source, context.sourceCode);
-          return name === "rm" || name === "rmSync";
-        });
+        const isRemoval = REMOVAL_EXPORTS.some((target) =>
+          doesReferToModuleExport(node.callee, context, target),
+        );
         if (!isRemoval || argument == null) return;
         const value = constValue(argument, context.sourceCode);
         if (

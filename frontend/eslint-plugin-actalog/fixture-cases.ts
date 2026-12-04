@@ -35,12 +35,15 @@ const NO_MODULE_SCOPE_TIME_GUIDANCE =
   "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.";
 const NO_PLAYWRIGHT_ELAPSED_WAIT_GUIDANCE =
   'This elapsed-time wait does not prove that the app finished its work, so the test can pass too early. Install the Playwright clock before navigation and advance it by the duration of the app timer. Declare that duration as a named constant in the test file, such as `const APP_SETTLE_TIME_MS = 2500;`. Then use `await page.clock.install(); await page.goto("/"); await page.clock.runFor(APP_SETTLE_TIME_MS);`. Or wait for an observable app signal.';
+const NO_CWD_RELATIVE_RECURSIVE_RM_GUIDANCE =
+  'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.';
 const FETCH_UNHANDLED_GUIDANCE =
   "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.";
 const FETCH_BEFORE_STATUS_GUIDANCE =
   "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.";
 const MODULE_TIME_NEGATIVE_COUNT = 4;
 const ELAPSED_WAIT_NEGATIVE_COUNT = 11;
+const RECURSIVE_RM_NEGATIVE_COUNT = 8;
 const NETWORK_MOCK_NEGATIVE_COUNT = 10;
 
 const repeat = (message: string, count: number): readonly string[] =>
@@ -115,13 +118,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-cwd-relative-recursive-rm",
     "no-cwd-relative-recursive-rm.ts",
-    [
-      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
-      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
-      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
-      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
-      'This recursive removal uses a working-directory-relative path, so running the script elsewhere can delete unrelated files. Anchor the path to the script: `rm(path.join(import.meta.dirname, "..", target), { recursive: true });`.',
-    ],
+    repeat(NO_CWD_RELATIVE_RECURSIVE_RM_GUIDANCE, RECURSIVE_RM_NEGATIVE_COUNT),
   ],
   [
     "require-fetch-body-handling",
