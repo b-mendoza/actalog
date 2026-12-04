@@ -5,6 +5,11 @@ import { SEVERITY_LEVELS } from "./constants.ts";
 const lifecycleHookNamePattern =
   "^use(Mount|OnMount|Unmount|OnUnmount|DidMount|WillUnmount|EffectOnce|Once|Init|Initialize|FirstRender)([A-Z0-9_]|$)";
 
+// Use the cooked value to include escaped characters in templates.
+// esquery uses / to delimit regexes, so the patterns encode path slashes as \x2f.
+const dynamicImportSelector = (pattern: string) =>
+  `ImportExpression[source.value=/${pattern}/], ImportExpression[source.type='TemplateLiteral'][source.expressions.length=0][source.quasis.0.value.cooked=/${pattern}/]`;
+
 const restrictedSyntax = [
   {
     selector: "ClassDeclaration, ClassExpression",
@@ -17,7 +22,9 @@ const restrictedSyntax = [
       "This hook name describes mount timing instead of synchronized work. Name the hook for the external system it keeps in sync, for example `useWindowResize`.",
   },
   {
-    selector: "ImportExpression[source.value='@tanstack/react-query']",
+    selector: dynamicImportSelector(
+      String.raw`^@tanstack\x2freact-query(?:\x2f|$)`,
+    ),
     message:
       "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
   },

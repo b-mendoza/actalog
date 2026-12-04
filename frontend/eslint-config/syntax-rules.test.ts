@@ -325,7 +325,10 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
 
   it("rejects dynamic Query imports and accepts static Query and other dynamic imports", async () => {
     const [accepted] = await linter.lintText(
-      'import { useSuspenseQuery } from "@tanstack/react-query";\nexport const loadZod = () => import("zod");',
+      `import { useSuspenseQuery } from "@tanstack/react-query";
+export const loadZod = () => import("zod");
+export const loadLocal = () => import("./x");
+export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${name}\`);`,
       { filePath: "src/policy.mod.ts" },
     );
     const [rejected] = await linter.lintText(
@@ -343,6 +346,20 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
         message:
           "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
       },
+    ]);
+  });
+
+  it.each([
+    "import(`@tanstack/react-query`)",
+    'import("@tanstack/react-query/build/x")',
+  ])("rejects a restricted source in %s", async (code) => {
+    const [result] = await linter.lintText(code, {
+      filePath: "src/policy.mod.ts",
+    });
+
+    expect.assert(result != null);
+    expect(result.messages).toEqual([
+      expect.objectContaining({ ruleId: RULE_IDS.RestrictedSyntax }),
     ]);
   });
 
