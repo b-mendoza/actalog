@@ -22,10 +22,6 @@ const (
 
 func commitName(ordinal int) string { return commitPrefix + strconv.Itoa(ordinal) }
 
-func markerPath(operation string, edge string) string {
-	return markerRoot + "/" + operation + "/" + edge
-}
-
 func parseMarker(path string) (operation string, edge string, ok bool) {
 	rest, found := strings.CutPrefix(path, markerRoot+"/")
 	if !found {
@@ -36,7 +32,7 @@ func parseMarker(path string) (operation string, edge string, ok bool) {
 
 // No file can exist below /dev/null, so the call always fails with ENOTDIR.
 func mark(operation string, edge string) error {
-	path := markerPath(operation, edge)
+	path := markerRoot + "/" + operation + "/" + edge
 	err := syscall.Access(path, 0)
 	if errors.Is(err, syscall.ENOTDIR) {
 		return nil
