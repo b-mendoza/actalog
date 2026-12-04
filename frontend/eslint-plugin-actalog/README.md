@@ -2,7 +2,7 @@
 
 ## Checks
 
-The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`. Oxlint does not load this plugin because its JS plugins receive no type information.
+The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`. The Oxlint configuration generator excludes JS plugins.
 
 `fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It builds the enabled rule list from the plugin. Positive fixtures expect no messages from the rule under test. `require-module-file-name` has no fixtures because its `Program` check reports every file. The fixture check excludes this rule. The ESLint configuration test checks its message and file scopes. The fixture check compares exact messages in source-position order within each file. It fails on parser or project-service errors and on empty lint results. It runs in `pnpm test`.
 
@@ -12,7 +12,7 @@ Directory fixtures run from their own root, so their `src/` paths match real sou
 
 ## Core Query import restrictions
 
-The core `no-restricted-imports` entries reject runtime `useQuery`, `useQueries`, and `useInfiniteQuery` imports and source re-exports from `@tanstack/react-query`. Use `useSuspenseQuery`, `useSuspenseQueries`, and `useSuspenseInfiniteQuery`, respectively. The entries also reject runtime namespace imports and wildcard exports from that package. Type-only imports and exports remain allowed. The ESLint `no-restricted-syntax` entry rejects dynamic imports with that literal source. ESLint applies the full base and scoped import restrictions after the Oxlint bridge. This keeps the policy active when the native Oxlint configuration covers only some imports.
+The core `no-restricted-imports` entries reject runtime `useQuery`, `useQueries`, and `useInfiniteQuery` imports and source re-exports from `@tanstack/react-query`. Use `useSuspenseQuery`, `useSuspenseQueries`, and `useSuspenseInfiniteQuery`, respectively. The entries also reject runtime namespace imports and wildcard exports from that package. Type-only imports and exports remain allowed. The ESLint `no-restricted-syntax` entry rejects dynamic imports with that literal source. ESLint owns these import and syntax restrictions. The generator excludes their rule IDs from the native Oxlint configuration.
 
 These restrictions do not check parent `Suspense` or error boundaries. They do not decide whether route data is required. They do not decide loader use, server or client execution, streaming, or retry behavior.
 

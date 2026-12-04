@@ -24,6 +24,9 @@ const RULE_IDS = {
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
   ModuleJSX: `${PLUGIN_NAMES.Actalog}/require-module-jsx`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
+  PreferStringRaw: `${PLUGIN_NAMES.Unicorn}/prefer-string-raw`,
+  ControlRegex: `${PLUGIN_NAMES.SonarJS}/no-control-regex`,
+  Fallthrough: `${PLUGIN_NAMES.SonarJS}/no-fallthrough`,
 };
 const SYNTAX_RULE_IDS = new Set(Object.values(RULE_IDS));
 
@@ -35,6 +38,24 @@ type SyntaxCase = [
 ];
 
 const cases: readonly SyntaxCase[] = [
+  [
+    "rejects a String.raw tag on plain text",
+    "src/policy.mod.ts",
+    [RULE_IDS.PreferStringRaw],
+    "export const GREETING = String.raw`hello`;",
+  ],
+  [
+    "rejects a control character in a constant regex pattern",
+    "src/policy.mod.ts",
+    [RULE_IDS.ControlRegex],
+    'const PATTERN = "\\x1f"; export const matcher = new RegExp(PATTERN, "u");',
+  ],
+  [
+    "rejects fallthrough marked only inside a case block",
+    "src/policy.mod.ts",
+    [RULE_IDS.Fallthrough],
+    "switch (value) { case 1: { doWork(); /* falls through */ } case 2: break; }",
+  ],
   [
     "rejects mutable state and a server TSX module",
     "src/state.mod.server.tsx",

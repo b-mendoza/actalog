@@ -392,17 +392,32 @@ Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
 
 ## Lint rules and checks
 
-Keep lint policy in `eslint-config/policy.ts` and its topic modules. Regenerate the Oxlint configuration after a policy change. Do not edit `.oxlintrc.json`. Keep the ESLint setting when both files contain it. The generated copy does not replace the source policy.
+Keep lint policy in `eslint-config/policy.ts` and its topic modules. Put global ignores in the policy, not in the Oxlint bridge. Regenerate the Oxlint configuration after a policy change. Do not edit the generated file.
 
-```ts
-"getter-return": SEVERITY_LEVELS.Error,
+```sh
+pnpm run generate:oxlintrc
 ```
 
-Put global ignores in the `globalIgnores` call in `eslint-config/policy.ts`. The Oxlint bridge only turns off ESLint rules that Oxlint runs. Do not let it supply ESLint ignores.
+Give each rule one owner. Oxlint owns the native rules that it runs, even if ESLint registers them under a different name. Keep JS plugin rules and exceptions in `ESLINT_ONLY_RULES` in ESLint. Do not enable the same rule in both tools.
 
-Keep `eslint-plugin-actalog/fixtures/` in the global ignores. Fixes from the main lint rewrite fixtures. Each fixture must keep the exact code that its rule accepts or rejects.
+For example, keep `import-x/no-duplicates` in the source policy. Oxlint runs it as `import/no-duplicates`. The bridge turns off `import-x/no-duplicates` in ESLint.
 
-Write lint configuration tests against the ESLint configuration. A test must fail when the ESLint configuration loses the behavior, even when `.oxlintrc.json` still has a copy.
+```ts
+"import-x/no-duplicates": "off",
+```
+
+Keep fixtures out of main lint and its fixes. Fixture tests need the exact code that each rule accepts or rejects. Put their path in the global ignores:
+
+```ts
+globalIgnores(["eslint-plugin-actalog/fixtures/"]);
+```
+
+Test the policy at its source when a generated copy could hide the loss of a rule. Test the final ESLint configuration when the check needs the bridge:
+
+```ts
+const config = await linter.calculateConfigForFile("src/example.mod.test.tsx");
+expect(config?.rules?.["import-x/no-duplicates"]).toEqual([0]);
+```
 
 When you add a Vitest discovery pattern, check that the ESLint test patterns cover it. Add a pattern only when the existing patterns do not cover it.
 

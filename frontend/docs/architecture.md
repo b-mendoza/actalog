@@ -43,7 +43,11 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 
 [package.json](../package.json) owns commands and toolchain pins. The [lint plugin reference](../eslint-plugin-actalog/README.md) records custom rules and static-check limits.
 
-`eslint-config/policy.ts` defines the lint policy. `eslint.config.ts` combines the policy with the Oxlint bridge. The `generate:oxlintrc` script runs `@oxlint/migrate` on that configuration to generate `.oxlintrc.json`. In `scripts/write-oxlintrc.ts`, `ESLINT_ONLY_PLUGINS` and `ESLINT_ONLY_OPTIONS` define the exclusions. The script replaces `.oxlintrc.json` with an atomic rename and keeps no backup. The custom `actalog/*` rules run only in ESLint. Their fixture checks run with type information in the Vitest `tooling` project. `lint:eslint` and `fix:eslint` use a content-based cache. `lint:colocated-test` runs `require-colocated-test` without the cache on `src/**/*.test.{ts,tsx}` in each `pnpm lint`. The rule reads other files, but the ESLint cache checks only the linted file and its configuration.
+`eslint-config/policy.ts` defines the lint policy. `scripts/write-oxlintrc.ts` passes `policyConfigs` to `@oxlint/migrate` with `jsPlugins: false`. It replaces `.oxlintrc.json` with an atomic rename and keeps no backup.
+
+Oxlint runs native rules only. ESLint runs JS plugin rules, including `actalog/*`, and the exceptions in `ESLINT_ONLY_RULES`. `eslint.config.ts` combines the policy with the Oxlint bridge. The bridge disables the ESLint copies of native rules. `eslint-config/oxlint-aliases.ts` also disables copies registered under aliases. Ownership tests check for overlap on representative paths.
+
+The custom rule fixtures run with type information in the Vitest `tooling` project. `lint:eslint` and `fix:eslint` use a content-based cache. `lint:colocated-test` runs `require-colocated-test` without the cache on `src/**/*.test.{ts,tsx}` in each `pnpm lint`. The rule reads other files, but the cache checks only the linted file and its configuration.
 
 The `zod-compiler` Vite plugin compiles exported Zod schemas at build time. It runs schema modules during the build to find them. Vitest does not load the plugin, so unit tests run plain Zod. The end-to-end suite runs the compiled build.
 

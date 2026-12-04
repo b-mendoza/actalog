@@ -1,25 +1,6 @@
 /**
- * This configuration is the source of the lint policy.
- * The generate:oxlintrc script generates .oxlintrc.json from it.
- * Run the script after each rule or ignore change. Do not edit the generated file.
- * Oxlint has no native no-restricted-syntax rule. Scoped syntax policies use
- * dedicated actalog rules. The global no-restricted-syntax list stays in ESLint:
- * classes, lifecycle hook names, dynamic Query imports, and IIFEs.
- * Each scoped syntax or import policy uses its own actalog rule id.
- * Later rule options replace the whole options array.
- * A later severity-only setting keeps earlier options.
- * Separate ids keep each scoped policy independent.
- * eslint-plugin-oxlint turns off only native Oxlint rules.
- * actalog/* runs only in ESLint.
- * Keep these rules in ESLint only:
- * promise/prefer-catch: oxlint skips void promise.then(a, b).
- * unicorn/prefer-string-raw: oxlint skips values with identifier property keys.
- * unicorn/no-array-callback-reference: oxlint skips member-expression receivers.
- * no-misleading-character-class: oxlint skips RegExp patterns held in constants.
- * unicorn/prefer-regexp-test: oxlint skips match calls on string literals.
- * unicorn/filename-case: oxlint skips directory names. ESLint checks outside src/routes/.
- * The generator lists excluded plugins and reasons.
- * The migration tool drops ignores from blocks with files, so Oxlint applies them more widely.
+ * This configuration is the source of the lint policy. Regenerate .oxlintrc.json
+ * after each rule or ignore change. Do not edit the generated file.
  */
 import path from "node:path";
 
@@ -64,6 +45,28 @@ const loveConfigs = defineConfig(
   love,
 );
 
+// These are Oxlint rule ids. The corresponding ESLint rules stay on.
+export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
+  // Oxlint skips member-expression receivers.
+  "unicorn/no-array-callback-reference",
+  // Oxlint skips RegExp patterns held in constants.
+  "no-misleading-character-class",
+  // Oxlint does not report unnecessary String.raw tags on plain text.
+  "unicorn/prefer-string-raw",
+  // Oxlint skips match calls on string literals.
+  "unicorn/prefer-regexp-test",
+  // Oxlint skips directory names. ESLint checks them outside src/routes/.
+  "unicorn/filename-case",
+  // The migration drops the scoped ignores for import restrictions.
+  "no-restricted-imports",
+  // The migration cannot preserve the scope of test-only global restrictions.
+  "no-restricted-globals",
+  // Oxlint does not support syntax selectors.
+  "no-restricted-syntax",
+  // Oxlint skips re-exports, dynamic imports, and TypeScript import-equals.
+  "import/no-absolute-path",
+]);
+
 export const policyConfigs = defineConfig(
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -99,8 +102,6 @@ export const policyConfigs = defineConfig(
   ...tailwindcssRules,
   ...reactRules,
   {
-    // The Oxlint bridge turns off ESLint rules that map to native Oxlint rules.
-    // ESLint would report their valid line-level exceptions as unused.
     linterOptions: {
       reportUnusedDisableDirectives: "off",
     },
@@ -160,6 +161,12 @@ export const policyConfigs = defineConfig(
       ],
       [`${PLUGIN_NAMES.SonarJS}/no-commented-code`]: SEVERITY_LEVELS.Error,
       ...unicornRules,
+      [`${PLUGIN_NAMES.Promise}/prefer-catch`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Unicorn}/prefer-string-raw`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Unicorn}/no-array-callback-reference`]:
+        SEVERITY_LEVELS.Error,
+      "no-misleading-character-class": SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: SEVERITY_LEVELS.Error,
       complexity: [
         SEVERITY_LEVELS.Error,
         {
@@ -178,30 +185,11 @@ export const policyConfigs = defineConfig(
       ],
     },
   },
-  // Keep other scoped rules before the bridge to avoid duplicate Oxlint reports.
   ...sourceRules,
   ...toolingRules,
   ...testRules,
-);
-
-export const postBridgeConfigs = defineConfig(
   {
-    // Keep this block after the bridge, even when .oxlintrc.json enables these rules.
-    // ESLint must keep the full policy where native oxlint checks miss cases.
-    rules: {
-      [`${PLUGIN_NAMES.Promise}/prefer-catch`]: [SEVERITY_LEVELS.Error],
-      [`${PLUGIN_NAMES.Unicorn}/prefer-string-raw`]: [SEVERITY_LEVELS.Error],
-      [`${PLUGIN_NAMES.Unicorn}/no-array-callback-reference`]: [
-        SEVERITY_LEVELS.Error,
-      ],
-      "no-misleading-character-class": [SEVERITY_LEVELS.Error],
-      [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: [SEVERITY_LEVELS.Error],
-    },
-  },
-  {
-    // Keep directory checks after the bridge. TanStack route names stay exempt.
-    // Unicorn has no directories-only option, so file-name reports can repeat Oxlint.
-    // Without files, the migration tool makes this ignore global and skips all routes.
+    // TanStack route file and directory names stay exempt.
     files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     ignores: ["src/routes/**"],
     rules: {
@@ -216,7 +204,6 @@ export const postBridgeConfigs = defineConfig(
       ],
     },
   },
-  // Native Oxlint lacks the full import policy. Extend the base after the bridge.
   ...importRestrictionRules,
   globalIgnores([
     ".output/",

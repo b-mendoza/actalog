@@ -9,17 +9,6 @@
     "react",
     "jsx-a11y"
   ],
-  "jsPlugins": [
-    "eslint-plugin-simple-import-sort",
-    "@e18e/eslint-plugin",
-    "eslint-plugin-sonarjs",
-    "eslint-plugin-react-you-might-not-need-an-effect",
-    "@tanstack/eslint-plugin-router",
-    "@tanstack/eslint-plugin-query",
-    "eslint-plugin-regexp",
-    "eslint-plugin-no-unsanitized",
-    "eslint-plugin-better-tailwindcss"
-  ],
   "categories": {
     "correctness": "off"
   },
@@ -31,23 +20,8 @@
     "es2026": true
   },
   "settings": {
-    "import-x/extensions": [".js", ".mjs", ".cjs", ".ts", ".tsx"],
-    "import-x/resolver-next": [
-      {
-        "interfaceVersion": 3,
-        "name": "eslint-plugin-import-x:node"
-      }
-    ],
     "react": {
       "version": "999.999.999"
-    },
-    "react-x": {
-      "version": "detect",
-      "importSource": "react",
-      "polymorphicPropName": "as"
-    },
-    "better-tailwindcss": {
-      "entryPoint": "src/app.css"
     }
   },
   "ignorePatterns": [
@@ -98,7 +72,6 @@
     "no-import-assign": ["error"],
     "no-irregular-whitespace": ["error"],
     "no-loss-of-precision": ["error"],
-    "no-misleading-character-class": ["error"],
     "no-nonoctal-decimal-escape": ["error"],
     "no-obj-calls": ["error"],
     "no-prototype-builtins": ["error"],
@@ -172,8 +145,6 @@
         "allow": []
       }
     ],
-    "simple-import-sort/exports": "error",
-    "simple-import-sort/imports": "error",
     "accessor-pairs": [
       "error",
       {
@@ -352,7 +323,7 @@
     "promise/avoid-new": ["error"],
     "promise/no-multiple-resolved": ["error"],
     "promise/param-names": ["error"],
-    "promise/prefer-catch": ["error"],
+    "promise/prefer-catch": "error",
     "unicorn/catch-error-name": "error",
     "unicorn/consistent-assert": "error",
     "unicorn/consistent-date-clone": "error",
@@ -371,7 +342,6 @@
     "unicorn/no-abusive-eslint-disable": "error",
     "unicorn/no-accessor-recursion": "error",
     "unicorn/no-anonymous-default-export": "error",
-    "unicorn/no-array-callback-reference": ["error"],
     "unicorn/no-array-fill-with-reference-type": "error",
     "unicorn/no-array-method-this-argument": "error",
     "unicorn/no-array-reduce": "error",
@@ -451,13 +421,11 @@
     "unicorn/prefer-prototype-methods": "error",
     "unicorn/prefer-query-selector": "error",
     "unicorn/prefer-reflect-apply": "error",
-    "unicorn/prefer-regexp-test": ["error"],
     "unicorn/prefer-response-static-json": "error",
     "unicorn/prefer-set-has": "error",
     "unicorn/prefer-set-size": "error",
     "unicorn/prefer-single-call": "error",
     "unicorn/prefer-spread": "error",
-    "unicorn/prefer-string-raw": ["error"],
     "unicorn/prefer-string-replace-all": "error",
     "unicorn/prefer-string-slice": "error",
     "unicorn/prefer-string-trim-start-end": "error",
@@ -479,233 +447,6 @@
       }
     ],
     "unicorn/throw-new-error": "error",
-    "e18e/ban-dependencies": "error",
-    "e18e/prefer-timer-args": "error",
-    "e18e/prefer-static-regex": "error",
-    "sonarjs/class-name": "error",
-    "sonarjs/no-fallthrough": "error",
-    "sonarjs/no-equals-in-for-termination": "error",
-    "sonarjs/links-identical-texts-different-targets": "error",
-    "sonarjs/no-nested-assignment": "error",
-    "sonarjs/no-redundant-boolean": "error",
-    "sonarjs/fixme-tag": "error",
-    "sonarjs/todo-tag": "error",
-    "sonarjs/no-case-label-in-switch": "error",
-    "sonarjs/no-parameter-reassignment": "error",
-    "sonarjs/no-floating-point-equality": "error",
-    "sonarjs/prefer-while": "error",
-    "sonarjs/no-small-switch": "error",
-    "sonarjs/no-hardcoded-ip": "error",
-    "sonarjs/label-position": "error",
-    "sonarjs/public-static-readonly": "error",
-    "sonarjs/max-switch-cases": "error",
-    "sonarjs/code-eval": "error",
-    "sonarjs/future-reserved-words": "error",
-    "sonarjs/bitwise-operators": "error",
-    "sonarjs/no-skipped-tests": "error",
-    "sonarjs/no-identical-expressions": "error",
-    "sonarjs/no-duplicated-branches": "error",
-    "sonarjs/no-inverted-boolean-check": "error",
-    "sonarjs/misplaced-loop-counter": "error",
-    "sonarjs/no-nested-functions": "error",
-    "sonarjs/no-hardcoded-passwords": "error",
-    "sonarjs/sql-queries": "error",
-    "sonarjs/insecure-cookie": "error",
-    "sonarjs/no-useless-increment": "error",
-    "sonarjs/no-globals-shadowing": "error",
-    "sonarjs/no-ignored-return": "error",
-    "sonarjs/arguments-order": "error",
-    "sonarjs/pseudo-random": "error",
-    "sonarjs/for-loop-increment-sign": "error",
-    "sonarjs/null-dereference": "error",
-    "sonarjs/no-selector-parameter": "error",
-    "sonarjs/updated-loop-counter": "error",
-    "sonarjs/block-scoped-var": "error",
-    "sonarjs/no-ignored-exceptions": "error",
-    "sonarjs/file-uploads": "error",
-    "sonarjs/file-permissions": "error",
-    "sonarjs/no-empty-character-class": "error",
-    "sonarjs/no-unenclosed-multiline-block": "error",
-    "sonarjs/index-of-compare-to-positive-number": "error",
-    "sonarjs/assertions-in-tests": "error",
-    "sonarjs/no-implicit-global": "error",
-    "sonarjs/xml-parser-xxe": "error",
-    "sonarjs/non-existent-operator": "error",
-    "sonarjs/post-message": "error",
-    "sonarjs/no-fixed-wait-in-tests": "error",
-    "sonarjs/no-incomplete-assertions": "error",
-    "sonarjs/new-operator-misuse": "error",
-    "sonarjs/cookie-no-httponly": "error",
-    "sonarjs/no-nested-conditional": "error",
-    "sonarjs/different-types-comparison": "error",
-    "sonarjs/inverted-assertion-arguments": "error",
-    "sonarjs/no-invariant-returns": "error",
-    "sonarjs/no-associative-arrays": "error",
-    "sonarjs/comma-or-logical-or-case": "error",
-    "sonarjs/inconsistent-function-call": "error",
-    "sonarjs/void-use": "error",
-    "sonarjs/cognitive-complexity": ["error", 8],
-    "sonarjs/argument-type": "error",
-    "sonarjs/in-operator-type-error": "error",
-    "sonarjs/array-callback-without-return": "error",
-    "sonarjs/function-return-type": "error",
-    "sonarjs/no-all-duplicated-branches": "error",
-    "sonarjs/no-same-line-conditional": "error",
-    "sonarjs/no-unused-collection": "error",
-    "sonarjs/no-os-command-from-path": "error",
-    "sonarjs/no-element-overwrite": "error",
-    "sonarjs/no-identical-functions": "error",
-    "sonarjs/no-empty-collection": "error",
-    "sonarjs/no-redundant-assignments": "error",
-    "sonarjs/prefer-type-guard": "error",
-    "sonarjs/use-type-alias": "error",
-    "sonarjs/no-useless-intersection": "error",
-    "sonarjs/weak-ssl": "error",
-    "sonarjs/no-weak-keys": "error",
-    "sonarjs/csrf": "error",
-    "sonarjs/production-debug": "error",
-    "sonarjs/prefer-default-last": "error",
-    "sonarjs/no-in-misuse": "error",
-    "sonarjs/no-nested-template-literals": "error",
-    "sonarjs/prefer-promise-shorthand": "error",
-    "sonarjs/no-redundant-optional": "error",
-    "sonarjs/hashing": "error",
-    "sonarjs/no-try-promise": "error",
-    "sonarjs/unverified-certificate": "error",
-    "sonarjs/cors": "error",
-    "sonarjs/link-with-target-blank": "error",
-    "sonarjs/disabled-auto-escaping": "error",
-    "sonarjs/table-header": "error",
-    "sonarjs/no-table-as-layout": "error",
-    "sonarjs/table-header-reference": "error",
-    "sonarjs/object-alt-content": "error",
-    "sonarjs/no-clear-text-protocols": "error",
-    "sonarjs/publicly-writable-directories": "error",
-    "sonarjs/unverified-hostname": "error",
-    "sonarjs/encryption-secure-mode": "error",
-    "sonarjs/no-weak-cipher": "error",
-    "sonarjs/insecure-jwt-token": "error",
-    "sonarjs/x-powered-by": "error",
-    "sonarjs/content-length": "error",
-    "sonarjs/disabled-resource-integrity": "error",
-    "sonarjs/content-security-policy": "error",
-    "sonarjs/no-mime-sniff": "error",
-    "sonarjs/no-referrer-policy": "error",
-    "sonarjs/strict-transport-security": "error",
-    "sonarjs/empty-string-repetition": "error",
-    "sonarjs/regex-complexity": "error",
-    "sonarjs/no-incompatible-assertion-types": "error",
-    "sonarjs/anchor-precedence": "error",
-    "sonarjs/slow-regex": "error",
-    "sonarjs/no-invalid-regexp": "error",
-    "sonarjs/unused-named-groups": "error",
-    "sonarjs/no-same-argument-assert": "error",
-    "sonarjs/duplicates-in-character-class": "error",
-    "sonarjs/session-regeneration": "error",
-    "sonarjs/prefer-specific-assertions": "error",
-    "sonarjs/no-trivial-assertions": "error",
-    "sonarjs/test-check-exception": "error",
-    "sonarjs/stable-tests": "error",
-    "sonarjs/parameterized-tests": "error",
-    "sonarjs/no-empty-after-reluctant": "error",
-    "sonarjs/single-character-alternation": "error",
-    "sonarjs/no-code-after-done": "error",
-    "sonarjs/disabled-timeout": "error",
-    "sonarjs/chai-determinate-assertion": "error",
-    "sonarjs/aws-s3-bucket-insecure-http": "error",
-    "sonarjs/aws-s3-bucket-versioning": "error",
-    "sonarjs/aws-s3-bucket-granted-access": "error",
-    "sonarjs/no-angular-bypass-sanitization": "error",
-    "sonarjs/aws-iam-public-access": "error",
-    "sonarjs/aws-ec2-unencrypted-ebs-volume": "error",
-    "sonarjs/aws-s3-bucket-public-access": "error",
-    "sonarjs/aws-iam-all-privileges": "error",
-    "sonarjs/aws-rds-unencrypted-databases": "error",
-    "sonarjs/aws-opensearchservice-domain": "error",
-    "sonarjs/aws-iam-privilege-escalation": "error",
-    "sonarjs/aws-sagemaker-unencrypted-notebook": "error",
-    "sonarjs/aws-restricted-ip-admin-access": "error",
-    "sonarjs/no-empty-alternatives": "error",
-    "sonarjs/no-control-regex": "error",
-    "sonarjs/aws-sns-unencrypted-topics": "error",
-    "sonarjs/existing-groups": "error",
-    "sonarjs/aws-ec2-rds-dms-public": "error",
-    "sonarjs/aws-sqs-unencrypted-queue": "error",
-    "sonarjs/no-empty-group": "error",
-    "sonarjs/aws-efs-unencrypted": "error",
-    "sonarjs/aws-apigateway-public-api": "error",
-    "sonarjs/stateful-regex": "error",
-    "sonarjs/concise-regex": "error",
-    "sonarjs/single-char-in-character-classes": "error",
-    "sonarjs/no-hardcoded-secrets": "error",
-    "sonarjs/no-exclusive-tests": "error",
-    "sonarjs/hardcoded-secret-signatures": "error",
-    "sonarjs/no-useless-react-setstate": "error",
-    "sonarjs/no-uniq-key": "error",
-    "sonarjs/redundant-type-aliases": "error",
-    "sonarjs/no-internal-api-use": "error",
-    "sonarjs/prefer-read-only-props": "error",
-    "sonarjs/no-literal-call": "error",
-    "sonarjs/reduce-initial-value": "error",
-    "sonarjs/no-async-constructor": "error",
-    "sonarjs/review-blockchain-mnemonic": "error",
-    "sonarjs/dynamically-constructed-templates": "error",
-    "sonarjs/no-session-cookies-on-static-assets": "error",
-    "sonarjs/dompurify-unsafe-config": "error",
-    "sonarjs/no-duplicate-test-title": "error",
-    "sonarjs/async-test-assertions": "error",
-    "sonarjs/no-empty-test-title": "error",
-    "sonarjs/hooks-before-test-cases": "error",
-    "sonarjs/no-forced-browser-interaction": "error",
-    "sonarjs/assertions-in-test-cases": "error",
-    "sonarjs/synchronous-suite-callback": "error",
-    "sonarjs/super-linear-regex": "error",
-    "sonarjs/no-default-utility-imports": "error",
-    "sonarjs/memoize-cache-key": "error",
-    "sonarjs/no-debug-commands-in-ui-tests": "error",
-    "sonarjs/no-interpolation-in-inline-snapshots": "error",
-    "sonarjs/explicit-test-skip": "error",
-    "sonarjs/no-empty-parameterized-test-dataset": "error",
-    "sonarjs/testing-library-query-assertion": "error",
-    "sonarjs/synchronous-exception-assertions": "error",
-    "sonarjs/no-duplicate-parameterized-test-case": "error",
-    "sonarjs/no-debounce-throttle-in-render": "error",
-    "sonarjs/avoid-mutating-nested-properties-of-shallow-clones": "error",
-    "sonarjs/prefer-native-jquery-alternative": "error",
-    "sonarjs/no-vue-class-component": "error",
-    "sonarjs/no-vue-mixins": "error",
-    "sonarjs/testing-library-prefer-query-by-disappearance": "error",
-    "sonarjs/prefer-cypress-should": "error",
-    "sonarjs/no-mutate-reactive-state-in-updated-hook": "error",
-    "sonarjs/vitest-mock-at-module-scope": "error",
-    "sonarjs/prefer-native-axios-alternative": "error",
-    "react-you-might-not-need-an-effect/no-derived-state": "error",
-    "react-you-might-not-need-an-effect/no-chain-state-updates": "error",
-    "react-you-might-not-need-an-effect/no-event-handler": "error",
-    "react-you-might-not-need-an-effect/no-adjust-state-on-prop-change": "error",
-    "react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change": "error",
-    "react-you-might-not-need-an-effect/no-pass-live-state-to-parent": "error",
-    "react-you-might-not-need-an-effect/no-pass-data-to-parent": "error",
-    "react-you-might-not-need-an-effect/no-external-store-subscription": "error",
-    "react-you-might-not-need-an-effect/no-initialize-state": "error",
-    "@tanstack/router/create-route-property-order": "warn",
-    "@tanstack/router/route-param-names": "error",
-    "@tanstack/query/exhaustive-deps": "error",
-    "@tanstack/query/no-rest-destructuring": "warn",
-    "@tanstack/query/stable-query-client": "error",
-    "@tanstack/query/no-unstable-deps": "error",
-    "@tanstack/query/infinite-query-property-order": "error",
-    "@tanstack/query/no-void-query-fn": "error",
-    "@tanstack/query/mutation-property-order": "error",
-    "@tanstack/query/prefer-query-options": "error",
-    "regexp/no-misleading-capturing-group": "error",
-    "regexp/no-useless-assertions": "error",
-    "regexp/no-missing-g-flag": "error",
-    "no-unsanitized/method": "error",
-    "no-unsanitized/property": "error",
-    "better-tailwindcss/no-unknown-classes": "error",
-    "better-tailwindcss/no-conflicting-classes": "error",
-    "better-tailwindcss/no-concatenated-classes": "error",
     "no-implicit-coercion": [
       "error",
       {
@@ -714,50 +455,11 @@
         "string": false
       }
     ],
-    "e18e/prefer-static-collator": "error",
-    "sonarjs/no-function-declaration-in-block": "error",
-    "sonarjs/no-for-in-iterable": "error",
     "no-warning-comments": [
       "error",
       {
         "terms": ["react-doctor-disable"],
         "location": "anywhere"
-      }
-    ],
-    "sonarjs/no-commented-code": "error",
-    "no-restricted-imports": [
-      "error",
-      {
-        "paths": [
-          {
-            "name": "@tanstack/react-query",
-            "importNames": ["useQuery"],
-            "allowTypeImports": true,
-            "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-          },
-          {
-            "name": "@tanstack/react-query",
-            "importNames": ["useQueries"],
-            "allowTypeImports": true,
-            "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-          },
-          {
-            "name": "@tanstack/react-query",
-            "importNames": ["useInfiniteQuery"],
-            "allowTypeImports": true,
-            "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-          },
-          {
-            "name": "neverthrow",
-            "message": "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures."
-          }
-        ],
-        "patterns": [
-          {
-            "regex": "^zod/.+$",
-            "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-          }
-        ]
       }
     ],
     "class-methods-use-this": [
@@ -806,14 +508,6 @@
       }
     ],
     "import/first": "error",
-    "import/no-absolute-path": [
-      "error",
-      {
-        "amd": false,
-        "commonjs": true,
-        "esmodule": true
-      }
-    ],
     "import/no-duplicates": "error",
     "import/no-named-default": "error",
     "import/no-webpack-loader-syntax": "error",
@@ -1181,57 +875,6 @@
       }
     },
     {
-      "files": ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],
-      "rules": {
-        "zod/consistent-import": "error",
-        "zod/consistent-schema-var-name": "error",
-        "zod/no-any-schema": "error",
-        "zod/no-coerce-boolean": "error",
-        "zod/no-conflicting-checks": "error",
-        "zod/no-duplicate-schema-methods": "error",
-        "zod/no-duplicate-union-members": "error",
-        "zod/no-empty-custom-schema": "error",
-        "zod/no-native-enum": "error",
-        "zod/no-number-schema-with-finite": "error",
-        "zod/no-number-schema-with-int": "error",
-        "zod/no-number-schema-with-is-finite": "error",
-        "zod/no-number-schema-with-is-int": "error",
-        "zod/no-number-schema-with-safe": "error",
-        "zod/no-number-schema-with-step": "error",
-        "zod/no-optional-and-default-together": "error",
-        "zod/no-promise-schema": "error",
-        "zod/no-reshape-on-refined-object": "error",
-        "zod/no-schema-with-is-nullable": "error",
-        "zod/no-schema-with-is-optional": "error",
-        "zod/no-throw-in-refine": "error",
-        "zod/no-transform-in-record-key": "error",
-        "zod/prefer-top-level-string-formats": "error",
-        "zod/require-brand-type-parameter": "error",
-        "zod/require-error-message": "error",
-        "zod/no-dynamic-schema-value": "error",
-        "zod/no-function-scoped-schema": "error",
-        "zod/no-unknown-schema": "error",
-        "zod/no-unnecessary-readonly": "error",
-        "zod/prefer-trim-before-string-length-checks": "error",
-        "zod/array-style": "error",
-        "zod/consistent-import-source": "error",
-        "zod/consistent-schema-output-type-style": "error",
-        "zod/prefer-enum-over-literal-union": "error",
-        "zod/prefer-loose-object": "error",
-        "zod/prefer-map-set-size-over-min-max": "error",
-        "zod/prefer-meta": "error",
-        "zod/prefer-meta-last": "error",
-        "zod/prefer-nullish": "error",
-        "zod/prefer-strict-object": "error",
-        "zod/prefer-string-length-over-min-max": "error",
-        "zod/prefer-string-schema-with-trim": "error",
-        "zod/prefer-tuple-over-array-length": "error",
-        "zod/prefer-validate": "error",
-        "zod/schema-error-property-style": "error"
-      },
-      "jsPlugins": ["eslint-plugin-zod"]
-    },
-    {
       "files": ["src/**/*.tsx"],
       "rules": {
         "jsx-a11y/anchor-ambiguous-text": "error",
@@ -1307,41 +950,6 @@
       }
     },
     {
-      "files": ["src/**/*.test.ts", "src/**/*.test.tsx"],
-      "rules": {
-        "testing-library/await-async-events": [
-          "error",
-          {
-            "eventModule": "userEvent"
-          }
-        ],
-        "testing-library/await-async-queries": "error",
-        "testing-library/await-async-utils": "error",
-        "testing-library/no-await-sync-events": "off",
-        "testing-library/no-await-sync-queries": "off",
-        "testing-library/no-container": "error",
-        "testing-library/no-debugging-utils": "error",
-        "testing-library/no-dom-import": ["error", "react"],
-        "testing-library/no-global-regexp-flag-in-query": "error",
-        "testing-library/no-manual-cleanup": "error",
-        "testing-library/no-node-access": "error",
-        "testing-library/no-promise-in-fire-event": "error",
-        "testing-library/no-render-in-lifecycle": "error",
-        "testing-library/no-unnecessary-act": "error",
-        "testing-library/no-wait-for-multiple-assertions": "error",
-        "testing-library/no-wait-for-side-effects": "error",
-        "testing-library/no-wait-for-snapshot": "error",
-        "testing-library/prefer-find-by": "error",
-        "testing-library/prefer-presence-queries": "error",
-        "testing-library/prefer-query-by-disappearance": "error",
-        "testing-library/prefer-screen-queries": "error",
-        "testing-library/render-result-naming-convention": "error",
-        "testing-library/prefer-user-event": "error",
-        "testing-library/prefer-user-event-setup": "error"
-      },
-      "jsPlugins": ["eslint-plugin-testing-library"]
-    },
-    {
       "files": [
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
@@ -1381,350 +989,9 @@
         "vitest/prefer-import-in-mock": "error",
         "vitest/prefer-to-be": "error",
         "vitest/prefer-to-contain": "error",
-        "vitest/prefer-to-have-length": "error",
-        "sonarjs/assertions-in-tests": "off",
-        "sonarjs/explicit-test-skip": "off",
-        "sonarjs/no-exclusive-tests": "off",
-        "sonarjs/no-skipped-tests": "off",
-        "sonarjs/no-duplicate-test-title": "off",
-        "sonarjs/no-empty-test-title": "off",
-        "sonarjs/no-incomplete-assertions": "off",
-        "sonarjs/assertions-in-test-cases": "off",
-        "sonarjs/async-test-assertions": "off",
-        "sonarjs/prefer-specific-assertions": "off"
+        "vitest/prefer-to-have-length": "error"
       },
-      "jsPlugins": ["eslint-plugin-sonarjs"],
       "plugins": ["vitest"]
-    },
-    {
-      "files": ["src/**/*.ts", "src/**/*.tsx"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "neverthrow",
-                "message": "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              },
-              {
-                "regex": "^\\.{1,2}/",
-                "message": "Relative source imports depend on the caller's directory. Replace ./ or ../ with the #/ alias and the path from src/."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/**/*.server.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              },
-              {
-                "regex": "^\\.{1,2}/",
-                "message": "Relative source imports depend on the caller's directory. Replace ./ or ../ with the #/ alias and the path from src/."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/routes/**/*.ts", "src/routes/**/*.tsx"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "neverthrow",
-                "message": "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures."
-              },
-              {
-                "name": "#/shared/libs/trpc/client/client-runtime.mod",
-                "importNames": ["trpcContext"],
-                "allowTypeImports": true,
-                "message": "trpcContext bypasses route context in a route file. Read trpc from loader context in a loader, or from Route.useRouteContext() in a component. Keep TRPCProvider setup outside route files."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueryClient"],
-                "allowTypeImports": true,
-                "message": "useQueryClient bypasses route context in a route file. Read queryClient from loader context in a loader, or from Route.useRouteContext() in a component."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              },
-              {
-                "regex": "^\\.{1,2}/",
-                "message": "Relative source imports depend on the caller's directory. Replace ./ or ../ with the #/ alias and the path from src/."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/routes/**/*.server.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "#/shared/libs/trpc/client/client-runtime.mod",
-                "importNames": ["trpcContext"],
-                "allowTypeImports": true,
-                "message": "trpcContext bypasses route context in a route file. Read trpc from loader context in a loader, or from Route.useRouteContext() in a component. Keep TRPCProvider setup outside route files."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueryClient"],
-                "allowTypeImports": true,
-                "message": "useQueryClient bypasses route context in a route file. Read queryClient from loader context in a loader, or from Route.useRouteContext() in a component."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              },
-              {
-                "regex": "^\\.{1,2}/",
-                "message": "Relative source imports depend on the caller's directory. Replace ./ or ../ with the #/ alias and the path from src/."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["scripts/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["scripts/hard-clean.ts", "scripts/soft-clean.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "neverthrow",
-                "message": "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              },
-              {
-                "group": ["**", "!node:*", "!node:*/**"],
-                "message": "This clean script must run without installed dependencies. Replace this import with a Node built-in whose source starts with node:."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["e2e/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useQueries"],
-                "allowTypeImports": true,
-                "message": "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "@tanstack/react-query",
-                "importNames": ["useInfiniteQuery"],
-                "allowTypeImports": true,
-                "message": "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs."
-              },
-              {
-                "name": "neverthrow",
-                "message": "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures."
-              }
-            ],
-            "patterns": [
-              {
-                "regex": "^zod/.+$",
-                "message": "Import Zod from the `zod` package root. Use `import * as z from \"zod\"` for runtime code or `import type * as z from \"zod\"` for type-only code. Replace every `zod/*` source with `zod`. The package root is the only supported project entry point."
-              },
-              {
-                "group": ["msw", "msw/**"],
-                "message": "MSW replaces real service responses in an end-to-end test. Remove the msw import and run the test against the real frontend and backend services."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
-        "**/*.test.{ts,tsx,mts,mtsx,cts,ctsx,js,jsx,mjs,mjsx,cjs,cjsx}"
-      ],
-      "rules": {
-        "no-restricted-globals": [
-          "error",
-          {
-            "name": "expectTypeOf",
-            "message": "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior."
-          }
-        ]
-      }
     }
   ]
 }

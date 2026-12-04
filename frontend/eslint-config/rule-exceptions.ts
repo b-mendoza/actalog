@@ -103,6 +103,7 @@ export const duplicateAndConflictRules = {
   [`${PLUGIN_NAMES.SonarJS}/no-delete-var`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.SonarJS}/no-duplicate-in-composite`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.SonarJS}/no-extra-arguments`]: SEVERITY_LEVELS.Off,
+  // Native core rules already report these cases.
   [`${PLUGIN_NAMES.SonarJS}/no-global-this`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.SonarJS}/no-gratuitous-expressions`]: SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.SonarJS}/no-identical-conditions`]: SEVERITY_LEVELS.Off,
