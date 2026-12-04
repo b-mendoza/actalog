@@ -107,3 +107,7 @@ export function BareClientProps() {
     </>
   );
 }
+
+export function MappedClient(cache: Readonly<QueryClient>) {
+  return <Child cache={cache} />;
+}

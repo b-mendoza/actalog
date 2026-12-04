@@ -50,7 +50,9 @@ export function OtherValues(loose: any, unknownValue: unknown) {
   );
 }
 
-export function MappedClient(cache: Readonly<QueryClient>) {
+export function MappedLookAlike(
+  cache: Readonly<{ getQueryCache(): undefined }>,
+) {
   return <Child cache={cache} />;
 }
 
@@ -68,4 +70,14 @@ export function UnrelatedRoute(Route: {
 }) {
   const { trpc, queryClient } = Route.useRouteContext();
   return <Child first={trpc} second={queryClient} />;
+}
+
+class Derived extends QueryClient {
+  static getQueryCache() {
+    return null;
+  }
+}
+
+export function ConstructorValue() {
+  return <Child value={Derived} />;
 }

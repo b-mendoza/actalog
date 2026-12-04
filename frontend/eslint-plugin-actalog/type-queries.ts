@@ -191,6 +191,9 @@ const doesOverrideTargetMember = (
 ): boolean => {
   const owner = declaration.parent;
   if (
+    // The heritage type describes the instance, not the static side.
+    (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Static) !==
+      0 ||
     query.visited.has(owner) ||
     (!ts.isInterfaceDeclaration(owner) && !ts.isClassLike(owner))
   ) {
