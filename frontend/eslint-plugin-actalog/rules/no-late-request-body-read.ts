@@ -7,6 +7,7 @@ import type { RuleContext } from "../type-queries.ts";
 import {
   constituentsOf,
   doesReferToModuleExport,
+  getMemberName,
   getTypeServices,
   isInconclusiveType,
 } from "../type-queries.ts";
@@ -15,7 +16,6 @@ import {
   getImportName,
   getRawPropertyName,
   getReferencedVariable,
-  getStaticPropertyName,
   isTestFile,
 } from "../utilities.ts";
 
@@ -233,7 +233,7 @@ export default defineRule({
       CallExpression(node) {
         if (
           node.callee.type !== AST_NODE_TYPES.MemberExpression ||
-          !BODY_METHODS.has(getStaticPropertyName(node.callee) ?? "")
+          !BODY_METHODS.has(getMemberName(node.callee, context) ?? "")
         ) {
           return;
         }

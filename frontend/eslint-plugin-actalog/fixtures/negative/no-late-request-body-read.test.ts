@@ -34,3 +34,5 @@ optionalRequestMock.mock.calls[0]![0]?.clone();
 void handler.mock.calls[0]?.[0].request.bytes();
 const bridgedHandler = bridgedVi.fn<HttpResponseResolver>();
 void bridgedHandler.mock.calls[0]?.[0].request.json();
+const key = "bytes";
+void optionalRequestMock.mock.calls[0]![0]?.[key]();
