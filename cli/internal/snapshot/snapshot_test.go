@@ -807,6 +807,35 @@ func TestSnapshotRejectsUnsearchableStoreAncestor(t *testing.T) {
 	requireAbsent(t, filepath.Join(out, "data"))
 }
 
+func TestSnapshotRejectsUnsearchableDataDirectory(t *testing.T) {
+	base := t.TempDir()
+	repo, data := filepath.Join(base, "repo"), filepath.Join(base, "data")
+	newDirtyRecoveryRepoAt(t, repo)
+	const searchableMode = 0o700
+	require.NoError(t, os.Mkdir(data, searchableMode))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(data, searchableMode)) })
+	require.NoError(t, os.Chmod(data, 0o000))
+	entry := filepath.Join(data, "git")
+	_, probeErr := os.Lstat(entry)
+	lookupAllowed := errors.Is(probeErr, fs.ErrNotExist)
+	require.True(t, lookupAllowed || errors.Is(probeErr, syscall.EACCES), "lstat git entry: %v", probeErr)
+
+	result := Snapshot(t.Context(), repo, data)
+	if lookupAllowed {
+		t.Log("kernel allowed search through the data directory; check the completed snapshot")
+		require.True(t, result.OK, "%+v", result.Error)
+		require.Equal(t, "completed", result.Effect)
+		require.Equal(t, "written", result.Log)
+		return
+	}
+
+	requireStoreRefusal(t, result)
+	require.Nil(t, result.SnapshotID)
+	require.Contains(t, result.Error.Message, syscall.EACCES.Error())
+	require.NoError(t, os.Chmod(data, searchableMode))
+	requireAbsent(t, entry)
+}
+
 func TestRollbackRejectsStoreAtPathLengthLimit(t *testing.T) {
 	parent := t.TempDir()
 	// Reduce the next component when it would make the data path too long.
