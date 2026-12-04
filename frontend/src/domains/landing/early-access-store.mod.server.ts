@@ -47,11 +47,8 @@ export async function saveEarlyAccess(
   if (responseResult.isErr()) {
     return NETWORK_RESULT;
   }
-  const isStored = responseResult.value.ok;
+  const saveResult = responseResult.value.ok ? STORED_RESULT : SERVER_RESULT;
   // Releasing the body cannot change whether the sink stored the row.
-  await ResultAsync.fromPromise(
-    Promise.resolve(responseResult.value.body?.cancel()),
-    (cause: unknown) => cause,
-  ).unwrapOr(null);
-  return isStored ? STORED_RESULT : SERVER_RESULT;
+  await Promise.allSettled([responseResult.value.body?.cancel()]);
+  return saveResult;
 }
