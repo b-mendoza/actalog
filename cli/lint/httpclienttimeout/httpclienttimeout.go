@@ -71,7 +71,8 @@ func reportNewClient(pass *analysis.Pass, call *ast.CallExpr) {
 	if len(call.Args) != 1 || typeutil.Callee(pass.TypesInfo, call) != types.Universe.Lookup("new") {
 		return
 	}
-	if isHTTPClient(pass.TypesInfo.TypeOf(call.Args[0])) {
+	argument := pass.TypesInfo.Types[call.Args[0]]
+	if argument.IsType() && isHTTPClient(argument.Type) {
 		pass.Reportf(call.Pos(), diagnosticMessage)
 	}
 }

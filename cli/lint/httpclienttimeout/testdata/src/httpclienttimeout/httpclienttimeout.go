@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+var initializedWithoutTimeout = new(http.Client{}) // want "set a positive Timeout"
+
 func clients(transport http.RoundTripper) []*http.Client {
 	return []*http.Client{
 		&http.Client{},         // want "set a positive Timeout on this http\\.Client"
