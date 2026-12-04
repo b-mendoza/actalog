@@ -7,6 +7,10 @@ type Receiver[T ~int | ~string] interface {
 
 func Register(subject interface{ Receive(any) }) {}
 
+type Options struct {
+	Handlers map[string]interface{ Handle(any) }
+}
+
 type HandlerOption struct {
 	Handler interface{ Serve(any) }
 }

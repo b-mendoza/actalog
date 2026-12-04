@@ -145,6 +145,9 @@ func (c *interfaceCollector) add(typ types.Type) {
 		c.addSignature(typ)
 	case *types.Struct:
 		c.addFields(typ)
+	case *types.Map:
+		c.add(typ.Key())
+		c.add(typ.Elem())
 	}
 }
 

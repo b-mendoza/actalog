@@ -33,6 +33,14 @@ func (plain) Receive(value interface{}) {}
 
 func use() { contract.Register(plain{}) }
 
+type handler struct{}
+
+func (handler) Handle(value interface{}) {}
+
+func useOptions(options contract.Options) {
+	options.Handlers["handler"] = handler{}
+}
+
 type server struct{}
 
 func (server) Serve(value interface{}) {}
