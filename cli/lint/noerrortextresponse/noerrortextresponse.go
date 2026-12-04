@@ -56,7 +56,15 @@ func hasWriterReceiver(selection *types.Selection, writerType *types.Interface) 
 		return false
 	}
 	receiver := selection.Recv()
-	return types.Implements(receiver, writerType)
+	if types.Implements(receiver, writerType) {
+		return true
+	}
+	if selection.Kind() != types.MethodVal {
+		return false
+	}
+	method := selection.Obj()
+	withoutAddress, _, needsAddress := types.LookupFieldOrMethod(receiver, false, method.Pkg(), method.Name())
+	return withoutAddress == nil && needsAddress && types.Implements(types.NewPointer(receiver), writerType)
 }
 
 func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.Type, writerType *types.Interface) bool {
