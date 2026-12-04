@@ -4,6 +4,7 @@ package noemptyinterface
 import (
 	"go/ast"
 	"go/types"
+	"sync"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -22,33 +23,45 @@ var Analyzer = &analysis.Analyzer{
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	interfaces := importedInterfaces(pass.Pkg)
-	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	files.Root().Inspect([]ast.Node{(*ast.FuncType)(nil), (*ast.Ident)(nil), (*ast.InterfaceType)(nil)}, func(cursor inspector.Cursor) bool {
-		if _, isFunctionType := cursor.Node().(*ast.FuncType); isFunctionType {
-			if method, isMethod := cursor.Parent().Node().(*ast.FuncDecl); isMethod && method.Recv != nil {
-				function, _ := pass.TypesInfo.Defs[method.Name].(*types.Func)
-				// Only the signature is required by the external contract, not the body.
-				return !requiredExternalMethod(function, interfaces)
-			}
-		}
-		reportEmptyInterface(pass, cursor.Node())
-		return true
+	// Only a method signature with an empty interface needs a contract lookup.
+	interfaces := sync.OnceValue(func() []*types.Interface {
+		return importedInterfaces(pass.Pkg)
 	})
-
+	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	for cursor := range files.Root().Preorder((*ast.Ident)(nil), (*ast.InterfaceType)(nil)) {
+		if !isEmptyInterface(pass.TypesInfo, cursor.Node()) {
+			continue
+		}
+		method := signatureMethod(pass.TypesInfo, cursor)
+		if method == nil || !requiredExternalMethod(method, interfaces()) {
+			pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
+		}
+	}
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func reportEmptyInterface(pass *analysis.Pass, node ast.Node) {
+func signatureMethod(info *types.Info, cursor inspector.Cursor) *types.Func {
+	for enclosing := range cursor.Enclosing((*ast.FuncDecl)(nil)) {
+		decl, _ := enclosing.Node().(*ast.FuncDecl)
+		pos := cursor.Node().Pos()
+		// The external contract requires the signature but not the receiver declaration or body.
+		if decl.Recv == nil || pos < decl.Type.Pos() || pos >= decl.Type.End() {
+			return nil
+		}
+		method, _ := info.Defs[decl.Name].(*types.Func)
+		return method
+	}
+	return nil
+}
+
+func isEmptyInterface(info *types.Info, node ast.Node) bool {
 	switch node := node.(type) {
 	case *ast.Ident:
-		if denotesEmptyInterface(node, pass.TypesInfo) {
-			pass.Reportf(node.Pos(), diagnosticMessage)
-		}
+		return denotesEmptyInterface(node, info)
 	case *ast.InterfaceType:
-		if len(node.Methods.List) == 0 {
-			pass.Reportf(node.Interface, diagnosticMessage)
-		}
+		return len(node.Methods.List) == 0
+	default:
+		return false
 	}
 }
 
