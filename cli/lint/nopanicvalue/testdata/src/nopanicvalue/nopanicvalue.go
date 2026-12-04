@@ -39,6 +39,11 @@ func httpClosure(r requestAlias) {
 	}()
 }
 
+func printParenthesizedPanicValue() {
+	recovered := (recover())
+	println(recovered) // want "a panic value can contain private data"
+}
+
 func shadowedPanicValue() {
 	panic := func(any) {}
 	recovered := recover()

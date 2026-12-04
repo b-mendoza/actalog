@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
@@ -38,7 +39,7 @@ func checkRecoveredValue(pass *analysis.Pass, root inspector.Cursor, call inspec
 	if isAllowedUse(pass, call) {
 		return
 	}
-	target := boundTarget(call)
+	target := assignedTarget(call.UnparenEnclosing())
 	if target != nil && target.Name == "_" {
 		return
 	}
@@ -75,25 +76,16 @@ func isAllowedUse(pass *analysis.Pass, value inspector.Cursor) bool {
 	}
 }
 
-// boundTarget returns the name that receives the recovered value, or nil when the
-// value goes to anything except a plain name.
-func boundTarget(call inspector.Cursor) *ast.Ident {
-	var targets []ast.Expr
-	var values []ast.Expr
-	switch parent := call.Parent().Node().(type) {
-	case *ast.AssignStmt:
-		targets, values = parent.Lhs, parent.Rhs
-	case *ast.ValueSpec:
-		for _, name := range parent.Names {
-			targets = append(targets, name)
-		}
-		values = parent.Values
+func assignedTarget(value inspector.Cursor) *ast.Ident {
+	kind, index := value.ParentEdge()
+	if kind == edge.AssignStmt_Rhs {
+		assignment, _ := value.Parent().Node().(*ast.AssignStmt)
+		target, _ := ast.Unparen(assignment.Lhs[index]).(*ast.Ident)
+		return target
 	}
-	for index, value := range values {
-		if value == call.Node() && index < len(targets) {
-			identifier, _ := targets[index].(*ast.Ident)
-			return identifier
-		}
+	if kind == edge.ValueSpec_Values {
+		spec, _ := value.Parent().Node().(*ast.ValueSpec)
+		return spec.Names[index]
 	}
 	return nil
 }

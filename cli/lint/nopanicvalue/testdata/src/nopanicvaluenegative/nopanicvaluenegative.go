@@ -15,6 +15,15 @@ func discardPanic() {
 	_ = recover()
 }
 
+func compareParenthesizedRecover() {
+	recovered := (recover())
+	if recovered == nil {
+		return
+	}
+}
+
+func discardParenthesizedRecover() { _ = (recover()) }
+
 func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()
