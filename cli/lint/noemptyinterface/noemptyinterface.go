@@ -33,7 +33,7 @@ func run(pass *analysis.Pass) (any, error) {
 			continue
 		}
 		method := signatureMethod(pass.TypesInfo, cursor)
-		if method == nil || !requiredExternalMethod(method, interfaces()) {
+		if method == nil || !requiredExternalSignature(method, interfaces(), pass.TypesInfo) {
 			pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
 		}
 	}
@@ -184,6 +184,43 @@ func isExternalInterface(iface *types.Interface, pkg *types.Package) bool {
 		}
 	}
 	return true
+}
+
+func requiredExternalSignature(method *types.Func, interfaces []*types.Interface, info *types.Info) bool {
+	if requiredExternalMethod(method, interfaces) {
+		return true
+	}
+	signature, _ := method.Type().(*types.Signature)
+	if signature.RecvTypeParams().Len() == 0 {
+		return false
+	}
+	// Expression types include receivers with inferred type arguments.
+	receiver := namedReceiver(signature.Recv().Type()).Origin()
+	for _, expression := range info.Types {
+		if matchesReceiverInstance(expression.Type, receiver, method, interfaces) {
+			return true
+		}
+	}
+	return false
+}
+
+func matchesReceiverInstance(typ types.Type, receiver *types.Named, method *types.Func, interfaces []*types.Interface) bool {
+	instance := namedReceiver(typ)
+	if instance == nil || instance.Origin() != receiver {
+		return false
+	}
+	object, _, _ := types.LookupFieldOrMethod(instance, true, method.Pkg(), method.Name())
+	concrete, ok := object.(*types.Func)
+	return ok && concrete.Origin() == method && requiredExternalMethod(concrete, interfaces)
+}
+
+func namedReceiver(typ types.Type) *types.Named {
+	typ = types.Unalias(typ)
+	if pointer, ok := typ.(*types.Pointer); ok {
+		typ = types.Unalias(pointer.Elem())
+	}
+	named, _ := typ.(*types.Named)
+	return named
 }
 
 func requiredExternalMethod(method *types.Func, interfaces []*types.Interface) bool {

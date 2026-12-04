@@ -27,6 +27,13 @@ func (adapter) Put(value int)          {}
 
 var _ contract.Receiver[int] = adapter{}
 
+type genericAdapter[T ~int] struct{}
+
+func (genericAdapter[T]) Scan(value interface{}) {}
+func (genericAdapter[T]) Put(value T)            {}
+
+var _ contract.Receiver[int] = genericAdapter[int]{}
+
 type plain struct{}
 
 func (plain) Receive(value interface{}) {}
