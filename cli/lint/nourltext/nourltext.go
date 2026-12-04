@@ -64,7 +64,7 @@ func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
 	callee := typeutil.Callee(info, call)
 	if isFunction(callee, "strings", "Join") {
 		literal, ok := ast.Unparen(call.Args[0]).(*ast.CompositeLit)
-		return ok && len(literal.Elts) > 1 && hasURLScheme(leadingText(info, literal.Elts[0]))
+		return ok && len(literal.Elts) > 1 && hasURLScheme(leadingText(info, firstElement(info, literal)))
 	}
 	format, _ := constantText(info, call.Args[0])
 	return hasURLScheme(format) && isFunction(callee, "fmt", "Sprintf")
@@ -73,6 +73,19 @@ func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
 func isFunction(object types.Object, path string, name string) bool {
 	function, ok := object.(*types.Func)
 	return ok && function.Name() == name && function.Pkg() != nil && function.Pkg().Path() == path
+}
+
+func firstElement(info *types.Info, literal *ast.CompositeLit) ast.Expr {
+	for index, element := range literal.Elts {
+		keyed, ok := element.(*ast.KeyValueExpr)
+		if !ok && index == 0 {
+			return element
+		}
+		if ok && constant.Sign(info.Types[keyed.Key].Value) == 0 {
+			return keyed.Value
+		}
+	}
+	return nil
 }
 
 func hasURLScheme(text string) bool {

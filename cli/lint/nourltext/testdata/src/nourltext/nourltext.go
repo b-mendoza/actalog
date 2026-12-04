@@ -25,3 +25,7 @@ func equivalentURLJoins(host string) []string {
 		"https://" + host) + "/items",
 	}
 }
+
+func joinWithKeyedElements(host string) string {
+	return strings.Join([]string{1: host, 0: "https://"}, "") // want "build this URL with url.URL and set each part in its own field"
+}
