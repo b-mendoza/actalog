@@ -4,7 +4,9 @@ package nopartialrecordassert
 import (
 	"go/ast"
 	"go/printer"
+	"go/token"
 	"go/types"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -30,6 +32,20 @@ var membershipChecks = map[string]bool{
 // type set satisfies every constraint; it does not have a collection shape.
 var emptyTypeSet = types.NewInterfaceType(nil, []types.Type{types.Typ[types.Int], types.Typ[types.String]}).Complete()
 
+type scopedCall struct {
+	call  *ast.CallExpr
+	owner ast.Node
+}
+
+type localAlias struct {
+	target ast.Expr
+	owner  ast.Node
+}
+
+// aliasIndex tracks direct initializers in one function. It drops an alias if
+// any code writes to the variable or takes its address.
+type aliasIndex map[types.Object]localAlias
+
 // Analyzer reports testify Contains and NotContains checks on slices or arrays of structs in Go test files.
 var Analyzer = &analysis.Analyzer{
 	Name: "nopartialrecordassert",
@@ -42,33 +58,125 @@ func run(pass *analysis.Pass) (any, error) {
 		if !strings.HasSuffix(pass.Fset.File(file.FileStart).Name(), "_test.go") {
 			continue
 		}
-		for node := range ast.Preorder(file) {
-			if call, isCall := node.(*ast.CallExpr); isCall {
-				reportMembershipCheck(pass, call)
-			}
-		}
+		checkFile(pass, file)
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
+}
+
+func checkFile(pass *analysis.Pass, file *ast.File) {
+	aliases := make(aliasIndex)
+	var calls []scopedCall
+	ast.PreorderStack(file, nil, func(node ast.Node, stack []ast.Node) bool {
+		if call, isCall := node.(*ast.CallExpr); isCall {
+			calls = append(calls, scopedCall{call: call, owner: enclosingFunction(stack)})
+		} else {
+			aliases.observe(pass.TypesInfo, node, stack)
+		}
+		return true
+	})
+	// Check calls after collecting writes, including writes in closures.
+	for _, call := range calls {
+		reportMembershipCheck(pass, call, aliases)
+	}
+}
+
+func enclosingFunction(stack []ast.Node) ast.Node {
+	for _, node := range slices.Backward(stack) {
+		switch node.(type) {
+		case *ast.FuncDecl, *ast.FuncLit:
+			return node
+		}
+	}
+	return nil
+}
+
+func (aliases aliasIndex) observe(info *types.Info, node ast.Node, stack []ast.Node) {
+	switch expr := node.(type) {
+	case *ast.AssignStmt:
+		aliases.observeAssignment(info, expr, stack)
+	case *ast.ValueSpec:
+		if len(expr.Names) == len(expr.Values) {
+			for i, name := range expr.Names {
+				aliases.record(info, name, expr.Values[i], stack)
+			}
+		}
+	case *ast.RangeStmt:
+		aliases.forget(info, expr.Key)
+		aliases.forget(info, expr.Value)
+	case *ast.UnaryExpr:
+		if expr.Op == token.AND {
+			aliases.forget(info, expr.X)
+		}
+	}
+}
+
+func (aliases aliasIndex) observeAssignment(info *types.Info, assign *ast.AssignStmt, stack []ast.Node) {
+	initializes := assign.Tok == token.DEFINE && len(assign.Lhs) == len(assign.Rhs)
+	for i, lhs := range assign.Lhs {
+		aliases.forget(info, lhs)
+		if initializes {
+			aliases.record(info, lhs, assign.Rhs[i], stack)
+		}
+	}
+}
+
+func (aliases aliasIndex) record(info *types.Info, lhs ast.Expr, rhs ast.Expr, stack []ast.Node) {
+	name, isName := lhs.(*ast.Ident)
+	if !isName || info.Defs[name] == nil {
+		return
+	}
+	target := ast.Unparen(rhs)
+	if !isMembershipCheck(referencedFunction(info, target)) {
+		return
+	}
+	if owner := enclosingFunction(stack); owner != nil {
+		aliases[info.Defs[name]] = localAlias{target: target, owner: owner}
+	}
+}
+
+func (aliases aliasIndex) forget(info *types.Info, expr ast.Expr) {
+	if name, isName := ast.Unparen(expr).(*ast.Ident); isName {
+		delete(aliases, info.Uses[name])
+	}
+}
+
+func referencedFunction(info *types.Info, expr ast.Expr) *types.Func {
+	var name *ast.Ident
+	switch expr := expr.(type) {
+	case *ast.Ident:
+		name = expr
+	case *ast.SelectorExpr:
+		name = expr.Sel
+	}
+	function, _ := info.Uses[name].(*types.Func)
+	return function
 }
 
 func isMembershipCheck(function *types.Func) bool {
 	return function != nil && function.Pkg() != nil && checkedPackages[function.Pkg().Path()] && membershipChecks[function.Name()]
 }
 
-func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
-	function, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
+func reportMembershipCheck(pass *analysis.Pass, scoped scopedCall, aliases aliasIndex) {
+	call := scoped.call
+	callee := ast.Unparen(call.Fun)
+	object := typeutil.Callee(pass.TypesInfo, call)
+	function, _ := object.(*types.Func)
+	alias, isAlias := aliases[object]
+	if isAlias && alias.owner == scoped.owner {
+		callee = alias.target
+		function = referencedFunction(pass.TypesInfo, callee)
+	}
 	if !isMembershipCheck(function) {
 		return
 	}
-	// Package functions take the test value first. Assertions methods do not.
 	containerIndex := 1
-	if selection := methodSelection(pass.TypesInfo, ast.Unparen(call.Fun)); selection != nil && selection.Kind() == types.MethodVal {
+	if selection := methodSelection(pass.TypesInfo, callee); selection != nil && selection.Kind() == types.MethodVal {
 		containerIndex = 0
 	}
 	container := argumentType(pass.TypesInfo, call, containerIndex)
 	if collection := recordCollection(container); collection != "" {
-		reportPartialCheck(pass, call, function.Name(), collection)
+		reportPartialCheck(pass, scoped.call, callee, collection)
 	}
 }
 
@@ -97,11 +205,11 @@ func argumentTuple(info *types.Info, call *ast.CallExpr) *types.Tuple {
 	return tuple
 }
 
-func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName string, collection string) {
+func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, callee ast.Expr, collection string) {
 	// The repair keeps the reported call's package or receiver because
 	// testifylint go-require rejects require outside the test goroutine.
 	qualifier := ""
-	if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
+	if selector, isSelector := callee.(*ast.SelectorExpr); isSelector {
 		var receiver strings.Builder
 		if err := printer.Fprint(&receiver, pass.Fset, selector.X); err != nil {
 			pass.Reportf(call.Pos(), "cannot render assertion receiver: %v", err)
@@ -110,10 +218,13 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName st
 		qualifier = receiver.String() + "."
 	}
 	formatSuffix := ""
-	if strings.HasSuffix(functionName, "f") {
+	if strings.HasSuffix(referencedFunction(pass.TypesInfo, callee).Name(), "f") {
 		formatSuffix = "f"
 	}
 	note := ""
+	if callee != ast.Unparen(call.Fun) {
+		note = "; if you keep an alias, bind the comparison where its receiver is in scope"
+	}
 	if argumentTuple(pass.TypesInfo, call) != nil {
 		note += "; unpack the arguments before the comparison"
 	}

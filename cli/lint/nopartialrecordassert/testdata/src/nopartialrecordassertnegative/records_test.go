@@ -19,6 +19,27 @@ func TestOtherPackageFunction(t *testing.T) {
 	Contains(t, []logRecord{{}}, logRecord{})
 }
 
+func replaceCheck(check *func(require.TestingT, any, any, ...any)) {
+	*check = func(require.TestingT, any, any, ...any) {}
+}
+
+func TestChangedAliases(t *testing.T) {
+	found := require.Contains
+	found = func(require.TestingT, any, any, ...any) {}
+	found(t, []logRecord{{}}, logRecord{})
+
+	absent := require.NotContains
+	replaceCheck(&absent)
+	absent(t, []logRecord{{}}, logRecord{})
+}
+
+func TestAliasInDifferentFunction(t *testing.T) {
+	found := require.Contains
+	func() {
+		found(t, []logRecord{{}}, logRecord{})
+	}()
+}
+
 func checkMixedConstraint[S ~[]logRecord | ~[]string](t *testing.T, records S) {
 	require.Contains(t, records, logRecord{})
 }
