@@ -5,7 +5,7 @@ set -euo pipefail
 export NO_UPDATE_NOTIFIER=1
 
 VERCEL_SCOPE="bryan-mendozas-projects"
-VERCEL_PROJECT="bedrock"
+VERCEL_PROJECT="actalog"
 VCR_REPOSITORY="backend"
 IMAGE_RETENTION_LIMIT=5
 VERCEL_COMMAND=(pnpm dlx --allow-build=esbuild vercel@64.0.1 vcr)
