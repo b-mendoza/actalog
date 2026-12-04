@@ -2,6 +2,7 @@ import {
   createStart as start,
   createCsrfMiddleware,
 } from "@tanstack/react-start";
+import { createStart as bridgedStart } from "../support/reexports.ts";
 const protection = createCsrfMiddleware();
 declare const useProtection: boolean;
 declare const overrides: Record<string, unknown>;
@@ -25,3 +26,4 @@ const wrappedProtection = wrappedFactory();
 export const wrapped = start(() => ({
   requestMiddleware: [wrappedProtection],
 }));
+export const bridged = bridgedStart(() => ({}));

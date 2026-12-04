@@ -3,24 +3,25 @@ import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
-import { isModuleExport } from "../type-queries.ts";
+import { doesReferToModuleExport } from "../type-queries.ts";
 import {
   constValue,
   functionOwner,
   getHttpPropertyName,
-  importedName,
 } from "../utilities.ts";
 
 const EMPTY_COUNT = 0;
-const START_MODULE = "@tanstack/react-start";
+const CSRF_FACTORY = {
+  moduleName: "@tanstack/react-start",
+  exportName: "createCsrfMiddleware",
+};
+const START_FACTORY = {
+  moduleName: "@tanstack/react-start",
+  exportName: "createStart",
+};
 
 const isCsrfFactory = (node: TSESTree.Node, context: RuleContext): boolean =>
-  importedName(node, START_MODULE, context.sourceCode) ===
-    "createCsrfMiddleware" ||
-  isModuleExport(constValue(node, context.sourceCode), context, {
-    moduleName: START_MODULE,
-    exportName: "createCsrfMiddleware",
-  });
+  doesReferToModuleExport(node, context, CSRF_FACTORY);
 
 const hasCsrfMiddleware = (
   expression: TSESTree.Node,
@@ -81,10 +82,7 @@ export default defineRule({
     const returns: TSESTree.ReturnStatement[] = [];
     return {
       CallExpression(node) {
-        if (
-          importedName(node.callee, START_MODULE, context.sourceCode) ===
-          "createStart"
-        ) {
+        if (doesReferToModuleExport(node.callee, context, START_FACTORY)) {
           starts.push(node);
         }
       },

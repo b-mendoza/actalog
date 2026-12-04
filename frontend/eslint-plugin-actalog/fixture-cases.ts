@@ -31,6 +31,8 @@ const REQUIRE_KY_JSON_SCHEMA_GUIDANCE =
 const REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE =
   'App bindings set the base URL; pass a relative path such as `"/api/health"` as the first argument.';
 
+const REQUIRE_START_CSRF_GUIDANCE =
+  "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.";
 const NO_MODULE_SCOPE_TIME_GUIDANCE =
   "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.";
 const NO_PLAYWRIGHT_ELAPSED_WAIT_GUIDANCE =
@@ -41,6 +43,7 @@ const FETCH_UNHANDLED_GUIDANCE =
   "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.";
 const FETCH_BEFORE_STATUS_GUIDANCE =
   "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.";
+const CSRF_NEGATIVE_COUNT = 6;
 const MODULE_TIME_NEGATIVE_COUNT = 4;
 const ELAPSED_WAIT_NEGATIVE_COUNT = 11;
 const RECURSIVE_RM_NEGATIVE_COUNT = 8;
@@ -97,13 +100,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "require-start-csrf-middleware",
     "require-start-csrf-middleware.ts",
-    [
-      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
-      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
-      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
-      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
-      "This createStart callback omits CSRF middleware, so cross-site requests can run server functions. Add a createCsrfMiddleware binding before app bindings: `const csrf = createCsrfMiddleware(); createStart(() => ({ requestMiddleware: [csrf, appBindingsMiddleware] }));`.",
-    ],
+    repeat(REQUIRE_START_CSRF_GUIDANCE, CSRF_NEGATIVE_COUNT),
   ],
   [
     "no-module-scope-time",
