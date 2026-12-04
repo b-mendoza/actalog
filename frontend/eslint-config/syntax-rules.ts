@@ -29,6 +29,10 @@ const restrictedSyntax = [
       "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
   },
   {
+    selector: dynamicImportSelector(String.raw`^zod\x2f`),
+    message: "Import Zod from the zod package root, not from a subpath.",
+  },
+  {
     selector:
       "CallExpression[callee.type=/^(FunctionExpression|ArrowFunctionExpression)$/]",
     message:
