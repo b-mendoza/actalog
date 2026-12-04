@@ -41,11 +41,4 @@ export const toolingRules = defineConfig(
         SEVERITY_LEVELS.Error,
     },
   },
-  {
-    files: ["**/playwright.config.ts"],
-    rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-playwright-web-server`]:
-        SEVERITY_LEVELS.Error,
-    },
-  },
 );

@@ -18,7 +18,6 @@ const RULE_IDS = {
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
-  PlaywrightWebServer: `${PLUGIN_NAMES.Actalog}/no-playwright-web-server`,
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
@@ -101,13 +100,13 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects webServer in the Playwright config",
     "playwright.config.ts",
-    [RULE_IDS.PlaywrightWebServer],
+    [RULE_IDS.RestrictedSyntax],
     "export default { webServer: {} };",
   ],
   [
     "rejects webServer in a nested Playwright config",
     "e2e/playwright.config.ts",
-    [RULE_IDS.PlaywrightWebServer],
+    [RULE_IDS.RestrictedSyntax],
     "export default { webServer: {} };",
   ],
   [

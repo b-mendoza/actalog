@@ -14,8 +14,6 @@ const REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE =
   "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.";
 const NO_E2E_NETWORK_MOCK_GUIDANCE =
   "route, routeFromHAR, and routeWebSocket replace real network behavior in an end-to-end test. Remove the mocking call and use the real frontend and backend services.";
-const NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE =
-  "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
 const NO_TEST_OBJECT_TYPE_GUIDANCE =
   "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
 const NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE =
@@ -183,11 +181,6 @@ export const fixtureCases: readonly FixtureCase[] = [
       NO_E2E_NETWORK_MOCK_GUIDANCE,
       NO_E2E_NETWORK_MOCK_GUIDANCE,
     ],
-  ],
-  [
-    "no-playwright-web-server",
-    "no-playwright-web-server.ts",
-    [NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE, NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE],
   ],
   [
     "no-test-object-type",

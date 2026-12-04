@@ -45,6 +45,68 @@ const restrictedSyntax = [
   },
 ];
 
+interface SyntaxRestriction {
+  selector: string;
+  message: string;
+}
+interface ScopedSyntaxPolicy {
+  files: string[];
+  ignores?: string[];
+  restrictions: SyntaxRestriction[];
+}
+
+const scopedSyntaxPolicies: ScopedSyntaxPolicy[] = [
+  {
+    files: ["**/playwright.config.ts"],
+    restrictions: [
+      {
+        selector:
+          "Property:matches([key.name='webServer'], [key.value='webServer'])",
+        message:
+          "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
+      },
+    ],
+  },
+];
+
+interface SyntaxCombination {
+  files: string[][];
+  ignores: string[];
+  restrictions: SyntaxRestriction[];
+}
+
+// Flat config replaces rule options. Each intersection comes after its subsets,
+// so the last matching block contains every restriction that applies to the file.
+const combinations: SyntaxCombination[] = [
+  { files: [[]], ignores: [], restrictions: [] },
+];
+for (const { files, ignores = [], restrictions } of scopedSyntaxPolicies) {
+  combinations.push(
+    ...combinations.map((previous) => ({
+      files: previous.files.flatMap((patterns) =>
+        files.map((file) => [...patterns, file]),
+      ),
+      ignores: [...previous.ignores, ...ignores],
+      restrictions: [...previous.restrictions, ...restrictions],
+    })),
+  );
+}
+
+export const scopedSyntaxRules = combinations.slice(1).map(
+  ({ files, ignores, restrictions }) =>
+    ({
+      files,
+      ignores,
+      rules: {
+        "no-restricted-syntax": [
+          SEVERITY_LEVELS.Error,
+          ...restrictedSyntax,
+          ...restrictions,
+        ],
+      },
+    }) satisfies Linter.Config,
+);
+
 export const syntaxRules = {
   "no-restricted-syntax": [SEVERITY_LEVELS.Error, ...restrictedSyntax],
   "object-shorthand": SEVERITY_LEVELS.Error,
