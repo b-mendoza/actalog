@@ -12,3 +12,10 @@ func joinedURLs(accountID string, path string) []string {
 		fmt.Sprintf("https://%s.example.test", accountID),    // want "build this URL with url.URL and set each part in its own field"
 	}
 }
+
+func equivalentURLJoins(host string) []string {
+	return []string{
+		( // want "build this URL with url.URL and set each part in its own field"
+		"https://" + host) + "/items",
+	}
+}

@@ -13,3 +13,9 @@ func allowedText(name string, baseURL string) []string {
 		fmt.Sprintf("file %s", name),
 	}
 }
+
+func notASchemeJoin(host string) []string {
+	return []string{
+		host + ("https://" + host),
+	}
+}

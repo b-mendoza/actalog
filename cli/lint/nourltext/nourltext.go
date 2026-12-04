@@ -17,6 +17,8 @@ import (
 const diagnosticMessage = "build this URL with url.URL and set each part in its own field; " +
 	"joining URL text lets input change the scheme, host, or path"
 
+const httpsScheme = "https://"
+
 // Analyzer reports text joins and fmt.Sprintf formats that start with an HTTP URL scheme.
 var Analyzer = &analysis.Analyzer{
 	Name:     "nourltext",
@@ -38,7 +40,7 @@ func run(pass *analysis.Pass) (any, error) {
 func joinsURL(info *types.Info, cursor inspector.Cursor) bool {
 	switch expression := cursor.Node().(type) {
 	case *ast.BinaryExpr:
-		return joinsURLText(info, expression)
+		return joinsURLText(info, cursor, expression)
 	case *ast.CallExpr:
 		return joinsURLInCall(info, expression)
 	default:
@@ -46,15 +48,21 @@ func joinsURL(info *types.Info, cursor inspector.Cursor) bool {
 	}
 }
 
-func joinsURLText(info *types.Info, join *ast.BinaryExpr) bool {
+func joinsURLText(info *types.Info, cursor inspector.Cursor, join *ast.BinaryExpr) bool {
 	if join.Op != token.ADD || info.Types[join].Value != nil {
 		return false
 	}
-	return startsWithURLScheme(info, join.X)
+	// Report the whole chain once, independent of its parentheses.
+	parent, _ := throughParentheses(cursor).Parent().Node().(*ast.BinaryExpr)
+	return (parent == nil || parent.Op != token.ADD) && hasURLScheme(leadingText(info, join))
 }
 
 func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
-	return len(call.Args) > 1 && isFunction(typeutil.Callee(info, call), "fmt", "Sprintf") && startsWithURLScheme(info, call.Args[0])
+	if len(call.Args) < 2 {
+		return false
+	}
+	format, _ := constantText(info, call.Args[0])
+	return hasURLScheme(format) && isFunction(typeutil.Callee(info, call), "fmt", "Sprintf")
 }
 
 func isFunction(object types.Object, path string, name string) bool {
@@ -62,11 +70,38 @@ func isFunction(object types.Object, path string, name string) bool {
 	return ok && function.Name() == name && function.Pkg() != nil && function.Pkg().Path() == path
 }
 
-func startsWithURLScheme(typeInfo *types.Info, expression ast.Expr) bool {
-	value := typeInfo.Types[expression].Value
+func hasURLScheme(text string) bool {
+	text = strings.ToLower(text)
+	return strings.HasPrefix(text, "http://") || strings.HasPrefix(text, httpsScheme)
+}
+
+func constantText(info *types.Info, expression ast.Expr) (string, bool) {
+	value := info.Types[expression].Value
 	if value == nil || value.Kind() != constant.String {
-		return false
+		return "", false
 	}
-	text := strings.ToLower(constant.StringVal(value))
-	return strings.HasPrefix(text, "http://") || strings.HasPrefix(text, "https://")
+	return constant.StringVal(value), true
+}
+
+func leadingText(info *types.Info, expression ast.Expr) string {
+	for {
+		if text, ok := constantText(info, expression); ok {
+			return text
+		}
+		join, ok := ast.Unparen(expression).(*ast.BinaryExpr)
+		if !ok || join.Op != token.ADD {
+			return ""
+		}
+		expression = join.X
+	}
+}
+
+func throughParentheses(cursor inspector.Cursor) inspector.Cursor {
+	for parent := cursor.Parent(); parent.Node() != nil; parent = parent.Parent() {
+		if _, isParenthesis := parent.Node().(*ast.ParenExpr); !isParenthesis {
+			break
+		}
+		cursor = parent
+	}
+	return cursor
 }
