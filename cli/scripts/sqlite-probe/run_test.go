@@ -291,24 +291,6 @@ func TestDriverVersionMissing(t *testing.T) {
 }
 
 func TestRunDriverIdentity(t *testing.T) {
-	for _, tc := range []struct{ name, flag, why string }{
-		{"no build information", "-ldflags=-X=runtime.modinfo=", "probe: build information is absent\n"},
-		{"replaced driver", "-modfile=" + replacedModfile(t), "probe: module " + driverModule + " has a replacement\n"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			parent := privateParent(t)
-			status, out, diag := runChild(t, buildProbe(t, tc.flag), runArgs(filepath.Join(parent, "store"))...)
-			if status != 1 || out != "" || diag != tc.why {
-				t.Fatalf("status=%d stdout=%q stderr=%q", status, out, diag)
-			}
-			checkEntries(t, parent, nil)
-		})
-	}
-}
-
-// replacedModfile returns a copy of go.mod that replaces the driver module with the same version of that module.
-func replacedModfile(t *testing.T) string {
-	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), childDeadline)
 	defer cancel()
 	list := exec.CommandContext(ctx, "go", "list", "-m", "-f", "replace {{.Path}} => {{.Path}} {{.Version}}", driverModule)
@@ -325,7 +307,21 @@ func replacedModfile(t *testing.T) string {
 	if err := errors.Join(root.WriteFile("go.mod", append(mod, replace...), 0o600), root.WriteFile("go.sum", sum, 0o600), root.Close()); err != nil {
 		t.Fatal(err)
 	}
-	return filepath.Join(dir, "go.mod")
+	modfile := filepath.Join(dir, "go.mod")
+	cancel()
+	for _, tc := range []struct{ name, flag, why string }{
+		{"no build information", "-ldflags=-X=runtime.modinfo=", "probe: build information is absent\n"},
+		{"replaced driver", "-modfile=" + modfile, "probe: module " + driverModule + " has a replacement\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := privateParent(t)
+			status, out, diag := runChild(t, buildProbe(t, tc.flag), runArgs(filepath.Join(parent, "store"))...)
+			if status != 1 || out != "" || diag != tc.why {
+				t.Fatalf("status=%d stdout=%q stderr=%q", status, out, diag)
+			}
+			checkEntries(t, parent, nil)
+		})
+	}
 }
 
 func TestRunWithoutBaseline(t *testing.T) {
