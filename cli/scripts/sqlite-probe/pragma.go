@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"strings"
 )
 
@@ -16,13 +15,13 @@ var pragmaReads = []string{
 	"PRAGMA checkpoint_fullfsync",
 }
 
-func readPragmas(ctx context.Context, conn *sql.Conn, report *[]byte) error {
+func (w *workload) readPragmas(ctx context.Context) error {
 	for _, query := range pragmaReads {
 		var value string
-		if err := conn.QueryRowContext(ctx, query).Scan(&value); err != nil {
+		if err := w.conn.QueryRowContext(ctx, query).Scan(&value); err != nil {
 			return err
 		}
-		*report = append(*report, ("effective." + strings.TrimPrefix(query, "PRAGMA ") + "=" + value + "\n")...)
+		w.report = append(w.report, ("effective." + strings.TrimPrefix(query, "PRAGMA ") + "=" + value + "\n")...)
 	}
 	return nil
 }
