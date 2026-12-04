@@ -224,10 +224,6 @@ linters:
     mnd:
       ignored-numbers:
         - "2"
-    modernize:
-      disable:
-        # noemptyinterface owns empty-interface policy.
-        - any
     nestif:
       min-complexity: 2
     nilnil:
