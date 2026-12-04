@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/felixge/httpsnoop"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
@@ -59,8 +60,13 @@ func TestRequestErrorLogsReceiveValidatedAnalyticsBindings(t *testing.T) {
 	request.Header.Set("X-POSTHOG-DISTINCT-ID", "browser-id")
 	request.Header.Set("X-POSTHOG-SESSION-ID", "browser-session")
 
+	writer := httpsnoop.Wrap(httptest.NewRecorder(), httpsnoop.Hooks{
+		Write: func(httpsnoop.WriteFunc) httpsnoop.WriteFunc {
+			return func([]byte) (int, error) { panic("response write panic") }
+		},
+	})
 	require.Panics(t, func() {
-		server.Handler.ServeHTTP(&panicResponseWriter{ResponseRecorder: httptest.NewRecorder()}, request)
+		server.Handler.ServeHTTP(writer, request)
 	})
 
 	require.Equal(t, []requestErrorLogRecord{
@@ -93,15 +99,15 @@ func (observer *contextLogHandler) Handle(ctx context.Context, record slog.Recor
 	return nil
 }
 
-type panicResponseWriter struct{ *httptest.ResponseRecorder }
-
-func (*panicResponseWriter) Write([]byte) (int, error) { panic("response write panic") }
-
 func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 	t.Parallel()
 
 	responseWriteErr := errors.New("response write failure sentinel")
-	writer := &failingResponseWriter{ResponseRecorder: httptest.NewRecorder(), err: responseWriteErr}
+	writer := httpsnoop.Wrap(httptest.NewRecorder(), httpsnoop.Hooks{
+		Write: func(httpsnoop.WriteFunc) httpsnoop.WriteFunc {
+			return func([]byte) (int, error) { return 0, responseWriteErr }
+		},
+	})
 	var logs bytes.Buffer
 	server := newServer(0, slog.New(slog.NewJSONHandler(&logs, nil)))
 	request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
@@ -113,15 +119,6 @@ func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 		{Level: "ERROR", Message: "could not write JSON response", Error: responseWriteErr.Error()},
 		{Level: "INFO", Message: "request completed"},
 	}, readStartupLogs(t, logs.Bytes()))
-}
-
-type failingResponseWriter struct {
-	*httptest.ResponseRecorder
-	err error
-}
-
-func (writer *failingResponseWriter) Write([]byte) (int, error) {
-	return 0, writer.err
 }
 
 func TestDispatchUsageSkipsConfiguration(t *testing.T) {
@@ -536,12 +533,16 @@ func requireDispatchAbsent(t *testing.T, path string) {
 	require.ErrorIs(t, err, fs.ErrNotExist, "expected absent path: %s", path)
 }
 
+type failingWriter struct{ err error }
+
+func (writer failingWriter) Write([]byte) (int, error) { return 0, writer.err }
+
 func TestDispatchOutputFailureKeepsCompletedSnapshotLocal(t *testing.T) {
 	repo, dataDir := newDispatchRepository(t), t.TempDir()
 	t.Setenv("ACTALOG_DATA_DIR", dataDir)
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	require.NoError(t, os.WriteFile(filepath.Join(repo, "file.txt"), []byte("saved\n"), 0o600))
-	writer := &failingResponseWriter{err: errors.New("output write sentinel")}
+	writer := failingWriter{err: errors.New("output write sentinel")}
 	require.Equal(t, 1, dispatch(t.Context(), []string{"snapshot", "--repo", repo}, writer, forbidStartup(t)))
 	log := readDispatchFile(t, filepath.Join(dataDir, "git", "log.jsonl"))
 	result := decodeDispatchResult(t, log)
