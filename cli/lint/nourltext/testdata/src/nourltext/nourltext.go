@@ -37,6 +37,12 @@ func formatWithInitializedLocal(host string) string {
 	return render("https://%s", host) // want "build this URL with url.URL and set each part in its own field"
 }
 
+func formatWithAssignedLocal(host string) string {
+	var render func(string, ...any) string
+	render = fmt.Sprintf
+	return render("https://%s", host) // want "build this URL with url.URL and set each part in its own field"
+}
+
 func formatWithSpread(host string) string {
 	render := fmt.Sprintf
 	return render("https://%s", []any{host}...) // want "build this URL with url.URL and set each part in its own field"

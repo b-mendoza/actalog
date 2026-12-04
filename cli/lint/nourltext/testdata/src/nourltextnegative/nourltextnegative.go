@@ -47,6 +47,13 @@ func callCapturedFormatter(host string) string {
 	return call()
 }
 
+func assignFormatterInClosure(host string) string {
+	var render func(string, ...any) string
+	assign := func() { render = fmt.Sprintf }
+	assign()
+	return render("https://%s", host)
+}
+
 func callPackageFormatter(host string) string {
 	packageFormatter = fmt.Sprintf
 	return packageFormatter("https://%s", host)

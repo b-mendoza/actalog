@@ -157,7 +157,7 @@ func formatterWrites(info *types.Info, function inspector.Cursor) map[*types.Var
 		if !isWrite {
 			continue
 		}
-		if _, assigned := writes[variable]; assigned || !isSprintfValue(info, value) || info.Defs[identifier] != variable {
+		if _, assigned := writes[variable]; assigned || !isSprintfValue(info, value) || enclosingFunction(use) != function {
 			// Keep the entry so a later write cannot make an ambiguous binding valid.
 			writes[variable] = token.NoPos
 			continue
