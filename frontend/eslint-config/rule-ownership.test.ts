@@ -49,6 +49,11 @@ const parityOwners = [
     eslintRule: "n/no-path-concat",
     file: "scripts/write-oxlintrc.ts",
   },
+  {
+    oxlintRule: "vitest/no-focused-tests",
+    eslintRule: "vitest/no-focused-tests",
+    file: "src/example.mod.test.tsx",
+  },
 ];
 
 const distinctRulePairs: Record<string, string> = {

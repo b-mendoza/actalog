@@ -113,6 +113,22 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   // Node parity failures.
   // Oxlint misses concatenation with import.meta.dirname or .filename.
   "node/no-path-concat",
+
+  // Vitest parity failures.
+  // Oxlint misses tests skipped with an options object.
+  "vitest/no-disabled-tests",
+  // Oxlint misses tests focused with an options object.
+  "vitest/no-focused-tests",
+  // Oxlint reports assertions inside vi.defineHelper.
+  "vitest/no-standalone-expect",
+  // Oxlint misses assertions nested under describe.concurrent.
+  "vitest/require-local-test-context-for-concurrent-snapshots",
+  // Oxlint reports valid expect.assert calls.
+  "vitest/valid-expect",
+  // Oxlint misses assertions in an unreturned promise.
+  "vitest/valid-expect-in-promise",
+  // Oxlint misses pending tests marked by the API or an options object.
+  "vitest/warn-todo",
 ]);
 
 export const policyConfigs = defineConfig(
