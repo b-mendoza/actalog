@@ -56,7 +56,7 @@ const isInVitestHook = (
   const call = owner.parent;
   return (
     call.type === AST_NODE_TYPES.CallExpression &&
-    call.arguments.some((argument) => argument === owner) &&
+    call.arguments.includes(owner) &&
     doesReferToModuleExport(call.callee, context, hook)
   );
 };
