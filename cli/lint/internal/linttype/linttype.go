@@ -4,7 +4,25 @@ package linttype
 import (
 	"go/types"
 	"iter"
+
+	"golang.org/x/tools/go/types/typeutil"
 )
+
+// ResponseWriterInterface returns the net/http.ResponseWriter interface in the package dependencies, or nil if absent.
+func ResponseWriterInterface(pkg *types.Package) *types.Interface {
+	for _, dependency := range typeutil.Dependencies(pkg) {
+		if dependency.Path() != "net/http" {
+			continue
+		}
+		object := dependency.Scope().Lookup("ResponseWriter")
+		if object == nil {
+			return nil
+		}
+		responseWriter, _ := object.Type().Underlying().(*types.Interface)
+		return responseWriter
+	}
+	return nil
+}
 
 // IsNamed reports whether valueType resolves to the named type in the given package.
 func IsNamed(valueType types.Type, packagePath string, name string) bool {

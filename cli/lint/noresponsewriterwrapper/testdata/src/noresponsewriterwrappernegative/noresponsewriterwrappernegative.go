@@ -1,6 +1,9 @@
 package noresponsewriterwrappernegative
 
-import "net/http"
+import (
+	"net/http"
+	"net/http/httptest"
+)
 
 type statusOnly struct{ writer http.ResponseWriter }
 
@@ -14,3 +17,7 @@ type ResponseWriter struct{}
 type lookalike struct{ ResponseWriter }
 
 func (lookalike) Write([]byte) (int, error) { return 0, nil }
+
+type report struct{ recorder *httptest.ResponseRecorder }
+
+func (r report) Write() string { return r.recorder.Body.String() }
