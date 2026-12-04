@@ -17,6 +17,10 @@ func configuredClient(timeout time.Duration) *http.Client {
 	return &http.Client{Timeout: timeout}
 }
 
+type clientPtr *http.Client
+
+var positional = []clientPtr{{nil, nil, nil, time.Second}}
+
 func clients(transport http.RoundTripper) (*http.Client, Client, *Client) {
 	return &http.Client{Transport: transport, Timeout: time.Second}, Client{}, new(Client)
 }
