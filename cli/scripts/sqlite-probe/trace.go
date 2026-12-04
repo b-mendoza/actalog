@@ -150,8 +150,8 @@ type file struct {
 	path, name                                      string
 	linked                                          bool
 	open, creates, removes, truncates, unlinkedOpen int
-	size, peak                                      int64
-	peakLine                                        int
+	size                                            int64
+	peak                                            peak
 }
 type writeCount struct {
 	calls int
@@ -527,10 +527,7 @@ func (r *replay) truncate(f *file, size int64) {
 func (r *replay) resize(f *file, size int64) {
 	r.bytes += size - f.size
 	f.size = size
-	if size > f.peak {
-		f.peak = size
-		f.peakLine = r.lines
-	}
+	f.peak.observe(size, r.lines, r.active.name)
 	r.bytePeak.observe(r.bytes, r.lines, r.active.name)
 }
 
@@ -561,7 +558,7 @@ func (f *file) record() string {
 	if f.linked {
 		end = "present"
 	}
-	return fmt.Sprintf("file=%s creates=%d removes=%d truncates=%d unlinked_open=%d peak_bytes=%d peak_line=%d end=%s\n", f.name, f.creates, f.removes, f.truncates, f.unlinkedOpen, f.peak, f.peakLine, end)
+	return fmt.Sprintf("file=%s creates=%d removes=%d truncates=%d unlinked_open=%d peak_bytes=%d peak_line=%d end=%s\n", f.name, f.creates, f.removes, f.truncates, f.unlinkedOpen, f.peak.value, f.peak.line, end)
 }
 
 func (r *replay) summary() []byte {
