@@ -22,19 +22,20 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	if writerType := linttype.ResponseWriterInterface(pass.Pkg); writerType != nil {
-		errorType, _ := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
+		errorType := types.Universe.Lookup("error").Type()
+		errorMethod, _, _ := types.LookupFieldOrMethod(errorType, false, nil, "Error")
 		for _, file := range pass.Files {
-			checkFile(pass, file, errorType, writerType)
+			checkFile(pass, file, errorMethod, writerType)
 		}
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func checkFile(pass *analysis.Pass, file *ast.File, errorType *types.Interface, writerType *types.Interface) {
+func checkFile(pass *analysis.Pass, file *ast.File, errorMethod types.Object, writerType *types.Interface) {
 	for node := range ast.Preorder(file) {
 		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType) {
-			reportErrorTextArguments(pass, errorType, call)
+			reportErrorTextArguments(pass, errorMethod, call)
 		}
 	}
 }
@@ -77,24 +78,23 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 	return false
 }
 
-func reportErrorTextArguments(pass *analysis.Pass, errorType *types.Interface, call *ast.CallExpr) {
+func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
 	for _, argument := range call.Args {
 		for node := range ast.Preorder(argument) {
-			if isErrorTextCall(pass.TypesInfo, errorType, node) {
-				pass.Reportf(node.Pos(), diagnosticMessage)
+			if call, ok := node.(*ast.CallExpr); ok {
+				checkErrorTextCall(pass, errorMethod, call)
 			}
 		}
 	}
 }
 
-// isErrorTextCall reports whether node is a call of Error() on a value that implements error.
-func isErrorTextCall(typeInfo *types.Info, errorType *types.Interface, node ast.Node) bool {
-	call, isCall := node.(*ast.CallExpr)
-	if !isCall || len(call.Args) != 0 {
-		return false
+func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
+	if selection := methodSelection(pass.TypesInfo, call.Fun); selection != nil {
+		method := selection.Obj()
+		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
+			pass.Reportf(call.Pos(), diagnosticMessage)
+		}
 	}
-	selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	return isSelector && selector.Sel.Name == "Error" && types.Implements(typeInfo.TypeOf(selector.X), errorType)
 }
 
 func methodSelection(info *types.Info, expression ast.Expr) *types.Selection {

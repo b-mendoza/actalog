@@ -24,3 +24,11 @@ func bufferWrites(w http.ResponseWriter, buffer *bytes.Buffer, err error) {
 	_, _ = fmt.Fprint(buffer, err.Error())
 	_, _ = fmt.Fprint(buffer, w, err.Error())
 }
+
+type publicMessage struct {
+	Error func() string
+}
+
+func fieldCall(w http.ResponseWriter, message publicMessage) {
+	http.Error(w, message.Error(), http.StatusBadRequest)
+}
