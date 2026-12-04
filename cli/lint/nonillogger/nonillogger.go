@@ -46,7 +46,7 @@ func comparesLoggerWithNil(typeInfo *types.Info, operand ast.Expr, other ast.Exp
 }
 
 func isLoggerPointer(operandType types.Type) bool {
-	pointer, isPointer := types.Unalias(operandType).(*types.Pointer)
+	pointer, isPointer := operandType.Underlying().(*types.Pointer)
 	if !isPointer {
 		return false
 	}

@@ -2,6 +2,12 @@ package nonillogger
 
 import "log/slog"
 
+type loggerPtr *slog.Logger
+
+func definedPointerNilCheck(logger loggerPtr) bool {
+	return logger == nil // want "remove this nil check"
+}
+
 type service struct {
 	logger *slog.Logger
 }
