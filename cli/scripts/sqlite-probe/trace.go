@@ -71,7 +71,6 @@ func traceCallNames() []string {
 }
 
 type call struct {
-	line                                        int
 	thread, name, fd, at, path, rfd, rat, errno string
 	flags                                       []string
 	deleted, hasMode                            bool
@@ -121,7 +120,7 @@ func (f fields) path(name string) string {
 	return filepath.Join(f.text("at"), arg)
 }
 
-func decode(line int, text string) (call, error) {
+func decode(text string) (call, error) {
 	m := linePattern.FindStringSubmatch(text)
 	if m == nil {
 		return call{}, errors.New("not a call line")
@@ -139,7 +138,7 @@ func decode(line int, text string) (call, error) {
 			return call{}, err
 		}
 		return call{
-			line: line, thread: m[1], name: form.name, fd: f.text("fd"), at: f.text("at"), path: f.path(form.name),
+			thread: m[1], name: form.name, fd: f.text("fd"), at: f.text("at"), path: f.path(form.name),
 			flags: strings.Split(f.text("flags"), "|"), deleted: f.text("deleted") != "", hasMode: f.text("mode") != "",
 			rfd: f.text("rfd"), rat: f.text("rat"), errno: f.text("errno"), size: f.number("size"), offset: f.number("offset"), ret: f.number("ret"),
 		}, nil
@@ -220,7 +219,7 @@ func (r *replay) consume(text string) error {
 	if r.lines > maxTraceLines {
 		return errors.New("trace line limit exceeded")
 	}
-	c, err := decode(r.lines, text)
+	c, err := decode(text)
 	if err != nil {
 		return err
 	}
@@ -243,19 +242,19 @@ func (r *replay) marker(c *call) error {
 	}
 	switch edge {
 	case edgeBegin:
-		return r.begin(name, c.line)
+		return r.begin(name)
 	case edgeEnd:
-		return r.end(name, c.line)
+		return r.end(name)
 	default:
 		return errors.New("unknown marker edge")
 	}
 }
 
-func (r *replay) begin(name string, line int) error {
+func (r *replay) begin(name string) error {
 	if r.active != nil || !r.next(name) {
 		return fmt.Errorf("unexpected begin: %s", name)
 	}
-	r.active = &operation{name: name, first: line, writes: make(map[string]writeCount)}
+	r.active = &operation{name: name, first: r.lines, writes: make(map[string]writeCount)}
 	r.ops = append(r.ops, r.active)
 	return nil
 }
@@ -275,7 +274,7 @@ func (r *replay) next(name string) bool {
 	}
 }
 
-func (r *replay) end(name string, line int) error {
+func (r *replay) end(name string) error {
 	op := r.active
 	if op == nil || op.name != name {
 		return fmt.Errorf("unexpected end: %s", name)
@@ -289,7 +288,7 @@ func (r *replay) end(name string, line int) error {
 			r.oneSync++
 		}
 	}
-	op.last = line
+	op.last = r.lines
 	r.last = name
 	r.active = nil
 	return nil
@@ -384,7 +383,7 @@ func (r *replay) name(path string) string {
 func (r *replay) applyResult(c *call) error {
 	if c.errno != "" {
 		r.active.failed++
-		r.failed = append(r.failed, fmt.Sprintf("failed line=%d op=%s call=%s file=%s errno=%s", c.line, r.active.name, c.name, r.name(c.path), c.errno))
+		r.failed = append(r.failed, fmt.Sprintf("failed line=%d op=%s call=%s file=%s errno=%s", r.lines, r.active.name, c.name, r.name(c.path), c.errno))
 		// Linux releases a valid descriptor before reporting a late close error.
 		if c.name != "close" {
 			return nil
@@ -466,7 +465,7 @@ func (r *replay) open(c *call, f *file) error {
 	}
 	f.open++
 	r.fds[c.rfd] = f
-	r.fdPeak.observe(int64(len(r.fds)), c.line, r.active.name)
+	r.fdPeak.observe(int64(len(r.fds)), r.lines, r.active.name)
 	return nil
 }
 
