@@ -62,13 +62,17 @@ func reportForbiddenFunction(pass *analysis.Pass, cursor inspector.Cursor, funct
 }
 
 func inFuzzTarget(typeInfo *types.Info, literal inspector.Cursor) bool {
-	for enclosing := range literal.Enclosing((*ast.CallExpr)(nil)) {
-		call, _ := enclosing.Node().(*ast.CallExpr)
-		if len(call.Args) != 1 || ast.Unparen(call.Args[0]) != literal.Node() {
-			return false
-		}
-		function, _ := typeutil.Callee(typeInfo, call).(*types.Func)
-		return function != nil && function.Pkg() != nil && function.Pkg().Path() == "testing" && function.Name() == "Fuzz"
+	argument := literal.UnparenEnclosing()
+	kind, index := argument.ParentEdge()
+	if kind != edge.CallExpr_Args {
+		return false
 	}
-	return false
+	call, _ := argument.Parent().Node().(*ast.CallExpr)
+	// The callback is last, whether the receiver is bound or passed first.
+	return index == len(call.Args)-1 && isFuzzMethod(typeutil.Callee(typeInfo, call))
+}
+
+func isFuzzMethod(callee types.Object) bool {
+	function, ok := callee.(*types.Func)
+	return ok && function.FullName() == "(*testing.F).Fuzz"
 }

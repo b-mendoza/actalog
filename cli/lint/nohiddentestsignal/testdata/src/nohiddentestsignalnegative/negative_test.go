@@ -18,3 +18,7 @@ func FuzzRejectInput(f *testing.F) {
 		func() { t.Skip("empty input") }()
 	}))
 }
+
+func FuzzMethodExpression(f *testing.F) {
+	(*testing.F).Fuzz(f, func(t *testing.T, data string) { t.Skip("unsupported input") })
+}
