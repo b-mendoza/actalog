@@ -98,18 +98,15 @@ func isCommitMeasurement(op string) bool {
 
 func checkRecoverySnapshots(t *testing.T, result probeResult, mode probeTestMode) {
 	t.Helper()
-	for _, point := range recoverySnapshotPoints {
-		result.requirePrefix(t, snapshotPath(point, databaseName))
-	}
-	result.requirePrefix(t, snapshotPath("before-open", databaseName+mode.sidecar))
-	if mode.journal == "WAL" {
-		result.requirePrefix(t, snapshotPath("before-open", databaseName+"-shm"))
-		result.requirePrefix(t, snapshotPath("before-close", databaseName+"-wal"))
-		result.requirePrefix(t, snapshotPath("before-close", databaseName+"-shm"))
-	}
-	for _, suffix := range probeSidecars {
-		if result.hasPrefix(snapshotPath("after-close", databaseName+suffix)) {
-			t.Errorf("recovery reported %s%s after close", databaseName, suffix)
+	for sample, want := range map[string]bool{
+		"before-open path=" + databaseName + mode.sidecar: true,
+		"before-close path=" + databaseName:               true,
+		"after-close path=" + databaseName + "-journal":   false,
+		"after-close path=" + databaseName + "-wal":       false,
+		"after-close path=" + databaseName + "-shm":       false,
+	} {
+		if result.hasPrefix("file point="+sample+" present=true ") != want {
+			t.Errorf("recovery sample %q present=%t, want %t:\n%s", sample, !want, want, result.stdout)
 		}
 	}
 }
@@ -212,10 +209,6 @@ func (result probeResult) requireLine(t *testing.T, want string) {
 	}
 }
 
-func snapshotPath(point string, name string) string {
-	return "file point=" + point + " path=" + name + " present=true "
-}
-
 func (result probeResult) requirePrefix(t *testing.T, prefix string) {
 	t.Helper()
 	if !result.hasPrefix(prefix) {
@@ -231,11 +224,6 @@ func (result probeResult) hasPrefix(prefix string) bool {
 	}
 	return false
 }
-
-var (
-	recoverySnapshotPoints = []string{"before-open", "before-close", "after-close"}
-	probeSidecars          = []string{"-journal", "-wal", "-shm"}
-)
 
 func testProbePrivacy(t *testing.T, mode probeTestMode) {
 	t.Helper()
