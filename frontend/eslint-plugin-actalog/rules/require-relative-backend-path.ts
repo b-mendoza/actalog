@@ -18,11 +18,13 @@ const hasRelativePath = (argument: TSESTree.Node | undefined): boolean => {
   );
 };
 
-const isRelativePrefix = (text: string | null): boolean =>
-  text != null &&
-  text.startsWith("/") &&
-  !text.startsWith("//") &&
-  !text.startsWith("/\\");
+const ASCII_TAB_OR_NEWLINE = /[\t\n\r]/gv;
+
+const isRelativePrefix = (text: string | null): boolean => {
+  if (text?.startsWith("/") !== true) return false;
+  const normalized = text.replaceAll(ASCII_TAB_OR_NEWLINE, "");
+  return !normalized.startsWith("//") && !normalized.startsWith("/\\");
+};
 
 export default defineRule({
   meta: {
