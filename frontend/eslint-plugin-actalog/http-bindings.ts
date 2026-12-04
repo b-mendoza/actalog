@@ -194,7 +194,10 @@ export const getHttpRequestKind = (
   context: RuleContext,
 ): "backend-client" | "ky" | null => {
   const callee = unwrapHttpExpression(node.callee);
-  if (getHttpBindingKind(callee, context) === "ky") return "ky";
+  const directKind = getHttpBindingKind(callee, context);
+  if (directKind === "backend-client" || directKind === "ky") {
+    return directKind;
+  }
   if (callee.type !== AST_NODE_TYPES.MemberExpression) return null;
   const method = getStaticPropertyName(callee);
   if (method == null || !HTTP_METHODS.has(method)) return null;

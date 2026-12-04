@@ -7,6 +7,7 @@ export function load(signal: AbortSignal) {
   const bindings = readBindings();
   const { httpClient: client } = bindings;
   client.get("/api/health", { signal }).json();
+  readBindings().httpClient("/api/health", { signal }).json();
   request("/api/health").json();
   request.get("/api/health").json();
   const fetchJson = request;
