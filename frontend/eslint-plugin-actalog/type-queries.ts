@@ -21,11 +21,22 @@ type ModuleExport = Readonly<{
 }>;
 
 // ESLint creates one context for each rule and each linted file. The cache
-// keeps a module lookup for the duration of that file.
+// keeps module and export lookups for the duration of that file.
 const moduleSymbolCache = new WeakMap<
   RuleContext,
   Map<string, ts.Symbol | undefined>
 >();
+
+const getSymbolCache = (
+  context: RuleContext,
+): Map<string, ts.Symbol | undefined> => {
+  let cache = moduleSymbolCache.get(context);
+  if (cache == null) {
+    cache = new Map();
+    moduleSymbolCache.set(context, cache);
+  }
+  return cache;
+};
 
 export const getTypeServices = (
   context: RuleContext,
@@ -72,15 +83,12 @@ const getModuleSymbol = (
   program: ts.Program,
   moduleName: string,
 ): ts.Symbol | undefined => {
-  let modules = moduleSymbolCache.get(context);
-  if (modules == null) {
-    modules = new Map();
-    moduleSymbolCache.set(context, modules);
+  const cache = getSymbolCache(context);
+  const key = `module:${moduleName}`;
+  if (!cache.has(key)) {
+    cache.set(key, resolveModuleSymbol(context, program, moduleName));
   }
-  if (!modules.has(moduleName)) {
-    modules.set(moduleName, resolveModuleSymbol(context, program, moduleName));
-  }
-  return modules.get(moduleName);
+  return cache.get(key);
 };
 
 // `getAliasedSymbol` follows the full chain of imports and re-exports.
@@ -94,14 +102,23 @@ export const getExportSymbol = (
   program: ts.Program,
   { moduleName, exportName }: ModuleExport,
 ): ts.Symbol | undefined => {
+  const cache = getSymbolCache(context);
+  const key = `export:${moduleName}\0${exportName}`;
+  if (cache.has(key)) return cache.get(key);
   const moduleSymbol = getModuleSymbol(context, program, moduleName);
-  if (moduleSymbol == null) return undefined;
+  if (moduleSymbol == null) {
+    cache.set(key, undefined);
+    return undefined;
+  }
   const checker = program.getTypeChecker();
   const exported = checker.tryGetMemberInModuleExports(
     exportName,
     moduleSymbol,
   );
-  return exported == null ? undefined : resolveAlias(exported, checker);
+  const resolved =
+    exported == null ? undefined : resolveAlias(exported, checker);
+  cache.set(key, resolved);
+  return resolved;
 };
 
 // Returns the declarations of the exports after re-exports, or `undefined`
