@@ -91,19 +91,37 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 
 func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
 	for _, argument := range call.Args {
-		if literal := wrappedfunclit.Literal(argument, pass.TypesInfo); literal != nil && literal.Type.Results == nil {
+		if literal := wrappedfunclit.Literal(argument, pass.TypesInfo); literal != nil {
+			reportCallbackReturnText(pass, errorMethod, literal, aliases)
 			continue
 		}
 		reportErrorText(pass, errorMethod, argument, aliases)
 	}
 }
 
-func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node, aliases methodAliases) {
-	for node := range ast.Preorder(root) {
-		if call, ok := node.(*ast.CallExpr); ok {
-			checkErrorTextCall(pass, errorMethod, call, aliases)
+func reportCallbackReturnText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit, aliases methodAliases) {
+	ast.Inspect(literal.Body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.ReturnStmt:
+			reportErrorText(pass, errorMethod, node, aliases)
+			return false
 		}
-	}
+		return true
+	})
+}
+
+func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node, aliases methodAliases) {
+	ast.Inspect(root, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.CallExpr:
+			checkErrorTextCall(pass, errorMethod, node, aliases)
+		}
+		return true
+	})
 }
 
 func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
@@ -112,6 +130,10 @@ func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast
 		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
 			pass.Reportf(call.Pos(), diagnosticMessage)
 		}
+	}
+	// An immediately invoked literal supplies its result, not a callback.
+	if literal := wrappedfunclit.Literal(call.Fun, pass.TypesInfo); literal != nil {
+		reportErrorText(pass, errorMethod, literal.Body, aliases)
 	}
 }
 

@@ -58,3 +58,22 @@ func writePublic(w http.ResponseWriter, audit func()) {
 	audit()
 	http.Error(w, "fixed", http.StatusInternalServerError)
 }
+
+func writeCallbackText(w http.ResponseWriter, message func() string) {
+	http.Error(w, message(), http.StatusInternalServerError)
+}
+
+func callbackWithAudit(w http.ResponseWriter, err error) {
+	writeCallbackText(w, func() string {
+		fmt.Println(err.Error())
+		return "fixed"
+	})
+}
+
+func callbackWithNestedReturn(w http.ResponseWriter, err error) {
+	writeCallbackText(w, func() string {
+		auditText := func() string { return err.Error() }
+		fmt.Println(auditText())
+		return "fixed"
+	})
+}
