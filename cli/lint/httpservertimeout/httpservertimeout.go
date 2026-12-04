@@ -8,6 +8,8 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"actalog/lint/internal/linttype"
 )
 
 // Analyzer requires all four network timeouts on http.Server literals.
@@ -33,8 +35,7 @@ func isHTTPServer(valueType types.Type) bool {
 	if pointer, ok := types.Unalias(valueType).(*types.Pointer); ok {
 		valueType = pointer.Elem()
 	}
-	named, ok := types.Unalias(valueType).(*types.Named)
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == "Server"
+	return linttype.IsNamed(valueType, "net/http", "Server")
 }
 
 func checkTimeouts(pass *analysis.Pass, literal *ast.CompositeLit) {

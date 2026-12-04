@@ -7,6 +7,10 @@ import (
 
 type serverAlias = web.Server
 
+func makeLiteral[T interface{ web.Server }]() T {
+	return T{} // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
+}
+
 func servers() {
 	_ = web.Server{}                                                                                          // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
 	_ = []*serverAlias{{ReadHeaderTimeout: time.Second, ReadTimeout: time.Second, WriteTimeout: time.Second}} // want "IdleTimeout"
