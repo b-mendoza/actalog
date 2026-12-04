@@ -8,6 +8,27 @@ func definedPointerNilCheck(logger loggerPtr) bool {
 	return logger == nil // want "remove this nil check"
 }
 
+func genericNilCheck[T interface{ *slog.Logger }](logger T) bool {
+	return logger == nil // want "remove this nil check"
+}
+
+type loggerOrLocal interface{ *slog.Logger | loggerPtr }
+type loggerOrInt interface{ *slog.Logger | *int }
+
+func intersectedConstraint[T interface {
+	loggerOrLocal
+	loggerOrInt
+}](logger T) bool {
+	return logger == nil // want "remove this nil check"
+}
+
+func methodRestrictedConstraint[T interface {
+	*slog.Logger | *int
+	With(...any) *slog.Logger
+}](logger T) bool {
+	return logger == nil // want "remove this nil check"
+}
+
 type service struct {
 	logger *slog.Logger
 }

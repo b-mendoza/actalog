@@ -7,6 +7,8 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticMessage = "remove this nil check and require a non-nil *slog.Logger from the caller; " +
@@ -42,15 +44,5 @@ func reportNilLoggerCheck(pass *analysis.Pass, comparison *ast.BinaryExpr) {
 }
 
 func comparesLoggerWithNil(typeInfo *types.Info, operand ast.Expr, other ast.Expr) bool {
-	return typeInfo.Types[other].IsNil() && isLoggerPointer(typeInfo.TypeOf(operand))
-}
-
-func isLoggerPointer(operandType types.Type) bool {
-	pointer, isPointer := operandType.Underlying().(*types.Pointer)
-	if !isPointer {
-		return false
-	}
-	named, isNamed := types.Unalias(pointer.Elem()).(*types.Named)
-	return isNamed && named.Obj().Pkg() != nil &&
-		named.Obj().Pkg().Path() == "log/slog" && named.Obj().Name() == "Logger"
+	return typeInfo.Types[other].IsNil() && linttype.IsNamed(linttype.PointerElem(typeInfo.TypeOf(operand)), "log/slog", "Logger")
 }

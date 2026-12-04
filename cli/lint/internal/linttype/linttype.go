@@ -21,6 +21,11 @@ func Dereference(valueType types.Type) types.Type {
 	return exact
 }
 
+// PointerElem returns the element of a pointer or defined pointer, or nil if none.
+func PointerElem(valueType types.Type) types.Type {
+	return pointerElem(exactType(valueType))
+}
+
 func pointerElem(valueType types.Type) types.Type {
 	if valueType == nil {
 		return nil
