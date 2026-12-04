@@ -50,6 +50,11 @@ const parityOwners = [
     file: "scripts/write-oxlintrc.ts",
   },
   {
+    oxlintRule: "jsx-a11y/aria-role",
+    eslintRule: "jsx-a11y-x/aria-role",
+    file: "src/router.tsx",
+  },
+  {
     oxlintRule: "vitest/no-focused-tests",
     eslintRule: "vitest/no-focused-tests",
     file: "src/example.mod.test.tsx",

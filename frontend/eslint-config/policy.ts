@@ -129,6 +129,32 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "vitest/valid-expect-in-promise",
   // Oxlint misses pending tests marked by the API or an options object.
   "vitest/warn-todo",
+
+  // JSX accessibility parity failures.
+  // Oxlint misses a false alt expression.
+  "jsx-a11y/alt-text",
+  // Oxlint misses a bare aria-label attribute.
+  "jsx-a11y/aria-proptypes",
+  // Oxlint reports valid document header and footer roles.
+  "jsx-a11y/aria-role",
+  // Oxlint reports empty autocomplete attributes.
+  "jsx-a11y/autocomplete-valid",
+  // Oxlint misses non-focusable progress bars with click handlers.
+  "jsx-a11y/interactive-supports-focus",
+  // Oxlint misses table rows with a presentation role.
+  "jsx-a11y/no-interactive-element-to-noninteractive-role",
+  // Oxlint reports click handlers on progress bars.
+  "jsx-a11y/no-noninteractive-element-interactions",
+  // Oxlint misses lists with a menu role.
+  "jsx-a11y/no-noninteractive-element-to-interactive-role",
+  // Oxlint misses tab indices on noninteractive tab panels.
+  "jsx-a11y/no-noninteractive-tabindex",
+  // Oxlint misses context-menu handlers on static elements.
+  "jsx-a11y/no-static-element-interactions",
+  // Oxlint reports required ARIA props on custom components.
+  "jsx-a11y/role-has-required-aria-props",
+  // Oxlint misses unsupported ARIA props on document roles.
+  "jsx-a11y/role-supports-aria-props",
 ]);
 
 export const policyConfigs = defineConfig(
