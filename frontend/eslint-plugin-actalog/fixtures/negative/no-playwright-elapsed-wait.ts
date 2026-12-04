@@ -22,4 +22,8 @@ export async function testTypedReceivers(
   await maybePage?.waitForTimeout(500);
   await pageOrScheduler.waitForTimeout(500);
   await appPage.waitForTimeout(500);
+  const timeoutKey = "waitForTimeout";
+  await page[timeoutKey](500);
+  const fnKey = "waitForFunction";
+  await page[fnKey](() => Date.now() > 2500);
 }

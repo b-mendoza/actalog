@@ -2,7 +2,8 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { matchMemberFromModule } from "../type-queries.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { getMemberName, matchTypeMemberFromModule } from "../type-queries.ts";
 import {
   constValue,
   firstParameterOwner,
@@ -11,7 +12,29 @@ import {
   getStaticPropertyName,
   isGlobal,
   isWithin,
+  unwrapExpression,
 } from "../utilities.ts";
+
+const PLAYWRIGHT_WAIT_TARGETS = {
+  moduleName: "@playwright/test",
+  exportNames: ["Frame", "Page"],
+};
+
+const getPlaywrightWaitMethod = (
+  node: TSESTree.CallExpression,
+  context: RuleContext,
+): "waitForFunction" | "waitForTimeout" | null => {
+  const callee = unwrapExpression(node.callee);
+  if (callee.type !== AST_NODE_TYPES.MemberExpression) return null;
+  const method = getMemberName(callee, context);
+  if (method !== "waitForTimeout" && method !== "waitForFunction") return null;
+  return matchTypeMemberFromModule(callee.object, context, {
+    ...PLAYWRIGHT_WAIT_TARGETS,
+    memberName: method,
+  }) === "no-match"
+    ? null
+    : method;
+};
 
 const isClockRead = (
   node: TSESTree.MemberExpression,
@@ -71,16 +94,12 @@ export default defineRule({
         if (isClockRead(node, context.sourceCode)) clockReads.push(node);
       },
       CallExpression(node) {
-        const method = getStaticPropertyName(node.callee);
+        const method = getPlaywrightWaitMethod(node, context);
         if (method === "waitForTimeout") {
-          const isOtherReceiver =
-            node.callee.type === AST_NODE_TYPES.MemberExpression &&
-            matchMemberFromModule(node.callee, context, {
-              moduleName: "@playwright/test",
-              exportNames: ["Frame", "Page"],
-            }) === "no-match";
-          if (!isOtherReceiver) context.report({ node, messageId: "elapsed" });
-        } else if (method === "waitForFunction") waits.push(node);
+          context.report({ node, messageId: "elapsed" });
+        } else if (method === "waitForFunction") {
+          waits.push(node);
+        }
         const sleep = getResolverSleep(node, context.sourceCode);
         if (sleep != null) {
           context.report({ node: sleep, messageId: "elapsed" });
