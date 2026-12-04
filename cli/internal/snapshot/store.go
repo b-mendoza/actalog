@@ -58,9 +58,21 @@ type storeWalk struct {
 // A recovery operation can change a symlink in the work tree even if the
 // symlink points outside the work tree.
 func (store recoveryStore) checkStore() error {
-	check, err := loadRoots(store.repo)
+	workTree, err := os.Stat(store.repo.path)
 	if err != nil {
 		return err
+	}
+	commonDir, err := os.Stat(store.repo.commonDir)
+	if err != nil {
+		return err
+	}
+	root, err := os.Stat("/")
+	if err != nil {
+		return err
+	}
+	check := storeWalk{workTree: workTree, commonDir: commonDir}
+	if identityErr := check.checkIdentity(root); identityErr != nil {
+		return identityErr
 	}
 	parent := filepath.Dir(store.dataDir)
 	dir, err := check.walk("/", parent, strings.TrimPrefix(store.bundleDir, parent))
@@ -74,28 +86,10 @@ func (store recoveryStore) checkStore() error {
 	return check.inspectEntries(store)
 }
 
-func loadRoots(repo repository) (*storeWalk, error) {
-	workTree, err := os.Stat(repo.path)
-	if err != nil {
-		return nil, err
-	}
-	commonDir, err := os.Stat(repo.commonDir)
-	if err != nil {
-		return nil, err
-	}
-	root, err := os.Stat("/")
-	if err != nil {
-		return nil, err
-	}
-	check := &storeWalk{workTree: workTree, commonDir: commonDir}
-	err = check.checkIdentity(root)
-	return check, err
-}
-
 func (store recoveryStore) entriesToInspect() []string {
 	entries := []string{store.dataDir, store.logDir, store.bundleDir}
 	if store.dataDir == "/" {
-		return entries[1:] // loadRoots checked the root itself.
+		return entries[1:] // checkStore checked the root itself.
 	}
 	return entries
 }
