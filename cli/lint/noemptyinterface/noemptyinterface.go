@@ -110,7 +110,7 @@ func packageInterfaces(pkg *types.Package) []*types.Interface {
 // Referenced types include instances and anonymous API types that are not in
 // package scopes. Inspect each such type once without walking imports again.
 func referencedInterfaces(pass *analysis.Pass) []*types.Interface {
-	collector := interfaceCollector{seen: make(map[types.Type]bool)}
+	collector := interfaceCollector{pkg: pass.Pkg, seen: make(map[types.Type]bool)}
 	for identifier, object := range pass.TypesInfo.Uses {
 		if object.Pkg() == nil || object.Pkg() == pass.Pkg {
 			continue
@@ -124,6 +124,7 @@ func referencedInterfaces(pass *analysis.Pass) []*types.Interface {
 }
 
 type interfaceCollector struct {
+	pkg        *types.Package
 	seen       map[types.Type]bool
 	interfaces []*types.Interface
 }
@@ -135,9 +136,36 @@ func (c *interfaceCollector) add(typ types.Type) {
 	}
 	c.seen[typ] = true
 
-	if iface, ok := typ.Underlying().(*types.Interface); ok && iface.IsMethodSet() && iface.NumMethods() > 0 {
-		c.interfaces = append(c.interfaces, iface)
+	switch typ := typ.Underlying().(type) {
+	case *types.Interface:
+		if isExternalInterface(typ, c.pkg) {
+			c.interfaces = append(c.interfaces, typ)
+		}
+	case *types.Signature:
+		c.addSignature(typ)
 	}
+}
+
+func (c *interfaceCollector) addSignature(signature *types.Signature) {
+	for parameter := range signature.Params().Variables() {
+		c.add(parameter.Type())
+	}
+	for result := range signature.Results().Variables() {
+		c.add(result.Type())
+	}
+}
+
+func isExternalInterface(iface *types.Interface, pkg *types.Package) bool {
+	if !iface.IsMethodSet() || iface.NumMethods() == 0 {
+		return false
+	}
+	// Instantiating an external function can substitute a locally declared interface.
+	for method := range iface.Methods() {
+		if method.Pkg() == pkg {
+			return false
+		}
+	}
+	return true
 }
 
 func requiredExternalMethod(method *types.Func, interfaces []*types.Interface) bool {

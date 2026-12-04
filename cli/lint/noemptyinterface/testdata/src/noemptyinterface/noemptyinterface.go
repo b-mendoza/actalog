@@ -29,3 +29,11 @@ func (mismatchedAdapter) Scan(value any)   {} // want "replace the empty interfa
 func (mismatchedAdapter) Put(value string) {}
 
 var _ contract.Receiver[int]
+
+type localReceiver struct{}
+
+func (localReceiver) Local(value any) {} // want "replace the empty interface"
+
+func useLocal() {
+	_ = contract.Identity[interface{ Local(any) }](localReceiver{}) // want "replace the empty interface"
+}

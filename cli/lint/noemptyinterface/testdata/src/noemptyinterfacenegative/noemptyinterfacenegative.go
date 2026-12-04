@@ -26,3 +26,9 @@ func (adapter) Scan(value interface{}) {}
 func (adapter) Put(value int)          {}
 
 var _ contract.Receiver[int] = adapter{}
+
+type plain struct{}
+
+func (plain) Receive(value interface{}) {}
+
+func use() { contract.Register(plain{}) }
