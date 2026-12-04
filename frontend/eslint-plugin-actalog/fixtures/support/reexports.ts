@@ -4,4 +4,4 @@ export { render } from "@testing-library/react";
 export { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 export { rm } from "node:fs/promises";
 export { rmSync } from "node:fs";
-export { expect, it, test } from "vitest";
+export { expect, it, test, vi } from "vitest";

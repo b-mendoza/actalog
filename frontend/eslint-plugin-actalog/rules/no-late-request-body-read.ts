@@ -6,6 +6,7 @@ import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
 import {
   constituentsOf,
+  doesReferToModuleExport,
   getTypeServices,
   isInconclusiveType,
 } from "../type-queries.ts";
@@ -17,6 +18,8 @@ import {
   getStaticPropertyName,
   isTestFile,
 } from "../utilities.ts";
+
+const VITEST_VI = { moduleName: "vitest", exportName: "vi" };
 
 type RecordKind =
   | "vitest"
@@ -111,10 +114,10 @@ const getImportKind = (
 
 const getRecordReferenceKind = (
   node: Extract<TSESTree.Node, { type: "Identifier" }>,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
   seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
-  const variable = getReferencedVariable(node, sourceCode);
+  const variable = getReferencedVariable(node, context.sourceCode);
   if (variable == null || seen.has(variable)) return null;
   seen.add(variable);
   for (const definition of variable.defs) {
@@ -125,7 +128,7 @@ const getRecordReferenceKind = (
     return getPatternKind(
       declaration.id,
       definition.name,
-      getRecordKind(declaration.init, sourceCode, seen),
+      getRecordKind(declaration.init, context, seen),
     );
   }
   return null;
@@ -137,26 +140,40 @@ const isRecordWrapper = (node: TSESTree.Node) =>
   node.type === AST_NODE_TYPES.TSNonNullExpression ||
   node.type === AST_NODE_TYPES.TSSatisfiesExpression;
 
-const getRecordKind = (
+const isViExport = (node: TSESTree.Node, context: RuleContext): boolean =>
+  (node.type === AST_NODE_TYPES.Identifier ||
+    node.type === AST_NODE_TYPES.MemberExpression) &&
+  doesReferToModuleExport(node, context, VITEST_VI);
+
+const getCallRecordKind = (
   node: TSESTree.Node,
-  sourceCode: TSESLint.SourceCode,
-  seen = new Set<TSESLint.Scope.Variable>(),
+  context: RuleContext,
+  seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
-  if (isRecordWrapper(node)) {
-    return getRecordKind(node.expression, sourceCode, seen);
-  }
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    return getRecordReferenceKind(node, sourceCode, seen);
-  }
   const isCall = node.type === AST_NODE_TYPES.CallExpression;
   const member = isCall ? node.callee : node;
   if (member.type !== AST_NODE_TYPES.MemberExpression) {
-    return isCall && getRecordKind(member, sourceCode, seen) === "factory"
+    return isCall && getRecordKind(member, context, seen) === "factory"
       ? "mock"
       : null;
   }
-  const kind = getRecordKind(member.object, sourceCode, seen);
+  const kind = getRecordKind(member.object, context, seen);
   return getMemberResult(kind, member, isCall);
+};
+
+const getRecordKind = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  seen = new Set<TSESLint.Scope.Variable>(),
+): RecordKind | null => {
+  if (isRecordWrapper(node)) {
+    return getRecordKind(node.expression, context, seen);
+  }
+  if (isViExport(node, context)) return "vi";
+  if (node.type === AST_NODE_TYPES.Identifier) {
+    return getRecordReferenceKind(node, context, seen);
+  }
+  return getCallRecordKind(node, context, seen);
 };
 
 const getMemberResult = (
@@ -220,7 +237,7 @@ export default defineRule({
         ) {
           return;
         }
-        const kind = getRecordKind(node.callee.object, context.sourceCode);
+        const kind = getRecordKind(node.callee.object, context);
         if (kind !== "request" && kind !== "argument") return;
         if (!canBeRequest(node.callee.object, context)) return;
         context.report({

@@ -1,4 +1,5 @@
 import { vi as mockApi } from "vitest";
+import { vi as bridgedVi } from "../support/reexports.ts";
 
 const bodies: unknown[] = [];
 const handler = mockApi.fn(async ({ request }: { request: Request }) => {
@@ -21,3 +22,11 @@ const jsonMock = mockApi.fn<(value: { json(): string }) => void>();
 jsonMock.mock.calls[0]![0].json();
 const responseMock = mockApi.fn<(value: Response) => void>();
 responseMock.mock.calls[0]![0].clone();
+const bridgedHandler = bridgedVi.fn(
+  async ({ request }: { request: Request }) => {
+    bodies.push(await request.bytes());
+  },
+);
+void bridgedHandler.mock.calls[0]?.[0].request.url;
+const bytesMock = bridgedVi.fn<(value: { bytes(): Uint8Array }) => void>();
+bytesMock.mock.calls[0]![0].bytes();
