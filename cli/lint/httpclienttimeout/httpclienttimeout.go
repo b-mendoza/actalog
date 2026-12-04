@@ -10,6 +10,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticMessage = "set a positive Timeout on this http.Client; a missing or nonpositive timeout lets a stalled response keep the request open"
@@ -92,7 +94,5 @@ func reportZeroClient(pass *analysis.Pass, declaration *ast.ValueSpec) {
 }
 
 func isHTTPClient(valueType types.Type) bool {
-	named, isNamed := types.Unalias(valueType).(*types.Named)
-	return isNamed && named.Obj().Pkg() != nil &&
-		named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == "Client"
+	return linttype.IsNamed(valueType, "net/http", "Client")
 }

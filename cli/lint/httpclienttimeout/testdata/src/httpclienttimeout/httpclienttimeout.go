@@ -7,6 +7,14 @@ import (
 
 var zero http.Client // want "set a positive Timeout"
 
+func fromGeneric[T interface{ http.Client }]() *T {
+	return new(T) // want "set a positive Timeout"
+}
+
+func makeLiteral[T interface{ http.Client }]() T {
+	return T{} // want "set a positive Timeout"
+}
+
 var initializedWithoutTimeout = new(http.Client{}) // want "set a positive Timeout"
 
 func clients(transport http.RoundTripper) []*http.Client {
