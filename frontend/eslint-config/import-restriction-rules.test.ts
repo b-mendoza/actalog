@@ -41,6 +41,10 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     ["vite.config.ts", 'import * as z from "zod/v4";'],
     ["vitest.config.ts", 'import { ResultAsync } from "neverthrow";'],
     [
+      "vitest.config.ts",
+      'import { ResultAsync } from "neverthrow/dist/index.cjs.js";',
+    ],
+    [
       "playwright.config.ts",
       'import { useQuery } from "@tanstack/react-query";',
     ],
@@ -121,6 +125,11 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       'import { ResultAsync } from "neverthrow";',
     ],
     ["scripts/check.ts", 'import { ResultAsync } from "neverthrow";'],
+    ["scripts/check.test.mts", 'import { ResultAsync } from "neverthrow";'],
+    [
+      "scripts/check.ts",
+      'import { ResultAsync } from "neverthrow/dist/index.cjs.js";',
+    ],
     ["scripts/hard-clean.ts", 'import { rm } from "node:fs/promises";'],
     ["scripts/soft-clean.ts", 'import path from "node:path";'],
     [

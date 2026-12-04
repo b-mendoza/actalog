@@ -46,14 +46,12 @@ const restrictedRouteContextImports = [
 ];
 
 // Result wrappers belong only at server dependency boundaries and in scripts.
-const restrictedImports = [
-  ...restrictedQueryImports,
-  {
-    name: "neverthrow",
-    message:
-      "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures.",
-  },
-];
+const restrictedNeverthrowImport = {
+  regex: "^neverthrow(?:/|$)",
+  caseSensitive: true,
+  message:
+    "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures.",
+};
 
 // The zod package root is the only supported entry point.
 const restrictedImportPatterns = [
@@ -77,12 +75,33 @@ const sourceRestrictedImportPatterns = [
 const staticTypeAssertionMessage =
   "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.";
 
+const globalRestrictedImportPatterns = [
+  ...restrictedImportPatterns,
+  restrictedNeverthrowImport,
+];
+const nonServerSourceRestrictedImportPatterns = [
+  ...sourceRestrictedImportPatterns,
+  restrictedNeverthrowImport,
+];
+const e2eRestrictedImportPatterns = [
+  ...globalRestrictedImportPatterns,
+  {
+    group: ["msw", "msw/**"],
+    message:
+      "MSW replaces real service responses in an end-to-end test. Remove the msw import and run the test against the real frontend and backend services.",
+  },
+];
+const scriptTestIgnores = ["**/*.test.ts", "**/*.test.tsx"];
+
 export const importRestrictionRules = defineConfig(
   {
     rules: {
       "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
-        { paths: restrictedImports, patterns: restrictedImportPatterns },
+        {
+          paths: restrictedQueryImports,
+          patterns: globalRestrictedImportPatterns,
+        },
       ],
     },
   },
@@ -93,8 +112,8 @@ export const importRestrictionRules = defineConfig(
       "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
         {
-          paths: restrictedImports,
-          patterns: sourceRestrictedImportPatterns,
+          paths: restrictedQueryImports,
+          patterns: nonServerSourceRestrictedImportPatterns,
         },
       ],
     },
@@ -120,8 +139,8 @@ export const importRestrictionRules = defineConfig(
       "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
         {
-          paths: [...restrictedImports, ...restrictedRouteContextImports],
-          patterns: sourceRestrictedImportPatterns,
+          paths: [...restrictedQueryImports, ...restrictedRouteContextImports],
+          patterns: nonServerSourceRestrictedImportPatterns,
         },
       ],
     },
@@ -141,7 +160,7 @@ export const importRestrictionRules = defineConfig(
   },
   {
     files: ["scripts/**"],
-    ignores: ["**/*.test.ts", "**/*.test.tsx"],
+    ignores: scriptTestIgnores,
     rules: {
       // Scripts can use ResultAsync without adding it to browser or test code.
       "no-restricted-imports": [
@@ -157,9 +176,10 @@ export const importRestrictionRules = defineConfig(
       "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
         {
-          paths: restrictedImports,
+          paths: restrictedQueryImports,
           patterns: [
             ...restrictedImportPatterns,
+            restrictedNeverthrowImport,
             {
               group: ["**", "!node:*", "!node:*/**"],
               message:
@@ -177,15 +197,8 @@ export const importRestrictionRules = defineConfig(
       "no-restricted-imports": [
         SEVERITY_LEVELS.Error,
         {
-          paths: restrictedImports,
-          patterns: [
-            ...restrictedImportPatterns,
-            {
-              group: ["msw", "msw/**"],
-              message:
-                "MSW replaces real service responses in an end-to-end test. Remove the msw import and run the test against the real frontend and backend services.",
-            },
-          ],
+          paths: restrictedQueryImports,
+          patterns: e2eRestrictedImportPatterns,
         },
       ],
     },
