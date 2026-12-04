@@ -142,6 +142,79 @@ it("covers every registered rule with positive and negative fixtures", () => {
   expect(coveredRules).toEqual(registeredRules);
 });
 
+it("lints JavaScript files with the default parser without fatal errors", async () => {
+  const linter = new ESLint({
+    cwd: frontendDirectory,
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ["**/*.js"],
+        languageOptions: {
+          parserOptions: {
+            ecmaFeatures: { jsx: true },
+          },
+        },
+        plugins: {
+          // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
+          actalog,
+        },
+        rules,
+      },
+    ],
+  });
+  const [result] = await linter.lintText(
+    [
+      'import { createStart } from "./bridge.js";',
+      'import { vi } from "vitest";',
+      "createStart(() => ({}));",
+      "const handler = vi.fn();",
+      "handler.mock.calls[0]?.[0].request.json();",
+      'page.route("/api", () => undefined);',
+      "page.waitForTimeout(500);",
+      "export const view = () => <Provider client={cache} />;",
+    ].join("\n"),
+    { filePath: "default-parser-check.test.js" },
+  );
+
+  expect.assert(result != null);
+  expect(result.messages.filter((message) => message.fatal === true)).toEqual(
+    [],
+  );
+  expect(result.messages.map((message) => message.ruleId)).toContain(
+    "actalog/no-e2e-network-mock",
+  );
+});
+
+it("reports network mocking with the TypeScript parser and no program", async () => {
+  const linter = new ESLint({
+    cwd: frontendDirectory,
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ["e2e/**/*.ts"],
+        languageOptions: { parser: tseslint.parser },
+        plugins: {
+          // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
+          actalog,
+        },
+        rules: { "actalog/no-e2e-network-mock": "error" },
+      },
+    ],
+  });
+  const [result] = await linter.lintText(
+    'page.route("/api", () => undefined);',
+    {
+      filePath: "e2e/parser-without-program.test.ts",
+    },
+  );
+
+  expect.assert(result != null);
+  expect(result.fatalErrorCount).toBe(0);
+  expect(result.messages).toMatchObject([
+    { ruleId: "actalog/no-e2e-network-mock", messageId: "policy" },
+  ]);
+});
+
 it.each(fixtureCases)(
   "checks %s %s",
   async (ruleId, fixtureFile, expectedNegativeMessages) => {

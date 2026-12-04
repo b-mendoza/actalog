@@ -27,6 +27,20 @@ const moduleSymbolCache = new WeakMap<
   Map<string, ts.Symbol | undefined>
 >();
 
+export const getTypeServices = (
+  context: RuleContext,
+): ParserServicesWithTypeInformation | null => {
+  const { parserServices } = context.sourceCode;
+  if (
+    parserServices?.esTreeNodeToTSNodeMap == null ||
+    parserServices.tsNodeToESTreeNodeMap == null ||
+    parserServices.program == null
+  ) {
+    return null;
+  }
+  return ESLintUtils.getParserServices(context, false);
+};
+
 const resolveModuleSymbol = (
   context: RuleContext,
   program: ts.Program,
@@ -174,8 +188,8 @@ export const matchMemberFromModule = (
   moduleExports: ModuleExports,
 ): "inconclusive" | "match" | "no-match" => {
   // A configuration without type information keeps the syntactic result.
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return "inconclusive";
+  const services = getTypeServices(context);
+  if (services == null) return "inconclusive";
   const memberName = getStaticPropertyName(node);
   const targets = getExportDeclarations(
     context,
@@ -227,8 +241,8 @@ export const isModuleExport = (
   context: RuleContext,
   moduleExport: ModuleExport,
 ): boolean => {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return false;
+  const services = getTypeServices(context);
+  if (services == null) return false;
   const exported = getExportSymbol(context, services.program, moduleExport);
   const symbol = getNodeSymbol(node, services);
   return (

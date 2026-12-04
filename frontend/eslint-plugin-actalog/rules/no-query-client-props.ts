@@ -1,5 +1,5 @@
 import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import type ts from "typescript";
 
 import { defineRule } from "../define-rule.ts";
@@ -8,6 +8,7 @@ import type { RuleContext } from "../type-queries.ts";
 import {
   constituentsOf,
   getExportSymbol,
+  getTypeServices,
   isInconclusiveType,
 } from "../type-queries.ts";
 
@@ -15,8 +16,8 @@ const isQueryClientProvider = (
   node: TSESTree.JSXOpeningElement["name"],
   context: RuleContext,
 ): boolean => {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return false;
+  const services = getTypeServices(context);
+  if (services == null) return false;
   const exported = getExportSymbol(context, services.program, {
     moduleName: "@tanstack/react-query",
     exportName: "QueryClientProvider",
@@ -51,8 +52,8 @@ const isQueryClientInstance = (
   node: TSESTree.Node,
   context: RuleContext,
 ): boolean => {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return false;
+  const services = getTypeServices(context);
+  if (services == null) return false;
   const targets = getExportSymbol(context, services.program, {
     moduleName: "@tanstack/react-query",
     exportName: "QueryClient",

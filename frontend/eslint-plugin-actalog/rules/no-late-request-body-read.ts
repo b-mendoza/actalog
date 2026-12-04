@@ -1,10 +1,14 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import ts from "typescript";
 
 import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
-import { constituentsOf, isInconclusiveType } from "../type-queries.ts";
+import {
+  constituentsOf,
+  getTypeServices,
+  isInconclusiveType,
+} from "../type-queries.ts";
 import {
   getConstDeclarator,
   getImportName,
@@ -177,8 +181,8 @@ const getMethodResult = (
 };
 
 const canBeRequest = (node: TSESTree.Node, context: RuleContext): boolean => {
-  const services = ESLintUtils.getParserServices(context, true);
-  if (services.program == null) return true;
+  const services = getTypeServices(context);
+  if (services == null) return true;
   const checker = services.program.getTypeChecker();
   const symbol = checker.resolveName(
     "Request",
