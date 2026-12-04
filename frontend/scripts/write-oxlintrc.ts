@@ -1,4 +1,5 @@
-import { access, copyFile, mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { access, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
@@ -37,7 +38,8 @@ const removeOptions = (options: unknown[], excluded: ReadonlySet<string>) =>
     return entries.length === 0 ? [] : [Object.fromEntries(entries)];
   });
 
-const configPath = path.join(import.meta.dirname, "..", ".oxlintrc.json");
+const frontendDirectory = path.join(import.meta.dirname, "..");
+const configPath = path.join(frontendDirectory, ".oxlintrc.json");
 const hasConfigFile = async () => {
   try {
     await access(configPath);
@@ -109,16 +111,19 @@ if (await hasConfigFile()) {
     );
   }
 
-  const backupDirectory = path.join(
-    import.meta.dirname,
-    "..",
-    "node_modules/.cache/oxlintrc",
+  const temporaryPath = path.join(
+    frontendDirectory,
+    `.oxlintrc-${randomUUID()}.tmp`,
   );
-  await mkdir(backupDirectory, { recursive: true });
-  const backupPath = path.join(backupDirectory, `previous-${Date.now()}.json`);
-  await copyFile(configPath, backupPath);
-  process.stdout.write(`Previous config: ${backupPath}\n`);
-  await writeFile(configPath, `${JSON.stringify(config, null, JSON_INDENT)}\n`);
+  try {
+    await writeFile(
+      temporaryPath,
+      `${JSON.stringify(config, null, JSON_INDENT)}\n`,
+    );
+    await rename(temporaryPath, configPath);
+  } finally {
+    await rm(temporaryPath, { force: true });
+  }
 } else {
   process.stderr.write(
     "Restore .oxlintrc.json from git, because eslint.config.ts reads it.\n",
