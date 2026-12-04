@@ -3,6 +3,8 @@ import type { Linter } from "eslint";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
 export const unicornRules = {
+  // The scoped policy checks file and directory names outside routes.
+  [`${PLUGIN_NAMES.Unicorn}/filename-case`]: SEVERITY_LEVELS.Off,
   // mod follows file names; props and ref are React terms.
   // The ref-name rule also requires ref or a Ref suffix.
   [`${PLUGIN_NAMES.Unicorn}/name-replacements`]: [

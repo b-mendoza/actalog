@@ -19,8 +19,6 @@ const ESLINT_ONLY_PLUGINS = {
 const ESLINT_ONLY_RULE_PREFIXES = Object.values(ESLINT_ONLY_PLUGINS);
 
 const ESLINT_ONLY_OPTIONS = new Map<string, ReadonlySet<string>>([
-  // Oxlint rejects these directory-check options as unknown fields.
-  ["unicorn/filename-case", new Set(["checkDirectories", "directoryRoots"])],
   // The Oxlint rule does not accept configuration options.
   ["vitest/no-focused-tests", new Set(["fixable"])],
 ]);
@@ -69,10 +67,12 @@ if (await hasConfigFile()) {
     if (block.rules != null) {
       block.rules = Object.fromEntries(
         Object.entries(block.rules)
-          .filter(([rule]) =>
-            ESLINT_ONLY_RULE_PREFIXES.every(
-              (prefix) => !rule.startsWith(prefix),
-            ),
+          .filter(
+            ([rule]) =>
+              rule !== "unicorn/filename-case" &&
+              ESLINT_ONLY_RULE_PREFIXES.every(
+                (prefix) => !rule.startsWith(prefix),
+              ),
           )
           .map(([rule, value]) => {
             const excluded = ESLINT_ONLY_OPTIONS.get(rule);

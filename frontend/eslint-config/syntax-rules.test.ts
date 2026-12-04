@@ -197,6 +197,12 @@ const cases: readonly SyntaxCase[] = [
     [RULE_IDS.FilenameCase],
   ],
   ["allows route folder names", "src/routes/BadFolder/index.tsx", []],
+  ["allows route file names", "src/routes/BadFolder/BadName.tsx", []],
+  [
+    "rejects non-route PascalCase file names",
+    "src/good-folder/BadName.mod.ts",
+    [RULE_IDS.FilenameCase],
+  ],
 ];
 
 describe("effective syntax and filename policies after the Oxlint bridge", () => {
