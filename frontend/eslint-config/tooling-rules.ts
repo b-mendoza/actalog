@@ -5,6 +5,19 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 
 export const toolingRules = defineConfig(
   {
+    files: ["**/playwright.config.ts"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-playwright-web-server`]:
+        SEVERITY_LEVELS.Error,
+    },
+  },
+  {
+    files: ["eslint-plugin-actalog/rules/*.ts"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  {
     files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     ignores: ["src/**"],
     rules: {

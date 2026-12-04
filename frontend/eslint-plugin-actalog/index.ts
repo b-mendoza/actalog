@@ -18,10 +18,20 @@ import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
+import {
+  defineSelectorRule,
+  selectorRuleDefinitions,
+} from "./selector-rules.ts";
 
 export default {
   meta: { name: "eslint-plugin-actalog" },
   rules: {
+    ...Object.fromEntries(
+      Object.entries(selectorRuleDefinitions).map(
+        ([ruleId, [description, restrictions]]) =>
+          [ruleId, defineSelectorRule(description, restrictions)] as const,
+      ),
+    ),
     "require-start-csrf-middleware": requireStartCsrfMiddleware,
     "no-module-scope-time": noModuleScopeTime,
     "no-playwright-elapsed-wait": noPlaywrightElapsedWait,

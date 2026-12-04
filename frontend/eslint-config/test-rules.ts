@@ -8,7 +8,13 @@ export const testRules = defineConfig(
   {
     files: testFiles,
     rules: {
-      // no-restricted-syntax rejects object type aliases and interfaces in tests.
+      [`${PLUGIN_NAMES.Actalog}/no-test-object-type`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  {
+    files: testFiles,
+    rules: {
+      // actalog/no-test-object-type rejects object type aliases and interfaces in tests.
       // The consistent-type-definitions repair changes one form to the other, so it cannot pass.
       [`${PLUGIN_NAMES.TypescriptESLint}/consistent-type-definitions`]:
         SEVERITY_LEVELS.Off,

@@ -25,6 +25,43 @@ const mustUseResult = {
 
 export const sourceRules = defineConfig(
   {
+    files: [
+      "src/**/*.mod.server.{ts,tsx}",
+      "src/shared/database/**/*.server.{ts,tsx}",
+      "src/routes/api/**/*.{ts,tsx}",
+      "src/shared/middlewares/**/*.{ts,tsx}",
+    ],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-server-module-state`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  {
+    files: ["src/**/*.server.ts"],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-server-try-catch`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx,mts,cts}"],
+    ignores: [
+      "src/routes/**",
+      "src/router.tsx",
+      "src/start.ts",
+      "src/routeTree.gen.ts",
+      "src/tests/setup-test-environment.ts",
+      "src/**/*.mod.ts",
+      "src/**/*.mod.tsx",
+      "src/**/*.mod.server.ts",
+      "src/**/*.mod.test.ts",
+      "src/**/*.mod.test.tsx",
+      "src/**/*.mod.server.test.ts",
+    ],
+    rules: {
+      [`${PLUGIN_NAMES.Actalog}/require-module-file-name`]:
+        SEVERITY_LEVELS.Error,
+    },
+  },
+  {
     files: ["src/start.ts"],
     rules: {
       [`${PLUGIN_NAMES.Actalog}/require-start-csrf-middleware`]:
@@ -90,7 +127,7 @@ export const sourceRules = defineConfig(
   {
     files: ["src/**/*.server.ts"],
     rules: {
-      // no-restricted-syntax rejects every catch clause in these files.
+      // actalog/no-server-try-catch rejects every catch clause in these files.
       // The repairs of these two rules keep the catch clause, so they cannot pass.
       "preserve-caught-error": SEVERITY_LEVELS.Off,
       [`${PLUGIN_NAMES.Unicorn}/prefer-optional-catch-binding`]:

@@ -14,6 +14,12 @@ const placementConfigSchema = z.object({
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
+  ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
+  PlaywrightWebServer: `${PLUGIN_NAMES.Actalog}/no-playwright-web-server`,
+  RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
+  ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
+  ServerTryCatch: `${PLUGIN_NAMES.Actalog}/no-server-try-catch`,
+  TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
@@ -52,19 +58,19 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and a server TSX module",
     "src/state.mod.server.tsx",
-    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
     "let value = 0;",
   ],
   [
     "rejects network mocks and local object types in end-to-end tests",
     "e2e/policy.test.ts",
-    [RULE_IDS.E2ENetworkMock, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.E2ENetworkMock, RULE_IDS.TestObjectType],
     "page.route('/api', handler); interface Body {}",
   ],
   [
     "rejects default rule exports and local object types in rule tests",
     "eslint-plugin-actalog/rules/policy.test.ts",
-    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
     "export default {}; interface Body {}",
   ],
   ["allows server test names", "src/plain.mod.server.test.ts", []],
@@ -74,17 +80,17 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects the test.server suffix order",
     "src/d-test.mod.test.server.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects nested router names without mod",
     "src/nested/router.tsx",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects test helper names without mod",
     "src/tests/utils/helper.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects classes and lifecycle hook names in tooling",
@@ -95,39 +101,39 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects webServer in the Playwright config",
     "playwright.config.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.PlaywrightWebServer],
     "export default { webServer: {} };",
   ],
   [
     "rejects webServer in a nested Playwright config",
     "e2e/playwright.config.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.PlaywrightWebServer],
     "export default { webServer: {} };",
   ],
   [
     "rejects mutable state and missing mod in database server modules",
     "src/shared/database/store.server.ts",
-    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
     "let value = 0;",
   ],
   [
     "rejects mutable state in middleware modules",
     "src/shared/middlewares/state.mod.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ServerModuleState],
     "let value = 0;",
   ],
   [
     "rejects mutable state in API routes",
     "src/routes/api/state.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ServerModuleState],
     "var value = 0;",
   ],
   [
     "keeps filename and test policies in server tests",
     "src/shared/database/store.server.test.ts",
     [
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
+      RULE_IDS.ModuleFileName,
+      RULE_IDS.TestObjectType,
       RULE_IDS.TestInstanceofAssertion,
     ],
     "interface Body {}\nexpect(value instanceof Error);",
@@ -136,8 +142,8 @@ const cases: readonly SyntaxCase[] = [
     "keeps state and test policies in middleware tests",
     "src/shared/middlewares/state.mod.test.ts",
     [
-      RULE_IDS.RestrictedSyntax,
-      RULE_IDS.RestrictedSyntax,
+      RULE_IDS.ServerModuleState,
+      RULE_IDS.TestObjectType,
       RULE_IDS.TestInstanceofAssertion,
     ],
     "let value = 0;\ntype Body = {};\nexpect(value instanceof Error);",
@@ -145,7 +151,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects missing mod in ordinary server names",
     "src/store.server.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName],
     "let value = 0;",
   ],
   [
@@ -157,13 +163,13 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects catch clauses in server modules",
     "src/policy.mod.server.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ServerTryCatch],
     "try {} catch {}",
   ],
   [
     "rejects local object types in tooling tests",
     "eslint-config/policy.test.ts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.TestObjectType],
     "interface Body {}",
   ],
   [
@@ -175,19 +181,19 @@ const cases: readonly SyntaxCase[] = [
   [
     "keeps test policies for mts files",
     "src/policy.test.mts",
-    [RULE_IDS.RestrictedSyntax, RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName, RULE_IDS.TestObjectType],
     "interface Body {}",
   ],
   ["allows TSX tests without JSX", "src/policy.mod.test.tsx", []],
   [
     "rejects CJS names without mod",
     "src/policy.cts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects ESM names without mod",
     "src/policy.mts",
-    [RULE_IDS.RestrictedSyntax],
+    [RULE_IDS.ModuleFileName],
   ],
   ["allows JavaScript names without mod", "src/policy.js", []],
   [
@@ -385,7 +391,7 @@ export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${
       result.messages.map(({ ruleId, message }) => ({ ruleId, message })),
     ).toEqual([
       {
-        ruleId: RULE_IDS.RestrictedSyntax,
+        ruleId: RULE_IDS.ModuleFileName,
         message:
           "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
       },

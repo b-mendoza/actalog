@@ -4,6 +4,18 @@ type FixtureCase = readonly [
   expectedNegativeMessages: readonly string[],
 ];
 
+const NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE =
+  "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
+const NO_SERVER_MODULE_STATE_GUIDANCE =
+  "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
+const NO_SERVER_TRY_CATCH_GUIDANCE =
+  "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.";
+const NO_TEST_OBJECT_TYPE_GUIDANCE =
+  "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
+const REQUIRE_RULE_CONTRACT_GUIDANCE =
+  "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
+const REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE =
+  "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.";
 const NO_E2E_NETWORK_MOCK_GUIDANCE =
   "route, routeFromHAR, and routeWebSocket replace real network behavior in an end-to-end test. Remove the mocking call and use the real frontend and backend services.";
 const NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE =
@@ -130,6 +142,40 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
 
+  [
+    "no-playwright-web-server",
+    "no-playwright-web-server.ts",
+    [NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE, NO_PLAYWRIGHT_WEB_SERVER_GUIDANCE],
+  ],
+  [
+    "no-server-module-state",
+    "no-server-module-state.ts",
+    [
+      NO_SERVER_MODULE_STATE_GUIDANCE,
+      NO_SERVER_MODULE_STATE_GUIDANCE,
+      NO_SERVER_MODULE_STATE_GUIDANCE,
+    ],
+  ],
+  [
+    "no-server-try-catch",
+    "no-server-try-catch.ts",
+    [NO_SERVER_TRY_CATCH_GUIDANCE],
+  ],
+  [
+    "no-test-object-type",
+    "no-test-object-type.ts",
+    [NO_TEST_OBJECT_TYPE_GUIDANCE, NO_TEST_OBJECT_TYPE_GUIDANCE],
+  ],
+  [
+    "require-rule-contract",
+    "require-rule-contract.ts",
+    [
+      REQUIRE_RULE_CONTRACT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_GUIDANCE,
+      REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE,
+    ],
+  ],
   [
     "no-e2e-network-mock",
     "no-e2e-network-mock.ts",

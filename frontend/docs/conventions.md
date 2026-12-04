@@ -438,7 +438,7 @@ const externalIdSchema = z.string();
 
 ### Custom lint rules
 
-Use a core or third-party rule if it covers the required behavior. For example, restrict a named import with `no-restricted-imports` instead of writing a custom rule:
+Use a core or third-party rule if it covers the required behavior and has a rule ID that lets you waive the policy on its own. For example, restrict a named import with `no-restricted-imports` instead of writing a custom rule:
 
 ```ts
 "no-restricted-imports": [
@@ -456,7 +456,22 @@ Use a core or third-party rule if it covers the required behavior. For example, 
 ],
 ```
 
-Register each custom rule in the plugin. Enable it in the policy block for its scope:
+Keep global syntax bans in core `no-restricted-syntax`. Use `defineSelectorRule` for each file-scoped syntax policy. Give each policy a separate rule ID so a disable directive waives only that policy:
+
+```ts
+const noServerTryCatch = defineSelectorRule(
+  "Disallow catch clauses in server files.",
+  [
+    {
+      selector: 'TryStatement[handler.type="CatchClause"]',
+      message:
+        "Use try/finally for cleanup. Handle dependency failures with ResultAsync.fromPromise.",
+    },
+  ],
+);
+```
+
+Register each custom rule in the plugin. Enable it in the topic module that owns its file scope:
 
 ```ts
 {
@@ -465,9 +480,9 @@ Register each custom rule in the plugin. Enable it in the policy block for its s
 }
 ```
 
-Add a positive fixture and a negative fixture for each custom rule. Record the exact messages in source order. Give the failing binding or source and the exact repair API or import path in each message.
+Add a positive fixture and a negative fixture for each custom rule. If the rule reports every file in its scope, test accepted and rejected paths with the real configuration instead. Record the exact messages in source order. Give the failing binding or source and the exact repair API or import path in each message.
 
-Name the `create` parameter `context`. The syntax selector checks `context.report` for inline messages. It does not check calls on other bindings:
+Name the `create` parameter `context`. The `actalog/require-rule-contract` rule checks `context.report` for inline messages. It does not check calls on other bindings:
 
 ```ts
 create(context) {

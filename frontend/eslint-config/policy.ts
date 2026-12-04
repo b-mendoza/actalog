@@ -1,8 +1,8 @@
 /**
  * This configuration is the source of the lint policy. Regenerate .oxlintrc.json
  * after each rule or ignore change. Do not edit the generated file.
- * Later rule options replace the whole options array. The scoped syntax blocks
- * include the global selectors and every selector in the matching intersection.
+ * Core no-restricted-syntax holds global bans. Scoped syntax policies use
+ * separate Actalog rule IDs so a waiver affects only one policy.
  */
 import path from "node:path";
 
@@ -33,7 +33,7 @@ import { regexpRules } from "./regexp-rules.ts";
 import { duplicateAndConflictRules } from "./rule-exceptions.ts";
 import { simpleImportSortRules } from "./simple-import-sort-rules.ts";
 import { sourceRules } from "./source-rules.ts";
-import { scopedSyntaxRules, syntaxRules } from "./syntax-rules.ts";
+import { syntaxRules } from "./syntax-rules.ts";
 import { tailwindcssRules } from "./tailwindcss-rules.ts";
 import { testRules } from "./test-rules.ts";
 import { toolingRules } from "./tooling-rules.ts";
@@ -187,7 +187,6 @@ export const policyConfigs = defineConfig(
       ],
     },
   },
-  ...scopedSyntaxRules,
   ...sourceRules,
   ...toolingRules,
   ...testRules,

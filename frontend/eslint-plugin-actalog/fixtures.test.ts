@@ -12,10 +12,12 @@ const TYPED_LINT_SETUP_TIMEOUT_MS = 30_000;
 const FILE_ORDER = new Intl.Collator("en");
 const frontendDirectory = path.join(import.meta.dirname, "..");
 
+// The file-name rule reports every file in scope. Test it with the real config.
+const fixtureRuleIds = Object.keys(actalog.rules).filter(
+  (ruleId) => ruleId !== "require-module-file-name",
+);
 const rules = Object.fromEntries(
-  Object.keys(actalog.rules).map(
-    (ruleId) => [`actalog/${ruleId}`, "error"] as const,
-  ),
+  fixtureRuleIds.map((ruleId) => [`actalog/${ruleId}`, "error"] as const),
 );
 
 const lintOptions: ESLint.Options = {
@@ -119,8 +121,8 @@ beforeAll(async () => {
   await linter.lintFiles(import.meta.filename);
 }, TYPED_LINT_SETUP_TIMEOUT_MS);
 
-it("covers every registered rule with positive and negative fixtures", () => {
-  const registeredRules = Object.keys(actalog.rules).toSorted((left, right) =>
+it("covers every rule except the file-name policy with positive and negative fixtures", () => {
+  const registeredRules = fixtureRuleIds.toSorted((left, right) =>
     FILE_ORDER.compare(left, right),
   );
   const coveredRules = [

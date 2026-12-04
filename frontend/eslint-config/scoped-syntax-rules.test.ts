@@ -2,15 +2,11 @@ import path from "node:path";
 
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
-import * as z from "zod";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
 
 const RESTRICTED_SYNTAX_RULE = "no-restricted-syntax";
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
-const SELECTOR_ORDER = new Intl.Collator("en");
-const compareSelectors = (left: string, right: string) =>
-  SELECTOR_ORDER.compare(left, right);
 
 const INLINE_REPORT_MESSAGE =
   "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
@@ -20,38 +16,25 @@ const MODULE_STATE_MESSAGE =
   "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
 const WEB_SERVER_MESSAGE =
   "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
-const scopedSyntaxOptionsSchema = z
-  .tuple([z.literal(SEVERITY_LEVELS.Error)])
-  .rest(z.object({ selector: z.string().trim() }));
-const scopedSyntaxConfigSchema = z.object({
-  rules: z.object({ [RESTRICTED_SYNTAX_RULE]: scopedSyntaxOptionsSchema }),
-});
-const globalSelectors = [
-  "ClassDeclaration, ClassExpression",
-  "FunctionDeclaration[id.name=/^use(Mount|OnMount|Unmount|OnUnmount|DidMount|WillUnmount|EffectOnce|Once|Init|Initialize|FirstRender)([A-Z0-9_]|$)/], VariableDeclarator[id.type='Identifier'][id.name=/^use(Mount|OnMount|Unmount|OnUnmount|DidMount|WillUnmount|EffectOnce|Once|Init|Initialize|FirstRender)([A-Z0-9_]|$)/][init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]",
-  String.raw`ImportExpression[source.value=/^@tanstack\x2freact-query(?:\x2f|$)/], ImportExpression[source.type='TemplateLiteral'][source.expressions.length=0][source.quasis.0.value.cooked=/^@tanstack\x2freact-query(?:\x2f|$)/]`,
-  String.raw`ImportExpression[source.value=/^zod\x2f/], ImportExpression[source.type='TemplateLiteral'][source.expressions.length=0][source.quasis.0.value.cooked=/^zod\x2f/]`,
-  String.raw`ImportExpression[source.value=/^neverthrow(?:\x2f|$)/], ImportExpression[source.type='TemplateLiteral'][source.expressions.length=0][source.quasis.0.value.cooked=/^neverthrow(?:\x2f|$)/]`,
-  "CallExpression[callee.type=/^(FunctionExpression|ArrowFunctionExpression)$/]",
-];
-const scopedSelectors = {
-  playwrightWebServer: [
-    "Property:matches([key.name='webServer'], [key.value='webServer'])",
-  ],
-  serverModuleState: [
-    "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
-  ],
-  serverTryCatch: ['TryStatement[handler.type="CatchClause"]'],
-  testObjectType: [
-    "TSTypeAliasDeclaration[typeAnnotation.type='TSTypeLiteral'], TSInterfaceDeclaration",
-  ],
-  ruleContract: [
-    "CallExpression[callee.object.name='context']:matches([callee.property.name='report'], [callee.property.value='report']) > ObjectExpression > Property:matches([key.name='message'], [key.value='message'])",
-    "ExportDefaultDeclaration:not([declaration.type='CallExpression'][declaration.callee.name='defineRule'])",
-  ],
-  moduleFileName: ["Program"],
+const scopedRules = {
+  playwrightWebServer: "actalog/no-playwright-web-server",
+  moduleFileName: "actalog/require-module-file-name",
+  serverModuleState: "actalog/no-server-module-state",
+  serverTryCatch: "actalog/no-server-try-catch",
+  testObjectType: "actalog/no-test-object-type",
+  ruleContract: "actalog/require-rule-contract",
 };
-type SyntaxScope = keyof typeof scopedSelectors;
+const scopedRuleIds = Object.values(scopedRules);
+const lintedRules = new Set([RESTRICTED_SYNTAX_RULE, ...scopedRuleIds]);
+const globalViolations = [
+  "class Service {}",
+  "function useMount() {}",
+  'import("@tanstack/react-query");',
+  'import("zod/v4");',
+  'import("neverthrow");',
+  "(() => {})();",
+];
+type SyntaxScope = keyof typeof scopedRules;
 const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
   ["eslint.config.ts", []],
   ["src/start.ts", []],
@@ -210,7 +193,7 @@ export default wrapper.defineRule();`,
   },
 ];
 
-describe("scoped no-restricted-syntax options", () => {
+describe("scoped syntax policies", () => {
   const linter = new ESLint({
     cwd: path.join(import.meta.dirname, ".."),
     overrideConfigFile: path.join(
@@ -222,7 +205,7 @@ describe("scoped no-restricted-syntax options", () => {
     overrideConfig: {
       languageOptions: { parserOptions: { projectService: false } },
     },
-    ruleFilter: ({ ruleId }) => ruleId === RESTRICTED_SYNTAX_RULE,
+    ruleFilter: ({ ruleId }) => lintedRules.has(ruleId),
   });
 
   beforeAll(async () => {
@@ -230,27 +213,42 @@ describe("scoped no-restricted-syntax options", () => {
   }, CONFIG_LOAD_TIMEOUT_MS);
 
   it.each(scopeCases)(
-    "unites all syntax selectors in %s",
+    "enables the scoped rules for %s",
     async (filePath, scopes) => {
-      const config = scopedSyntaxConfigSchema.parse(
-        await linter.calculateConfigForFile(filePath),
+      const config = await linter.calculateConfigForFile(filePath);
+      expect.assert(config != null);
+      const enabled = Object.fromEntries(
+        scopedRuleIds.flatMap((ruleId) => {
+          const severity = config.rules?.[ruleId]?.[0] ?? SEVERITY_LEVELS.Off;
+          return severity === SEVERITY_LEVELS.Off
+            ? []
+            : [[ruleId, severity] as const];
+        }),
       );
-      const [, ...restrictions] = config.rules[RESTRICTED_SYNTAX_RULE];
 
-      expect(
-        restrictions.map(({ selector }) => selector).toSorted(compareSelectors),
-      ).toEqual(
-        [
-          ...globalSelectors,
-          ...scopes.flatMap((scope) => scopedSelectors[scope]),
-        ].toSorted(compareSelectors),
+      expect(enabled).toEqual(
+        Object.fromEntries(
+          scopes.map(
+            (scope) => [scopedRules[scope], SEVERITY_LEVELS.Error] as const,
+          ),
+        ),
       );
+
+      const [result] = await linter.lintText(globalViolations.join("\n"), {
+        filePath,
+      });
+      expect.assert(result != null);
+      expect(
+        result.messages
+          .filter(({ ruleId }) => ruleId === RESTRICTED_SYNTAX_RULE)
+          .map(({ line }) => line),
+      ).toEqual(globalViolations.map((_, index) => index + 1));
     },
   );
 
   it.each(replacementCases)(
     "preserves accepted and rejected syntax for $name",
-    async ({ filePath, positive, negative, messages }) => {
+    async ({ name, filePath, positive, negative, messages }) => {
       const [accepted] = await linter.lintText(positive, { filePath });
       const [rejected] = await linter.lintText(negative, { filePath });
 
@@ -260,10 +258,43 @@ describe("scoped no-restricted-syntax options", () => {
         rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
       ).toEqual(
         messages.map((message) => ({
-          ruleId: RESTRICTED_SYNTAX_RULE,
+          ruleId: `actalog/${name}`,
           message,
         })),
       );
     },
   );
+
+  it("waives a server catch without waiving a class on the same line", async () => {
+    const [result] = await linter.lintText(
+      `// eslint-disable-next-line ${scopedRules.serverTryCatch} -- Test a policy waiver.
+try { class Service {} } catch {}`,
+      { filePath: "src/policy.mod.server.ts" },
+    );
+
+    expect.assert(result != null);
+    expect(result.messages.map(({ ruleId }) => ruleId)).toEqual([
+      RESTRICTED_SYNTAX_RULE,
+    ]);
+    expect(result.suppressedMessages.map(({ ruleId }) => ruleId)).toEqual([
+      scopedRules.serverTryCatch,
+    ]);
+  });
+
+  it("reports an unused server catch waiver as an error", async () => {
+    const [result] = await linter.lintText(
+      `// eslint-disable-next-line ${scopedRules.serverTryCatch} -- Test an unused waiver.
+try {} finally {}`,
+      { filePath: "src/policy.mod.server.ts" },
+    );
+
+    expect.assert(result != null);
+    expect(result.messages).toMatchObject([
+      {
+        ruleId: null,
+        severity: SEVERITY_LEVELS.Error,
+        message: `Unused eslint-disable directive (no problems were reported from '${scopedRules.serverTryCatch}').`,
+      },
+    ]);
+  });
 });
