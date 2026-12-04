@@ -30,18 +30,6 @@ const oxlintConfig = oxlintConfigSchema.parse(JSON.parse(oxlintConfigText));
 const linter = new ESLint({ cwd: frontendDirectory });
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
-const representativeFiles = [
-  "src/start.ts",
-  "src/routes/index.tsx",
-  "src/example.mod.test.tsx",
-  "src/example.mod.server.test.ts",
-  "e2e/analytics.test.ts",
-  "scripts/write-oxlintrc.ts",
-  "eslint-plugin-actalog/rules/no-module-scope-time.ts",
-  "playwright.config.ts",
-  "eslint-config/syntax-rules.test.ts",
-];
-
 const eslintOnlyRules = [
   "unicorn/no-array-callback-reference",
   "no-misleading-character-class",
@@ -91,16 +79,6 @@ const getEnabledRules = (rules: Record<string, unknown>) =>
     })
     .map(([rule]) => rule);
 
-const getOxlintRules = (file: string) => {
-  const matchingOverrides = (oxlintConfig.overrides ?? []).filter(({ files }) =>
-    files.some((glob) => path.matchesGlob(file, glob)),
-  );
-  return Object.fromEntries([
-    ...Object.entries(oxlintConfig.rules),
-    ...matchingOverrides.flatMap(({ rules }) => Object.entries(rules ?? {})),
-  ]);
-};
-
 const getEslintEnabledRules = async (file: string) => {
   const config = eslintConfigSchema.parse(
     await linter.calculateConfigForFile(file),
@@ -124,16 +102,62 @@ const getNativeEslintIds = (rules: Record<string, unknown>) => {
   );
 };
 
+const indexedOverrides = (oxlintConfig.overrides ?? []).map(
+  (override, index) => ({
+    override,
+    index,
+  }),
+);
+
 const lastSegment = (rule: string) => rule.slice(rule.lastIndexOf("/") + 1);
 
-const findSameNameRules = (eslintRule: string, oxlintRules: string[]) =>
-  oxlintRules
-    .filter(
-      (oxlintRule) =>
-        lastSegment(oxlintRule) === lastSegment(eslintRule) &&
-        distinctRulePairs[eslintRule] !== oxlintRule,
-    )
-    .map((oxlintRule) => `${eslintRule} / ${oxlintRule}`);
+const getOxlintOwnership = (rules: Record<string, unknown>) => ({
+  nativeEslintIds: getNativeEslintIds(rules),
+  oxlintRulesByName: Map.groupBy(getEnabledRules(rules), lastSegment),
+});
+
+const oxlintOwnership = new Map<
+  string,
+  ReturnType<typeof getOxlintOwnership>
+>();
+
+const getFileOxlintOwnership = (file: string) => {
+  const matchingOverrides = indexedOverrides.filter(({ override }) =>
+    override.files.some((glob) => path.matchesGlob(file, glob)),
+  );
+  const key = matchingOverrides.map(({ index }) => index).join(",");
+  const cached = oxlintOwnership.get(key);
+  if (cached != null) return cached;
+
+  const ownership = getOxlintOwnership(
+    Object.fromEntries([
+      ...Object.entries(oxlintConfig.rules),
+      ...matchingOverrides.flatMap(({ override }) =>
+        Object.entries(override.rules ?? {}),
+      ),
+    ]),
+  );
+  oxlintOwnership.set(key, ownership);
+  return ownership;
+};
+
+const findMappedRuleConflicts = async (file: string) => {
+  const eslintEnabled = await getEslintEnabledRules(file);
+  const { nativeEslintIds } = getFileOxlintOwnership(file);
+  return eslintEnabled
+    .filter((rule) => nativeEslintIds.has(rule))
+    .map((rule) => `${file}: ${rule}`);
+};
+
+const findSameNameRuleConflicts = async (file: string) => {
+  const eslintEnabled = await getEslintEnabledRules(file);
+  const { oxlintRulesByName } = getFileOxlintOwnership(file);
+  return eslintEnabled.flatMap((eslintRule) =>
+    (oxlintRulesByName.get(lastSegment(eslintRule)) ?? [])
+      .filter((oxlintRule) => distinctRulePairs[eslintRule] !== oxlintRule)
+      .map((oxlintRule) => `${file}: ${eslintRule} / ${oxlintRule}`),
+  );
+};
 
 describe("lint rule ownership", () => {
   beforeAll(async () => {
@@ -166,29 +190,23 @@ describe("lint rule ownership", () => {
     CONFIG_LOAD_TIMEOUT_MS,
   );
 
-  it.each(representativeFiles)(
-    "gives each mapped native rule one owner in %s",
-    async (file) => {
-      const eslintEnabled = await getEslintEnabledRules(file);
-      const nativeEslintIds = getNativeEslintIds(getOxlintRules(file));
+  it("gives each mapped native rule one owner in every lintable file", async () => {
+    const lintableFiles = await listLintableFiles(frontendDirectory, linter);
+    const conflicts = await Promise.all(
+      lintableFiles.map(async (file) => findMappedRuleConflicts(file)),
+    );
 
-      expect(eslintEnabled.filter((rule) => nativeEslintIds.has(rule))).toEqual(
-        [],
-      );
-    },
-  );
+    expect(conflicts.flat()).toEqual([]);
+  });
 
-  it.each(representativeFiles)(
-    "gives each rule with the same name one owner in %s",
-    async (file) => {
-      const eslintEnabled = await getEslintEnabledRules(file);
-      const oxlintEnabled = getEnabledRules(getOxlintRules(file));
+  it("gives each rule with the same name one owner in every lintable file", async () => {
+    const lintableFiles = await listLintableFiles(frontendDirectory, linter);
+    const conflicts = await Promise.all(
+      lintableFiles.map(async (file) => findSameNameRuleConflicts(file)),
+    );
 
-      expect(
-        eslintEnabled.flatMap((rule) => findSameNameRules(rule, oxlintEnabled)),
-      ).toEqual([]);
-    },
-  );
+    expect(conflicts.flat()).toEqual([]);
+  });
 
   it.each(eslintOnlyRules)("runs %s only in ESLint", async (rule) => {
     const file =

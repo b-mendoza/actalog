@@ -45,7 +45,7 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 
 `eslint-config/policy.ts` defines the lint policy. `scripts/write-oxlintrc.ts` passes `policyConfigs` to `@oxlint/migrate` with `jsPlugins: false`. It adds the native JSX file-extension override for `.mod.tsx` source files and exempts routes. It replaces `.oxlintrc.json` with an atomic rename and keeps no backup.
 
-Oxlint runs native rules only. ESLint runs JS plugin rules, including `actalog/*`, and the exceptions in `ESLINT_ONLY_RULES`. `eslint.config.ts` combines the policy with the Oxlint bridge. The bridge disables the ESLint copies of native rules. `eslint-config/oxlint-aliases.ts` also disables copies registered under aliases. Ownership tests check for overlap on representative paths. Both tools report unused disable directives as errors. Oxlint does not apply ESLint disable directives.
+Oxlint runs native rules only. ESLint runs JS plugin rules, including `actalog/*`, and the exceptions in `ESLINT_ONLY_RULES`. `eslint.config.ts` combines the policy with the Oxlint bridge. The bridge disables the ESLint copies of native rules. `eslint-config/oxlint-aliases.ts` also disables copies registered under aliases. Ownership tests check for overlap on every lintable file. Both tools report unused disable directives as errors. Oxlint does not apply ESLint disable directives.
 
 Core `no-restricted-syntax` holds only global bans. For file names, server syntax, test object types, Playwright configuration, and lint rule contracts, ESLint uses `actalog/*` selector rules. Each policy has its own rule ID, so a disable directive can waive one policy without waiving the others.
 
