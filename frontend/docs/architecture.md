@@ -47,7 +47,7 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 
 Oxlint runs native rules only. ESLint runs JS plugin rules, including `actalog/*`, and the exceptions in `ESLINT_ONLY_RULES`. `eslint.config.ts` combines the policy with the Oxlint bridge. The bridge disables the ESLint copies of native rules. `eslint-config/oxlint-aliases.ts` also disables copies registered under aliases. Ownership tests check for overlap on representative paths. Both tools report unused disable directives as errors. Oxlint does not apply ESLint disable directives.
 
-ESLint uses scoped `no-restricted-syntax` selectors for Playwright configuration. `eslint-config/syntax-rules.ts` builds a block for each combination of scopes. Each file gets all selectors that apply to it.
+ESLint uses scoped `no-restricted-syntax` selectors for Playwright configuration, server module state. `eslint-config/syntax-rules.ts` builds a block for each combination of scopes. Each file gets all selectors that apply to it.
 
 The custom rule fixtures run with type information in the Vitest `tooling` project. `lint:eslint` and `fix:eslint` use a content-based cache. `lint:colocated-test` runs `require-colocated-test` without the cache on `src/**/*.test.{ts,tsx}` in each `pnpm lint`. The rule reads other files, but the cache checks only the linted file and its configuration.
 

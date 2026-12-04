@@ -67,6 +67,22 @@ const scopedSyntaxPolicies: ScopedSyntaxPolicy[] = [
       },
     ],
   },
+  {
+    files: [
+      "src/**/*.mod.server.{ts,tsx}",
+      "src/shared/database/**/*.server.{ts,tsx}",
+      "src/routes/api/**/*.{ts,tsx}",
+      "src/shared/middlewares/**/*.{ts,tsx}",
+    ],
+    restrictions: [
+      {
+        selector:
+          "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
+        message:
+          "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.",
+      },
+    ],
+  },
 ];
 
 interface SyntaxCombination {

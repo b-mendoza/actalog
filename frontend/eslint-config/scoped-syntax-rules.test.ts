@@ -12,6 +12,8 @@ const SELECTOR_ORDER = new Intl.Collator("en");
 const compareSelectors = (left: string, right: string) =>
   SELECTOR_ORDER.compare(left, right);
 
+const MODULE_STATE_MESSAGE =
+  "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
 const WEB_SERVER_MESSAGE =
   "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
 const scopedSyntaxOptionsSchema = z
@@ -32,6 +34,9 @@ const scopedSelectors = {
   playwrightWebServer: [
     "Property:matches([key.name='webServer'], [key.value='webServer'])",
   ],
+  serverModuleState: [
+    "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
+  ],
 };
 type SyntaxScope = keyof typeof scopedSelectors;
 const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
@@ -44,29 +49,35 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
   ["src/domains/a.js", []],
   ["src/domains/a.mts", []],
   ["src/domains/a.server.ts", []],
-  ["src/domains/a.mod.server.tsx", []],
-  ["src/domains/a.mod.server.ts", []],
-  ["src/shared/database/a.server.ts", []],
-  ["src/shared/database/a.server.tsx", []],
-  ["src/routes/api/a.ts", []],
-  ["src/routes/api/a.server.ts", []],
+  ["src/domains/a.mod.server.tsx", ["serverModuleState"]],
+  ["src/domains/a.mod.server.ts", ["serverModuleState"]],
+  ["src/shared/database/a.server.ts", ["serverModuleState"]],
+  ["src/shared/database/a.server.tsx", ["serverModuleState"]],
+  ["src/routes/api/a.ts", ["serverModuleState"]],
+  ["src/routes/api/a.server.ts", ["serverModuleState"]],
   ["src/routes/a.server.ts", []],
-  ["src/shared/middlewares/a.mod.ts", []],
-  ["src/shared/middlewares/a.ts", []],
-  ["src/shared/middlewares/a.mod.server.test.ts", []],
-  ["src/shared/middlewares/a.test.ts", []],
+  ["src/shared/middlewares/a.mod.ts", ["serverModuleState"]],
+  ["src/shared/middlewares/a.ts", ["serverModuleState"]],
+  ["src/shared/middlewares/a.mod.server.test.ts", ["serverModuleState"]],
+  ["src/shared/middlewares/a.test.ts", ["serverModuleState"]],
   ["src/domains/a.mod.server.test.ts", []],
   ["src/domains/a.mod.test.ts", []],
   ["src/domains/a.mod.test.tsx", []],
   ["src/domains/a.test.mts", []],
-  ["src/routes/api/a.test.ts", []],
+  ["src/routes/api/a.test.ts", ["serverModuleState"]],
   ["e2e/a.test.ts", []],
   ["playwright.config.ts", ["playwrightWebServer"]],
   ["e2e/playwright.config.ts", ["playwrightWebServer"]],
   ["src/routes/playwright.config.ts", ["playwrightWebServer"]],
-  ["src/routes/api/playwright.config.ts", ["playwrightWebServer"]],
+  [
+    "src/routes/api/playwright.config.ts",
+    ["playwrightWebServer", "serverModuleState"],
+  ],
   ["src/domains/playwright.config.ts", ["playwrightWebServer"]],
-  ["src/shared/middlewares/playwright.config.ts", ["playwrightWebServer"]],
+  [
+    "src/shared/middlewares/playwright.config.ts",
+    ["playwrightWebServer", "serverModuleState"],
+  ],
   ["eslint-plugin-actalog/rules/a.ts", []],
   ["eslint-plugin-actalog/rules/a.test.ts", []],
   ["eslint-plugin-actalog/rules/playwright.config.ts", ["playwrightWebServer"]],
@@ -81,6 +92,25 @@ const replacementCases = [
     negative: `export const identifier = { webServer: "identifier" };
 export const computedLiteral = { ["webServer"]: "computed literal" };`,
     messages: [WEB_SERVER_MESSAGE, WEB_SERVER_MESSAGE],
+  },
+  {
+    name: "no-server-module-state",
+    filePath: "src/policy.mod.server.ts",
+    positive: `export const state = { value: 0 };
+export function run() {
+  let local = 0;
+  var other = 1;
+  return ++local + other;
+}`,
+    negative: `let localLet = 0;
+var localVar = 0;
+export let exportedLet = 0;
+export { localLet, localVar };`,
+    messages: [
+      MODULE_STATE_MESSAGE,
+      MODULE_STATE_MESSAGE,
+      MODULE_STATE_MESSAGE,
+    ],
   },
 ];
 

@@ -6,8 +6,6 @@ type FixtureCase = readonly [
 
 const NO_SERVER_TRY_CATCH_GUIDANCE =
   "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.";
-const NO_SERVER_MODULE_STATE_GUIDANCE =
-  "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
 const REQUIRE_RULE_CONTRACT_GUIDANCE =
   "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
 const REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE =
@@ -147,15 +145,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     "no-server-try-catch",
     "no-server-try-catch.ts",
     [NO_SERVER_TRY_CATCH_GUIDANCE],
-  ],
-  [
-    "no-server-module-state",
-    "no-server-module-state.ts",
-    [
-      NO_SERVER_MODULE_STATE_GUIDANCE,
-      NO_SERVER_MODULE_STATE_GUIDANCE,
-      NO_SERVER_MODULE_STATE_GUIDANCE,
-    ],
   ],
   [
     "require-rule-contract",

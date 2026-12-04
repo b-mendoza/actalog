@@ -99,17 +99,6 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    files: [
-      "src/**/*.mod.server.{ts,tsx}",
-      "src/shared/database/**/*.server.{ts,tsx}",
-      "src/routes/api/**/*.{ts,tsx}",
-      "src/shared/middlewares/**/*.{ts,tsx}",
-    ],
-    rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-server-module-state`]: SEVERITY_LEVELS.Error,
-    },
-  },
-  {
     files: ["src/**/*.{ts,tsx,mts,cts}"],
     ignores: [
       "src/routes/**",

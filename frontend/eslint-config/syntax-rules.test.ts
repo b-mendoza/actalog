@@ -18,7 +18,6 @@ const RULE_IDS = {
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
-  ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
@@ -57,7 +56,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and a server TSX module",
     "src/state.mod.server.tsx",
-    [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
+    [RULE_IDS.ModuleFileName, RULE_IDS.RestrictedSyntax],
     "let value = 0;",
   ],
   [
@@ -112,19 +111,19 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects mutable state and missing mod in database server modules",
     "src/shared/database/store.server.ts",
-    [RULE_IDS.ModuleFileName, RULE_IDS.ServerModuleState],
+    [RULE_IDS.ModuleFileName, RULE_IDS.RestrictedSyntax],
     "let value = 0;",
   ],
   [
     "rejects mutable state in middleware modules",
     "src/shared/middlewares/state.mod.ts",
-    [RULE_IDS.ServerModuleState],
+    [RULE_IDS.RestrictedSyntax],
     "let value = 0;",
   ],
   [
     "rejects mutable state in API routes",
     "src/routes/api/state.ts",
-    [RULE_IDS.ServerModuleState],
+    [RULE_IDS.RestrictedSyntax],
     "var value = 0;",
   ],
   [
@@ -141,7 +140,7 @@ const cases: readonly SyntaxCase[] = [
     "keeps state and test policies in middleware tests",
     "src/shared/middlewares/state.mod.test.ts",
     [
-      RULE_IDS.ServerModuleState,
+      RULE_IDS.RestrictedSyntax,
       RULE_IDS.TestObjectType,
       RULE_IDS.TestInstanceofAssertion,
     ],
