@@ -22,19 +22,24 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	for cursor := range files.Root().Preorder((*ast.SelectorExpr)(nil)) {
-		selector, _ := cursor.Node().(*ast.SelectorExpr)
-		if !strings.HasSuffix(pass.Fset.File(selector.Pos()).Name(), "_test.go") {
-			continue
+	for file := range files.Root().Preorder((*ast.File)(nil)) {
+		if strings.HasSuffix(pass.Fset.File(file.Node().Pos()).Name(), "_test.go") {
+			checkTestFile(pass, file)
 		}
+	}
+
+	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
+}
+
+func checkTestFile(pass *analysis.Pass, file inspector.Cursor) {
+	for cursor := range file.Preorder((*ast.SelectorExpr)(nil)) {
+		selector, _ := cursor.Node().(*ast.SelectorExpr)
 		function, _ := pass.TypesInfo.ObjectOf(selector.Sel).(*types.Func)
 		if function == nil || function.Pkg() == nil {
 			continue
 		}
 		reportForbiddenFunction(pass, cursor, function)
 	}
-
-	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
 // Check the resolved selector rather than only calls so a local function value
