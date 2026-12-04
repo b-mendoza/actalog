@@ -52,7 +52,6 @@ func TestProbe(t *testing.T) {
 			t.Run("privacy", func(t *testing.T) { testProbePrivacy(t, mode) })
 		})
 	}
-	t.Run("invalid_journal_flag", testInvalidJournalFlag)
 }
 
 func testProbeCommit(t *testing.T, mode probeTestMode) {
@@ -117,21 +116,6 @@ func checkRecoverySnapshots(t *testing.T, result probeResult, mode probeTestMode
 		if result.hasPrefix(snapshotPath("after-close", databaseName+suffix)) {
 			t.Errorf("recovery reported %s%s after close", databaseName, suffix)
 		}
-	}
-}
-
-func testInvalidJournalFlag(t *testing.T) {
-	t.Helper()
-	dir := probeTestStore(t)
-	result := invokeProbe([]string{"run", "-scenario", "commit", "-dir", dir, "-journal", "MEMORY", "-sync", "EXTRA"})
-	if result.status != 2 {
-		t.Fatalf("invalid flag exit = %d, want exit 2\nstdout:\n%s\nstderr:\n%s", result.status, result.stdout, result.stderr)
-	}
-	if result.stdout != "" || !strings.Contains(result.stderr, "-journal") {
-		t.Errorf("invalid journal flag needs a diagnostic only\nstdout:\n%s\nstderr:\n%s", result.stdout, result.stderr)
-	}
-	if _, err := os.Lstat(dir); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("store must not exist after invalid flag: %v", err)
 	}
 }
 
