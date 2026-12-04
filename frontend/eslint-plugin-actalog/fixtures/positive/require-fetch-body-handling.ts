@@ -22,5 +22,14 @@ export async function transfer() {
 }
 export async function local(fetch: any) {
   const response = await fetch("/");
+  await fetch("/");
   return response.ok;
+}
+export async function globalHandled() {
+  const response = await globalThis.fetch("https://example.invalid");
+  if (!response.ok) {
+    await response.body?.cancel();
+    return;
+  }
+  return response.json();
 }

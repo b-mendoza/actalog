@@ -6,3 +6,7 @@ export function clock() {
   const Date = { now: () => 0 };
   Date.now();
 }
+{
+  const globalThis = { Date: { now: () => 0 } };
+  globalThis.Date.now();
+}

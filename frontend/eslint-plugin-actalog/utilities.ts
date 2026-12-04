@@ -187,7 +187,7 @@ export const functionOwner = (node: TSESTree.Node) => {
   return current;
 };
 
-export const isGlobal = (
+const isUnshadowedIdentifier = (
   node: TSESTree.Node,
   name: string,
   sourceCode: TSESLint.SourceCode,
@@ -197,6 +197,20 @@ export const isGlobal = (
   }
   const variable = getReferencedVariable(node, sourceCode);
   return variable == null || variable.defs.length === EMPTY_ITEM_COUNT;
+};
+
+export const isGlobal = (
+  expression: TSESTree.Node,
+  name: string,
+  sourceCode: TSESLint.SourceCode,
+): boolean => {
+  const node = unwrapExpression(expression);
+  if (isUnshadowedIdentifier(node, name, sourceCode)) return true;
+  return (
+    node.type === AST_NODE_TYPES.MemberExpression &&
+    getStaticPropertyName(node) === name &&
+    isGlobal(node.object, "globalThis", sourceCode)
+  );
 };
 
 export const constValue = (

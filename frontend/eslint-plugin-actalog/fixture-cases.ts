@@ -31,6 +31,17 @@ const REQUIRE_KY_JSON_SCHEMA_GUIDANCE =
 const REQUIRE_RELATIVE_BACKEND_PATH_GUIDANCE =
   'App bindings set the base URL; pass a relative path such as `"/api/health"` as the first argument.';
 
+const NO_MODULE_SCOPE_TIME_GUIDANCE =
+  "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.";
+const FETCH_UNHANDLED_GUIDANCE =
+  "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.";
+const FETCH_BEFORE_STATUS_GUIDANCE =
+  "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.";
+const MODULE_TIME_NEGATIVE_COUNT = 4;
+
+const repeat = (message: string, count: number): readonly string[] =>
+  Array.from({ length: count }, () => message);
+
 const placementMessage = (source: string) =>
   `This function defines the literal \`${source}\`. The literal uses no binding from an enclosing function or block. The function creates a new object or array each time it evaluates the literal. Fixed data is an input to the function. Move fixed data to a named module-scope constant. If the function changes or computes the value, pass it in as an argument or build it without the literal. If the function returns the constant or passes it to other code, give the receiver a copy when the receiver can change it. If the receiver compares objects by identity or uses them as keys, keep only the fixed inputs at module scope. Pass them in as arguments and build a new object where the literal is now.`;
 
@@ -90,11 +101,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-module-scope-time",
     "no-module-scope-time.ts",
-    [
-      "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.",
-      "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.",
-      "This clock read runs at module scope, so later requests reuse the process start time. Read the clock inside the function that needs it or pass the time in: `function createRecord() { return { createdAt: new Date() }; }`.",
-    ],
+    repeat(NO_MODULE_SCOPE_TIME_GUIDANCE, MODULE_TIME_NEGATIVE_COUNT),
   ],
   [
     "no-playwright-elapsed-wait",
@@ -126,10 +133,11 @@ export const fixtureCases: readonly FixtureCase[] = [
     "require-fetch-body-handling",
     "require-fetch-body-handling.ts",
     [
-      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
-      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
-      "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.",
-      "This fetch response body is not handled on an exit path, so its connection and buffer can stay allocated until garbage collection. Read, transfer, or cancel the response before exit: `await response.body?.cancel();`.",
+      FETCH_UNHANDLED_GUIDANCE,
+      FETCH_UNHANDLED_GUIDANCE,
+      FETCH_BEFORE_STATUS_GUIDANCE,
+      FETCH_UNHANDLED_GUIDANCE,
+      FETCH_UNHANDLED_GUIDANCE,
     ],
   ],
 

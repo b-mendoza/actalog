@@ -19,3 +19,7 @@ export async function wrapped() {
   if (!result.value.ok) return false;
   return true;
 }
+export async function globalUnhandled() {
+  const response = await globalThis.fetch("/");
+  return response.ok;
+}
