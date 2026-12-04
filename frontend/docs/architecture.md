@@ -47,6 +47,8 @@ The first two Vercel rewrites send `/relay/static/*` and `/relay/array/*` to Pos
 
 Oxlint runs native rules only. ESLint runs JS plugin rules, including `actalog/*`, and the exceptions in `ESLINT_ONLY_RULES`. `eslint.config.ts` combines the policy with the Oxlint bridge. The bridge disables the ESLint copies of native rules. `eslint-config/oxlint-aliases.ts` also disables copies registered under aliases. Ownership tests check for overlap on every lintable file. Both tools report unused disable directives as errors. Oxlint does not apply ESLint disable directives.
 
+The parity tool checks the native Oxlint rules that have upstream ESLint test cases. It compares both tools under the frontend rule options. A confirmed Oxlint miss or false positive under those options moves the rule to `ESLINT_ONLY_RULES`. The parity workflow runs separately from normal lint because it downloads the pinned test suites.
+
 Core `no-restricted-syntax` holds only global bans. For file names, server syntax, test object types, Playwright configuration, and lint rule contracts, ESLint uses `actalog/*` selector rules. Each policy has its own rule ID, so a disable directive can waive one policy without waiving the others.
 
 The custom rule fixtures run with type information in the Vitest `tooling` project. `lint:eslint` and `fix:eslint` use the metadata cache. CI restores the cache, but each checkout gives new file times, so CI lints every file again. A content cache would reuse results for unchanged files after a type change in a dependency. `lint:colocated-test` runs `require-colocated-test` without the cache on `src/**/*.test.{ts,tsx}` in each `pnpm lint`. The rule reads other files, but the cache checks only the linted file and its configuration.
