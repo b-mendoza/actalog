@@ -44,20 +44,23 @@ const getEnclosingTestApi = (
   context: RuleContext,
 ): string | null => {
   const owner = functionOwner(node);
-  if (!ASTUtils.isFunction(owner)) return null;
-  const call = owner.parent;
   if (
-    call.type !== AST_NODE_TYPES.CallExpression ||
-    // eslint-disable-next-line sonarjs/different-types-comparison -- The owner type includes FunctionDeclaration, so neither type contains the other, but arrow functions and function expressions match. Upstream report of the same check, closed with no rule fix: https://community.sonarsource.com/t/84851
-    call.arguments.find((argument) => ASTUtils.isFunction(argument)) !==
-      owner ||
-    (call.parent.type === AST_NODE_TYPES.CallExpression &&
-      call.parent.callee === call) ||
-    !isTestApiCallChain(call.callee, context)
+    !ASTUtils.isFunction(owner) ||
+    owner.type === AST_NODE_TYPES.FunctionDeclaration
   ) {
     return null;
   }
-  return context.sourceCode.getText(call.callee);
+  const call = owner.parent;
+  if (call.type !== AST_NODE_TYPES.CallExpression) return null;
+  const callback = call.arguments.find((argument) =>
+    ASTUtils.isFunction(argument),
+  );
+  return callback === owner &&
+    (call.parent.type !== AST_NODE_TYPES.CallExpression ||
+      call.parent.callee !== call) &&
+    isTestApiCallChain(call.callee, context)
+    ? context.sourceCode.getText(call.callee)
+    : null;
 };
 
 const getCallArgument = (
