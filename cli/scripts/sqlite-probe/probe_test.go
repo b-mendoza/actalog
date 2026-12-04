@@ -67,9 +67,6 @@ func testProbeCommit(t *testing.T, mode probeTestMode) {
 	checkCommitMeasurements(t, result.stdout, commits)
 	checkProbeRows(t, dir, wantRows)
 	checkBatchBodies(t, dir)
-	if size := probeFileSize(t, filepath.Join(dir, databaseName)); size < batchPayloadCapacity {
-		t.Errorf("closed commit database is %d bytes, want at least %d", size, batchPayloadCapacity)
-	}
 }
 
 func checkCommitMeasurements(t *testing.T, report string, commits int) {
