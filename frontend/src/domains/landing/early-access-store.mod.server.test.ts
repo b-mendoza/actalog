@@ -159,9 +159,9 @@ test("saveEarlyAccess does not trim an invalid padded email into an accepted add
 });
 
 test("saveEarlyAccess reports sink rejection even when unused body cleanup fails", async () => {
-  vi.spyOn(ReadableStream.prototype, "cancel").mockRejectedValue(
-    new Error("The response body could not be released"),
-  );
+  const cancelBody = vi
+    .spyOn(ReadableStream.prototype, "cancel")
+    .mockRejectedValue(new Error("The response body could not be released"));
   server.use(
     http.post(
       "https://lists.invalid/early-access",
@@ -179,4 +179,5 @@ test("saveEarlyAccess reports sink rejection even when unused body cleanup fails
   await expect(
     saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "server", stored: false });
+  expect(cancelBody).toHaveBeenCalledOnce();
 });
