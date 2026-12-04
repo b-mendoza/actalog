@@ -24,6 +24,14 @@ func compareParenthesizedRecover() {
 
 func discardParenthesizedRecover() { _ = (recover()) }
 
+func discardBoundValue() {
+	recovered := recover()
+	_, keep := (recovered), true
+	if keep {
+		return
+	}
+}
+
 func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()

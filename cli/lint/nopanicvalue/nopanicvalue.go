@@ -40,9 +40,6 @@ func checkRecoveredValue(pass *analysis.Pass, root inspector.Cursor, call inspec
 		return
 	}
 	target := assignedTarget(call.UnparenEnclosing())
-	if target != nil && target.Name == "_" {
-		return
-	}
 	variable, isVariable := pass.TypesInfo.ObjectOf(target).(*types.Var)
 	if !isVariable || variable.Kind() == types.ResultVar || variable.Kind() == types.PackageVar {
 		pass.Reportf(call.Node().Pos(), diagnosticMessage)
@@ -60,20 +57,31 @@ func checkVariableUses(pass *analysis.Pass, root inspector.Cursor, variable *typ
 	}
 }
 
-// isAllowedUse permits comparisons because they do not disclose the value.
 func isAllowedUse(pass *analysis.Pass, value inspector.Cursor) bool {
-	switch parent := value.Parent().Node().(type) {
-	case *ast.ExprStmt:
+	value = value.UnparenEnclosing()
+	if isComparison(value) || isDiscard(value) {
 		return true
-	case *ast.ParenExpr:
-		return isAllowedUse(pass, value.Parent())
+	}
+	return value.ParentEdgeKind() == edge.CallExpr_Args &&
+		isBuiltinCall(pass.TypesInfo, value.Parent().Node(), "panic") && !inHTTPFunction(pass.TypesInfo, value)
+}
+
+// Comparisons do not disclose the value.
+func isComparison(value inspector.Cursor) bool {
+	switch parent := value.Parent().Node().(type) {
 	case *ast.BinaryExpr:
 		return parent.Op == token.EQL || parent.Op == token.NEQ
-	case *ast.CallExpr:
-		return isBuiltinCall(pass.TypesInfo, parent, "panic") && !inHTTPFunction(pass.TypesInfo, value)
 	default:
 		return false
 	}
+}
+
+func isDiscard(value inspector.Cursor) bool {
+	if _, isExpression := value.Parent().Node().(*ast.ExprStmt); isExpression {
+		return true
+	}
+	target := assignedTarget(value)
+	return target != nil && target.Name == "_"
 }
 
 func assignedTarget(value inspector.Cursor) *ast.Ident {
