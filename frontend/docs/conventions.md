@@ -529,10 +529,10 @@ const name = getMemberName(callee, context);
 if (name !== "waitForTimeout") return;
 ```
 
-Identify an imported value through re-exports by its TypeScript symbol, not by its name or import source. `isModuleExport` follows import aliases to the export. A wrapper and a parameter with the same name are different symbols. Without type information it gives `false`, so the syntax result stays:
+Use `doesReferToModuleExport` for a reference that can come from a direct import, a local `const` alias, or a re-export. Do not match by spelling. The helper checks direct imports without type information. The type check resolves re-exports, but it does not follow wrappers:
 
 ```ts
-const isBindingsGetter = isModuleExport(definition.name, context, {
+const isBindingsGetter = doesReferToModuleExport(callee, context, {
   moduleName: "#/shared/middlewares/app-bindings/app-bindings.mod",
   exportName: "getAppBindings",
 });

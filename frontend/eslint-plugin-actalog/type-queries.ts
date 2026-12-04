@@ -6,7 +6,13 @@ import type {
 import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
 import ts from "typescript";
 
-import { getStaticPropertyName } from "./utilities.ts";
+import {
+  constValue,
+  getReferencedVariable,
+  getRuntimeImportDeclaration,
+  getStaticPropertyName,
+  importedName,
+} from "./utilities.ts";
 
 export type RuleContext = Readonly<TSESLint.RuleContext<string, []>>;
 
@@ -297,5 +303,50 @@ export const isModuleExport = (
     exported != null &&
     symbol != null &&
     resolveAlias(symbol, services.program.getTypeChecker()) === exported
+  );
+};
+
+const getRootBinding = (
+  expression: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+  seen = new Set<TSESLint.Scope.Variable>(),
+): TSESLint.Scope.Variable | null => {
+  const node = constValue(expression, sourceCode, seen);
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
+    return getRootBinding(node.object, sourceCode, seen);
+  }
+  return node.type === AST_NODE_TYPES.Identifier
+    ? getReferencedVariable(node, sourceCode)
+    : null;
+};
+
+const hasImportRoot = (
+  node: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+): boolean => {
+  const root = getRootBinding(node, sourceCode);
+  return (
+    root?.defs.some(
+      (definition) => getRuntimeImportDeclaration(definition) != null,
+    ) === true
+  );
+};
+
+export const doesReferToModuleExport = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  moduleExport: ModuleExport,
+): boolean => {
+  const { sourceCode } = context;
+  if (
+    importedName(node, moduleExport.moduleName, sourceCode) ===
+    moduleExport.exportName
+  ) {
+    return true;
+  }
+  const resolved = constValue(node, sourceCode);
+  return (
+    hasImportRoot(resolved, sourceCode) &&
+    isModuleExport(resolved, context, moduleExport)
   );
 };

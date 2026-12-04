@@ -2,7 +2,10 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { importedName } from "../utilities.ts";
+import { doesReferToModuleExport } from "../type-queries.ts";
+import { isGlobal } from "../utilities.ts";
+
+const VITEST_EXPECT = { moduleName: "vitest", exportName: "expect" };
 
 export default defineRule({
   meta: {
@@ -24,9 +27,8 @@ export default defineRule({
         if (call.type !== AST_NODE_TYPES.CallExpression) return;
         const { callee } = call;
         if (
-          (callee.type === AST_NODE_TYPES.Identifier &&
-            callee.name === "expect") ||
-          importedName(callee, "vitest", context.sourceCode) === "expect"
+          isGlobal(callee, "expect", context.sourceCode) ||
+          doesReferToModuleExport(callee, context, VITEST_EXPECT)
         ) {
           context.report({ node, messageId: "policy" });
         }
