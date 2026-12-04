@@ -12,6 +12,26 @@ const config = await migrate(policyConfigs, undefined, {
   typeAware: true,
   jsPlugins: false,
 });
+// No registered ESLint plugin provides this native rule. Routes stay exempt.
+const nativeOnlyOverrides = [
+  {
+    files: ["src/**/*.mod.tsx"],
+    rules: {
+      "react/jsx-filename-extension": [
+        "error",
+        {
+          allow: "as-needed",
+          extensions: [".tsx"],
+          ignoreFilesWithoutCode: false,
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/routes/**"],
+    rules: { "react/jsx-filename-extension": "off" },
+  },
+] satisfies NonNullable<typeof config.overrides>;
 config.options = {
   ...config.options,
   reportUnusedDisableDirectives: "error",
@@ -40,6 +60,8 @@ if (config.overrides != null) {
       Object.keys(override).some((key) => key !== "files" && key !== "rules"),
   );
 }
+
+config.overrides = [...(config.overrides ?? []), ...nativeOnlyOverrides];
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
 const configPath = path.join(frontendDirectory, ".oxlintrc.json");

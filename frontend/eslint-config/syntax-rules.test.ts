@@ -22,7 +22,6 @@ const RULE_IDS = {
   ServerModuleState: `${PLUGIN_NAMES.Actalog}/no-server-module-state`,
   TestObjectType: `${PLUGIN_NAMES.Actalog}/no-test-object-type`,
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
-  ModuleJSX: `${PLUGIN_NAMES.Actalog}/require-module-jsx`,
   FilenameCase: `${PLUGIN_NAMES.Unicorn}/filename-case`,
   PreferStringRaw: `${PLUGIN_NAMES.Unicorn}/prefer-string-raw`,
   ControlRegex: `${PLUGIN_NAMES.SonarJS}/no-control-regex`,
@@ -78,11 +77,6 @@ const cases: readonly SyntaxCase[] = [
   ["allows the router entry file", "src/router.tsx", []],
   ["allows the start entry file", "src/start.ts", []],
   ["allows the test setup file", "src/tests/setup-test-environment.ts", []],
-  [
-    "rejects TSX modules without JSX",
-    "src/b-empty.mod.tsx",
-    [RULE_IDS.ModuleJSX],
-  ],
   [
     "rejects the test.server suffix order",
     "src/d-test.mod.test.server.ts",

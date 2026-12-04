@@ -129,11 +129,4 @@ export const sourceRules = defineConfig(
         SEVERITY_LEVELS.Error,
     },
   },
-  {
-    files: ["src/**/*.mod.tsx"],
-    ignores: ["src/routes/**"],
-    rules: {
-      [`${PLUGIN_NAMES.Actalog}/require-module-jsx`]: SEVERITY_LEVELS.Error,
-    },
-  },
 );

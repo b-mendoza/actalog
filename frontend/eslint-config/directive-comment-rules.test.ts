@@ -24,10 +24,10 @@ const ESLINT_RULE = `${PLUGIN_NAMES.Unicorn}/prefer-observer-apis`;
 const ESLINT_RULE_IDS = new Set([NO_USE, REQUIRE_DESCRIPTION, ESLINT_RULE]);
 const OXLINT_RULE = "typescript/no-explicit-any";
 
-const lintWithOxlint = (code: string) => {
+const lintWithOxlint = (code: string, filePath = "src/directive.mod.ts") => {
   const temporaryRoot = realpathSync(os.tmpdir());
   const directory = mkdtempSync(path.join(temporaryRoot, "actalog-oxlint-"));
-  const file = path.join(directory, "src/directive.mod.ts");
+  const file = path.join(directory, filePath);
   try {
     // Keep the app TS config and generated lint policy without writing test input into the worktree.
     mkdirSync(path.dirname(file), { recursive: true });
@@ -154,5 +154,25 @@ describe("Oxlint directive policy", () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("typescript(no-explicit-any)");
     expect(result.stdout).not.toContain("Unused eslint-disable directive");
+  });
+});
+
+describe("Oxlint JSX module filenames", () => {
+  it.each([
+    ["src/view.mod.tsx", 'export const view = "no JSX";', 1],
+    ["src/view.mod.tsx", "", 1],
+    ["src/view.mod.tsx", "export const view = <div />;", 0],
+    ["src/view.mod.tsx", "export const view = <>fragment</>;", 0],
+    ["src/routes/view.mod.tsx", 'export const view = "no JSX";', 0],
+    ["src/view.mod.test.tsx", 'export const view = "no JSX";', 0],
+  ])("enforces JSX in a module at %s: %j", (filePath, code, status) => {
+    const result = lintWithOxlint(code, filePath);
+
+    expect(result.error).toBeUndefined();
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(status);
+    expect(result.stdout.includes("react(jsx-filename-extension)")).toBe(
+      status === 1,
+    );
   });
 });

@@ -994,6 +994,25 @@
         "vitest/prefer-to-have-length": "error"
       },
       "plugins": ["vitest"]
+    },
+    {
+      "files": ["src/**/*.mod.tsx"],
+      "rules": {
+        "react/jsx-filename-extension": [
+          "error",
+          {
+            "allow": "as-needed",
+            "extensions": [".tsx"],
+            "ignoreFilesWithoutCode": false
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/routes/**"],
+      "rules": {
+        "react/jsx-filename-extension": "off"
+      }
     }
   ]
 }
