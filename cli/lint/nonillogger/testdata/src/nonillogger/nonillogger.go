@@ -1,6 +1,9 @@
 package nonillogger
 
-import "log/slog"
+import (
+	"log/slog"
+	"unsafe"
+)
 
 type loggerPtr *slog.Logger
 
@@ -31,6 +34,10 @@ func methodRestrictedConstraint[T interface {
 
 func typedNilCheck(logger *slog.Logger) bool {
 	return logger == (*slog.Logger)(nil) // want "remove this nil check"
+}
+
+func unsafeNilConversion(logger *slog.Logger) bool {
+	return logger == (*slog.Logger)(unsafe.Pointer(nil)) // want "remove this nil check"
 }
 
 type service struct {

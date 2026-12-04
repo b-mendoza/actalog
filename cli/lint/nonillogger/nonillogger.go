@@ -64,5 +64,5 @@ func isNilPointerExpression(typeInfo *types.Info, expression ast.Expr) bool {
 }
 
 func isPointerType(valueType types.Type) bool {
-	return linttype.PointerElem(valueType) != nil
+	return valueType != nil && (valueType.Underlying() == types.Typ[types.UnsafePointer] || linttype.PointerElem(valueType) != nil)
 }
