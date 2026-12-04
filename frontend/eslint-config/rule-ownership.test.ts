@@ -42,6 +42,10 @@ const eslintOnlyRules = [
   "import/no-absolute-path",
 ];
 
+const parityOwners = [
+  { oxlintRule: "eqeqeq", eslintRule: "eqeqeq", file: "src/start.ts" },
+];
+
 const distinctRulePairs: Record<string, string> = {
   // SonarJS also checks RegExp patterns held in constants.
   "sonarjs/no-control-regex": "no-control-regex",
@@ -207,6 +211,18 @@ describe("lint rule ownership", () => {
 
     expect(conflicts.flat()).toEqual([]);
   });
+
+  it.each(parityOwners)(
+    "runs $oxlintRule only under the ESLint policy",
+    async ({ oxlintRule, eslintRule, file }) => {
+      expect(await getEslintEnabledRules(file)).toContain(eslintRule);
+      expect(
+        [oxlintConfig, ...(oxlintConfig.overrides ?? [])].some(({ rules }) =>
+          Object.hasOwn(rules ?? {}, oxlintRule),
+        ),
+      ).toBe(false);
+    },
+  );
 
   it.each(eslintOnlyRules)("runs %s only in ESLint", async (rule) => {
     const file =

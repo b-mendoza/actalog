@@ -67,6 +67,48 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "no-restricted-syntax",
   // Oxlint skips re-exports, dynamic imports, and TypeScript import-equals.
   "import/no-absolute-path",
+
+  // ESLint core parity failures.
+  // Oxlint reports relational comparisons with null.
+  "eqeqeq",
+  // Oxlint misses loops that step in the wrong direction by a bigint.
+  "for-direction",
+  // Oxlint reports a getter-shaped property on a non-descriptor argument.
+  "getter-return",
+  // Oxlint misses computed console calls.
+  "no-console",
+  // Oxlint reports operators that use a shadowed undefined binding.
+  "no-constant-binary-expression",
+  // Oxlint reports a control character already decoded in a RegExp string.
+  "no-control-regex",
+  // Oxlint misses indirect calls through global.eval.
+  "no-eval",
+  // Oxlint misses assignments to the configured require global.
+  "no-global-assign",
+  // Oxlint misses irregular whitespace in regular expressions.
+  "no-irregular-whitespace",
+  // Oxlint misses decimal escapes after escaped line breaks.
+  "no-nonoctal-decimal-escape",
+  // Oxlint misses calls to non-callable globals such as Temporal.
+  "no-obj-calls",
+  // Oxlint reports calls to a shadowed RegExp binding.
+  "no-regex-spaces",
+  // Oxlint misses ambiguous line breaks before regexes with d or v flags.
+  "no-unexpected-multiline",
+  // Oxlint misses unreachable catch bodies after unconditional returns.
+  "no-unreachable",
+  // Oxlint misses optional-chain results spread into call arguments.
+  "no-unsafe-optional-chaining",
+  // Oxlint misses regex backreferences assembled from constants.
+  "no-useless-backreference",
+  // Oxlint misses var declarations in ambient TypeScript modules.
+  "no-var",
+  // Oxlint misses Math.pow calls with a parenthesized receiver.
+  "prefer-exponentiation-operator",
+  // Oxlint reports non-built-in Object.assign calls after reassignment.
+  "prefer-object-spread",
+  // Oxlint misses computed calls to Number.parseInt.
+  "radix",
 ]);
 
 export const policyConfigs = defineConfig(

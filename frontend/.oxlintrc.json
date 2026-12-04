@@ -37,22 +37,18 @@
   ],
   "rules": {
     "constructor-super": ["error"],
-    "for-direction": ["error"],
-    "getter-return": "error",
     "no-async-promise-executor": ["error"],
     "no-case-declarations": ["error"],
     "no-class-assign": ["error"],
     "no-compare-neg-zero": ["error"],
     "no-cond-assign": ["error"],
     "no-const-assign": ["error"],
-    "no-constant-binary-expression": ["error"],
     "no-constant-condition": [
       "error",
       {
         "checkLoops": false
       }
     ],
-    "no-control-regex": ["error"],
     "no-debugger": ["error"],
     "no-delete-var": ["error"],
     "no-dupe-class-members": ["error"],
@@ -70,15 +66,10 @@
     "no-ex-assign": ["error"],
     "no-fallthrough": ["error"],
     "no-func-assign": ["error"],
-    "no-global-assign": ["error"],
     "no-import-assign": ["error"],
-    "no-irregular-whitespace": ["error"],
     "no-loss-of-precision": ["error"],
-    "no-nonoctal-decimal-escape": ["error"],
-    "no-obj-calls": ["error"],
     "no-prototype-builtins": ["error"],
     "no-redeclare": "error",
-    "no-regex-spaces": ["error"],
     "no-self-assign": [
       "error",
       {
@@ -90,11 +81,8 @@
     "no-sparse-arrays": ["error"],
     "no-this-before-super": ["error"],
     "no-unassigned-vars": "error",
-    "no-unexpected-multiline": ["error"],
-    "no-unreachable": ["error"],
     "no-unsafe-finally": ["error"],
     "no-unsafe-negation": ["error"],
-    "no-unsafe-optional-chaining": "error",
     "no-unused-labels": "error",
     "no-unused-private-class-members": "error",
     "no-unused-vars": [
@@ -106,7 +94,6 @@
         "vars": "all"
       }
     ],
-    "no-useless-backreference": ["error"],
     "no-useless-catch": ["error"],
     "no-useless-escape": ["error"],
     "no-with": ["error"],
@@ -172,13 +159,6 @@
     ],
     "curly": ["error", "multi-line"],
     "default-case-last": ["error"],
-    "eqeqeq": [
-      "error",
-      "always",
-      {
-        "null": "never"
-      }
-    ],
     "grouped-accessor-pairs": ["error", "getBeforeSet"],
     "guard-for-in": ["error"],
     "max-depth": [
@@ -212,9 +192,7 @@
     "no-alert": ["error"],
     "no-await-in-loop": ["error"],
     "no-caller": ["error"],
-    "no-console": ["error"],
     "no-constructor-return": ["error"],
-    "no-eval": ["error"],
     "no-extend-native": ["error"],
     "no-extra-bind": ["error"],
     "no-implicit-globals": ["error"],
@@ -270,7 +248,6 @@
     "no-useless-concat": ["error"],
     "no-useless-rename": ["error"],
     "no-useless-return": ["error"],
-    "no-var": ["error"],
     "no-void": [
       "error",
       {
@@ -298,11 +275,9 @@
         "ignoreReadBeforeAssign": false
       }
     ],
-    "prefer-exponentiation-operator": ["error"],
     "prefer-named-capture-group": ["error"],
     "prefer-numeric-literals": ["error"],
     "prefer-object-has-own": ["error"],
-    "prefer-object-spread": ["error"],
     "prefer-regex-literals": [
       "error",
       {
@@ -312,7 +287,6 @@
     "prefer-rest-params": ["error"],
     "prefer-spread": ["error"],
     "prefer-template": ["error"],
-    "radix": ["error"],
     "require-unicode-regexp": [
       "error",
       {
