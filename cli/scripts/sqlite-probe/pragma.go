@@ -8,15 +8,13 @@ import (
 
 // sqlc v1.31.1 cannot generate PRAGMA statements. These five constant reads
 // are the only SQL outside queries.sql. This list also sets the accepted -pragma names.
-const (
-	readJournalMode         = "PRAGMA journal_mode"
-	readSynchronous         = "PRAGMA synchronous"
-	readWALAutocheckpoint   = "PRAGMA wal_autocheckpoint"
-	readFullfsync           = "PRAGMA fullfsync"
-	readCheckpointFullfsync = "PRAGMA checkpoint_fullfsync"
-)
-
-var pragmaReads = []string{readJournalMode, readSynchronous, readWALAutocheckpoint, readFullfsync, readCheckpointFullfsync}
+var pragmaReads = []string{
+	"PRAGMA journal_mode",
+	"PRAGMA synchronous",
+	"PRAGMA wal_autocheckpoint",
+	"PRAGMA fullfsync",
+	"PRAGMA checkpoint_fullfsync",
+}
 
 func readPragmas(ctx context.Context, conn *sql.Conn, report *[]byte) error {
 	for _, query := range pragmaReads {
