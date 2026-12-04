@@ -45,6 +45,8 @@ func TestUnshadowedRepair(t *testing.T) {
 }
 
 func TestPromotedRepairThroughPrivateField(t *testing.T) {
+	var h nopartialrecordassertnegative.WrappedAssertions
+	h.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with h\\.Assertions\\.Equal, or with h\\.Assertions\\.ElementsMatch"
 	var opaque nopartialrecordassertnegative.OpaqueAssertions
 	opaque.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with the package-level Testify require\\.Equal, or with the package-level Testify require\\.ElementsMatch"
 }

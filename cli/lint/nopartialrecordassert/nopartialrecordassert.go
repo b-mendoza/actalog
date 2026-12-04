@@ -279,20 +279,26 @@ func resolvesRepairs(info *types.Info, selector *ast.SelectorExpr, methods [2]st
 
 func embeddedPath(selection *types.Selection, pkg *types.Package) (string, bool) {
 	receiver := selection.Recv()
+	visibleReceiver := receiver
 	var path strings.Builder
 	path.WriteByte('.')
 	indices := selection.Index()
-	for _, index := range indices[:len(indices)-1] {
+	fields := indices[:len(indices)-1]
+	visibleDepth := 0
+	for i, index := range fields {
 		field := embeddedField(receiver, index)
-		found, steps, _ := types.LookupFieldOrMethod(receiver, false, pkg, field.Name())
-		if found != field || len(steps) != 1 || steps[0] != index {
-			return "", false
-		}
-		path.WriteString(field.Name())
-		path.WriteByte('.')
 		receiver = field.Type()
+		// An exported field can be promoted through an inaccessible field.
+		// Use it only when it resolves through the original selection path.
+		found, steps, _ := types.LookupFieldOrMethod(visibleReceiver, false, pkg, field.Name())
+		if found == field && slices.Equal(steps, fields[visibleDepth:i+1]) {
+			path.WriteString(field.Name())
+			path.WriteByte('.')
+			visibleReceiver = receiver
+			visibleDepth = i + 1
+		}
 	}
-	return path.String(), true
+	return path.String(), visibleDepth == len(fields)
 }
 
 func embeddedField(receiver types.Type, index int) *types.Var {

@@ -12,6 +12,10 @@ func productionHelper(t require.TestingT, records []logRecord) {
 
 type privateAssertions struct{ *require.Assertions }
 
+type WrappedAssertions struct{ privateAssertions }
+
+func (WrappedAssertions) Equal() {}
+
 type OpaqueAssertions struct {
 	privateAssertions
 	Assertions string
