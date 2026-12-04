@@ -6,4 +6,5 @@ declare module "#/shared/middlewares/app-bindings/app-bindings.mod" {
 
 declare module "#/shared/libs/ky/http-client.mod.server" {
   export function createHttpClient(baseUrl: URL): import("ky").KyInstance;
+  export function resolveBackendUrl(raw: string): URL;
 }

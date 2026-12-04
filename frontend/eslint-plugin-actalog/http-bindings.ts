@@ -61,6 +61,7 @@ const HTTP_MEMBER_KINDS: Partial<
 > = {
   "app-bindings-module": { getAppBindings: "bindings-getter" },
   "ky-module": { default: "ky" },
+  "factory-module": { createHttpClient: "factory" },
   ky: { create: "factory", extend: "factory" },
 };
 
@@ -70,7 +71,6 @@ const getHttpMemberKind = (
 ): HttpBindingKind | null => {
   if (objectKind == null || property == null) return null;
   if (objectKind === "bindings") return "backend-client";
-  if (objectKind === "factory-module") return "factory";
   return HTTP_MEMBER_KINDS[objectKind]?.[property] ?? null;
 };
 
