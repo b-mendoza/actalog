@@ -3,6 +3,7 @@ package noerrortextresponse
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -33,9 +34,10 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func checkFile(pass *analysis.Pass, file *ast.File, errorMethod types.Object, writerType *types.Interface) {
+	aliases := collectMethodAliases(pass, file)
 	for node := range ast.Preorder(file) {
 		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType) {
-			reportErrorTextArguments(pass, errorMethod, call)
+			reportErrorTextArguments(pass, errorMethod, call, aliases)
 		}
 	}
 }
@@ -78,23 +80,75 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 	return false
 }
 
-func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
+func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
 	for _, argument := range call.Args {
 		for node := range ast.Preorder(argument) {
 			if call, ok := node.(*ast.CallExpr); ok {
-				checkErrorTextCall(pass, errorMethod, call)
+				checkErrorTextCall(pass, errorMethod, call, aliases)
 			}
 		}
 	}
 }
 
-func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
-	if selection := methodSelection(pass.TypesInfo, call.Fun); selection != nil {
+func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
+	if selection := aliases.resolve(pass.TypesInfo, call.Fun); selection != nil {
 		method := selection.Obj()
 		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
 			pass.Reportf(call.Pos(), diagnosticMessage)
 		}
 	}
+}
+
+// methodAliases records local initializers, not assignments that need flow analysis.
+// A later write or address use removes the alias before any call is checked.
+type methodAliases map[types.Object]*types.Selection
+
+func collectMethodAliases(pass *analysis.Pass, file *ast.File) methodAliases {
+	aliases := make(methodAliases)
+	info := pass.TypesInfo
+	for node := range ast.Preorder(file) {
+		switch node := node.(type) {
+		case *ast.AssignStmt:
+			aliases.recordAssignment(info, node)
+		case *ast.RangeStmt:
+			aliases.forget(info, node.Key)
+			aliases.forget(info, node.Value)
+		case *ast.UnaryExpr:
+			if node.Op == token.AND {
+				aliases.forget(info, node.X)
+			}
+		}
+	}
+	return aliases
+}
+
+func (aliases methodAliases) recordAssignment(info *types.Info, assignment *ast.AssignStmt) {
+	for index, target := range assignment.Lhs {
+		aliases.forget(info, target)
+		identifier, isIdentifier := target.(*ast.Ident)
+		if isIdentifier && len(assignment.Lhs) == len(assignment.Rhs) {
+			aliases.record(info, info.Defs[identifier], assignment.Rhs[index])
+		}
+	}
+}
+
+func (aliases methodAliases) record(info *types.Info, object types.Object, value ast.Expr) {
+	if selection := methodSelection(info, value); object != nil && selection != nil {
+		aliases[object] = selection
+	}
+}
+
+func (aliases methodAliases) forget(info *types.Info, expression ast.Expr) {
+	if identifier, ok := ast.Unparen(expression).(*ast.Ident); ok {
+		delete(aliases, info.Uses[identifier])
+	}
+}
+
+func (aliases methodAliases) resolve(info *types.Info, expression ast.Expr) *types.Selection {
+	if identifier, ok := ast.Unparen(expression).(*ast.Ident); ok {
+		return aliases[info.Uses[identifier]]
+	}
+	return methodSelection(info, expression)
 }
 
 func methodSelection(info *types.Info, expression ast.Expr) *types.Selection {

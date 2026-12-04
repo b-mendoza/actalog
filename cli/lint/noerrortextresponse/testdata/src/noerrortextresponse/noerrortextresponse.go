@@ -40,4 +40,6 @@ func concreteResponseWriter(w httptest.ResponseRecorder, err error) {
 func errorMethodCalls(w http.ResponseWriter, err error, detail pathError) {
 	http.Error(w, detail.Error(), http.StatusInternalServerError)   // want "send a fixed public message instead of this error text"
 	http.Error(w, error.Error(err), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+	text := err.Error
+	http.Error(w, text(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 }
