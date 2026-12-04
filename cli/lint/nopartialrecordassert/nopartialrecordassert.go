@@ -52,14 +52,18 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
+func isMembershipCheck(function *types.Func) bool {
+	return function != nil && function.Pkg() != nil && checkedPackages[function.Pkg().Path()] && membershipChecks[function.Name()]
+}
+
 func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
-	function, isFunction := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
-	if !isFunction || function.Pkg() == nil || !checkedPackages[function.Pkg().Path()] || !membershipChecks[function.Name()] {
+	function, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
+	if !isMembershipCheck(function) {
 		return
 	}
 	// Package functions take the test value first. Assertions methods do not.
 	containerIndex := 1
-	if function.Signature().Recv() != nil {
+	if selection := methodSelection(pass.TypesInfo, ast.Unparen(call.Fun)); selection != nil && selection.Kind() == types.MethodVal {
 		containerIndex = 0
 	}
 	if containerIndex >= len(call.Args) {
@@ -68,6 +72,13 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	if collection := recordCollection(pass.TypesInfo.TypeOf(call.Args[containerIndex])); collection != "" {
 		reportPartialCheck(pass, call, function.Name(), collection)
 	}
+}
+
+func methodSelection(info *types.Info, callee ast.Expr) *types.Selection {
+	if selector, isSelector := callee.(*ast.SelectorExpr); isSelector {
+		return info.Selections[selector]
+	}
+	return nil
 }
 
 func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName string, collection string) {
