@@ -78,7 +78,7 @@ func isComparison(value inspector.Cursor) bool {
 
 func isDiscardOrWrite(value inspector.Cursor) bool {
 	switch parent := value.Parent().Node().(type) {
-	case *ast.ExprStmt:
+	case *ast.ExprStmt, *ast.DeferStmt:
 		return true
 	case *ast.RangeStmt:
 		return parent.Key == value.Node() || parent.Value == value.Node()
