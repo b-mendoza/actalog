@@ -70,6 +70,10 @@ const distinctRulePairs: Record<string, string> = {
   "@tanstack/query/exhaustive-deps": "react/exhaustive-deps",
   // Unicorn also checks local default exports. The import rule also checks type imports.
   "unicorn/no-named-default": "import/no-named-default",
+  // Unicorn checks lastIndexOf and some. The type-aware rule also checks RegExp.test calls.
+  "unicorn/prefer-includes": "typescript/prefer-includes",
+  // Unicorn checks iterable copies. The core rule checks calls to Function.apply.
+  "unicorn/prefer-spread": "prefer-spread",
   // Unicorn needs a known, non-global RegExp. The type-aware rule also checks strings.
   "unicorn/prefer-regexp-exec": "typescript/prefer-regexp-exec",
   // React X catches setters in IIFEs. Oxlint follows calls to async functions.

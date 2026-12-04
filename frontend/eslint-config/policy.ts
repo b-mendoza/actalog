@@ -155,6 +155,176 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "jsx-a11y/role-has-required-aria-props",
   // Oxlint misses unsupported ARIA props on document roles.
   "jsx-a11y/role-supports-aria-props",
+
+  // Unicorn parity failures.
+  // Oxlint misses empty template literals in conditional spreads.
+  "unicorn/consistent-empty-array-spread",
+  // Oxlint reports an index check when a type shares the index name.
+  "unicorn/consistent-existence-index-check",
+  // Oxlint misses liftable functions in nested blocks.
+  "unicorn/consistent-function-scoping",
+  // Oxlint misses non-string error messages read from frozen objects.
+  "unicorn/error-message",
+  // Oxlint reports escapes inside tagged templates.
+  "unicorn/escape-case",
+  // Oxlint reports calls to a shadowed Boolean binding.
+  "unicorn/explicit-length-check",
+  // Oxlint reports named type-only imports.
+  "unicorn/import-style",
+  // Oxlint misses construction through aliases of globalThis built-ins.
+  "unicorn/new-for-builtins",
+  // Oxlint misses recursive setter writes from for-of loops.
+  "unicorn/no-accessor-recursion",
+  // Oxlint reports fill calls on non-array receivers.
+  "unicorn/no-array-fill-with-reference-type",
+  // Oxlint reports this arguments on Map.forEach.
+  "unicorn/no-array-method-this-argument",
+  // Oxlint reports reduce calls without a callback.
+  "unicorn/no-array-reduce",
+  // Oxlint reports sort calls on URLSearchParams.
+  "unicorn/no-array-sort",
+  // Oxlint misses member access on awaited type assertions.
+  "unicorn/no-await-expression-member",
+  // Oxlint misses awaited method receivers inside Promise.all.
+  "unicorn/no-await-in-promise-methods",
+  // Oxlint reports with calls on non-array receivers.
+  "unicorn/no-confusing-array-with",
+  // Oxlint reports intentional spacing on local console receivers.
+  "unicorn/no-console-spaces",
+  // Oxlint misses mutations after chained array assignments.
+  "unicorn/no-immediate-mutation",
+  // Oxlint misses instanceof checks against globalThis built-ins.
+  "unicorn/no-instanceof-builtins",
+  // Oxlint misses a body with a conditionally selected GET method.
+  "unicorn/no-invalid-fetch-options",
+  // Oxlint misses computed bind calls in listener removal.
+  "unicorn/no-invalid-remove-event-listener",
+  // Oxlint misses compound negations in ternaries.
+  "unicorn/no-negated-condition",
+  // Oxlint misses negated property reads in equality checks.
+  "unicorn/no-negation-in-equality-check",
+  // Oxlint reports process.exit in signal handlers registered with addListener.
+  "unicorn/no-process-exit",
+  // Oxlint misses a one-item Promise.all with a parenthesized receiver.
+  "unicorn/no-single-promise-in-promise-methods",
+  // Oxlint reports custom flat methods.
+  "unicorn/no-unnecessary-array-flat-depth",
+  // Oxlint reports custom splice methods.
+  "unicorn/no-unnecessary-array-splice-count",
+  // Oxlint misses destructuring with only holes.
+  "unicorn/no-unreadable-array-destructuring",
+  // Oxlint misses empty template arguments to WeakSet.
+  "unicorn/no-useless-collection-argument",
+  // Oxlint misses redundant parenthesized length guards.
+  "unicorn/no-useless-length-check",
+  // Oxlint misses awaited Promise.resolve returns in async functions.
+  "unicorn/no-useless-promise-resolve-reject",
+  // Oxlint misses redundant copies passed to Object.assign.
+  "unicorn/no-useless-spread",
+  // Oxlint reports an explicit undefined case with a default branch.
+  "unicorn/no-useless-switch-case",
+  // Oxlint misses redundant parenthesized undefined arguments.
+  "unicorn/no-useless-undefined",
+  // Oxlint misses decimals without a leading zero.
+  "unicorn/no-zero-fractions",
+  // Oxlint reports legacy leading-zero decimal literals.
+  "unicorn/numeric-separators-style",
+  // Oxlint reports handlers from non-DOM event libraries.
+  "unicorn/prefer-add-event-listener",
+  // Oxlint misses filter-and-first-element patterns on known arrays.
+  "unicorn/prefer-array-find",
+  // Oxlint reports flatten calls that also accept sets.
+  "unicorn/prefer-array-flat",
+  // Oxlint misses filter and flatMap chains with comments.
+  "unicorn/prefer-array-flat-map",
+  // Oxlint reports computed findIndex calls.
+  "unicorn/prefer-array-index-of",
+  // Oxlint misses existence checks on read-only array values.
+  "unicorn/prefer-array-some",
+  // Oxlint misses last-element reads through type assertions.
+  "unicorn/prefer-at",
+  // Oxlint misses BigInt calls with negative string literals.
+  "unicorn/prefer-bigint-literals",
+  // Oxlint misses conditional computed classList operations.
+  "unicorn/prefer-classlist-toggle",
+  // Oxlint misses nullish fallback on optional parameters.
+  "unicorn/prefer-default-parameters",
+  // Oxlint reports appendChild on arrays.
+  "unicorn/prefer-dom-node-append",
+  // Oxlint reports innerText on custom interfaces.
+  "unicorn/prefer-dom-node-text-content",
+  // Oxlint misses re-exportable parenthesized default exports.
+  "unicorn/prefer-export-from",
+  // Oxlint misses computed properties of self.
+  "unicorn/prefer-global-this",
+  // Oxlint misses fileURLToPath calls obtained via getBuiltinModule.
+  "unicorn/prefer-import-meta-properties",
+  // Oxlint misses lastIndexOf checks with non-null assertions.
+  "unicorn/prefer-includes",
+  // Oxlint misses destructuring of legacy keyCode.
+  "unicorn/prefer-keyboard-event-key",
+  // Oxlint misses redundant ternaries with comments in the condition.
+  "unicorn/prefer-logical-operator-over-ternary",
+  // Oxlint misses parenthesized min/max ternaries with comments.
+  "unicorn/prefer-math-min-max",
+  // Oxlint misses truncation with a parenthesized bitwise zero.
+  "unicorn/prefer-math-trunc",
+  // Oxlint misses loops that clear nodes with firstChild.remove.
+  "unicorn/prefer-modern-dom-apis",
+  // Oxlint misses Math.sqrt of a repeated parenthesized factor.
+  "unicorn/prefer-modern-math-apis",
+  // Oxlint misses functions that pass through array predicate values.
+  "unicorn/prefer-native-coercion-functions",
+  // Oxlint misses computed offsets passed to slice.call.
+  "unicorn/prefer-negative-index",
+  // Oxlint misses bare Node specifiers in star re-exports.
+  "unicorn/prefer-node-protocol",
+  // Oxlint misses parseFloat with a parenthesized Number receiver.
+  "unicorn/prefer-number-coercion",
+  // Oxlint misses parenthesized global parseFloat calls.
+  "unicorn/prefer-number-properties",
+  // Oxlint misses loops that build objects from key-value pairs.
+  "unicorn/prefer-object-from-entries",
+  // Oxlint reports destructuring that evaluates a computed key.
+  "unicorn/prefer-optional-catch-binding",
+  // Oxlint misses direct uses of inherited methods on globalThis.
+  "unicorn/prefer-prototype-methods",
+  // Oxlint reports getElementById calls on non-DOM receivers.
+  "unicorn/prefer-query-selector",
+  // Oxlint misses parenthesized Function.prototype.apply receivers.
+  "unicorn/prefer-reflect-apply",
+  // Oxlint misses array membership checks after array iteration.
+  "unicorn/prefer-set-has",
+  // Oxlint misses Array.from(set).length with a typed Set.
+  "unicorn/prefer-set-size",
+  // Oxlint misses repeated calls across equivalent member expressions.
+  "unicorn/prefer-single-call",
+  // Oxlint misses loops that only append to a new array.
+  "unicorn/prefer-spread",
+  // Oxlint misses split/join on aliases of known strings.
+  "unicorn/prefer-string-replace-all",
+  // Oxlint reports substring calls on unknown receivers.
+  "unicorn/prefer-string-slice",
+  // Oxlint reports trimLeft on non-string receivers.
+  "unicorn/prefer-string-trim-start-end",
+  // Oxlint reports an optional JSON receiver.
+  "unicorn/prefer-structured-clone",
+  // Oxlint misses paired returns in an if and its following statement.
+  "unicorn/prefer-ternary",
+  // Oxlint reports async calls in computed assignment targets.
+  "unicorn/prefer-top-level-await",
+  // Oxlint misses explicit argument type guards before throwing Error.
+  "unicorn/prefer-type-error",
+  // Oxlint misses redundant URL prefixes in asserted templates.
+  "unicorn/relative-url-style",
+  // Oxlint reports join calls on non-array receivers.
+  "unicorn/require-array-join-separator",
+  // Oxlint misses empty import specifiers after a default specifier.
+  "unicorn/require-module-specifiers",
+  // Oxlint misses uppercase UTF-8 template literals.
+  "unicorn/text-encoding-identifier-case",
+  // Oxlint reports optional calls to Error.
+  "unicorn/throw-new-error",
 ]);
 
 export const policyConfigs = defineConfig(
