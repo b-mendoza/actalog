@@ -21,3 +21,5 @@ untyped.route("/x");
 appPage.route("/x", () => undefined);
 routeOnly.route("/x", () => undefined);
 overridingPage.route("/x", () => undefined);
+const key = "route";
+page[key]("/x", () => undefined);

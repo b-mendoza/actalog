@@ -38,6 +38,7 @@ const FETCH_UNHANDLED_GUIDANCE =
 const FETCH_BEFORE_STATUS_GUIDANCE =
   "This fetch response body is read before its status, so an error response can allocate a large body before rejection. Check status first: `if (!response.ok) { await response.body?.cancel(); return; } const body = await response.json();`.";
 const MODULE_TIME_NEGATIVE_COUNT = 4;
+const NETWORK_MOCK_NEGATIVE_COUNT = 10;
 
 const repeat = (message: string, count: number): readonly string[] =>
   Array.from({ length: count }, () => message);
@@ -145,17 +146,7 @@ export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-e2e-network-mock",
     "no-e2e-network-mock.ts",
-    [
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-      NO_E2E_NETWORK_MOCK_GUIDANCE,
-    ],
+    repeat(NO_E2E_NETWORK_MOCK_GUIDANCE, NETWORK_MOCK_NEGATIVE_COUNT),
   ],
   [
     "no-test-instanceof-assertion",

@@ -522,22 +522,11 @@ return constituentsOf(services.getTypeAtLocation(node)).some(
 );
 ```
 
-Identify a class or interface instance by its declaration. If the declaration does not match, check its base types. A compatible shape alone does not identify an instance. Without type information, add no report to the syntax result.
+Resolve a member key before you compare it. Use `getMemberName` to read a static name or a computed key with a single string literal type. Do not use the name of the variable that contains the key:
 
 ```ts
-const symbol = type.getSymbol();
-// A class constructor shares its symbol with the instance type.
-if (symbol == null || type === checker.getTypeOfSymbol(symbol)) {
-  return false;
-}
-if (
-  symbol.declarations?.some((declaration) => targets.includes(declaration)) ===
-  true
-) {
-  return true;
-}
-const bases = checker.getDeclaredTypeOfSymbol(symbol).getBaseTypes() ?? [];
-return bases.some((base) => hasClientDeclaration(base, visited));
+const name = getMemberName(callee, context);
+if (name !== "waitForTimeout") return;
 ```
 
 Identify an imported value through re-exports by its TypeScript symbol, not by its name or import source. `isModuleExport` follows import aliases to the export. A wrapper and a parameter with the same name are different symbols. Without type information it gives `false`, so the syntax result stays:

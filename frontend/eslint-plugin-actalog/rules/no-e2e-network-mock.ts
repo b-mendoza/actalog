@@ -1,7 +1,14 @@
-import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { matchMemberFromModule } from "../type-queries.ts";
+import { getMemberName, matchTypeMemberFromModule } from "../type-queries.ts";
+import { unwrapExpression } from "../utilities.ts";
+
+const MOCK_METHODS = new Set(["route", "routeFromHAR", "routeWebSocket"]);
+const PLAYWRIGHT_NETWORK_TARGETS = {
+  moduleName: "@playwright/test",
+  exportNames: ["BrowserContext", "Page"],
+};
 
 export default defineRule({
   meta: {
@@ -15,13 +22,16 @@ export default defineRule({
   },
   create(context) {
     return {
-      "CallExpression[callee.type='MemberExpression']:matches([callee.property.name=/^(route|routeFromHAR|routeWebSocket)$/], [callee.property.value=/^(route|routeFromHAR|routeWebSocket)$/])"(
-        node: TSESTree.CallExpression & { callee: TSESTree.MemberExpression },
-      ) {
+      CallExpression(node) {
+        const callee = unwrapExpression(node.callee);
+        if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
+        const method = getMemberName(callee, context);
         if (
-          matchMemberFromModule(node.callee, context, {
-            moduleName: "@playwright/test",
-            exportNames: ["BrowserContext", "Page"],
+          method == null ||
+          !MOCK_METHODS.has(method) ||
+          matchTypeMemberFromModule(callee.object, context, {
+            ...PLAYWRIGHT_NETWORK_TARGETS,
+            memberName: method,
           }) === "no-match"
         ) {
           return;

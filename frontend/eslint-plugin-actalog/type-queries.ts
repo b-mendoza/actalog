@@ -199,23 +199,40 @@ const doesOverrideTargetMember = (
     );
 };
 
-export const matchMemberFromModule = (
-  node: TSESTree.MemberExpression,
+export const getMemberName = (
+  member: TSESTree.MemberExpression,
   context: RuleContext,
-  moduleExports: ModuleExports,
+): string | null => {
+  const staticName = getStaticPropertyName(member);
+  if (staticName != null || !member.computed) return staticName;
+  const services = getTypeServices(context);
+  if (services == null) return null;
+  const type = services.getTypeAtLocation(member.property);
+  const resolved = type.getConstraint() ?? type;
+  return resolved.isStringLiteral() ? resolved.value : null;
+};
+
+type TypeMemberTarget = Readonly<
+  ModuleExports & {
+    memberName: string;
+  }
+>;
+
+export const matchTypeMemberFromModule = (
+  node: TSESTree.Node,
+  context: RuleContext,
+  { moduleName, exportNames, memberName }: TypeMemberTarget,
 ): "inconclusive" | "match" | "no-match" => {
   // A configuration without type information keeps the syntactic result.
   const services = getTypeServices(context);
   if (services == null) return "inconclusive";
-  const memberName = getStaticPropertyName(node);
-  const targets = getExportDeclarations(
-    context,
-    services.program,
-    moduleExports,
-  );
-  if (memberName == null || targets == null) return "inconclusive";
+  const targets = getExportDeclarations(context, services.program, {
+    moduleName,
+    exportNames,
+  });
+  if (targets == null) return "inconclusive";
   const checker = services.program.getTypeChecker();
-  const parts = constituentsOf(services.getTypeAtLocation(node.object));
+  const parts = constituentsOf(services.getTypeAtLocation(node));
   if (
     parts.some((part) =>
       hasTargetMember(part, {
@@ -231,6 +248,20 @@ export const matchMemberFromModule = (
   return parts.some((part) => isInconclusiveType(part))
     ? "inconclusive"
     : "no-match";
+};
+
+export const matchMemberFromModule = (
+  node: TSESTree.MemberExpression,
+  context: RuleContext,
+  moduleExports: ModuleExports,
+): "inconclusive" | "match" | "no-match" => {
+  const memberName = getMemberName(node, context);
+  return memberName == null
+    ? "inconclusive"
+    : matchTypeMemberFromModule(node.object, context, {
+        ...moduleExports,
+        memberName,
+      });
 };
 
 const getNodeSymbol = (
