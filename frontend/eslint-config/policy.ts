@@ -109,6 +109,10 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "prefer-object-spread",
   // Oxlint misses computed calls to Number.parseInt.
   "radix",
+
+  // Node parity failures.
+  // Oxlint misses concatenation with import.meta.dirname or .filename.
+  "node/no-path-concat",
 ]);
 
 export const policyConfigs = defineConfig(

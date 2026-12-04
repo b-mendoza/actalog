@@ -44,6 +44,11 @@ const eslintOnlyRules = [
 
 const parityOwners = [
   { oxlintRule: "eqeqeq", eslintRule: "eqeqeq", file: "src/start.ts" },
+  {
+    oxlintRule: "node/no-path-concat",
+    eslintRule: "n/no-path-concat",
+    file: "scripts/write-oxlintrc.ts",
+  },
 ];
 
 const distinctRulePairs: Record<string, string> = {
