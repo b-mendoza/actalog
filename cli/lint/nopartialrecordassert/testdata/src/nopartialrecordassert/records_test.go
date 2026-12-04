@@ -28,3 +28,16 @@ func TestPartialChecks(t *testing.T) {
 	(require.New(t).NotContainsf)(records, logRecord{Message: "success"}, "message %d", 1) // want "compare the complete slice with require\\.New\\(t\\)\\.Equalf, or with require\\.New\\(t\\)\\.ElementsMatchf when"
 	require.New(&testContext{T: t}).NotContains(records, logRecord{Message: "success"})    // want "compare the complete slice with require\\.New\\(&testContext\\{T: t\\}\\)\\.Equal, or with require\\.New\\(&testContext\\{T: t\\}\\)\\.ElementsMatch when"
 }
+
+type recordSlice interface{ ~[]logRecord | ~[]string }
+
+func checkGenericSlice[S ~[]logRecord](t *testing.T, records S) {
+	require.Contains(t, records, logRecord{}) // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch"
+}
+
+func checkConstrainedSlice[S interface {
+	recordSlice
+	~[]logRecord
+}](t *testing.T, records S) {
+	require.Contains(t, records, logRecord{}) // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch"
+}

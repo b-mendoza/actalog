@@ -26,6 +26,10 @@ var membershipChecks = map[string]bool{
 	"NotContainsf": true,
 }
 
+// The intersection of two distinct concrete types has no members. An empty
+// type set satisfies every constraint; it does not have a collection shape.
+var emptyTypeSet = types.NewInterfaceType(nil, []types.Type{types.Typ[types.Int], types.Typ[types.String]}).Complete()
+
 // Analyzer reports testify Contains and NotContains checks on slices or arrays of structs in Go test files.
 var Analyzer = &analysis.Analyzer{
 	Name: "nopartialrecordassert",
@@ -86,7 +90,7 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName st
 }
 
 func recordCollection(containerType types.Type) string {
-	switch container := containerType.Underlying().(type) {
+	switch container := collectionShape(containerType).(type) {
 	case *types.Slice:
 		if isRecord(container.Elem()) {
 			return "slice"
@@ -105,4 +109,53 @@ func isRecord(element types.Type) bool {
 	}
 	_, isStruct := element.Underlying().(*types.Struct)
 	return isStruct
+}
+
+func collectionShape(container types.Type) types.Type {
+	if container == nil {
+		return nil
+	}
+	parameter, isParameter := container.(*types.TypeParam)
+	if !isParameter {
+		return container.Underlying()
+	}
+	if types.Satisfies(parameter, emptyTypeSet) {
+		return nil
+	}
+	return constrainedCollection(parameter, parameter.Constraint())
+}
+
+func constrainedCollection(parameter *types.TypeParam, constraint types.Type) types.Type {
+	switch shape := constraint.Underlying().(type) {
+	case *types.Interface:
+		return interfaceCollection(parameter, shape)
+	case *types.Union:
+		return unionCollection(parameter, shape)
+	case *types.Slice, *types.Array:
+		// Check the full constraint against ~shape. Looking at one term alone
+		// would miss the effect of unions and intersecting constraints.
+		term := types.NewUnion([]*types.Term{types.NewTerm(true, shape)})
+		if types.Satisfies(parameter, types.NewInterfaceType(nil, []types.Type{term}).Complete()) {
+			return shape
+		}
+	}
+	return nil
+}
+
+func interfaceCollection(parameter *types.TypeParam, constraint *types.Interface) types.Type {
+	for embedded := range constraint.EmbeddedTypes() {
+		if core := constrainedCollection(parameter, embedded); core != nil {
+			return core
+		}
+	}
+	return nil
+}
+
+func unionCollection(parameter *types.TypeParam, union *types.Union) types.Type {
+	for term := range union.Terms() {
+		if core := constrainedCollection(parameter, term.Type()); core != nil {
+			return core
+		}
+	}
+	return nil
 }
