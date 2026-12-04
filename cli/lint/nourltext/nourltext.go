@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
 
@@ -17,43 +19,47 @@ const diagnosticMessage = "build this URL with url.URL and set each part in its 
 
 // Analyzer reports text joins and fmt.Sprintf formats that start with an HTTP URL scheme.
 var Analyzer = &analysis.Analyzer{
-	Name: "nourltext",
-	Doc:  "report URLs built by joining text that starts with an HTTP URL scheme",
-	Run:  run,
+	Name:     "nourltext",
+	Doc:      "report URLs built by joining text that starts with an HTTP URL scheme",
+	Requires: []*analysis.Analyzer{inspect.Analyzer},
+	Run:      run,
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	for _, file := range pass.Files {
-		for node := range ast.Preorder(file) {
-			switch expression := node.(type) {
-			case *ast.BinaryExpr:
-				reportJoinedURL(pass, expression)
-			case *ast.CallExpr:
-				reportFormattedURL(pass, expression)
-			}
+	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	for cursor := range files.Root().Preorder((*ast.BinaryExpr)(nil), (*ast.CallExpr)(nil)) {
+		if joinsURL(pass.TypesInfo, cursor) {
+			pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
 		}
 	}
-
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func reportJoinedURL(pass *analysis.Pass, join *ast.BinaryExpr) {
-	if join.Op != token.ADD || pass.TypesInfo.Types[join].Value != nil {
-		return
-	}
-	if startsWithURLScheme(pass.TypesInfo, join.X) {
-		pass.Reportf(join.Pos(), diagnosticMessage)
+func joinsURL(info *types.Info, cursor inspector.Cursor) bool {
+	switch expression := cursor.Node().(type) {
+	case *ast.BinaryExpr:
+		return joinsURLText(info, expression)
+	case *ast.CallExpr:
+		return joinsURLInCall(info, expression)
+	default:
+		return false
 	}
 }
 
-func reportFormattedURL(pass *analysis.Pass, call *ast.CallExpr) {
-	function, isFunction := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
-	if !isFunction || function.Pkg() == nil || function.Pkg().Path() != "fmt" || function.Name() != "Sprintf" {
-		return
+func joinsURLText(info *types.Info, join *ast.BinaryExpr) bool {
+	if join.Op != token.ADD || info.Types[join].Value != nil {
+		return false
 	}
-	if len(call.Args) > 1 && startsWithURLScheme(pass.TypesInfo, call.Args[0]) {
-		pass.Reportf(call.Pos(), diagnosticMessage)
-	}
+	return startsWithURLScheme(info, join.X)
+}
+
+func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
+	return len(call.Args) > 1 && isFunction(typeutil.Callee(info, call), "fmt", "Sprintf") && startsWithURLScheme(info, call.Args[0])
+}
+
+func isFunction(object types.Object, path string, name string) bool {
+	function, ok := object.(*types.Func)
+	return ok && function.Name() == name && function.Pkg() != nil && function.Pkg().Path() == path
 }
 
 func startsWithURLScheme(typeInfo *types.Info, expression ast.Expr) bool {
