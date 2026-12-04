@@ -300,7 +300,7 @@ func (w *workload) setup(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if readErr := readPragmas(ctx, w.conn, &w.report); readErr != nil {
+	if readErr := w.readPragmas(ctx); readErr != nil {
 		return readErr
 	}
 	return db.New(w.conn).CreateEvents(ctx)
