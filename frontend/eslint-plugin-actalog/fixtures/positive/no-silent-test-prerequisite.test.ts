@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { test as bridgedTest } from "../support/reexports.ts";
 
 const callLocalTest = (
   test: (name: string, callback: () => void) => void,
@@ -78,4 +79,13 @@ const local = {
 local.test("local object is not Vitest", () => {
   const ready = false;
   if (!ready) return;
+});
+const localSpec = local.test;
+localSpec("aliased local object is not Vitest", () => {
+  const ready = false;
+  if (!ready) return;
+});
+bridgedTest("re-exported test with assertion", () => {
+  const ready = true;
+  expect(ready).toBeTruthy();
 });

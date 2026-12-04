@@ -2,40 +2,46 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { doesReferToModuleExport } from "../type-queries.ts";
 import {
   functionOwner,
-  getImportName,
   getReferencedVariable,
-  importedName,
   isTestFile,
 } from "../utilities.ts";
+
+const TEST_APIS = [
+  { moduleName: "vitest", exportName: "test" },
+  { moduleName: "vitest", exportName: "it" },
+] as const;
 
 const isTestApiName = (name: string | null): boolean =>
   name === "it" || name === "test";
 
+const isVitestTestApi = (node: TSESTree.Node, context: RuleContext): boolean =>
+  TEST_APIS.some((target) => doesReferToModuleExport(node, context, target));
+
 const isTestApiCallChain = (
   node: TSESTree.Expression | TSESTree.Super,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): boolean => {
   if (node.type === AST_NODE_TYPES.CallExpression) {
-    return isTestApiCallChain(node.callee, sourceCode);
+    return isTestApiCallChain(node.callee, context);
   }
+  if (isVitestTestApi(node, context)) return true;
   if (node.type === AST_NODE_TYPES.MemberExpression) {
-    if (isTestApiName(importedName(node, "vitest", sourceCode))) return true;
-    return isTestApiCallChain(node.object, sourceCode);
+    return isTestApiCallChain(node.object, context);
   }
-  if (node.type !== AST_NODE_TYPES.Identifier) return false;
-  const definitions = getReferencedVariable(node, sourceCode)?.defs ?? [];
-  return definitions.length === 0
-    ? isTestApiName(node.name)
-    : definitions.some((definition) =>
-        isTestApiName(getImportName(definition, "vitest")),
-      );
+  return (
+    node.type === AST_NODE_TYPES.Identifier &&
+    isTestApiName(node.name) &&
+    (getReferencedVariable(node, context.sourceCode)?.defs.length ?? 0) === 0
+  );
 };
 
 const getEnclosingTestApi = (
   node: TSESTree.ReturnStatement,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): string | null => {
   const owner = functionOwner(node);
   if (!ASTUtils.isFunction(owner)) return null;
@@ -47,11 +53,11 @@ const getEnclosingTestApi = (
       owner ||
     (call.parent.type === AST_NODE_TYPES.CallExpression &&
       call.parent.callee === call) ||
-    !isTestApiCallChain(call.callee, sourceCode)
+    !isTestApiCallChain(call.callee, context)
   ) {
     return null;
   }
-  return sourceCode.getText(call.callee);
+  return context.sourceCode.getText(call.callee);
 };
 
 const getCallArgument = (
@@ -150,7 +156,7 @@ export default defineRule({
         ) {
           return;
         }
-        const testApi = getEnclosingTestApi(node, context.sourceCode);
+        const testApi = getEnclosingTestApi(node, context);
         if (testApi == null) return;
         context.report({
           node,

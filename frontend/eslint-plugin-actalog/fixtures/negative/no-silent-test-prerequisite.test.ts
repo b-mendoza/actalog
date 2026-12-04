@@ -82,10 +82,22 @@ test("returns for a member operand", () => {
 });
 
 import * as v from "vitest";
+import * as bridge from "../support/reexports.ts";
+import { test as bridgedTest } from "../support/reexports.ts";
 declare const ready: boolean;
 v.test("returns from a namespace test", () => {
   if (!ready) return;
 });
 v.it.each([false])("returns from a namespace chain", () => {
+  if (!ready) return;
+});
+const spec = test;
+spec("returns from a local alias", () => {
+  if (!ready) return;
+});
+bridgedTest("returns from a re-exported test", () => {
+  if (!ready) return;
+});
+bridge.it("returns from a re-exported namespace", () => {
   if (!ready) return;
 });
