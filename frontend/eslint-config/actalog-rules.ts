@@ -9,7 +9,6 @@ export const actalogRules = defineConfig({
     [PLUGIN_NAMES.Actalog]: actalog,
   },
   rules: {
-    [`${PLUGIN_NAMES.Actalog}/no-discarded-result`]: SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.Actalog}/no-late-request-body-read`]:
       SEVERITY_LEVELS.Error,
     [`${PLUGIN_NAMES.Actalog}/no-module-scope-http-client`]:

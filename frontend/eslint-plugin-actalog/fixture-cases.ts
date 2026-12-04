@@ -23,8 +23,6 @@ const NO_TEST_OBJECT_TYPE_GUIDANCE =
 const NO_TEST_INSTANCEOF_ASSERTION_GUIDANCE =
   'expect(value instanceof Type) checks a boolean and does not narrow value for later assertions. Use expect.assert(value instanceof Type) before assertions that need the narrowed value. unicorn/no-instanceof-builtins rejects instanceof with Array, Function, String, Number, Boolean, BigInt, and Symbol. For Array, use expect.assert(Array.isArray(value)). For the other six types, use a typeof check, such as expect.assert(typeof value === "string"). For a negative check, use expect(value).not.toBeInstanceOf(Type).';
 
-const NO_DISCARDED_RESULT_GUIDANCE =
-  "Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`.";
 const NO_QUERY_CLIENT_PROPS_GUIDANCE =
   "In a route file, read `trpc` and `queryClient` with `Route.useRouteContext()`. In a component that lives in its own file, read them with `trpcContext.useTRPC()` and `useQueryClient()` from `@tanstack/react-query`. Remove this prop.";
 const NO_SILENT_TEST_PREREQUISITE_GUIDANCE =
@@ -209,23 +207,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
 
-  [
-    "no-discarded-result",
-    "no-discarded-result.server.ts",
-    [
-      `\`ResultAsync.fromPromise\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`ResultAsync.fromSafePromise\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`Result.fromThrowable\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`ResultAsync.fromThrowable\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`ok\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`safeTry\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`Result.combine\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`AsyncResult.fromPromise\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`success\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`results.ok\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-      `\`results.ResultAsync.combine\` discards a neverthrow result. ${NO_DISCARDED_RESULT_GUIDANCE}`,
-    ],
-  ],
   [
     "no-late-request-body-read",
     "no-late-request-body-read.test.ts",
