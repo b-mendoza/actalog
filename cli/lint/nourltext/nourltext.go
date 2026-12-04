@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
+	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
 )
@@ -42,7 +43,7 @@ func joinsURL(info *types.Info, cursor inspector.Cursor) bool {
 	case *ast.BinaryExpr:
 		return joinsURLText(info, cursor, expression)
 	case *ast.CallExpr:
-		return joinsURLInCall(info, expression)
+		return joinsURLInCall(info, cursor, expression)
 	default:
 		return false
 	}
@@ -57,7 +58,7 @@ func joinsURLText(info *types.Info, cursor inspector.Cursor, join *ast.BinaryExp
 	return (parent == nil || parent.Op != token.ADD) && hasURLScheme(leadingText(info, join))
 }
 
-func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
+func joinsURLInCall(info *types.Info, cursor inspector.Cursor, call *ast.CallExpr) bool {
 	if len(call.Args) < 2 || spreadsEmptyArguments(call) {
 		return false
 	}
@@ -67,7 +68,7 @@ func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
 		return ok && len(literal.Elts) > 1 && hasURLScheme(leadingText(info, firstElement(info, literal)))
 	}
 	format, _ := constantText(info, call.Args[0])
-	return hasURLScheme(format) && isFunction(callee, "fmt", "Sprintf")
+	return hasURLScheme(format) && isFormatter(info, cursor, callee)
 }
 
 func isFunction(object types.Object, path string, name string) bool {
@@ -126,6 +127,67 @@ func appendLeadingText(info *types.Info, expression ast.Expr, prefix *strings.Bu
 		appendLeadingText(info, join.X, prefix) && appendLeadingText(info, join.Y, prefix)
 }
 
+func isFormatter(info *types.Info, call inspector.Cursor, callee types.Object) bool {
+	if isFunction(callee, "fmt", "Sprintf") {
+		return true
+	}
+	variable, ok := callee.(*types.Var)
+	return ok && isLocalFormatter(info, call, variable)
+}
+
+func isLocalFormatter(info *types.Info, call inspector.Cursor, variable *types.Var) bool {
+	function := enclosingFunction(call)
+	if !isDeclaredInBody(function, variable) {
+		return false
+	}
+	writes := formatterWrites(info, function)
+	pos := writes[variable]
+	return pos.IsValid() && pos < call.Node().Pos()
+}
+
+func formatterWrites(info *types.Info, function inspector.Cursor) map[*types.Var]token.Pos {
+	writes := make(map[*types.Var]token.Pos)
+	for use := range function.Preorder((*ast.Ident)(nil)) {
+		identifier, _ := use.Node().(*ast.Ident)
+		variable, ok := info.ObjectOf(identifier).(*types.Var)
+		if !ok {
+			continue
+		}
+		value, isWrite := assignmentValue(throughParentheses(use))
+		if !isWrite {
+			continue
+		}
+		if _, assigned := writes[variable]; assigned || !isSprintfValue(info, value) || info.Defs[identifier] != variable {
+			// Keep the entry so a later write cannot make an ambiguous binding valid.
+			writes[variable] = token.NoPos
+			continue
+		}
+		writes[variable] = identifier.Pos()
+	}
+	return writes
+}
+
+func enclosingFunction(cursor inspector.Cursor) inspector.Cursor {
+	for function := range cursor.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
+		return function
+	}
+	return inspector.Cursor{}
+}
+
+func isDeclaredInBody(function inspector.Cursor, variable *types.Var) bool {
+	if !function.Valid() {
+		return false
+	}
+	var body *ast.BlockStmt
+	switch node := function.Node().(type) {
+	case *ast.FuncDecl:
+		body = node.Body
+	case *ast.FuncLit:
+		body = node.Body
+	}
+	return body != nil && body.Pos() < variable.Pos() && variable.Pos() < body.End()
+}
+
 func throughParentheses(cursor inspector.Cursor) inspector.Cursor {
 	for parent := cursor.Parent(); parent.Node() != nil; parent = parent.Parent() {
 		if _, isParenthesis := parent.Node().(*ast.ParenExpr); !isParenthesis {
@@ -134,4 +196,39 @@ func throughParentheses(cursor inspector.Cursor) inspector.Cursor {
 		cursor = parent
 	}
 	return cursor
+}
+
+func assignmentValue(cursor inspector.Cursor) (ast.Expr, bool) {
+	kind, index := cursor.ParentEdge()
+	switch parent := cursor.Parent().Node().(type) {
+	case *ast.AssignStmt:
+		return valueAt(parent.Rhs, index), kind == edge.AssignStmt_Lhs
+	case *ast.ValueSpec:
+		return valueAt(parent.Values, index), kind == edge.ValueSpec_Names && len(parent.Values) > 0
+	case *ast.RangeStmt:
+		return nil, kind == edge.RangeStmt_Key || kind == edge.RangeStmt_Value
+	case *ast.UnaryExpr:
+		// Taking the address permits a write the analyzer cannot see.
+		return nil, parent.Op == token.AND
+	default:
+		return nil, false
+	}
+}
+
+func valueAt(values []ast.Expr, index int) ast.Expr {
+	if index < 0 || index >= len(values) {
+		return nil
+	}
+	return values[index]
+}
+
+func isSprintfValue(info *types.Info, expression ast.Expr) bool {
+	switch expression := ast.Unparen(expression).(type) {
+	case *ast.Ident:
+		return isFunction(info.Uses[expression], "fmt", "Sprintf")
+	case *ast.SelectorExpr:
+		return isFunction(info.Uses[expression.Sel], "fmt", "Sprintf")
+	default:
+		return false
+	}
 }
