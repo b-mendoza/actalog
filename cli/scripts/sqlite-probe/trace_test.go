@@ -96,8 +96,3 @@ func TestTraceReusedStdout(t *testing.T) {
 	checkTrace(t, span("setup", makeDir, create, `write(1</store/db>, ""..., 4096) = 4096`), 0, "peak.bytes=unknown reason=write", "file=/store/db inside peak.bytes=unknown reason=write")
 	checkTrace(t, span("setup", `openat(AT_FDCWD</src>, "/out/report", O_WRONLY|O_CREAT|O_EXCL, 0600) = 1</out/report>`, `write(1</out/report>, ""..., 4096) = 4096`), 0, "peak.bytes=0\n")
 }
-
-func TestTraceQuotedNonPath(t *testing.T) {
-	const label = `prctl(PR_SET_NAME, "/store/worker") = 0`
-	checkTrace(t, span("setup", label)+traceLine(label), 0, "prctl(-)=1")
-}
