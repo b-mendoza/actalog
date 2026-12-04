@@ -51,6 +51,21 @@ func overwritePanicValueInRange(values []any) {
 
 func discardDeferredRecover() { defer recover() }
 
+func comparePanicValueInSwitch() {
+	switch recover() {
+	case nil:
+		return
+	}
+}
+
+func comparePanicValueInCase(want any) {
+	recovered := recover()
+	switch want {
+	case recovered:
+		return
+	}
+}
+
 func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()

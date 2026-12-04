@@ -71,6 +71,11 @@ func isComparison(value inspector.Cursor) bool {
 	switch parent := value.Parent().Node().(type) {
 	case *ast.BinaryExpr:
 		return parent.Op == token.EQL || parent.Op == token.NEQ
+	case *ast.SwitchStmt:
+		return value.ParentEdgeKind() == edge.SwitchStmt_Tag
+	case *ast.CaseClause:
+		stmt, _ := value.Parent().Parent().Parent().Node().(*ast.SwitchStmt)
+		return stmt != nil && stmt.Tag != nil
 	default:
 		return false
 	}
