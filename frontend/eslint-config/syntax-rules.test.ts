@@ -353,6 +353,7 @@ export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${
     "import(`@tanstack/react-query`)",
     'import("@tanstack/react-query/build/x")',
     'import("zod/v4")',
+    'import("neverthrow/dist/x")',
   ])("rejects a restricted source in %s", async (code) => {
     const [result] = await linter.lintText(code, {
       filePath: "src/policy.mod.ts",

@@ -33,6 +33,11 @@ const restrictedSyntax = [
     message: "Import Zod from the zod package root, not from a subpath.",
   },
   {
+    selector: dynamicImportSelector(String.raw`^neverthrow(?:\x2f|$)`),
+    message:
+      "Import neverthrow statically in a non-test server module or script. Use async/await in other files.",
+  },
+  {
     selector:
       "CallExpression[callee.type=/^(FunctionExpression|ArrowFunctionExpression)$/]",
     message:
