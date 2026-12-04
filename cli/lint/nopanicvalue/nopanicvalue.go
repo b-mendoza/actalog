@@ -59,7 +59,7 @@ func checkVariableUses(pass *analysis.Pass, root inspector.Cursor, variable *typ
 
 func isAllowedUse(pass *analysis.Pass, value inspector.Cursor) bool {
 	value = value.UnparenEnclosing()
-	if isComparison(value) || isDiscard(value) {
+	if isComparison(value) || isDiscardOrWrite(value) {
 		return true
 	}
 	return value.ParentEdgeKind() == edge.CallExpr_Args &&
@@ -76,10 +76,16 @@ func isComparison(value inspector.Cursor) bool {
 	}
 }
 
-func isDiscard(value inspector.Cursor) bool {
-	if _, isExpression := value.Parent().Node().(*ast.ExprStmt); isExpression {
+func isDiscardOrWrite(value inspector.Cursor) bool {
+	switch parent := value.Parent().Node().(type) {
+	case *ast.ExprStmt:
 		return true
+	case *ast.AssignStmt:
+		if value.ParentEdgeKind() == edge.AssignStmt_Lhs {
+			return parent.Tok == token.ASSIGN || parent.Tok == token.DEFINE
+		}
 	}
+
 	target := assignedTarget(value)
 	return target != nil && target.Name == "_"
 }

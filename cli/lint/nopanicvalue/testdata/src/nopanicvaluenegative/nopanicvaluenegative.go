@@ -32,6 +32,14 @@ func discardBoundValue() {
 	}
 }
 
+func overwritePanicValue() {
+	recovered := recover()
+	recovered = "public"
+	if recovered == nil {
+		return
+	}
+}
+
 func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()
