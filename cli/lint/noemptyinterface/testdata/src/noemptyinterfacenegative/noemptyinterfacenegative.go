@@ -33,6 +33,13 @@ func (plain) Receive(value interface{}) {}
 
 func use() { contract.Register(plain{}) }
 
+type collector struct{}
+
+func (*collector) Collect(value interface{}) {}
+func (*collector) Number(value int)          {}
+
+func useCollectors() { contract.RegisterAll[int](&collector{}) }
+
 type handler struct{}
 
 func (handler) Handle(value interface{}) {}

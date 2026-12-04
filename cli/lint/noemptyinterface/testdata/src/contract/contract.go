@@ -7,6 +7,12 @@ type Receiver[T ~int | ~string] interface {
 
 func Register(subject interface{ Receive(any) }) {}
 
+func RegisterAll[T ~int](subjects ...interface {
+	Collect(any)
+	Number(T)
+}) {
+}
+
 type Options struct {
 	Handlers map[string]interface{ Handle(any) }
 }

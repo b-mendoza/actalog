@@ -148,6 +148,8 @@ func (c *interfaceCollector) add(typ types.Type) {
 	case *types.Map:
 		c.add(typ.Key())
 		c.add(typ.Elem())
+	case interface{ Elem() types.Type }:
+		c.add(typ.Elem())
 	}
 }
 
