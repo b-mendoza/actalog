@@ -66,3 +66,14 @@ type acceptor struct{}
 func (acceptor) Accept(value interface{}) {}
 
 func useAcceptor() { contract.RegisterConstrained[acceptor]() }
+
+type builtCollector[T ~int] struct{}
+
+func (*builtCollector[T]) Collect(value interface{}) {}
+func (*builtCollector[T]) Number(value T)            {}
+
+func newCollectors[T ~int](value T) (*builtCollector[T], *builtCollector[T]) {
+	return &builtCollector[T]{}, &builtCollector[T]{}
+}
+
+func useBuiltCollectors() { contract.RegisterAll[int](newCollectors(1)) }

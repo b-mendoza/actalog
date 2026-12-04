@@ -205,6 +205,9 @@ func requiredExternalSignature(method *types.Func, interfaces []*types.Interface
 }
 
 func matchesReceiverInstance(typ types.Type, receiver *types.Named, method *types.Func, interfaces []*types.Interface) bool {
+	if tuple, ok := typ.(*types.Tuple); ok {
+		return tupleHasReceiverInstance(tuple, receiver, method, interfaces)
+	}
 	instance := namedReceiver(typ)
 	if instance == nil || instance.Origin() != receiver {
 		return false
@@ -212,6 +215,15 @@ func matchesReceiverInstance(typ types.Type, receiver *types.Named, method *type
 	object, _, _ := types.LookupFieldOrMethod(instance, true, method.Pkg(), method.Name())
 	concrete, ok := object.(*types.Func)
 	return ok && concrete.Origin() == method && requiredExternalMethod(concrete, interfaces)
+}
+
+func tupleHasReceiverInstance(tuple *types.Tuple, receiver *types.Named, method *types.Func, interfaces []*types.Interface) bool {
+	for result := range tuple.Variables() {
+		if matchesReceiverInstance(result.Type(), receiver, method, interfaces) {
+			return true
+		}
+	}
+	return false
 }
 
 func namedReceiver(typ types.Type) *types.Named {
