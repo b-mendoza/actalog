@@ -6,7 +6,6 @@ import (
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/types/typeutil"
 )
 
 const diagnosticMessage = "send a fixed public message instead of this error text; " +
@@ -35,19 +34,29 @@ func checkFile(pass *analysis.Pass, file *ast.File, errorType *types.Interface) 
 	}
 }
 
-// writesResponse reports whether call takes an http.ResponseWriter argument or is a
-// method called on an http.ResponseWriter.
-func writesResponse(typeInfo *types.Info, call *ast.CallExpr) bool {
-	if selector, isSelector := ast.Unparen(call.Fun).(*ast.SelectorExpr); isSelector {
-		if selection, isMethod := typeInfo.Selections[selector]; isMethod && isResponseWriter(selection.Recv()) {
-			return true
-		}
-	}
-	function, isFunction := typeutil.Callee(typeInfo, call).(*types.Func)
-	if !isFunction {
+func writesResponse(info *types.Info, call *ast.CallExpr) bool {
+	callee := info.Types[call.Fun]
+	if !callee.IsValue() {
 		return false
 	}
-	for parameter := range function.Signature().Params().Variables() {
+	return hasWriterReceiver(methodSelection(info, call.Fun)) ||
+		takesResponseWriter(callee.Type)
+}
+
+func hasWriterReceiver(selection *types.Selection) bool {
+	if selection == nil {
+		return false
+	}
+	receiver := selection.Recv()
+	return isResponseWriter(receiver)
+}
+
+func takesResponseWriter(calleeType types.Type) bool {
+	signature, callable := calleeType.Underlying().(*types.Signature)
+	if !callable {
+		return false
+	}
+	for parameter := range signature.Params().Variables() {
 		if isResponseWriter(parameter.Type()) {
 			return true
 		}
@@ -79,4 +88,16 @@ func isResponseWriter(valueType types.Type) bool {
 	named, isNamed := types.Unalias(valueType).(*types.Named)
 	return isNamed && named.Obj().Pkg() != nil &&
 		named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == "ResponseWriter"
+}
+
+func methodSelection(info *types.Info, expression ast.Expr) *types.Selection {
+	selector, isSelector := ast.Unparen(expression).(*ast.SelectorExpr)
+	if !isSelector {
+		return nil
+	}
+	selection := info.Selections[selector]
+	if selection != nil && selection.Kind() != types.FieldVal {
+		return selection
+	}
+	return nil
 }

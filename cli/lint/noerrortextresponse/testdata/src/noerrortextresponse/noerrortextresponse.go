@@ -23,3 +23,9 @@ func responses(w http.ResponseWriter, err error, typed *pathError) {
 	writeJSON(w, errorResponse{Error: errors.Unwrap(err).Error()}) // want "send a fixed public message instead of this error text"
 	_, _ = w.Write([]byte(err.Error()))                            // want "send a fixed public message instead of this error text"
 }
+
+func responseCalls(w http.ResponseWriter, err error) {
+	write := http.Error
+	write(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+	http.Error(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+}
