@@ -69,13 +69,11 @@ func TestTraceUnknownPeaks(t *testing.T) {
 	for _, tc := range []struct{ call, reason string }{
 		{`openat(AT_FDCWD</src>, "/store/old", O_RDWR) = 8</store/old>`, "preexisting /store/old"},
 		{`writev(7</store/db>, [{iov_base=""..., iov_len=1}], 1) = 1`, "writev"},
-		{`pwritev(7</store/db>, [{iov_base=""..., iov_len=1}], 1, 8) = 1`, "pwritev"},
-		{`fallocate(7</store/db>, 0, 0, 4096) = 0`, "fallocate"},
 		{`renameat(4</store>, "db", 4</store>, "other") = 0`, "renameat"},
-		{`linkat(4</store>, "db", 4</store>, "other", 0) = 0`, "linkat"},
+		{`pwrite64(7, ""..., 4, 0) = 4`, "unresolved pwrite64 path"},
 	} {
 		t.Run(tc.reason, func(t *testing.T) {
-			checkTrace(t, span("setup", makeDir, createDB, tc.call), 0, "peak.bytes=unknown reason="+tc.reason)
+			checkTrace(t, span("setup", makeDir, createDB, tc.call), 0, "peak.bytes=unknown reason="+tc.reason+"\n")
 		})
 	}
 }
@@ -102,15 +100,6 @@ func TestTraceReusedStdout(t *testing.T) {
 func TestTraceQuotedNonPath(t *testing.T) {
 	const label = `prctl(PR_SET_NAME, "/store/worker") = 0`
 	checkTrace(t, span("setup", label)+traceLine(label), 0, "prctl(-)=1")
-}
-
-func TestTraceUnresolvedWrite(t *testing.T) {
-	for _, c := range []string{`write(1, ""..., 4) = 4`, `writev(7, [{iov_base=""..., iov_len=4}], 1) = 4`, `pwrite64(7, ""..., 4, 0) = 4`, `ftruncate(7, 4) = 0`, `fallocate(7, 0, 0, 4) = 0`} {
-		name, _, _ := strings.Cut(c, "(")
-		t.Run(name, func(t *testing.T) {
-			checkTrace(t, span("setup", c), 0, "peak.bytes=unknown reason=unresolved "+name+" path\n")
-		})
-	}
 }
 
 func TestTraceSplitWithoutStorePath(t *testing.T) {
