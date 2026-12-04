@@ -155,10 +155,10 @@ const hasRejectionHandler = (
   const [handler] = node.arguments;
   if (handler == null) return false;
   const expression = unwrapHttpExpression(handler);
-  if (expression.type === AST_NODE_TYPES.Literal && expression.value == null) {
-    return false;
-  }
-  return !isGlobal(expression, "undefined", sourceCode);
+  return (
+    !(expression.type === AST_NODE_TYPES.Literal && expression.value == null) &&
+    !isGlobal(expression, "undefined", sourceCode)
+  );
 };
 
 const isWaitedExpression = (

@@ -205,11 +205,11 @@ export const isGlobal = (
   sourceCode: TSESLint.SourceCode,
 ): boolean => {
   const node = unwrapExpression(expression);
-  if (isUnshadowedIdentifier(node, name, sourceCode)) return true;
   return (
-    node.type === AST_NODE_TYPES.MemberExpression &&
-    getStaticPropertyName(node) === name &&
-    isGlobal(node.object, "globalThis", sourceCode)
+    isUnshadowedIdentifier(node, name, sourceCode) ||
+    (node.type === AST_NODE_TYPES.MemberExpression &&
+      getStaticPropertyName(node) === name &&
+      isGlobal(node.object, "globalThis", sourceCode))
   );
 };
 

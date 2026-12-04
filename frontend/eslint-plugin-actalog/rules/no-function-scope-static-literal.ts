@@ -41,10 +41,10 @@ const isCandidate = (node: Literal) => {
       : node.elements;
   if (items.length === EMPTY_COUNT) return false;
   const owner = functionOwner(node);
-  if (owner.type === AST_NODE_TYPES.Program) return false;
   return (
-    isWithin(node, owner.body) ||
-    owner.params.some((parameter) => isInParameterDefault(node, parameter))
+    owner.type !== AST_NODE_TYPES.Program &&
+    (isWithin(node, owner.body) ||
+      owner.params.some((parameter) => isInParameterDefault(node, parameter)))
   );
 };
 
@@ -52,9 +52,9 @@ const isEnclosingBinding = (
   variable: TSESLint.Scope.Variable,
   literal: Literal,
 ) => {
-  if (variable.scope.block.type === AST_NODE_TYPES.Program) return false;
-  return variable.defs.some(
-    (definition) => !isWithin(definition.name, literal),
+  return (
+    variable.scope.block.type !== AST_NODE_TYPES.Program &&
+    variable.defs.some((definition) => !isWithin(definition.name, literal))
   );
 };
 
