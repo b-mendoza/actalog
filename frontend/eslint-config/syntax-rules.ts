@@ -83,6 +83,16 @@ const scopedSyntaxPolicies: ScopedSyntaxPolicy[] = [
       },
     ],
   },
+  {
+    files: ["src/**/*.server.ts"],
+    restrictions: [
+      {
+        selector: 'TryStatement[handler.type="CatchClause"]',
+        message:
+          "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
+      },
+    ],
+  },
 ];
 
 interface SyntaxCombination {

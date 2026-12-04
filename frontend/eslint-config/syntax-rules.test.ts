@@ -14,7 +14,6 @@ const placementConfigSchema = z.object({
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
-  ServerTryCatch: `${PLUGIN_NAMES.Actalog}/no-server-try-catch`,
   TestInstanceofAssertion: `${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`,
   RuleContract: `${PLUGIN_NAMES.Actalog}/require-rule-contract`,
   E2ENetworkMock: `${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`,
@@ -161,7 +160,7 @@ const cases: readonly SyntaxCase[] = [
   [
     "rejects catch clauses in server modules",
     "src/policy.mod.server.ts",
-    [RULE_IDS.ServerTryCatch],
+    [RULE_IDS.RestrictedSyntax],
     "try {} catch {}",
   ],
   [
@@ -265,7 +264,7 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     "coverage/index.ts",
     "playwright-report/index.js",
     "test-results/result.js",
-    "eslint-plugin-actalog/fixtures/negative/no-server-try-catch.ts",
+    "eslint-plugin-actalog/fixtures/negative/no-test-instanceof-assertion.ts",
     "src/routeTree.gen.ts",
   ])("ignores %s through ESLint global ignores", async (filePath) => {
     expect(await linter.isPathIgnored(filePath)).toBe(true);

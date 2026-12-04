@@ -37,6 +37,7 @@ const scopedSelectors = {
   serverModuleState: [
     "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
   ],
+  serverTryCatch: ['TryStatement[handler.type="CatchClause"]'],
 };
 type SyntaxScope = keyof typeof scopedSelectors;
 const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
@@ -48,14 +49,14 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
   ["src/domains/a.mod.tsx", []],
   ["src/domains/a.js", []],
   ["src/domains/a.mts", []],
-  ["src/domains/a.server.ts", []],
+  ["src/domains/a.server.ts", ["serverTryCatch"]],
   ["src/domains/a.mod.server.tsx", ["serverModuleState"]],
-  ["src/domains/a.mod.server.ts", ["serverModuleState"]],
-  ["src/shared/database/a.server.ts", ["serverModuleState"]],
+  ["src/domains/a.mod.server.ts", ["serverModuleState", "serverTryCatch"]],
+  ["src/shared/database/a.server.ts", ["serverModuleState", "serverTryCatch"]],
   ["src/shared/database/a.server.tsx", ["serverModuleState"]],
   ["src/routes/api/a.ts", ["serverModuleState"]],
-  ["src/routes/api/a.server.ts", ["serverModuleState"]],
-  ["src/routes/a.server.ts", []],
+  ["src/routes/api/a.server.ts", ["serverModuleState", "serverTryCatch"]],
+  ["src/routes/a.server.ts", ["serverTryCatch"]],
   ["src/shared/middlewares/a.mod.ts", ["serverModuleState"]],
   ["src/shared/middlewares/a.ts", ["serverModuleState"]],
   ["src/shared/middlewares/a.mod.server.test.ts", ["serverModuleState"]],
@@ -110,6 +111,23 @@ export { localLet, localVar };`,
       MODULE_STATE_MESSAGE,
       MODULE_STATE_MESSAGE,
       MODULE_STATE_MESSAGE,
+    ],
+  },
+  {
+    name: "no-server-try-catch",
+    filePath: "src/policy.mod.server.ts",
+    positive: `export const result = Promise.resolve("ready").catch(() => "failed");
+export function cleanup() {
+  try {
+  } finally {
+  }
+}`,
+    negative: `export function guarded() {
+  try {
+  } catch {}
+}`,
+    messages: [
+      "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
     ],
   },
 ];

@@ -4,8 +4,6 @@ type FixtureCase = readonly [
   expectedNegativeMessages: readonly string[],
 ];
 
-const NO_SERVER_TRY_CATCH_GUIDANCE =
-  "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.";
 const REQUIRE_RULE_CONTRACT_GUIDANCE =
   "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
 const REQUIRE_RULE_CONTRACT_DEFAULT_GUIDANCE =
@@ -141,11 +139,6 @@ export const fixtureCases: readonly FixtureCase[] = [
     ],
   ],
 
-  [
-    "no-server-try-catch",
-    "no-server-try-catch.ts",
-    [NO_SERVER_TRY_CATCH_GUIDANCE],
-  ],
   [
     "require-rule-contract",
     "require-rule-contract.ts",
