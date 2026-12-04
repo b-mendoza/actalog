@@ -58,7 +58,7 @@ func joinsURLText(info *types.Info, cursor inspector.Cursor, join *ast.BinaryExp
 }
 
 func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
-	if len(call.Args) < 2 {
+	if len(call.Args) < 2 || spreadsEmptyArguments(call) {
 		return false
 	}
 	callee := typeutil.Callee(info, call)
@@ -73,6 +73,14 @@ func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
 func isFunction(object types.Object, path string, name string) bool {
 	function, ok := object.(*types.Func)
 	return ok && function.Name() == name && function.Pkg() != nil && function.Pkg().Path() == path
+}
+
+func spreadsEmptyArguments(call *ast.CallExpr) bool {
+	if !call.Ellipsis.IsValid() || len(call.Args) != 2 {
+		return false
+	}
+	literal, ok := ast.Unparen(call.Args[1]).(*ast.CompositeLit)
+	return ok && len(literal.Elts) == 0
 }
 
 func firstElement(info *types.Info, literal *ast.CompositeLit) ast.Expr {

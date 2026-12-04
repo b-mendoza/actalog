@@ -13,6 +13,7 @@ func allowedText(name string, baseURL string) []string {
 		baseURL + "/api/files",
 		`<Result xmlns="http://example.test/doc">` + name,
 		fmt.Sprintf("https://example.test"),
+		fmt.Sprintf("https://example.test", []any{}...),
 		fmt.Sprintf("file %s", name),
 	}
 }
