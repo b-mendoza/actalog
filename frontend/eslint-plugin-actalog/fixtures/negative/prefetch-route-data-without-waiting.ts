@@ -93,6 +93,14 @@ export const WrappedAwait = rootWithContext<{ queryClient: QueryClient }>()({
   },
 });
 
+export const RealFetchQuery = rootWithContext<{
+  queryClient: Readonly<QueryClient>;
+}>()({
+  async loader({ context }) {
+    return context.queryClient.fetchQuery(options);
+  },
+});
+
 declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
     "/prefetch-negative": {

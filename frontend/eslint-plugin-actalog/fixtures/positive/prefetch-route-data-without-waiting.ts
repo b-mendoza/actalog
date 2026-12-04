@@ -52,3 +52,11 @@ export function notARoute(queryClient: QueryClient) {
     },
   };
 }
+
+export const UnrelatedContextClient = rootWithContext<{
+  queryClient: { fetchQuery(): Promise<string> };
+}>()({
+  async loader({ context }) {
+    return context.queryClient.fetchQuery();
+  },
+});

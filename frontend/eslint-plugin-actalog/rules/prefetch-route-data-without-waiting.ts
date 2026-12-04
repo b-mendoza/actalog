@@ -3,6 +3,8 @@ import { AST_NODE_TYPES, ASTUtils, TSESLint } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
+import type { RuleContext } from "../type-queries.ts";
+import { matchMemberFromModule } from "../type-queries.ts";
 import {
   functionOwner,
   getConstDeclarator,
@@ -51,10 +53,16 @@ const isRouteLoader = (
   );
 };
 
+const QUERY_CLIENT = {
+  moduleName: "@tanstack/react-query",
+  exportNames: ["QueryClient"],
+};
+
 const getQueryLoader = (
   node: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): Loader | null => {
+  const { sourceCode } = context;
   const callee = unwrapHttpExpression(node.callee);
   if (
     callee.type !== AST_NODE_TYPES.MemberExpression ||
@@ -71,7 +79,10 @@ const getQueryLoader = (
     sourceCode,
     seen: new Set(),
   });
-  return path === "input.context.queryClient" ? loader : null;
+  if (path !== "input.context.queryClient") return null;
+  return matchMemberFromModule(callee, context, QUERY_CLIENT) === "no-match"
+    ? null
+    : loader;
 };
 
 const appendPath = (
@@ -162,8 +173,9 @@ const isWaitedExpression = (
 const isNeededByLaterQuery = (
   expression: TSESTree.Expression,
   loader: Loader,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): boolean => {
+  const { sourceCode } = context;
   const awaited = expression.parent;
   if (awaited.type !== AST_NODE_TYPES.AwaitExpression) return false;
   const declaration = awaited.parent;
@@ -188,7 +200,7 @@ const isNeededByLaterQuery = (
             ancestor.arguments.some((argument) =>
               isWithin(reference.identifier, argument),
             ) &&
-            getQueryLoader(ancestor, sourceCode) === loader
+            getQueryLoader(ancestor, context) === loader
           );
         }),
     ) ?? false
@@ -222,11 +234,11 @@ const getPromiseChain = (
 const getPromiseUse = (
   call: TSESTree.CallExpression,
   loader: Loader,
-  sourceCode: TSESLint.SourceCode,
+  context: RuleContext,
 ): "wait" | "uncaught" | null => {
-  const { expression, hasCatch } = getPromiseChain(call, sourceCode);
+  const { expression, hasCatch } = getPromiseChain(call, context.sourceCode);
   const { parent } = expression;
-  if (isNeededByLaterQuery(expression, loader, sourceCode)) return null;
+  if (isNeededByLaterQuery(expression, loader, context)) return null;
   if (isWaitedExpression(expression, loader)) return "wait";
   return !hasCatch &&
     parent.type === AST_NODE_TYPES.UnaryExpression &&
@@ -251,9 +263,9 @@ export default defineRule({
     const { sourceCode } = context;
     return {
       CallExpression(node) {
-        const loader = getQueryLoader(node, sourceCode);
+        const loader = getQueryLoader(node, context);
         if (loader == null) return;
-        const messageId = getPromiseUse(node, loader, sourceCode);
+        const messageId = getPromiseUse(node, loader, context);
         if (messageId == null) return;
         context.report({
           node,

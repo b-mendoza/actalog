@@ -257,6 +257,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`cache.ensureQueryData(options)\` waits for route query data. Start it without waiting: \`void cache.ensureQueryData(options).catch(() => null)\`. ${PREFETCH_ROUTE_DATA_WITHOUT_WAITING_GUIDANCE}`,
       `\`cache.ensureQueryData(options)\` waits for route query data. Start it without waiting: \`void cache.ensureQueryData(options).catch(() => null)\`. ${PREFETCH_ROUTE_DATA_WITHOUT_WAITING_GUIDANCE}`,
       `\`cache.ensureQueryData(options)\` waits for route query data. Start it without waiting: \`void cache.ensureQueryData(options).catch(() => null)\`. ${PREFETCH_ROUTE_DATA_WITHOUT_WAITING_GUIDANCE}`,
+      `\`context.queryClient.fetchQuery(options)\` waits for route query data. Start it without waiting: \`void context.queryClient.fetchQuery(options).catch(() => null)\`. ${PREFETCH_ROUTE_DATA_WITHOUT_WAITING_GUIDANCE}`,
     ],
   ],
   [
