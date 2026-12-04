@@ -16,6 +16,7 @@ func allowedText(name string, baseURL string) []string {
 
 func notASchemeJoin(host string) []string {
 	return []string{
+		"https:" + host + "//",
 		host + ("https://" + host),
 	}
 }

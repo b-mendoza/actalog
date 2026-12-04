@@ -84,16 +84,20 @@ func constantText(info *types.Info, expression ast.Expr) (string, bool) {
 }
 
 func leadingText(info *types.Info, expression ast.Expr) string {
-	for {
-		if text, ok := constantText(info, expression); ok {
-			return text
-		}
-		join, ok := ast.Unparen(expression).(*ast.BinaryExpr)
-		if !ok || join.Op != token.ADD {
-			return ""
-		}
-		expression = join.X
+	var prefix strings.Builder
+	appendLeadingText(info, expression, &prefix)
+	return prefix.String()
+}
+
+// Return false at the first nonconstant operand or when the prefix is long enough.
+func appendLeadingText(info *types.Info, expression ast.Expr, prefix *strings.Builder) bool {
+	if text, ok := constantText(info, expression); ok {
+		prefix.WriteString(text[:min(len(text), len(httpsScheme)-prefix.Len())])
+		return prefix.Len() < len(httpsScheme)
 	}
+	join, ok := ast.Unparen(expression).(*ast.BinaryExpr)
+	return ok && join.Op == token.ADD &&
+		appendLeadingText(info, join.X, prefix) && appendLeadingText(info, join.Y, prefix)
 }
 
 func throughParentheses(cursor inspector.Cursor) inspector.Cursor {

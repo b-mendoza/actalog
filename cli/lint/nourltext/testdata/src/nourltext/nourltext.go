@@ -15,6 +15,8 @@ func joinedURLs(accountID string, path string) []string {
 
 func equivalentURLJoins(host string) []string {
 	return []string{
+		"https:" + ("//" + host),                     // want "build this URL with url.URL and set each part in its own field"
+		("https:" + ("/" + ("/" + host))) + "/",      // want "build this URL with url.URL and set each part in its own field"
 		( // want "build this URL with url.URL and set each part in its own field"
 		"https://" + host) + "/items",
 	}
