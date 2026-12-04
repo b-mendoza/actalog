@@ -1,4 +1,4 @@
-// Package nopartialrecordassert reports partial membership checks on slices of records in tests.
+// Package nopartialrecordassert reports partial membership checks on slices and arrays of records in tests.
 package nopartialrecordassert
 
 import (
@@ -11,8 +11,8 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticFormat = "compare the complete slice with %s, or with %s when its order is not deterministic; " +
-	"a membership check on a slice of records misses an extra record, such as a false success log"
+const diagnosticFormat = "compare the complete %s with %s, or with %s when its order is not deterministic; " +
+	"a membership check on a %s of records misses an extra record, such as a false success log"
 
 var checkedPackages = map[string]bool{
 	"github.com/stretchr/testify/assert":  true,
@@ -26,7 +26,7 @@ var membershipChecks = map[string]bool{
 	"NotContainsf": true,
 }
 
-// Analyzer reports testify Contains and NotContains checks on slices of structs in Go test files.
+// Analyzer reports testify Contains and NotContains checks on slices or arrays of structs in Go test files.
 var Analyzer = &analysis.Analyzer{
 	Name: "nopartialrecordassert",
 	Doc:  "report testify Contains and NotContains checks on slices or arrays of structs in Go test files",
@@ -58,12 +58,15 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	if function.Signature().Recv() != nil {
 		containerIndex = 0
 	}
-	if containerIndex < len(call.Args) && holdsRecords(pass.TypesInfo.TypeOf(call.Args[containerIndex])) {
-		reportPartialCheck(pass, call, function.Name())
+	if containerIndex >= len(call.Args) {
+		return
+	}
+	if collection := recordCollection(pass.TypesInfo.TypeOf(call.Args[containerIndex])); collection != "" {
+		reportPartialCheck(pass, call, function.Name(), collection)
 	}
 }
 
-func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName string) {
+func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName string, collection string) {
 	// The repair keeps the reported call's package or receiver because
 	// testifylint go-require rejects require outside the test goroutine.
 	qualifier := ""
@@ -79,19 +82,24 @@ func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, functionName st
 	if strings.HasSuffix(functionName, "f") {
 		formatSuffix = "f"
 	}
-	pass.Reportf(call.Pos(), diagnosticFormat, qualifier+"Equal"+formatSuffix, qualifier+"ElementsMatch"+formatSuffix)
+	pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+"Equal"+formatSuffix, qualifier+"ElementsMatch"+formatSuffix, collection)
 }
 
-func holdsRecords(containerType types.Type) bool {
-	var element types.Type
+func recordCollection(containerType types.Type) string {
 	switch container := containerType.Underlying().(type) {
 	case *types.Slice:
-		element = container.Elem()
+		if isRecord(container.Elem()) {
+			return "slice"
+		}
 	case *types.Array:
-		element = container.Elem()
-	default:
-		return false
+		if isRecord(container.Elem()) {
+			return "array"
+		}
 	}
+	return ""
+}
+
+func isRecord(element types.Type) bool {
 	if pointer, isPointer := element.Underlying().(*types.Pointer); isPointer {
 		element = pointer.Elem()
 	}

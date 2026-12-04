@@ -22,7 +22,7 @@ func TestPartialChecks(t *testing.T) {
 	require.Contains(t, records, logRecord{Message: "sniffed"})                            // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch when its order is not deterministic; a membership check on a slice of records misses an extra record, such as a false success log"
 	require.NotContainsf(t, records, logRecord{Message: "success"}, "message %d", 1)       // want "compare the complete slice with require\\.Equalf, or with require\\.ElementsMatchf"
 	require.Containsf(t, pointers, &logRecord{Message: "sniffed"}, "message %d", 1)        // want "compare the complete slice with require\\.Equalf, or with require\\.ElementsMatchf"
-	assert.Contains(t, fixed, logRecord{Message: "sniffed"})                               // want "compare the complete slice with assert\\.Equal, or with assert\\.ElementsMatch"
+	assert.Contains(t, fixed, logRecord{Message: "sniffed"})                               // want "compare the complete array with assert\\.Equal, or with assert\\.ElementsMatch"
 	require.New(t).NotContains(records, logRecord{Message: "success"})                     // want "compare the complete slice with require\\.New\\(t\\)\\.Equal, or with require\\.New\\(t\\)\\.ElementsMatch"
 	(require.Contains)(t, records, logRecord{Message: "sniffed"})                          // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch when"
 	(require.New(t).NotContainsf)(records, logRecord{Message: "success"}, "message %d", 1) // want "compare the complete slice with require\\.New\\(t\\)\\.Equalf, or with require\\.New\\(t\\)\\.ElementsMatchf when"
