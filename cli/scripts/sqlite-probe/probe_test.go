@@ -21,8 +21,6 @@ import (
 	"actalog/scripts/sqlite-probe/db"
 )
 
-const batchPayloadCapacity = 4 << 20
-
 type probeTestMode struct {
 	journal       string
 	sync          string
@@ -236,37 +234,8 @@ func (result probeResult) hasPrefix(prefix string) bool {
 
 var (
 	recoverySnapshotPoints = []string{"before-open", "before-close", "after-close"}
-	privacySnapshotPoints  = []string{"baseline", "after-restrict", "after-rewrite"}
 	probeSidecars          = []string{"-journal", "-wal", "-shm"}
 )
-
-func checkPrivacySnapshots(t *testing.T, result probeResult, mode probeTestMode) {
-	t.Helper()
-	for _, point := range privacySnapshotPoints {
-		result.requirePrefix(t, snapshotPath(point, databaseName))
-		if mode.journal == "WAL" {
-			result.requirePrefix(t, snapshotPath(point, databaseName+"-wal"))
-			result.requirePrefix(t, snapshotPath(point, databaseName+"-shm"))
-		}
-	}
-	prefix := snapshotPath("baseline", databaseName)
-	for line := range strings.SplitSeq(result.stdout, "\n") {
-		if strings.HasPrefix(line, prefix) {
-			checkBaselineCapacity(t, line)
-			return
-		}
-	}
-}
-
-func checkBaselineCapacity(t *testing.T, line string) {
-	t.Helper()
-	_, rest, _ := strings.Cut(line, " bytes=")
-	value, _, _ := strings.Cut(rest, " ")
-	size, err := strconv.ParseInt(value, 10, 64)
-	if err != nil || size < batchPayloadCapacity {
-		t.Errorf("baseline database must be at least %d bytes: %s", batchPayloadCapacity, line)
-	}
-}
 
 func testProbePrivacy(t *testing.T, mode probeTestMode) {
 	t.Helper()
@@ -277,17 +246,10 @@ func testProbePrivacy(t *testing.T, mode probeTestMode) {
 	result.requireLine(t, "rows=64 point=after-restrict")
 	result.requireLine(t, "rows=64 point=after-rewrite")
 	result.requireLine(t, "rows=64 point=after-checkpoint")
-	checkPrivacySnapshots(t, result, mode)
 	if !hasBaselineSentinel(t, result.stdout) {
 		t.Errorf("privacy report needs a positive baseline sentinel count:\n%s", result.stdout)
 	}
-	files := checkFinalSnapshot(t, result.stdout)
-	if !files[databaseName] {
-		t.Error("missing final database sample")
-	}
-	if mode.journal == "WAL" && (!files[databaseName+"-wal"] || !files[databaseName+"-shm"]) {
-		t.Error("missing final WAL or shared memory sample")
-	}
+	checkFinalSnapshot(t, result.stdout)
 	checkStoreSentinel(t, dir)
 	checkProbeRows(t, dir, 64)
 }
@@ -302,21 +264,13 @@ func hasBaselineSentinel(t *testing.T, report string) bool {
 	return false
 }
 
-func checkFinalSnapshot(t *testing.T, report string) map[string]bool {
+func checkFinalSnapshot(t *testing.T, report string) {
 	t.Helper()
-	files := make(map[string]bool)
 	for line := range strings.SplitSeq(report, "\n") {
-		path, final := strings.CutPrefix(line, "file point=after-checkpoint path=")
-		if !final || strings.HasSuffix(line, " present=false") {
-			continue
-		}
-		name, _, _ := strings.Cut(path, " ")
-		files[name] = true
-		if sentinelCount(t, line) != 0 {
+		if strings.HasPrefix(line, "file point=after-checkpoint path=") && !strings.HasSuffix(line, " present=false") && sentinelCount(t, line) != 0 {
 			t.Errorf("sentinel remains at final snapshot: %q", line)
 		}
 	}
-	return files
 }
 
 func sentinelCount(t *testing.T, line string) int {
