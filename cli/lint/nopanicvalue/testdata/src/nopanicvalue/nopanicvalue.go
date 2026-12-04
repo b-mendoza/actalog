@@ -5,6 +5,13 @@ import "net/http"
 type request = http.Request
 type requestAlias = *request
 
+var sharedPanicValue any
+
+func storeSharedPanicValue() {
+	sharedPanicValue =
+		recover() // want "a panic value can contain private data"
+}
+
 func storeDirectPanicValue(values []any) {
 	values[0] = recover() // want "a panic value can contain private data"
 }
@@ -15,7 +22,8 @@ func storePanicValue(values []any) {
 }
 
 func assignPanicValue() (result any) {
-	result = recover() // want "a panic value can contain private data"
+	result =
+		recover() // want "a panic value can contain private data"
 	return
 }
 

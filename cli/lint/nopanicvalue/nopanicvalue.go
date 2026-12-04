@@ -43,10 +43,14 @@ func checkRecoveredValue(pass *analysis.Pass, root inspector.Cursor, call inspec
 		return
 	}
 	variable, isVariable := pass.TypesInfo.ObjectOf(target).(*types.Var)
-	if !isVariable {
+	if !isVariable || variable.Kind() == types.ResultVar || variable.Kind() == types.PackageVar {
 		pass.Reportf(call.Node().Pos(), diagnosticMessage)
 		return
 	}
+	checkVariableUses(pass, root, variable)
+}
+
+func checkVariableUses(pass *analysis.Pass, root inspector.Cursor, variable *types.Var) {
 	for use := range root.Preorder((*ast.Ident)(nil)) {
 		identifier, _ := use.Node().(*ast.Ident)
 		if pass.TypesInfo.Uses[identifier] == variable && !isAllowedUse(pass, use) {
