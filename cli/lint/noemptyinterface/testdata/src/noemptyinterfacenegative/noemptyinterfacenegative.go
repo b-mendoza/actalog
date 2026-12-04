@@ -32,3 +32,9 @@ type plain struct{}
 func (plain) Receive(value interface{}) {}
 
 func use() { contract.Register(plain{}) }
+
+type server struct{}
+
+func (server) Serve(value interface{}) {}
+
+var _ = contract.HandlerOption{server{}}

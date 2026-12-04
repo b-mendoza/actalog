@@ -143,6 +143,8 @@ func (c *interfaceCollector) add(typ types.Type) {
 		}
 	case *types.Signature:
 		c.addSignature(typ)
+	case *types.Struct:
+		c.addFields(typ)
 	}
 }
 
@@ -152,6 +154,14 @@ func (c *interfaceCollector) addSignature(signature *types.Signature) {
 	}
 	for result := range signature.Results().Variables() {
 		c.add(result.Type())
+	}
+}
+
+func (c *interfaceCollector) addFields(structure *types.Struct) {
+	for field := range structure.Fields() {
+		if field.Exported() {
+			c.add(field.Type())
+		}
 	}
 }
 
