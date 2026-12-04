@@ -19,7 +19,7 @@ func TestLocalWrites(t *testing.T) {
 	_, _ = instance, count
 }
 
-func TestLocalRangeWrites(t *testing.T) {
+func TestLocalRangeAndBuiltinWrites(t *testing.T) {
 	local := []int{0}
 	var index int
 	for index = range sharedValues {
@@ -28,4 +28,9 @@ func TestLocalRangeWrites(t *testing.T) {
 	for _, sharedValues := range local {
 		_ = sharedValues
 	}
+	copy(local, sharedValues)
+	clear(local)
+
+	copy := func([]int, []int) int { return 0 }
+	copy(sharedValues, local)
 }

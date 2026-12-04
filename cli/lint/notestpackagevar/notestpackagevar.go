@@ -26,13 +26,15 @@ func run(pass *analysis.Pass) (any, error) {
 			continue
 		}
 		for node := range ast.Preorder(file) {
-			switch statement := node.(type) {
+			switch node := node.(type) {
 			case *ast.AssignStmt:
-				reportAssignment(pass, statement)
+				reportAssignment(pass, node)
 			case *ast.IncDecStmt:
-				reportPackageVariableWrite(pass, statement.X)
+				reportPackageVariableWrite(pass, node.X)
 			case *ast.RangeStmt:
-				reportRangeAssignment(pass, statement)
+				reportRangeAssignment(pass, node)
+			case *ast.CallExpr:
+				reportBuiltinWrite(pass, node)
 			}
 		}
 	}
@@ -55,6 +57,21 @@ func reportRangeAssignment(pass *analysis.Pass, statement *ast.RangeStmt) {
 	}
 	reportPackageVariableWrite(pass, statement.Key)
 	reportPackageVariableWrite(pass, statement.Value)
+}
+
+func reportBuiltinWrite(pass *analysis.Pass, call *ast.CallExpr) {
+	identifier, ok := ast.Unparen(call.Fun).(*ast.Ident)
+	if !ok || len(call.Args) == 0 {
+		return
+	}
+	builtin, ok := pass.TypesInfo.Uses[identifier].(*types.Builtin)
+	if !ok {
+		return
+	}
+	switch builtin.Name() {
+	case "delete", "clear", "copy":
+		reportPackageVariableWrite(pass, call.Args[0])
+	}
 }
 
 func reportPackageVariableWrite(pass *analysis.Pass, target ast.Expr) {

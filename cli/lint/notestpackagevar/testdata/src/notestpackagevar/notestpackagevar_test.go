@@ -15,3 +15,9 @@ func TestPackageRangeAssignments(t *testing.T) {
 	for _, counter = range limitsTable { // want "pass this test dependency as an argument or set a field on the test instance"
 	}
 }
+
+func TestPackageBuiltinWrites(t *testing.T) {
+	delete(current.labels, "name") // want "pass this test dependency as an argument or set a field on the test instance"
+	clear(limitsTable)             // want "pass this test dependency as an argument or set a field on the test instance"
+	copy(limitsTable, []int{2})    // want "pass this test dependency as an argument or set a field on the test instance"
+}
