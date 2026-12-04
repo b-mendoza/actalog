@@ -49,3 +49,12 @@ func multiValueDeclaration(http.ResponseWriter) {
 	var a, b = pair()
 	_, _ = a, b
 }
+
+func auditOnly(w http.ResponseWriter, err error) {
+	writePublic(w, func() { fmt.Println(err.Error()) })
+}
+
+func writePublic(w http.ResponseWriter, audit func()) {
+	audit()
+	http.Error(w, "fixed", http.StatusInternalServerError)
+}

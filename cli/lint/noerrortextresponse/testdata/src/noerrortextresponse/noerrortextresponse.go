@@ -47,3 +47,11 @@ func errorMethodCalls(w http.ResponseWriter, err error, detail pathError) {
 	text := err.Error
 	http.Error(w, text(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 }
+
+func runCallback(w http.ResponseWriter, callback func()) { callback() }
+
+func responseInCallback(w http.ResponseWriter, err error) {
+	runCallback(w, func() {
+		http.Error(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+	})
+}

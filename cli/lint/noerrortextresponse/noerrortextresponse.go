@@ -9,6 +9,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"actalog/lint/internal/linttype"
+	"actalog/lint/internal/wrappedfunclit"
 )
 
 const diagnosticMessage = "send a fixed public message instead of this error text; " +
@@ -90,10 +91,17 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 
 func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
 	for _, argument := range call.Args {
-		for node := range ast.Preorder(argument) {
-			if call, ok := node.(*ast.CallExpr); ok {
-				checkErrorTextCall(pass, errorMethod, call, aliases)
-			}
+		if literal := wrappedfunclit.Literal(argument, pass.TypesInfo); literal != nil && literal.Type.Results == nil {
+			continue
+		}
+		reportErrorText(pass, errorMethod, argument, aliases)
+	}
+}
+
+func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node, aliases methodAliases) {
+	for node := range ast.Preorder(root) {
+		if call, ok := node.(*ast.CallExpr); ok {
+			checkErrorTextCall(pass, errorMethod, call, aliases)
 		}
 	}
 }

@@ -8,10 +8,11 @@ import (
 
 // IsLiteral reports whether parentheses and function-type conversions wrap a function literal.
 func IsLiteral(expression ast.Expr, info *types.Info) bool {
-	return literal(expression, info) != nil
+	return Literal(expression, info) != nil
 }
 
-func literal(expression ast.Expr, info *types.Info) *ast.FuncLit {
+// Literal returns the function literal after removing parentheses and function-type conversions.
+func Literal(expression ast.Expr, info *types.Info) *ast.FuncLit {
 	for {
 		expression = ast.Unparen(expression)
 		call, isCall := expression.(*ast.CallExpr)
