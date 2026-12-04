@@ -90,13 +90,12 @@ const getPatternKind = (
       String(elements.indexOf(target)),
     );
   }
-  if (parent.type !== AST_NODE_TYPES.Property || parent.value !== target) {
-    return null;
-  }
-  return getMemberKind(
-    getPatternKind(pattern, parent.parent, kind),
-    getPropertyKey(parent.key, parent.computed),
-  );
+  return parent.type === AST_NODE_TYPES.Property && parent.value === target
+    ? getMemberKind(
+        getPatternKind(pattern, parent.parent, kind),
+        getPropertyKey(parent.key, parent.computed),
+      )
+    : null;
 };
 
 const getImportKind = (

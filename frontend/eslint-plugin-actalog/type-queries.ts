@@ -48,14 +48,11 @@ export const getTypeServices = (
   context: RuleContext,
 ): ParserServicesWithTypeInformation | null => {
   const { parserServices } = context.sourceCode;
-  if (
-    parserServices?.esTreeNodeToTSNodeMap == null ||
+  return parserServices?.esTreeNodeToTSNodeMap == null ||
     parserServices.tsNodeToESTreeNodeMap == null ||
     parserServices.program == null
-  ) {
-    return null;
-  }
-  return ESLintUtils.getParserServices(context, false);
+    ? null
+    : ESLintUtils.getParserServices(context, false);
 };
 
 const resolveModuleSymbol = (
@@ -279,16 +276,13 @@ const getNodeSymbol = (
 ): ts.Symbol | undefined => {
   const property = node.parent;
   // A shorthand key shares its TypeScript node with the local binding.
-  if (
-    node.type === AST_NODE_TYPES.Identifier &&
+  return node.type === AST_NODE_TYPES.Identifier &&
     property?.type === AST_NODE_TYPES.Property &&
     property.shorthand &&
     property.key === node &&
     property.parent.type === AST_NODE_TYPES.ObjectPattern
-  ) {
-    return services.getTypeAtLocation(property.parent).getProperty(node.name);
-  }
-  return services.getSymbolAtLocation(node);
+    ? services.getTypeAtLocation(property.parent).getProperty(node.name)
+    : services.getSymbolAtLocation(node);
 };
 
 // A wrapper or a binding with the same name is a different symbol. A

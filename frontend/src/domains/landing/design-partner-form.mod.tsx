@@ -266,8 +266,7 @@ export function DesignPartnerForm(
 }
 
 function readPartnerEmailDescribedBy(hasError: boolean): string {
-  if (hasError) {
-    return "partner-email-hint partner-email-error";
-  }
-  return "partner-email-hint";
+  return hasError
+    ? "partner-email-hint partner-email-error"
+    : "partner-email-hint";
 }

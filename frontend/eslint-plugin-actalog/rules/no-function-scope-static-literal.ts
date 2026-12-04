@@ -81,13 +81,10 @@ const isUnresolvedArgumentsRead = (
 const isJsxThisRead = (node: TSESTree.JSXIdentifier) => {
   if (node.name !== "this") return false;
   const { parent } = node;
-  if (parent.type === AST_NODE_TYPES.JSXMemberExpression) {
-    return parent.object === node;
-  }
-  return (
-    parent.type === AST_NODE_TYPES.JSXOpeningElement ||
-    parent.type === AST_NODE_TYPES.JSXClosingElement
-  );
+  return parent.type === AST_NODE_TYPES.JSXMemberExpression
+    ? parent.object === node
+    : parent.type === AST_NODE_TYPES.JSXOpeningElement ||
+        parent.type === AST_NODE_TYPES.JSXClosingElement;
 };
 
 const hasStaticAncestor = (

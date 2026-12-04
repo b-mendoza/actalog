@@ -75,13 +75,10 @@ export const toProjectPath = (filename: string, cwd: string): string => {
 };
 
 export const unwrapHttpExpression = (node: TSESTree.Node): TSESTree.Node => {
-  if (
-    isTransparentExpression(node) &&
+  return isTransparentExpression(node) &&
     node.type !== AST_NODE_TYPES.TSTypeAssertion
-  ) {
-    return unwrapHttpExpression(node.expression);
-  }
-  return node;
+    ? unwrapHttpExpression(node.expression)
+    : node;
 };
 
 const EMPTY_ITEM_COUNT = 0;
@@ -117,15 +114,12 @@ export const getRuntimeImportDeclaration = (
     return null;
   }
   const declaration = definition.parent;
-  if (
-    declaration.type !== AST_NODE_TYPES.ImportDeclaration ||
+  return declaration.type !== AST_NODE_TYPES.ImportDeclaration ||
     declaration.importKind === "type" ||
     (definition.node.type === AST_NODE_TYPES.ImportSpecifier &&
       definition.node.importKind === "type")
-  ) {
-    return null;
-  }
-  return declaration;
+    ? null
+    : declaration;
 };
 
 export const getImportName = (

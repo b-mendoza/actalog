@@ -58,8 +58,9 @@ const getQueryMemberKind = (
   kind: QueryBindingKind | null,
   name: string | null,
 ): QueryBindingKind | null => {
-  if (kind == null || name == null) return null;
-  return QUERY_MEMBER_KINDS[kind]?.[name] ?? null;
+  return kind == null || name == null
+    ? null
+    : (QUERY_MEMBER_KINDS[kind]?.[name] ?? null);
 };
 
 const getQueryImportKind = (

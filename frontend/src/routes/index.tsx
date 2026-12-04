@@ -20,10 +20,9 @@ export const Route = createFileRoute("/")({
     return loadLandingPageData();
   },
   head({ loaderData }) {
-    if (loaderData == null) {
-      return FALLBACK_HEAD;
-    }
-    return buildLandingHead(loaderData.siteUrl);
+    return loaderData == null
+      ? FALLBACK_HEAD
+      : buildLandingHead(loaderData.siteUrl);
   },
 });
 

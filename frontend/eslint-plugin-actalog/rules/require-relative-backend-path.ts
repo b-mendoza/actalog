@@ -8,14 +8,11 @@ import { getTemplatePrefix, unwrapHttpExpression } from "../utilities.ts";
 const hasRelativePath = (argument: TSESTree.Node | undefined): boolean => {
   if (argument == null) return false;
   const path = unwrapHttpExpression(argument);
-  if (path.type === AST_NODE_TYPES.TemplateLiteral) {
-    return isRelativePrefix(getTemplatePrefix(path));
-  }
-  return (
-    path.type === AST_NODE_TYPES.Literal &&
-    typeof path.value === "string" &&
-    isRelativePrefix(path.value)
-  );
+  return path.type === AST_NODE_TYPES.TemplateLiteral
+    ? isRelativePrefix(getTemplatePrefix(path))
+    : path.type === AST_NODE_TYPES.Literal &&
+        typeof path.value === "string" &&
+        isRelativePrefix(path.value);
 };
 
 const ASCII_TAB_OR_NEWLINE = /[\t\n\r]/gv;
