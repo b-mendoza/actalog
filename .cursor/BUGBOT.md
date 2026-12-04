@@ -62,8 +62,7 @@ Report as a blocking bug.
   - For frontend lint rules, follow the fixture practices in the
     [frontend conventions](../frontend/docs/conventions.md#lint-rules-and-checks).
     Find ESLint configuration tests in `frontend/eslint-config/*.test.ts`.
-  - For the merge commit hook, check `scripts/test-reject-merge-commits.sh`.
-    For another script, check its existing test if it has one.
+  - For a script, check its existing test if it has one.
 - In each finding, report the changed path, the missing kind of test, and the
   test path that must change.
 

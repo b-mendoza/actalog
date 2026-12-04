@@ -14,8 +14,6 @@ Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup o
 
 [`lefthook.yml`](../lefthook.yml) defines the Git hook jobs. They use [`scripts/lefthook`](../scripts/lefthook) to run from the repository root. The [pre-push script](../.lefthook/pre-push/reject-merge-commits) rejects pushes that add merge commits.
 
-[`scripts/test-reject-merge-commits.sh`](../scripts/test-reject-merge-commits.sh) tests the hook with pushes to temporary bare repositories. No CI job or Task runs it.
-
 ## Service integration
 
 The frontend's `products.getMessage` calls the Go backend's `/api/health`. The [backend HTTP API](../cli/docs/architecture.md#http-api) and [frontend backend HTTP reference](../frontend/docs/architecture.md#backend-http) describe each side of this call.
