@@ -23,3 +23,6 @@ export async function globalUnhandled() {
   const response = await globalThis.fetch("/");
   return response.ok;
 }
+export async function discarded() {
+  await fetch("/");
+}

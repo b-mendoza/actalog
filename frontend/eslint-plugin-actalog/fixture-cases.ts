@@ -138,6 +138,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       FETCH_BEFORE_STATUS_GUIDANCE,
       FETCH_UNHANDLED_GUIDANCE,
       FETCH_UNHANDLED_GUIDANCE,
+      FETCH_UNHANDLED_GUIDANCE,
     ],
   ],
 

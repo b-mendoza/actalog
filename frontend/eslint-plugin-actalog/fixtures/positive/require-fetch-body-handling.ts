@@ -33,3 +33,6 @@ export async function globalHandled() {
   }
   return response.json();
 }
+export async function cancelledInline() {
+  await (await fetch("/")).body?.cancel();
+}

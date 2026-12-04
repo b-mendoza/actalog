@@ -190,6 +190,17 @@ export default defineRule({
       }
     };
     return {
+      ExpressionStatement(node) {
+        const expression = unwrapExpression(node.expression);
+        const target =
+          expression.type === AST_NODE_TYPES.UnaryExpression &&
+          expression.operator === "void"
+            ? expression.argument
+            : expression;
+        if (fetchKind(target, sourceCode) != null) {
+          context.report({ node, messageId: "unhandled" });
+        }
+      },
       VariableDeclarator(node) {
         if (node.id.type !== AST_NODE_TYPES.Identifier || node.init == null) {
           return;
