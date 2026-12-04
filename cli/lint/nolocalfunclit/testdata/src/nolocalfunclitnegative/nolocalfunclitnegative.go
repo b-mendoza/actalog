@@ -15,7 +15,15 @@ func inlineLiterals(instance *handler, callbacks map[string]func()) {
 	_ = handler{callback: func() {}}
 }
 
+func makeCallback(callback func()) func() {
+	return callback
+}
+
 func assignedNonLiterals(instance *handler) {
+	callback := makeCallback(func() {})
+	callback()
 	(instance.callback) = func() {}
 	(_) = func() {}
+	boxed := any(func() {})
+	_ = boxed
 }

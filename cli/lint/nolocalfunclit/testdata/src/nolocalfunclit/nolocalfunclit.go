@@ -7,8 +7,13 @@ func boundLiterals() {
 	_, _ = first, second
 }
 
+type cleanup func()
+
 func assignedLiterals() {
 	var callback func()
-	(callback) = func() {} // want "write this function literal inline at its call or struct field, or declare a named function"
+	(callback) = func() {}        // want "write this function literal inline at its call or struct field, or declare a named function"
+	callback = cleanup(func() {}) // want "write this function literal inline at its call or struct field, or declare a named function"
 	callback()
 }
+
+var convertedCallback = (cleanup)((cleanup((func() {})))) // want "write this function literal inline at its call or struct field, or declare a named function"

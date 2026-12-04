@@ -5,6 +5,8 @@ import (
 	"go/ast"
 
 	"golang.org/x/tools/go/analysis"
+
+	"actalog/lint/internal/wrappedfunclit"
 )
 
 const diagnosticMessage = "write this function literal inline at its call or struct field, or declare a named function; " +
@@ -45,7 +47,7 @@ func reportBoundLiterals(pass *analysis.Pass, targets []ast.Expr, values []ast.E
 		return
 	}
 	for index, value := range values {
-		if _, isFunctionLiteral := ast.Unparen(value).(*ast.FuncLit); !isFunctionLiteral {
+		if !wrappedfunclit.IsLiteral(value, pass.TypesInfo) {
 			continue
 		}
 		if name, isName := ast.Unparen(targets[index]).(*ast.Ident); isName && name.Name != "_" {
