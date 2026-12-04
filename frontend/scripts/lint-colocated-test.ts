@@ -15,7 +15,8 @@ const eslint = new ESLint({
     languageOptions: { parserOptions: { projectService: false } },
   },
 });
-const results = await eslint.lintFiles(["."]);
+// The rule checks only test files under src/. Other files would add parse time and no checks.
+const results = await eslint.lintFiles(["src/**/*.test.{ts,tsx}"]);
 const formatter = await eslint.loadFormatter();
 process.stdout.write(await formatter.format(results));
 if (results.some((result) => result.errorCount + result.warningCount > 0)) {
