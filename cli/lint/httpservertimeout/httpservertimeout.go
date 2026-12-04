@@ -32,10 +32,7 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func isHTTPServer(valueType types.Type) bool {
-	if pointer, ok := types.Unalias(valueType).(*types.Pointer); ok {
-		valueType = pointer.Elem()
-	}
-	return linttype.IsNamed(valueType, "net/http", "Server")
+	return linttype.IsNamed(linttype.Dereference(valueType), "net/http", "Server")
 }
 
 func checkTimeouts(pass *analysis.Pass, literal *ast.CompositeLit) {
