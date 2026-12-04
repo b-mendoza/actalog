@@ -1,0 +1,128 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { captureFromFiles } from "./recorder.ts";
+
+const EXPECTED_VALID_COUNT = 2;
+const EXPECTED_INVALID_COUNT = 2;
+const temporaryDirectories: string[] = [];
+
+const createTemporaryFixtureDirectory = async () => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "oxlint-parity-recorder-"),
+  );
+  temporaryDirectories.push(directory);
+  return directory;
+};
+
+describe("upstream RuleTester stub recorder", () => {
+  afterEach(async () => {
+    const directories = temporaryDirectories.splice(0);
+    await Promise.all(
+      directories.map(async (directory) =>
+        rm(directory, { force: true, recursive: true }),
+      ),
+    );
+  });
+
+  it("captures cases that use the TypeScript plugin's AST dependencies", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "demo-rule.test.mjs");
+    await writeFile(
+      testFile,
+      `
+      import { RuleTester } from "@typescript-eslint/rule-tester";
+      import { visitorKeys } from "@typescript-eslint/visitor-keys";
+      new RuleTester().run("demo-rule", {}, {
+        valid: [visitorKeys.Program.join(";")],
+        invalid: [],
+      });
+    `,
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "typescript-eslint",
+      files: [{ filePath: testFile, ruleName: "demo-rule" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(captured.cases.map(({ code }) => code)).toEqual(["body"]);
+  });
+
+  it("captures valid and invalid cases with options, languageOptions, settings, and custom parser flags", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "demo-rule.test.mjs");
+
+    await writeFile(
+      testFile,
+      [
+        'import { RuleTester } from "eslint";',
+        'const rule = { meta: { messages: { bad: "bad" } }, create: () => ({}) };',
+        'const ruleTester = new RuleTester({ languageOptions: { sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } }, settings: { react: { version: "19" } } });',
+        'ruleTester.run("demo-rule", rule, {',
+        "  valid: [",
+        '    "const ok = 1;",',
+        "    {",
+        '      code: "const elem = <div />;",',
+        "      options: [{ allowJsx: true }],",
+        '      filename: "widget.jsx",',
+        '      languageOptions: { globals: { customGlobal: "readonly" } },',
+        "    },",
+        "  ],",
+        "  invalid: [",
+        "    {",
+        '      code: "var bad = 1;",',
+        "      options: [{ strict: true }],",
+        '      errors: [{ messageId: "bad" }],',
+        "    },",
+        "    {",
+        '      code: "custom syntax",',
+        "      languageOptions: { parser: { parseForESLint: () => ({}) } },",
+        '      errors: [{ messageId: "bad" }],',
+        "    },",
+        "  ],",
+        "});",
+      ].join("\n"),
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "demo-rule" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    const validCases = captured.cases.filter((item) => item.kind === "valid");
+    const invalidCases = captured.cases.filter(
+      (item) => item.kind === "invalid",
+    );
+
+    expect(validCases).toHaveLength(EXPECTED_VALID_COUNT);
+    expect(invalidCases).toHaveLength(EXPECTED_INVALID_COUNT);
+
+    const jsxCase = validCases.find((item) => item.filename === "widget.jsx");
+    expect.assert(jsxCase != null);
+    expect(jsxCase.options).toEqual([{ allowJsx: true }]);
+    expect(jsxCase.sourceType).toBe("module");
+    expect(jsxCase.jsx).toBe(true);
+    expect(jsxCase.globals).toEqual({ customGlobal: "readonly" });
+    expect(jsxCase.settings).toEqual({ react: { version: "19" } });
+    expect(jsxCase.hasCustomParser).toBe(false);
+
+    const strictCase = invalidCases.find(
+      (item) => item.code === "var bad = 1;",
+    );
+    expect.assert(strictCase != null);
+    expect(strictCase.options).toEqual([{ strict: true }]);
+
+    const customParserCase = invalidCases.find(
+      (item) => item.code === "custom syntax",
+    );
+    expect.assert(customParserCase != null);
+    expect(customParserCase.hasCustomParser).toBe(true);
+  });
+});

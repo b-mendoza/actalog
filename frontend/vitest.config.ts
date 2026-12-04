@@ -13,6 +13,7 @@ export default defineConfig({
           include: [
             "./eslint-config/**/*.test.ts",
             "./eslint-plugin-actalog/*.test.ts",
+            "./scripts/**/*.test.ts",
           ],
           name: "tooling",
         },

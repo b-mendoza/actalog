@@ -1,0 +1,56 @@
+[
+  {
+    "id": "eslint",
+    "repo": "eslint/eslint",
+    "ref": "refs/tags/v10.16.0",
+    "sha256": "c08fb9e7306f609a02d91eb160d0dd4f2a1fbede349c86fcc3213c0f56753718"
+  },
+  {
+    "id": "promise",
+    "repo": "eslint-community/eslint-plugin-promise",
+    "ref": "refs/tags/v7.3.0",
+    "sha256": "e9f03455ad6c65e9b01cec0614f38b6aec651952d00946fddc5fc76128a2feb5"
+  },
+  {
+    "id": "n",
+    "repo": "eslint-community/eslint-plugin-n",
+    "ref": "refs/tags/v18.5.0",
+    "sha256": "f0ed3f68027e962eedb57670f1c548ef070898d2b3fee3719d285c74a85b9eba"
+  },
+  {
+    "id": "vitest",
+    "repo": "vitest-dev/eslint-plugin-vitest",
+    "ref": "refs/tags/v1.6.28",
+    "sha256": "28748a0c7b303f50383199e2a1233480ef4aad6dcd2363f99859eace08fd5afe"
+  },
+  {
+    "id": "jsx-a11y-x",
+    "repo": "es-tooling/eslint-plugin-jsx-a11y-x",
+    "ref": "refs/tags/v0.2.0",
+    "sha256": "2aaa8fc0eb759cf82de6c8776cfa2c8ce880cf5867d5aa897b638b2b8ff60a30"
+  },
+  {
+    "id": "unicorn",
+    "repo": "sindresorhus/eslint-plugin-unicorn",
+    "ref": "refs/tags/v80.0.0",
+    "sha256": "acbe647fd10170f60d43f82272860affc3c1ff104f5e3080135cb588f8e84da6"
+  },
+  {
+    "id": "typescript-eslint",
+    "repo": "typescript-eslint/typescript-eslint",
+    "ref": "refs/tags/v8.74.0",
+    "sha256": "d603cd5c3c0c4357378d2ec93ff5d35e90f3e0c7e5614d79dbcf71cff9845efe"
+  },
+  {
+    "id": "import-x",
+    "repo": "un-ts/eslint-plugin-import-x",
+    "ref": "refs/tags/v4.18.1",
+    "sha256": "b8842ebe65023c59e8b6996675785d4df7fad55ea46ed17d142c2151eb7aeded"
+  },
+  {
+    "id": "react-hooks",
+    "repo": "facebook/react",
+    "ref": "1ddff43c41147b880c22eb363e07aade5a71c5d9",
+    "sha256": "60ada7ed3e00ec988e0d0ae03b7faad379d8e07fde114b21b9649294e8db6d82"
+  }
+]

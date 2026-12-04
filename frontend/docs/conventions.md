@@ -405,6 +405,14 @@ For example, keep `import-x/first` in the source policy. Oxlint runs it as `impo
 "import-x/first": "off",
 ```
 
+Use the parity tool to verify native Oxlint ownership. If it confirms a miss or a false positive under the frontend options, add the Oxlint rule ID to `ESLINT_ONLY_RULES`. For example, Oxlint misses re-exports with absolute paths. Keep this rule in ESLint:
+
+```ts
+export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
+  "import/no-absolute-path",
+]);
+```
+
 Keep fixtures out of main lint and its fixes. Fixture tests need the exact code that each rule accepts or rejects. Put their path in the global ignores:
 
 ```ts

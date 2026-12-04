@@ -1,0 +1,345 @@
+{
+  "pinnedCounts": {
+    "eslint": 7534,
+    "promise": 70,
+    "n": 56,
+    "vitest": 711,
+    "jsx-a11y-x": 5352,
+    "unicorn": 2282,
+    "typescript-eslint": 8343,
+    "import-x": 232,
+    "react-hooks": 11
+  },
+  "entries": [
+    {
+      "rule": "no-async-promise-executor",
+      "caseHash": "997d1719074a6907",
+      "reason": "@eslint-community/eslint-comments/no-use bans the inline global directive."
+    },
+    {
+      "rule": "no-empty-static-block",
+      "caseHash": "19ffee4e5b631f54",
+      "reason": "no-restricted-syntax bans the class that contains the static block."
+    },
+    {
+      "rule": "no-empty-static-block",
+      "caseHash": "9eafd1fcee7bbb7b",
+      "reason": "no-restricted-syntax bans the class that contains the static block."
+    },
+    {
+      "rule": "no-extra-bind",
+      "caseHash": "4c6114e1b5a25574",
+      "reason": "no-restricted-syntax bans the class that contains the field or static block."
+    },
+    {
+      "rule": "no-extra-bind",
+      "caseHash": "74831a979a1ac3ef",
+      "reason": "no-restricted-syntax bans the class that contains the field or static block."
+    },
+    {
+      "rule": "no-extra-bind",
+      "caseHash": "7d07a68aad52bda3",
+      "reason": "no-restricted-syntax bans the class that contains the field or static block."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "09bc3d52c3eb0064",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "1f576b099221cdbb",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "2f0be92f2a102286",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "4e68ac3202285299",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "6d1f9f4aff35ce41",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "80b235db4c1f2394",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "902f53a6672e262e",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "918de03765e9e6e3",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "9649065d23b7cce2",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "9e64cdf4eeb0a913",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "a92dbc6df28ea1af",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "bef61b26140f56e7",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "c113601128614cd4",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "c490514baad184ed",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "c53f2b7be4978602",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-implicit-globals",
+      "caseHash": "d6b61f623bbb4f6c",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives."
+    },
+    {
+      "rule": "no-lone-blocks",
+      "caseHash": "dc5a5170473b2e32",
+      "reason": "sonarjs/no-function-declaration-in-block bans the function declaration inside the block."
+    },
+    {
+      "rule": "no-redeclare",
+      "caseHash": "0a8bff56e5eb2195",
+      "reason": "@eslint-community/eslint-comments/no-use bans inline globals directives."
+    },
+    {
+      "rule": "no-setter-return",
+      "caseHash": "b5ad0abec4a3b6f6",
+      "reason": "@eslint-community/eslint-comments/no-use bans the inline globals directive."
+    },
+    {
+      "rule": "no-useless-constructor",
+      "caseHash": "28e441e17895d457",
+      "reason": "no-restricted-syntax bans the class that declares the constructor."
+    },
+    {
+      "rule": "no-useless-constructor",
+      "caseHash": "634ae910dbb68435",
+      "reason": "no-restricted-syntax bans the class that declares the constructor."
+    },
+    {
+      "rule": "no-useless-constructor",
+      "caseHash": "db90a518ef7a7339",
+      "reason": "no-restricted-syntax bans the class that declares the constructor."
+    },
+    {
+      "rule": "prefer-object-has-own",
+      "caseHash": "759fa1fbb3bef8c1",
+      "reason": "@eslint-community/eslint-comments/no-use bans the inline global directive."
+    },
+    {
+      "rule": "typescript/no-misused-new",
+      "caseHash": "3e7048310df8aa08",
+      "reason": "no-restricted-syntax bans the class that contains the constructor or method."
+    },
+    {
+      "rule": "typescript/no-misused-new",
+      "caseHash": "67a8e68e762582ff",
+      "reason": "no-restricted-syntax bans the class that contains the constructor or method."
+    },
+    {
+      "rule": "typescript/no-misused-new",
+      "caseHash": "67bc36f02dab898b",
+      "reason": "no-restricted-syntax bans the class that contains the constructor or method."
+    },
+    {
+      "rule": "typescript/no-misused-new",
+      "caseHash": "7a06504bc6c2e86d",
+      "reason": "no-restricted-syntax bans the class that contains the constructor or method."
+    },
+    {
+      "rule": "typescript/no-misused-new",
+      "caseHash": "f550df372129f49f",
+      "reason": "no-restricted-syntax bans the class that contains the constructor or method."
+    },
+    {
+      "rule": "typescript/prefer-promise-reject-errors",
+      "caseHash": "2e4bac5d22f68ee9",
+      "reason": "no-restricted-syntax bans the class that declares the constructor."
+    },
+    {
+      "rule": "typescript/prefer-promise-reject-errors",
+      "caseHash": "ee06fdde0eab1685",
+      "reason": "promise/avoid-new bans the Promise constructor call."
+    },
+    {
+      "rule": "typescript/prefer-readonly",
+      "caseHash": "0c339996a0c9f689",
+      "reason": "no-restricted-syntax bans the class that declares the private field."
+    },
+    {
+      "rule": "typescript/prefer-readonly",
+      "caseHash": "5588bab12c5904e9",
+      "reason": "no-restricted-syntax bans the class that declares the private field."
+    },
+    {
+      "rule": "typescript/prefer-readonly",
+      "caseHash": "f0417fa278b8596f",
+      "reason": "no-restricted-syntax bans the class that declares the private field."
+    },
+    {
+      "rule": "typescript/prefer-return-this-type",
+      "caseHash": "0d0a53eedb8ba0de",
+      "reason": "no-restricted-syntax bans the class that contains the method."
+    },
+    {
+      "rule": "typescript/prefer-return-this-type",
+      "caseHash": "76ac67e5ff4739c9",
+      "reason": "no-restricted-syntax bans the class that contains the method."
+    },
+    {
+      "rule": "unicorn/no-empty-file",
+      "caseHash": "3deb55e49634ffc7",
+      "reason": "Neither project linter selects the fixture's mixed-case file extension."
+    },
+    {
+      "rule": "unicorn/no-empty-file",
+      "caseHash": "77e40b9d4f3bd3b4",
+      "reason": "Neither project linter selects the fixture's mixed-case file extension."
+    },
+    {
+      "rule": "unicorn/no-static-only-class",
+      "caseHash": "148e26bd55d2bf0a",
+      "reason": "no-restricted-syntax bans the class that declares the static members."
+    },
+    {
+      "rule": "unicorn/no-static-only-class",
+      "caseHash": "38fda157a18c6a92",
+      "reason": "no-restricted-syntax bans the class that declares the static members."
+    },
+    {
+      "rule": "unicorn/no-static-only-class",
+      "caseHash": "47ec38a8c7572708",
+      "reason": "no-restricted-syntax bans the class that declares the static members."
+    },
+    {
+      "rule": "unicorn/no-static-only-class",
+      "caseHash": "5b1fb0cf9a1d57c4",
+      "reason": "no-restricted-syntax bans the class that declares the static members."
+    },
+    {
+      "rule": "unicorn/no-static-only-class",
+      "caseHash": "bd7d416f34899484",
+      "reason": "no-restricted-syntax bans the class that declares the static members."
+    },
+    {
+      "rule": "unicorn/no-static-only-class",
+      "caseHash": "e58d96bf2f4a6381",
+      "reason": "no-restricted-syntax bans the class that declares the static members."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "5be77dd94507b706",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "71adf2c50c2815ca",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "88f35475e0e68670",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "8f40462fa7e541fa",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "945afb7098487b74",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "c7561e9391499c06",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "e46b5f3ae902c809",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/no-useless-error-capture-stack-trace",
+      "caseHash": "e7fc716d2193146b",
+      "reason": "no-restricted-syntax bans the class that extends Error."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "078a6e6d5220b438",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "10f18ec8af8be4a5",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "2c8684b35de36852",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "2cf3753ae81779e0",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "6560a23d0c445a4a",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "6bcf088f8aaac0c6",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "d3e0a4e34d552b4a",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-class-fields",
+      "caseHash": "dfdd61a32bc70e2f",
+      "reason": "no-restricted-syntax bans the class that contains the constructor."
+    },
+    {
+      "rule": "unicorn/prefer-module",
+      "caseHash": "63e6b5a38b454f70",
+      "reason": "typescript/no-require-imports bans the CommonJS require call."
+    }
+  ]
+}

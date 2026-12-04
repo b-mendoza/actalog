@@ -9,11 +9,12 @@
     "enabled": false,
   },
   "ignore": {
-    // Ignore generated output and the custom ESLint plugin. The plugin is Node tooling, not React code.
+    // Ignore generated output, the custom ESLint plugin, and the Oxlint parity tool. They are Node tooling, not React code.
     "files": [
       ".output/**",
       "coverage/**",
       "eslint-plugin-actalog/**",
+      "scripts/oxlint-parity/**",
       "src/routeTree.gen.ts",
     ],
   },

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "vite build",
+    "check:oxlint-parity": "node scripts/oxlint-parity.ts",
     "clean:hard": "node scripts/hard-clean.ts",
     "clean:soft": "node scripts/soft-clean.ts",
     "dev": "vite dev",
