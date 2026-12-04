@@ -158,10 +158,10 @@ type writeCount struct {
 	bytes int64
 }
 type operation struct {
-	name                                     string
-	first, last, fileSyncs, dirSyncs, failed int
-	syncs, changes                           []string
-	writes                                   map[string]writeCount
+	name                          string
+	first, last, dirSyncs, failed int
+	syncs, changes                []string
+	writes                        map[string]writeCount
 }
 type peak struct {
 	value int64
@@ -500,8 +500,6 @@ func (r *replay) sync(c *call, f *file) {
 	op.syncs = append(op.syncs, c.name+"("+f.name+")")
 	if f.path == r.dir {
 		op.dirSyncs++
-	} else {
-		op.fileSyncs++
 	}
 	if f.name == databaseName && strings.HasPrefix(op.name, commitPrefix) && r.firstDB == "none" {
 		r.firstDB = strings.TrimPrefix(op.name, commitPrefix)
@@ -555,7 +553,7 @@ func (op *operation) record() string {
 		w := op.writes[name]
 		writes = append(writes, fmt.Sprintf("%s:%d:%d", name, w.calls, w.bytes))
 	}
-	return fmt.Sprintf("op=%s lines=%d-%d file_syncs=%d dir_syncs=%d failed=%d syncs=%s writes=%s files=%s\n", op.name, op.first, op.last, op.fileSyncs, op.dirSyncs, op.failed, list(op.syncs), list(writes), list(op.changes))
+	return fmt.Sprintf("op=%s lines=%d-%d file_syncs=%d dir_syncs=%d failed=%d syncs=%s writes=%s files=%s\n", op.name, op.first, op.last, len(op.syncs)-op.dirSyncs, op.dirSyncs, op.failed, list(op.syncs), list(writes), list(op.changes))
 }
 
 func (f *file) record() string {
