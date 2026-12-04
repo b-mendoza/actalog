@@ -48,7 +48,7 @@ func reportBoundLiterals(pass *analysis.Pass, targets []ast.Expr, values []ast.E
 		if _, isFunctionLiteral := ast.Unparen(value).(*ast.FuncLit); !isFunctionLiteral {
 			continue
 		}
-		if name, isName := targets[index].(*ast.Ident); isName && name.Name != "_" {
+		if name, isName := ast.Unparen(targets[index]).(*ast.Ident); isName && name.Name != "_" {
 			pass.Reportf(value.Pos(), diagnosticMessage)
 		}
 	}

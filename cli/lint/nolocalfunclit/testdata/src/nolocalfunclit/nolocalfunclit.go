@@ -6,3 +6,9 @@ func boundLiterals() {
 	first, second := (func() {}), 2 // want "write this function literal inline at its call or struct field, or declare a named function"
 	_, _ = first, second
 }
+
+func assignedLiterals() {
+	var callback func()
+	(callback) = func() {} // want "write this function literal inline at its call or struct field, or declare a named function"
+	callback()
+}

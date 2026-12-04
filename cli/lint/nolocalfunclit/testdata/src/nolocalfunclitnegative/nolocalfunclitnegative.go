@@ -14,3 +14,8 @@ func inlineLiterals(instance *handler, callbacks map[string]func()) {
 	_ = func() {}
 	_ = handler{callback: func() {}}
 }
+
+func assignedNonLiterals(instance *handler) {
+	(instance.callback) = func() {}
+	(_) = func() {}
+}
