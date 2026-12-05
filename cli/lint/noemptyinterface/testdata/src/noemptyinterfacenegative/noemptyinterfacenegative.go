@@ -77,3 +77,9 @@ func newCollectors[T ~int](value T) (*builtCollector[T], *builtCollector[T]) {
 }
 
 func useBuiltCollectors() { contract.RegisterAll[int](newCollectors(1)) }
+
+type nonBasic struct{}
+
+func (nonBasic) Required(value interface{}) {}
+
+var _ = contract.RegisterNonBasic[nonBasic]

@@ -174,7 +174,7 @@ func (c *interfaceCollector) addFields(structure *types.Struct) {
 }
 
 func isExternalInterface(iface *types.Interface, pkg *types.Package) bool {
-	if !iface.IsMethodSet() || iface.NumMethods() == 0 {
+	if iface.NumMethods() == 0 {
 		return false
 	}
 	// Instantiating an external function can substitute a locally declared interface.

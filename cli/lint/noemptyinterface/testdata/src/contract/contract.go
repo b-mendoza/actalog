@@ -24,3 +24,9 @@ type HandlerOption struct {
 func RegisterConstrained[T interface{ Accept(any) }]() {}
 
 func Identity[T any](value T) T { return value }
+
+func RegisterNonBasic[T interface {
+	~struct{}
+	Required(any)
+}]() {
+}
