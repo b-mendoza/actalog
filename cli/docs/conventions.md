@@ -42,6 +42,12 @@ Run the corpus diff for each analyzer change. Explain each added or removed find
 go -C cli tool task lint:analyzers:diff
 ```
 
+Run the mutation check for each analyzer change. For each new survivor, add a fixture that kills it or record the reason in the reviewed survivor list.
+
+```shell
+go -C cli tool task lint:mutation
+```
+
 ## Database access
 
 - Use sqlc, not an ORM. Write each query in a `.sql` file. Pass input values as query parameters. Call the typed Go methods that sqlc generates. This keeps SQL explicit and Go types consistent with the schema.

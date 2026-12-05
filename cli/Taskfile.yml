@@ -98,6 +98,11 @@ tasks:
     cmds:
       - bash scripts/lint-corpus-diff.sh
 
+  lint:mutation:
+    desc: Test custom analyzers and report unreviewed surviving mutants
+    cmds:
+      - go run scripts/lint_mutation.go
+
   lint:
     desc: Lint and verify formatting (read-only)
     deps:
