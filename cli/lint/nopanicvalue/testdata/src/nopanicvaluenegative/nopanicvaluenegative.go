@@ -70,3 +70,32 @@ func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()
 }
+
+func overwriteRangeValue(values []any) {
+	recovered := recover()
+	for _, recovered = range values {
+		if recovered == nil {
+			return
+		}
+	}
+}
+
+func overwriteWithShortDeclaration() {
+	recovered := recover()
+	recovered, fresh := nil, 1
+	if recovered == nil && fresh == 1 {
+		return
+	}
+}
+
+func rethrowWithScalar(_ int) {
+	recovered := recover()
+	panic(recovered)
+}
+
+type Request struct{}
+
+func rethrowWithLocalRequest(_ *Request) {
+	recovered := recover()
+	panic(recovered)
+}
