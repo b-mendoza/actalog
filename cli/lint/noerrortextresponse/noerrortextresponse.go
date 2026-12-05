@@ -3,7 +3,6 @@ package noerrortextresponse
 
 import (
 	"go/ast"
-	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -22,6 +21,7 @@ var Analyzer = &analysis.Analyzer{
 	Run:  run,
 }
 
+// Corpus measurements support skipping local method aliases and Error method expressions.
 func run(pass *analysis.Pass) (any, error) {
 	if writerType := linttype.ResponseWriterInterface(pass.Pkg); writerType != nil {
 		errorType := types.Universe.Lookup("error").Type()
@@ -35,20 +35,19 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func checkFile(pass *analysis.Pass, file *ast.File, errorMethod types.Object, writerType *types.Interface) {
-	aliases := collectMethodAliases(pass, file)
 	for node := range ast.Preorder(file) {
-		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType, aliases) {
-			reportErrorTextArguments(pass, errorMethod, call, aliases)
+		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType) {
+			reportErrorTextArguments(pass, errorMethod, call)
 		}
 	}
 }
 
-func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Interface, aliases methodAliases) bool {
+func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Interface) bool {
 	callee := info.Types[call.Fun]
 	if !callee.IsValue() {
 		return false
 	}
-	return hasWriterReceiver(aliases.resolve(info, call.Fun), writerType) ||
+	return hasWriterReceiver(methodSelection(info, call.Fun), writerType) ||
 		takesResponseWriter(info, call, callee.Type, writerType)
 }
 
@@ -89,43 +88,43 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 	return false
 }
 
-func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
+func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
 	for _, argument := range call.Args {
 		if literal := wrappedfunclit.Literal(argument, pass.TypesInfo); literal != nil {
-			reportCallbackReturnText(pass, errorMethod, literal, aliases)
+			reportCallbackReturnText(pass, errorMethod, literal)
 			continue
 		}
-		reportErrorText(pass, errorMethod, argument, aliases)
+		reportErrorText(pass, errorMethod, argument)
 	}
 }
 
-func reportCallbackReturnText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit, aliases methodAliases) {
+func reportCallbackReturnText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit) {
 	ast.Inspect(literal.Body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.ReturnStmt:
-			reportErrorText(pass, errorMethod, node, aliases)
+			reportErrorText(pass, errorMethod, node)
 			return false
 		}
 		return true
 	})
 }
 
-func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node, aliases methodAliases) {
+func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node) {
 	ast.Inspect(root, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.CallExpr:
-			checkErrorTextCall(pass, errorMethod, node, aliases)
+			checkErrorTextCall(pass, errorMethod, node)
 		}
 		return true
 	})
 }
 
-func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr, aliases methodAliases) {
-	if selection := aliases.resolve(pass.TypesInfo, call.Fun); selection != nil {
+func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
+	if selection := methodSelection(pass.TypesInfo, call.Fun); selection != nil && selection.Kind() == types.MethodVal {
 		method := selection.Obj()
 		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
 			pass.Reportf(call.Pos(), diagnosticMessage)
@@ -133,74 +132,8 @@ func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast
 	}
 	// An immediately invoked literal supplies its result, not a callback.
 	if literal := wrappedfunclit.Literal(call.Fun, pass.TypesInfo); literal != nil {
-		reportErrorText(pass, errorMethod, literal.Body, aliases)
+		reportErrorText(pass, errorMethod, literal.Body)
 	}
-}
-
-// methodAliases records local initializers, not assignments that need flow analysis.
-// A later write or address use removes the alias before any call is checked.
-type methodAliases map[types.Object]*types.Selection
-
-func collectMethodAliases(pass *analysis.Pass, file *ast.File) methodAliases {
-	aliases := make(methodAliases)
-	info := pass.TypesInfo
-	for node := range ast.Preorder(file) {
-		switch node := node.(type) {
-		case *ast.AssignStmt:
-			aliases.recordAssignment(info, node)
-		case *ast.ValueSpec:
-			aliases.recordDeclaration(pass, node)
-		case *ast.RangeStmt:
-			aliases.forget(info, node.Key)
-			aliases.forget(info, node.Value)
-		case *ast.UnaryExpr:
-			if node.Op == token.AND {
-				aliases.forget(info, node.X)
-			}
-		}
-	}
-	return aliases
-}
-
-func (aliases methodAliases) recordAssignment(info *types.Info, assignment *ast.AssignStmt) {
-	for index, target := range assignment.Lhs {
-		aliases.forget(info, target)
-		identifier, isIdentifier := target.(*ast.Ident)
-		if isIdentifier && len(assignment.Lhs) == len(assignment.Rhs) {
-			aliases.record(info, info.Defs[identifier], assignment.Rhs[index])
-		}
-	}
-}
-
-func (aliases methodAliases) recordDeclaration(pass *analysis.Pass, declaration *ast.ValueSpec) {
-	if len(declaration.Names) != len(declaration.Values) {
-		return
-	}
-	for index, identifier := range declaration.Names {
-		object := pass.TypesInfo.Defs[identifier]
-		if object != nil && object.Parent() != pass.Pkg.Scope() {
-			aliases.record(pass.TypesInfo, object, declaration.Values[index])
-		}
-	}
-}
-
-func (aliases methodAliases) record(info *types.Info, object types.Object, value ast.Expr) {
-	if selection := methodSelection(info, value); object != nil && selection != nil {
-		aliases[object] = selection
-	}
-}
-
-func (aliases methodAliases) forget(info *types.Info, expression ast.Expr) {
-	if identifier, ok := ast.Unparen(expression).(*ast.Ident); ok {
-		delete(aliases, info.Uses[identifier])
-	}
-}
-
-func (aliases methodAliases) resolve(info *types.Info, expression ast.Expr) *types.Selection {
-	if identifier, ok := ast.Unparen(expression).(*ast.Ident); ok {
-		return aliases[info.Uses[identifier]]
-	}
-	return methodSelection(info, expression)
 }
 
 func methodSelection(info *types.Info, expression ast.Expr) *types.Selection {

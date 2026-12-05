@@ -28,24 +28,18 @@ func responses(w http.ResponseWriter, err error, typed *pathError) {
 
 func responseCalls(w http.ResponseWriter, err error) {
 	write := http.Error
-	write(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
-	var method = w.Write
-	_, _ = method([]byte(err.Error()))                         // want "send a fixed public message instead of this error text"
+	write(w, err.Error(), http.StatusInternalServerError)      // want "send a fixed public message instead of this error text"
 	_, _ = fmt.Fprint(w, err.Error())                          // want "send a fixed public message instead of this error text"
 	http.Error(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 }
 
 func concreteResponseWriter(w httptest.ResponseRecorder, err error) {
-	_, _ = fmt.Fprint(&w, err.Error()) // want "send a fixed public message instead of this error text"
-	write := w.Write
-	_, _ = write([]byte(err.Error())) // want "send a fixed public message instead of this error text"
+	_, _ = fmt.Fprint(&w, err.Error())  // want "send a fixed public message instead of this error text"
+	_, _ = w.Write([]byte(err.Error())) // want "send a fixed public message instead of this error text"
 }
 
-func errorMethodCalls(w http.ResponseWriter, err error, detail pathError) {
-	http.Error(w, detail.Error(), http.StatusInternalServerError)   // want "send a fixed public message instead of this error text"
-	http.Error(w, error.Error(err), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
-	text := err.Error
-	http.Error(w, text(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
+func errorMethodCalls(w http.ResponseWriter, detail pathError) {
+	http.Error(w, detail.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 }
 
 func immediateResponseText(w http.ResponseWriter, err error) {

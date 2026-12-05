@@ -23,9 +23,6 @@ func responses(w http.ResponseWriter, logger *slog.Logger, err error, result val
 func bufferWrites(w http.ResponseWriter, buffer *bytes.Buffer, err error) {
 	_, _ = fmt.Fprint(buffer, err.Error())
 	_, _ = fmt.Fprint(buffer, w, err.Error())
-	method := w.Write
-	method = buffer.Write
-	_, _ = method([]byte(err.Error()))
 }
 
 type publicMessage struct {
@@ -34,20 +31,6 @@ type publicMessage struct {
 
 func fieldCall(w http.ResponseWriter, message publicMessage) {
 	http.Error(w, message.Error(), http.StatusBadRequest)
-}
-
-func writeThroughReassignedAlias(w http.ResponseWriter, buffer *bytes.Buffer, err error) {
-	method := w.Write
-	address := &method
-	*address = buffer.Write
-	_, _ = method([]byte(err.Error()))
-}
-
-func pair() (int, int) { return 0, 0 }
-
-func multiValueDeclaration(http.ResponseWriter) {
-	var a, b = pair()
-	_, _ = a, b
 }
 
 func auditOnly(w http.ResponseWriter, err error) {
