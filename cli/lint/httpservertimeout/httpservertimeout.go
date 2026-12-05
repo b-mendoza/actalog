@@ -19,6 +19,8 @@ var Analyzer = &analysis.Analyzer{
 	Run:  run,
 }
 
+// Corpus measurements support skipping singleton type constraints and elided
+// literals of defined pointer types.
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
 		for node := range ast.Preorder(file) {

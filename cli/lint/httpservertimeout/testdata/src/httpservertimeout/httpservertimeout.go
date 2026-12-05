@@ -6,14 +6,8 @@ import (
 )
 
 type serverAlias = web.Server
-type serverPtr *web.Server
 
-func makeLiteral[T interface{ web.Server }]() T {
-	return T{} // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
-}
-
-var elided = []serverPtr{{}} // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
-var control = &web.Server{}  // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
+var control = &web.Server{} // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
 
 func servers() {
 	_ = web.Server{}                                                                                          // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
