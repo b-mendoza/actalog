@@ -28,3 +28,5 @@ func notASchemeJoin(host string) []string {
 		strings.Join([]string{}, "https://"),
 	}
 }
+
+func printURL(host string) { fmt.Printf("https://%s", host) }
