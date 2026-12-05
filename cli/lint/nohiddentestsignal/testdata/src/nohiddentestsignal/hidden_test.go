@@ -40,3 +40,20 @@ func FuzzOutsideTarget(f *testing.F) {
 		sleep(time.Second)
 	})
 }
+
+func TestMultilineSkip(t *testing.T) {
+	t. // want "remove t[.]Skip"
+		Skip("missing")
+}
+
+func callbackPair() (int, func(func())) { return 0, runCallback }
+
+func TestTupleAlias(t *testing.T) {
+	_, run := callbackPair()
+	run(func() { t.Skip("not a fuzz target") }) // want "remove t[.]Skip"
+}
+
+func TestOrdinaryCallbackAlias(t *testing.T) {
+	run := runCallback
+	run(func() { t.Skip("not a fuzz target") }) // want "remove t[.]Skip"
+}
