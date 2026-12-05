@@ -21,6 +21,7 @@ var Analyzer = &analysis.Analyzer{
 	Run:  run,
 }
 
+// Corpus measurements support skipping singleton type constraints and conversions of nil.
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
 		for node := range ast.Preorder(file) {
@@ -44,25 +45,13 @@ func reportNilLoggerCheck(pass *analysis.Pass, comparison *ast.BinaryExpr) {
 }
 
 func comparesLoggerWithNil(typeInfo *types.Info, operand ast.Expr, other ast.Expr) bool {
-	if !isNilPointerExpression(typeInfo, other) {
+	if !typeInfo.Types[ast.Unparen(other)].IsNil() {
 		return false
 	}
-	return linttype.IsNamed(linttype.PointerElem(typeInfo.TypeOf(operand)), "log/slog", "Logger")
-}
-
-func isNilPointerExpression(typeInfo *types.Info, expression ast.Expr) bool {
-	expression = ast.Unparen(expression)
-	if typeInfo.Types[expression].IsNil() {
-		return true
-	}
-	conversion, ok := expression.(*ast.CallExpr)
-	if !ok || len(conversion.Args) != 1 || !typeInfo.Types[conversion.Fun].IsType() {
+	valueType := typeInfo.TypeOf(operand)
+	if valueType == nil {
 		return false
 	}
-	// An interface conversion can box a typed nil into a non-nil value.
-	return isPointerType(typeInfo.TypeOf(conversion)) && isNilPointerExpression(typeInfo, conversion.Args[0])
-}
-
-func isPointerType(valueType types.Type) bool {
-	return valueType != nil && (valueType.Underlying() == types.Typ[types.UnsafePointer] || linttype.PointerElem(valueType) != nil)
+	pointer, ok := valueType.Underlying().(*types.Pointer)
+	return ok && linttype.IsNamed(pointer.Elem(), "log/slog", "Logger")
 }
