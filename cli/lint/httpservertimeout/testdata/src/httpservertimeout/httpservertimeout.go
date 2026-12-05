@@ -7,7 +7,7 @@ import (
 
 type serverAlias = web.Server
 
-var control = &web.Server{} // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
+var control = &web.Server{} // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout.*http[.]ResponseController[.]SetWriteDeadline" "IdleTimeout"
 
 func servers() {
 	_ = web.Server{}                                                                                          // want "ReadHeaderTimeout" "ReadTimeout" "WriteTimeout" "IdleTimeout"
