@@ -37,3 +37,9 @@ func (localReceiver) Local(value any) {} // want "replace the empty interface"
 func useLocal() {
 	_ = contract.Identity[interface{ Local(any) }](localReceiver{}) // want "replace the empty interface"
 }
+
+type incompleteGeneric[T ~int] struct{}
+
+func (incompleteGeneric[T]) Scan(value any) {} // want "replace the empty interface"
+
+var _ = incompleteGeneric[int]{}
