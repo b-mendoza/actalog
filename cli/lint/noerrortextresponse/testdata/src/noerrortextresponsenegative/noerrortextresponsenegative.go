@@ -60,3 +60,23 @@ func callbackWithNestedReturn(w http.ResponseWriter, err error) {
 		return "fixed"
 	})
 }
+
+func pair() (int, string) { return 0, "" }
+
+func consume(int, string) {}
+
+func passTuple() { consume(pair()) }
+
+type recorder struct{}
+
+func (*recorder) Record(string) {}
+
+type recorderWriter struct {
+	bytes.Buffer
+	*recorder
+}
+
+func (*recorderWriter) Header() http.Header { return nil }
+func (*recorderWriter) WriteHeader(int)     {}
+
+func record(w recorderWriter, err error) { w.Record(err.Error()) }
