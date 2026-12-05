@@ -25,3 +25,5 @@ func nonpositiveClients() []*http.Client {
 		{Timeout: disabled}, // want "set a positive Timeout"
 	}
 }
+
+var noPositionalTimeout = []*http.Client{{nil, nil, nil, 0}} // want "set a positive Timeout"
