@@ -34,6 +34,14 @@ code := dispatch(ctx, os.Args[1:], os.Stdout, startupDependencies{
 })
 ```
 
+## Analyzer changes
+
+Run the corpus diff for each analyzer change. Explain each added or removed finding in the review.
+
+```shell
+go -C cli tool task lint:analyzers:diff
+```
+
 ## Database access
 
 - Use sqlc, not an ORM. Write each query in a `.sql` file. Pass input values as query parameters. Call the typed Go methods that sqlc generates. This keeps SQL explicit and Go types consistent with the schema.

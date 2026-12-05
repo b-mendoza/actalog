@@ -91,6 +91,13 @@ tasks:
     cmds:
       - GOFLAGS="$(go env GOFLAGS) -tags=isolatedroot,measurement" go run ./lint/cmd/analyzers . ./internal/...
 
+  lint:analyzers:diff:
+    desc: Compare custom analyzer findings with a base revision (read-only)
+    env:
+      BASE: "{{.BASE}}"
+    cmds:
+      - bash scripts/lint-corpus-diff.sh
+
   lint:
     desc: Lint and verify formatting (read-only)
     deps:
