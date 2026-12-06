@@ -19,6 +19,8 @@ test("terminal panels switch in both directions without events for the selected 
   expect(log).toHaveAttribute("aria-pressed", "false");
   const figure = screen.getByRole("figure");
   const terminalRegion = screen.getByRole("region", { name: "Terminal" });
+  const terminalText = terminalRegion.textContent;
+  expect(terminalText.trim()).not.toBe("");
   expect(terminalRegion).toHaveAttribute("tabindex", "0");
   expect(terminalRegion).toHaveAccessibleName("Terminal");
   expect(terminalRegion).not.toHaveAccessibleDescription();
@@ -43,6 +45,10 @@ test("terminal panels switch in both directions without events for the selected 
   const logCaptionText = logCaption.textContent;
   expect(figure).toHaveAccessibleName(logCaptionText);
   expect(logCaptionText).not.toBe(terminalCaptionText);
+  expect(logRegion).toHaveTextContent(NON_WHITESPACE);
+  expect(logRegion).not.toHaveTextContent(
+    terminalText.replaceAll(/\s+/gv, " ").trim(),
+  );
   expect(
     screen.queryByRole("region", { name: "Terminal" }),
   ).not.toBeInTheDocument();
@@ -51,7 +57,9 @@ test("terminal panels switch in both directions without events for the selected 
   await user.click(terminal);
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(log).toHaveAttribute("aria-pressed", "false");
-  expect(screen.getByRole("region", { name: "Terminal" })).toBeVisible();
+  const restoredRegion = screen.getByRole("region", { name: "Terminal" });
+  expect(restoredRegion).toBeVisible();
+  expect(restoredRegion.textContent).toBe(terminalText);
   expect(screen.queryByRole("region", { name: "Log" })).not.toBeInTheDocument();
   expect(capture.mock.calls).toStrictEqual([
     ["terminal_tab_changed", { tab: "record" }],
