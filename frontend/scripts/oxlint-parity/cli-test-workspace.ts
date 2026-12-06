@@ -1,0 +1,159 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+
+import * as z from "zod";
+
+const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
+const CLI_TIMEOUT_MS = 60_000;
+const EXCLUDED_NODE_MODULE_ENTRIES = new Set([".bin", ".cache"]);
+const NO_EXCLUDED_ENTRIES = new Set<string>();
+
+const pinnedCountDropSchema = z.object({
+  actual: z.int(),
+  expected: z.int(),
+  plugin: z.string().trim(),
+});
+const pluginCoverageSchema = z.object({
+  captured: z.int(),
+  compared: z.int(),
+  plugin: z.string().trim(),
+});
+const evaluationSchema = z.object({
+  pinnedCountDrops: z.array(pinnedCountDropSchema),
+  shouldFail: z.boolean(),
+});
+const cliReportSchema = z.object({
+  evaluation: evaluationSchema,
+  pluginCoverage: z.array(pluginCoverageSchema),
+});
+
+export type CliReport = z.output<typeof cliReportSchema>;
+
+const linkDirectoryEntries = async (
+  sourceDirectory: string,
+  targetDirectory: string,
+  excluded: ReadonlySet<string>,
+): Promise<void> => {
+  await mkdir(targetDirectory, { recursive: true });
+  const entries = await readdir(sourceDirectory);
+  await Promise.all(
+    entries
+      .filter((entry) => !excluded.has(entry))
+      .map(async (entry) =>
+        symlink(
+          path.join(sourceDirectory, entry),
+          path.join(targetDirectory, entry),
+        ),
+      ),
+  );
+};
+
+export const createParityWorkspace = async (
+  oxlintRules: Record<string, unknown>,
+  options: {
+    readonly onCleanup: (cleanup: () => Promise<void>) => void;
+  },
+): Promise<string> => {
+  const temporaryPrefix = path.join(os.tmpdir(), "oxlint-parity-cli-");
+  const workspaceDirectory = await realpath(await mkdtemp(temporaryPrefix));
+  options.onCleanup(async () =>
+    rm(workspaceDirectory, { force: true, recursive: true }),
+  );
+
+  await writeFile(
+    path.join(workspaceDirectory, "package.json"),
+    JSON.stringify({ type: "module" }),
+    "utf-8",
+  );
+  await writeFile(
+    path.join(workspaceDirectory, ".oxlintrc.json"),
+    JSON.stringify({ rules: oxlintRules }),
+    "utf-8",
+  );
+
+  const scriptsDirectory = path.join(workspaceDirectory, "scripts");
+  await mkdir(scriptsDirectory, { recursive: true });
+  await cp(
+    path.join(FRONTEND_DIRECTORY, "scripts/oxlint-parity.ts"),
+    path.join(scriptsDirectory, "oxlint-parity.ts"),
+  );
+  await cp(
+    path.join(FRONTEND_DIRECTORY, "scripts/oxlint-parity"),
+    path.join(scriptsDirectory, "oxlint-parity"),
+    {
+      filter: (sourcePath) =>
+        !sourcePath.endsWith(".test.ts") &&
+        !sourcePath.endsWith("cli-test-workspace.ts"),
+      recursive: true,
+    },
+  );
+
+  const sourceNodeModules = path.join(FRONTEND_DIRECTORY, "node_modules");
+  const targetNodeModules = path.join(workspaceDirectory, "node_modules");
+  await linkDirectoryEntries(
+    sourceNodeModules,
+    targetNodeModules,
+    EXCLUDED_NODE_MODULE_ENTRIES,
+  );
+  await linkDirectoryEntries(
+    path.join(sourceNodeModules, ".bin"),
+    path.join(targetNodeModules, ".bin"),
+    NO_EXCLUDED_ENTRIES,
+  );
+
+  return workspaceDirectory;
+};
+
+export const readCliReport = async (reportPath: string): Promise<CliReport> =>
+  cliReportSchema.parse(JSON.parse(await readFile(reportPath, "utf-8")));
+
+export const runParityProcess = async (
+  workspaceDirectory: string,
+  cliArguments: readonly string[],
+): Promise<{
+  readonly exitCode: unknown;
+  readonly stderr: string;
+  readonly stdout: string;
+}> => {
+  const child = spawn(
+    process.execPath,
+    [
+      path.join(workspaceDirectory, "scripts/oxlint-parity.ts"),
+      ...cliArguments,
+    ],
+    {
+      cwd: workspaceDirectory,
+      signal: AbortSignal.timeout(CLI_TIMEOUT_MS),
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  const stdoutChunks: Buffer[] = [];
+  const stderrChunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => {
+    stdoutChunks.push(chunk);
+  });
+  child.stderr.on("data", (chunk: Buffer) => {
+    stderrChunks.push(chunk);
+  });
+  const closeEvents: unknown[] = await once(child, "close");
+  const [exitCode] = closeEvents;
+  return {
+    exitCode,
+    stderr: Buffer.concat(stderrChunks).toString("utf-8"),
+    stdout: Buffer.concat(stdoutChunks).toString("utf-8"),
+  };
+};

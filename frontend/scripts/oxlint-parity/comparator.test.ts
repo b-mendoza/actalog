@@ -134,7 +134,60 @@ describe("parity comparator and accepted differences", () => {
     ]);
   });
 
-  it("enforces only the requested plugin pin", () => {
+  it("fails a full run with actual 0 when a pinned plugin has no coverage row", () => {
+    const evaluation = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: {
+          eslint: PINNED_COUNT_TWO,
+          "react-hooks": PINNED_COUNT_ELEVEN,
+        },
+      },
+      pluginCoverage: [
+        {
+          captured: PINNED_COUNT_TWO,
+          compared: PINNED_COUNT_TWO,
+          failures: 0,
+          plugin: "eslint",
+          skipped: 0,
+        },
+      ],
+      ruleResults: [],
+    });
+
+    expect(evaluation.shouldFail).toBe(true);
+    expect(evaluation.pinnedCountDrops).toEqual([
+      {
+        actual: 0,
+        expected: PINNED_COUNT_ELEVEN,
+        plugin: "react-hooks",
+      },
+    ]);
+  });
+
+  it("enforces only the requested plugin pin and treats a missing row as actual 0", () => {
+    const missingRequestedPlugin = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: {
+          eslint: PINNED_COUNT_TWO,
+          "react-hooks": PINNED_COUNT_ELEVEN,
+        },
+      },
+      pluginCoverage: [],
+      pluginFilter: "react-hooks",
+      ruleResults: [],
+    });
+
+    expect(missingRequestedPlugin.shouldFail).toBe(true);
+    expect(missingRequestedPlugin.pinnedCountDrops).toEqual([
+      {
+        actual: 0,
+        expected: PINNED_COUNT_ELEVEN,
+        plugin: "react-hooks",
+      },
+    ]);
+
     const unrelatedPluginFilter = evaluateParityResults({
       acceptedDifferences: {
         entries: [],

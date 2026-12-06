@@ -57,8 +57,8 @@ const findPinnedCountDrops = (
     pinnedCounts,
     scope,
   )) {
-    const actual = coverageByPlugin.get(plugin);
-    if (actual != null && actual < expected) {
+    const actual = coverageByPlugin.get(plugin) ?? 0;
+    if (actual < expected) {
       drops.push({ actual, expected, plugin });
     }
   }

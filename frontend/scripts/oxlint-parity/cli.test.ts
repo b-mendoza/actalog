@@ -1,9 +1,27 @@
-import { describe, expect, it } from "vitest";
+import path from "node:path";
+
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { runParityCli } from "../oxlint-parity.ts";
 import { getAdapterById } from "./adapters.ts";
+import {
+  createParityWorkspace,
+  readCliReport,
+  runParityProcess,
+} from "./cli-test-workspace.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import { loadSourcesConfig } from "./sources.ts";
+
+const REACT_HOOKS_PIN = 11;
+
+const createTestWorkspace = async (
+  oxlintRules: Record<string, unknown>,
+): Promise<string> =>
+  createParityWorkspace(oxlintRules, {
+    onCleanup: (cleanup) => {
+      onTestFinished(cleanup);
+    },
+  });
 
 describe("oxlint-parity CLI and configuration", () => {
   it("loads enabled native rules from .oxlintrc.json and identifies native-only rules", () => {
@@ -93,5 +111,42 @@ describe("oxlint-parity CLI and configuration", () => {
       "__no-such-rule__",
     ]);
     expect(exitCode).toBe(0);
+  });
+
+  it("fails full and plugin-filtered CLI runs with actual 0 when a pinned plugin has no enabled rules", async () => {
+    const workspaceDirectory = await createTestWorkspace({});
+    const pluginReportPath = path.join(workspaceDirectory, "plugin.json");
+
+    const pluginRun = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--plugin",
+      "react-hooks",
+      "--json",
+      pluginReportPath,
+    ]);
+    expect(pluginRun.exitCode).toBe(1);
+    expect(pluginRun.stdout).toContain(
+      `PINNED DROP: react-hooks captured 0 < pinned ${String(REACT_HOOKS_PIN)}`,
+    );
+    const pluginReport = await readCliReport(pluginReportPath);
+    expect(pluginReport.evaluation.shouldFail).toBe(true);
+    expect(pluginReport.evaluation.pinnedCountDrops).toEqual([
+      { actual: 0, expected: REACT_HOOKS_PIN, plugin: "react-hooks" },
+    ]);
+
+    const fullRun = await runParityProcess(workspaceDirectory, ["--offline"]);
+    expect(fullRun.exitCode).toBe(1);
+    expect(fullRun.stdout).toContain(
+      `PINNED DROP: react-hooks captured 0 < pinned ${String(REACT_HOOKS_PIN)}`,
+    );
+
+    const ruleFilteredRun = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--plugin",
+      "react-hooks",
+      "--rule",
+      "__no-such-rule__",
+    ]);
+    expect(ruleFilteredRun.exitCode).toBe(0);
   });
 });
