@@ -22,6 +22,16 @@ func compareParenthesizedRecover() {
 	}
 }
 
+func compareRecoverAssignedToParenthesizedVariable() {
+	defer func() {
+		var recovered any
+		(recovered) = recover()
+		if recovered == nil {
+			return
+		}
+	}()
+}
+
 func discardParenthesizedRecover() { _ = (recover()) }
 
 func discardBoundValue() {
