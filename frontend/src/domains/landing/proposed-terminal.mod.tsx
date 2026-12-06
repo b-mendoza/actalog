@@ -22,7 +22,10 @@ export function ProposedTerminal() {
     useState<(typeof PANELS)[number]>(TERMINAL_PANEL);
 
   return (
-    <figure className="border-terminal-border bg-terminal-bg text-terminal-text overflow-hidden rounded-[12px] border">
+    <figure
+      aria-label={activePanel.caption}
+      className="border-terminal-border bg-terminal-bg text-terminal-text overflow-hidden rounded-[12px] border"
+    >
       <div className="border-terminal-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
         <p className="font-geist-mono text-terminal-muted text-[length:0.875rem] leading-[1.57]">
           Illustrative mock, not real output.
