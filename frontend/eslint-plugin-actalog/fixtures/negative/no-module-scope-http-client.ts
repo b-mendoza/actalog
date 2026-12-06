@@ -30,3 +30,34 @@ function buildWrappedClient() {
   return buildClient(baseUrl);
 }
 export const fromWrappedFactory = buildWrappedClient();
+
+const withClient = (client = request.create()) => client.get;
+export const omittedClient = withClient();
+export const undefinedClient = withClient(undefined);
+export const voidClient = withClient(void 0);
+declare const maybeClient: KyInstance | undefined;
+export const unknownClient = withClient(maybeClient);
+declare const clientArgs: [client?: KyInstance];
+export const spreadClient = withClient(...clientArgs);
+
+const withSecondDefault = (name: string, client = request.create()) => ({
+  name,
+  client,
+});
+export const omittedSecondClient = withSecondDefault("sample");
+declare const nameArgs: [name: string];
+export const spreadBeforeClient = withSecondDefault(...nameArgs, request);
+
+const withTwoDefaults = (
+  first = request.create(),
+  second = request.extend({}),
+) => [first, second];
+export const omittedLastClient = withTwoDefaults(request);
+
+const withBodyFactory = (client = request.create()) => client.extend({});
+export const suppliedClientWithBodyFactory = withBodyFactory(request);
+
+const withNestedDefault = ({
+  client = request.create(),
+}: { client?: KyInstance } = {}) => client.get;
+export const nestedDefault = withNestedDefault({});

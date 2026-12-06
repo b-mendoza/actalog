@@ -14,6 +14,7 @@ import {
   functionOwner,
   getReferencedVariable,
   isTestFile,
+  isWithin,
   unwrapHttpExpression,
 } from "../utilities.ts";
 
@@ -58,6 +59,31 @@ const getLocalFunction = (expression: TSESTree.Node, context: RuleContext) => {
   );
 };
 
+const canSkipParameterDefault = (
+  callArguments: TSESTree.CallExpression["arguments"],
+  index: number,
+  context: RuleContext,
+): boolean => {
+  const argument = callArguments[index];
+  if (
+    argument == null ||
+    callArguments
+      .slice(0, index + 1)
+      .some((candidate) => candidate.type === AST_NODE_TYPES.SpreadElement)
+  ) {
+    return false;
+  }
+  const value = constValue(argument, context.sourceCode);
+  return (
+    value.type === AST_NODE_TYPES.Literal ||
+    value.type === AST_NODE_TYPES.ObjectExpression ||
+    value.type === AST_NODE_TYPES.ArrayExpression ||
+    value.type === AST_NODE_TYPES.TemplateLiteral ||
+    ASTUtils.isFunction(value) ||
+    getHttpBindingKind(value, context) === "ky"
+  );
+};
+
 export default defineRule({
   meta: {
     docs: { description: "Keep HTTP client creation inside request scope." },
@@ -69,22 +95,42 @@ export default defineRule({
   create(context) {
     if (isTestFile(context.filename)) return {};
     const moduleCalls: TSESTree.CallExpression[] = [];
-    const clientCreators = new Set<TSESTree.Node>();
+    const creatorsOutsideTopLevelDefaults = new Set<TSESTree.Node>();
+    const factoryDefaultIndices = new Map<TSESTree.Node, Set<number>>();
     return {
       CallExpression(node) {
         const owner = functionOwner(node);
         if (owner.type === AST_NODE_TYPES.Program) {
           moduleCalls.push(node);
         } else if (isClientFactory(node.callee, context)) {
-          clientCreators.add(owner);
+          const index = owner.params.findIndex(
+            (parameter) =>
+              parameter.type === AST_NODE_TYPES.AssignmentPattern &&
+              isWithin(node, parameter.right),
+          );
+          if (index === -1) {
+            creatorsOutsideTopLevelDefaults.add(owner);
+          } else {
+            const indices =
+              factoryDefaultIndices.get(owner) ?? new Set<number>();
+            indices.add(index);
+            factoryDefaultIndices.set(owner, indices);
+          }
         }
       },
       "Program:exit"() {
         for (const node of moduleCalls) {
           const wrapper = getLocalFunction(node.callee, context);
+          const doesCallFactoryThroughWrapper =
+            wrapper != null &&
+            (creatorsOutsideTopLevelDefaults.has(wrapper) ||
+              [...(factoryDefaultIndices.get(wrapper) ?? [])].some(
+                (index) =>
+                  !canSkipParameterDefault(node.arguments, index, context),
+              ));
           if (
-            !isClientFactory(node.callee, context) &&
-            (wrapper == null || !clientCreators.has(wrapper))
+            !doesCallFactoryThroughWrapper &&
+            !isClientFactory(node.callee, context)
           ) {
             continue;
           }

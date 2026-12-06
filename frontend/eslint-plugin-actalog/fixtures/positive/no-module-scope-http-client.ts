@@ -26,3 +26,22 @@ export const unrelatedClient = local.create();
 
 const readClient = () => request;
 export const client = readClient();
+
+const withClient = (client = request.create()) => client.get;
+export const suppliedClient = withClient(request);
+
+const withSecondDefault = (
+  name: string,
+  client: KyInstance | null = request.create(),
+  ...labels: string[]
+) => ({ name, client, labels });
+declare const labels: string[];
+export const suppliedSecondClient = withSecondDefault(
+  "sample",
+  request,
+  ...labels,
+);
+export const suppliedNullClient = withSecondDefault("sample", null);
+
+const withOptions = ({ client } = { client: request.create() }) => client.get;
+export const suppliedOptions = withOptions({ client: request });
