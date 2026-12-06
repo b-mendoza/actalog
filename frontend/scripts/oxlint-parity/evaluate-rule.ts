@@ -200,6 +200,35 @@ const tallyGroupCases = (
   return { agreeCount, findings, skippedCount, unsupportedGroup: null };
 };
 
+const handleNonOkOxlintResult = (
+  oxlintResult: OxlintGroupResult,
+  meta: {
+    readonly doesMatchConfig: boolean;
+    readonly group: CaseGroup;
+    readonly ruleId: string;
+  },
+): EvaluatedGroup => {
+  if (oxlintResult.status === "error") {
+    const detail = oxlintResult.errorMessage?.trim() ?? "";
+    const message =
+      detail.length > 0 ? detail : "Oxlint exited without JSON output";
+    throw new Error(`Oxlint runner failed for ${meta.ruleId}: ${message}`);
+  }
+
+  return {
+    agreeCount: 0,
+    findings: [],
+    skippedCount: 0,
+    unsupportedGroup: {
+      caseCount: meta.group.cases.length,
+      errorMessage: oxlintResult.errorMessage ?? "Oxlint config error",
+      matchesConfigOptions: meta.doesMatchConfig,
+      options: meta.group.options,
+      rule: meta.ruleId,
+    },
+  };
+};
+
 const evaluateCaseGroup = async (
   rule: EnabledNativeRule,
   group: CaseGroup,
@@ -223,18 +252,11 @@ const evaluateCaseGroup = async (
   });
 
   if (oxlintResult.status !== "ok") {
-    return {
-      agreeCount: 0,
-      findings: [],
-      skippedCount: 0,
-      unsupportedGroup: {
-        caseCount: group.cases.length,
-        errorMessage: oxlintResult.errorMessage ?? "Oxlint config error",
-        matchesConfigOptions: doesMatchConfig,
-        options: group.options,
-        rule: rule.oxlintRuleId,
-      },
-    };
+    return handleNonOkOxlintResult(oxlintResult, {
+      doesMatchConfig,
+      group,
+      ruleId: rule.oxlintRuleId,
+    });
   }
 
   const eslintResult = await runEslintOnGroup({

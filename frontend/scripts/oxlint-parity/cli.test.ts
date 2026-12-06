@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, onTestFinished } from "vitest";
@@ -8,6 +9,7 @@ import {
   createParityWorkspace,
   readCliReport,
   runParityProcess,
+  writeCachedUpstreamRuleFile,
 } from "./cli-test-workspace.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import { loadSourcesConfig } from "./sources.ts";
@@ -16,11 +18,13 @@ const REACT_HOOKS_PIN = 11;
 
 const createTestWorkspace = async (
   oxlintRules: Record<string, unknown>,
+  oxlintLauncherScript?: string,
 ): Promise<string> =>
   createParityWorkspace(oxlintRules, {
     onCleanup: (cleanup) => {
       onTestFinished(cleanup);
     },
+    ...(oxlintLauncherScript != null && { oxlintLauncherScript }),
   });
 
 describe("oxlint-parity CLI and configuration", () => {
@@ -148,5 +152,70 @@ describe("oxlint-parity CLI and configuration", () => {
       "__no-such-rule__",
     ]);
     expect(ruleFilteredRun.exitCode).toBe(0);
+  });
+
+  it("aborts nonzero without writing JSON on a hard Oxlint runner error", async () => {
+    const workspaceDirectory = await createTestWorkspace(
+      { "no-var": "error" },
+      '#!/bin/sh\necho "fatal: simulated oxlint runner failure" >&2\nexit 2\n',
+    );
+    await writeCachedUpstreamRuleFile(workspaceDirectory, "eslint", [
+      "tests/lib/rules/no-var.js",
+      `const { RuleTester } = require("eslint");
+new RuleTester().run("no-var", {}, {
+  valid: ["const ok = 1;"],
+  invalid: [{ code: "var bad = 1;", errors: [{ message: "var" }] }],
+});`,
+    ]);
+
+    const reportPath = path.join(workspaceDirectory, "aborted.json");
+    const result = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "no-var",
+      "--json",
+      reportPath,
+    ]);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(`${result.stdout}\n${result.stderr}`).toContain("no-var");
+    expect(`${result.stdout}\n${result.stderr}`).toContain(
+      "fatal: simulated oxlint runner failure",
+    );
+    expect(existsSync(reportPath)).toBe(false);
+  });
+
+  it("keeps unsupported rule options as non-failing report entries", async () => {
+    const workspaceDirectory = await createTestWorkspace({
+      "no-var": "error",
+    });
+    await writeCachedUpstreamRuleFile(workspaceDirectory, "eslint", [
+      "tests/lib/rules/no-var.js",
+      `const { RuleTester } = require("eslint");
+new RuleTester().run("no-var", {}, {
+  valid: [],
+  invalid: [{ code: "var bad = 1;", options: [{ nonexistentParityOption: true }], errors: [{ message: "var" }] }],
+});`,
+    ]);
+
+    const reportPath = path.join(workspaceDirectory, "unsupported.json");
+    const result = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "no-var",
+      "--json",
+      reportPath,
+    ]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("Unsupported-option groups: 1");
+    expect(existsSync(reportPath)).toBe(true);
+    const report = await readCliReport(reportPath);
+    expect(report.evaluation.shouldFail).toBe(false);
+    const noVariableResult = report.ruleResults.find(
+      (rule) => rule.oxlintRuleId === "no-var",
+    );
+    expect.assert(noVariableResult != null);
+    expect(noVariableResult.unsupportedOptionGroups).toHaveLength(1);
   });
 });

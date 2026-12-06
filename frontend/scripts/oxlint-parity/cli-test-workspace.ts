@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import {
+  chmod,
   cp,
   mkdir,
   mkdtemp,
@@ -17,9 +18,14 @@ import process from "node:process";
 
 import * as z from "zod";
 
+import { loadSourcesConfig } from "./sources.ts";
+import type { PluginAdapterId } from "./types.ts";
+
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const CLI_TIMEOUT_MS = 60_000;
+const EXECUTABLE_MODE = 0o755;
 const EXCLUDED_NODE_MODULE_ENTRIES = new Set([".bin", ".cache"]);
+const EXCLUDED_OXLINT_BIN = new Set(["oxlint"]);
 const NO_EXCLUDED_ENTRIES = new Set<string>();
 
 const pinnedCountDropSchema = z.object({
@@ -32,6 +38,17 @@ const pluginCoverageSchema = z.object({
   compared: z.int(),
   plugin: z.string().trim(),
 });
+const unsupportedGroupSchema = z.object({
+  caseCount: z.int(),
+  errorMessage: z.string().trim(),
+  rule: z.string().trim(),
+});
+const ruleResultSchema = z.object({
+  agreeCount: z.int(),
+  findings: z.array(z.json()),
+  oxlintRuleId: z.string().trim(),
+  unsupportedOptionGroups: z.array(unsupportedGroupSchema),
+});
 const evaluationSchema = z.object({
   pinnedCountDrops: z.array(pinnedCountDropSchema),
   shouldFail: z.boolean(),
@@ -39,6 +56,7 @@ const evaluationSchema = z.object({
 const cliReportSchema = z.object({
   evaluation: evaluationSchema,
   pluginCoverage: z.array(pluginCoverageSchema),
+  ruleResults: z.array(ruleResultSchema),
 });
 
 export type CliReport = z.output<typeof cliReportSchema>;
@@ -66,6 +84,7 @@ export const createParityWorkspace = async (
   oxlintRules: Record<string, unknown>,
   options: {
     readonly onCleanup: (cleanup: () => Promise<void>) => void;
+    readonly oxlintLauncherScript?: string;
   },
 ): Promise<string> => {
   const temporaryPrefix = path.join(os.tmpdir(), "oxlint-parity-cli-");
@@ -109,13 +128,50 @@ export const createParityWorkspace = async (
     targetNodeModules,
     EXCLUDED_NODE_MODULE_ENTRIES,
   );
+  const targetBinDirectory = path.join(targetNodeModules, ".bin");
   await linkDirectoryEntries(
     path.join(sourceNodeModules, ".bin"),
-    path.join(targetNodeModules, ".bin"),
-    NO_EXCLUDED_ENTRIES,
+    targetBinDirectory,
+    options.oxlintLauncherScript == null
+      ? NO_EXCLUDED_ENTRIES
+      : EXCLUDED_OXLINT_BIN,
   );
 
+  if (options.oxlintLauncherScript != null) {
+    const oxlintPath = path.join(targetBinDirectory, "oxlint");
+    await writeFile(oxlintPath, options.oxlintLauncherScript, "utf-8");
+    await chmod(oxlintPath, EXECUTABLE_MODE);
+  }
+
   return workspaceDirectory;
+};
+
+export const writeCachedUpstreamRuleFile = async (
+  workspaceDirectory: string,
+  pluginId: PluginAdapterId,
+  fileSpec: readonly [string, string],
+): Promise<{ readonly filePath: string; readonly sourceRoot: string }> => {
+  const [relativeFilePath, content] = fileSpec;
+  const sourceEntry = loadSourcesConfig().find(
+    (entry) => entry.id === pluginId,
+  );
+  if (sourceEntry == null) {
+    throw new Error(`Missing sources.json entry for plugin ${pluginId}`);
+  }
+  const sourceRoot = path.join(
+    workspaceDirectory,
+    "node_modules/.cache/oxlint-parity/sources",
+    `${sourceEntry.id}-${sourceEntry.sha256}`,
+  );
+  const filePath = path.join(sourceRoot, relativeFilePath);
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(
+    path.join(sourceRoot, ".parity-sha256"),
+    `${sourceEntry.sha256}\n`,
+    "utf-8",
+  );
+  await writeFile(filePath, content, "utf-8");
+  return { filePath, sourceRoot };
 };
 
 export const readCliReport = async (reportPath: string): Promise<CliReport> =>
