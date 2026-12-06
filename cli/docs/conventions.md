@@ -42,7 +42,9 @@ Run the corpus diff for each analyzer change. Explain each added or removed find
 go -C cli tool task lint:analyzers:diff
 ```
 
-Run the mutation check for each analyzer change. For each new survivor, add a fixture that kills it or record the reason in the reviewed survivor list.
+Run the mutation check for each analyzer change. A survivor entry does not replace the accepted and rejected fixtures that [Test layers](../../docs/agent/testing.md#test-layers) requires. Record a reason only if the survivor does not show a missing required fixture. The check also fails for each uncovered mutant that the list does not record. Add a test that covers the line, or record the reason.
+
+In each entry, separate `<key>`, `<sha256>`, and `<reason>` with tabs. The key starts with the mutant status, `LIVED` or `NOT COVERED`. Use the SHA-256 hash of the analyzer file. Review the entry again when that file changes.
 
 ```shell
 go -C cli tool task lint:mutation

@@ -1,16 +1,18 @@
 //go:build ignore
 
-// Run Gremlins against the analyzer fixtures and check the reviewed survivors.
+// Run Gremlins against the analyzer fixtures and check the mutation reviews.
 package main
 
 import (
 	"bufio"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -93,6 +95,12 @@ func run(args []string) error {
 	return checkReport(reportPath, work)
 }
 
+type mutationReviews struct {
+	total       int
+	unreviewed  []string
+	reviewAgain int
+}
+
 func checkReport(path, sourceRoot string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -107,8 +115,9 @@ func checkReport(path, sourceRoot string) error {
 		return err
 	}
 
-	var total, reviewed int
-	var unreviewed []string
+	var killed, timedOut, notViable int
+	var survivors, uncovered mutationReviews
+	var reviewAgain []string
 	for _, file := range results.Files {
 		name := filepath.FromSlash(file.Name)
 		if !filepath.IsLocal(name) || !strings.HasPrefix(filepath.ToSlash(name), "lint/") {
@@ -118,41 +127,84 @@ func checkReport(path, sourceRoot string) error {
 		if err != nil {
 			return err
 		}
+		fileHash := fmt.Sprintf("%x", sha256.Sum256(source))
 		lines := strings.Split(string(source), "\n")
 		for _, item := range file.Mutations {
+			var reviews *mutationReviews
 			switch item.Status {
-			case "KILLED", "LIVED", "NOT COVERED", "TIMED OUT", "NOT VIABLE":
-				total++
+			case "KILLED":
+				killed++
+				continue
+			case "LIVED":
+				reviews = &survivors
+			case "NOT COVERED":
+				reviews = &uncovered
+			case "TIMED OUT":
+				timedOut++
+				continue
+			case "NOT VIABLE":
+				notViable++
+				continue
 			default:
 				return fmt.Errorf("unexpected mutation status: %q", item.Status)
-			}
-			if item.Status != "LIVED" {
-				continue
 			}
 			if item.Line < 1 || item.Line > len(lines) || item.Column < 1 || item.Column > len(lines[item.Line-1]) {
 				return fmt.Errorf("invalid mutation location: %s:%d:%d", file.Name, item.Line, item.Column)
 			}
 			key := survivorKey(file.Name, lines, item)
-			if accepted[key] {
-				reviewed++
-				continue
+			location := fmt.Sprintf("%s:%d:%d", file.Name, item.Line, item.Column)
+			reviews.total++
+			switch recorded, ok := accepted[key]; {
+			case !ok:
+				reviews.unreviewed = append(reviews.unreviewed, fmt.Sprintf("%s: %s\t%s", location, key, fileHash))
+			case recorded != fileHash:
+				reviews.reviewAgain++
+				reviewAgain = append(reviewAgain, fmt.Sprintf("%s: %s (recorded %s, current %s)", location, key, recorded, fileHash))
 			}
-			unreviewed = append(unreviewed, fmt.Sprintf("%s:%d:%d: %s", file.Name, item.Line, item.Column, key))
 		}
 	}
-	if results.Module != "actalog" || total == 0 {
+	if results.Module != "actalog" {
 		return errors.New("Gremlins did not report analyzer mutations")
 	}
 
-	sort.Strings(unreviewed)
-	for _, item := range unreviewed {
+	sort.Strings(survivors.unreviewed)
+	for _, item := range survivors.unreviewed {
 		fmt.Printf("Unreviewed survivor: %s\n", item)
 	}
-	fmt.Printf("Reviewed survivors: %d. Unreviewed survivors: %d.\n", reviewed, len(unreviewed))
-	if len(unreviewed) > 0 {
-		return errors.New("add a fixture that kills each new survivor or record a reason in " + survivorList)
+	sort.Strings(uncovered.unreviewed)
+	for _, item := range uncovered.unreviewed {
+		fmt.Printf("Unreviewed uncovered mutant: %s\n", item)
 	}
-	return nil
+	sort.Strings(reviewAgain)
+	for _, item := range reviewAgain {
+		fmt.Printf("Mutant to review again: %s\n", item)
+	}
+	fmt.Printf("Killed: %d. Reviewed survivors: %d. Unreviewed survivors: %d. Survivors to review again: %d. "+
+		"Reviewed uncovered mutants: %d. Unreviewed uncovered mutants: %d. Uncovered mutants to review again: %d. "+
+		"Timed out: %d. Not viable: %d.\n",
+		killed, survivors.total-len(survivors.unreviewed)-survivors.reviewAgain, len(survivors.unreviewed), survivors.reviewAgain,
+		uncovered.total-len(uncovered.unreviewed)-uncovered.reviewAgain, len(uncovered.unreviewed), uncovered.reviewAgain,
+		timedOut, notViable)
+
+	var reviewErrors []error
+	if killed+survivors.total == 0 {
+		reviewErrors = append(reviewErrors, errors.New("No mutant test finished. Check the Gremlins report."))
+	}
+	if len(survivors.unreviewed) > 0 {
+		reviewErrors = append(reviewErrors, errors.New("add a fixture that kills each new survivor or record a reason in "+survivorList))
+	}
+	if len(uncovered.unreviewed) > 0 {
+		reviewErrors = append(reviewErrors, errors.New("add a test that covers each uncovered mutant's line or record a reason in "+survivorList))
+	}
+	if survivors.reviewAgain > 0 {
+		reviewErrors = append(reviewErrors, fmt.Errorf("The file of %d reviewed survivors changed after the review. Read each reason again. "+
+			"If it is still correct, record the current file hash in %s. If it is not, add a fixture that kills the survivor.", survivors.reviewAgain, survivorList))
+	}
+	if uncovered.reviewAgain > 0 {
+		reviewErrors = append(reviewErrors, fmt.Errorf("The file of %d reviewed uncovered mutants changed after the review. Read each reason again. "+
+			"If it is still correct, record the current file hash in %s. If it is not, add a test that covers the line.", uncovered.reviewAgain, survivorList))
+	}
+	return errors.Join(reviewErrors...)
 }
 
 func survivorKey(file string, lines []string, item mutation) string {
@@ -165,28 +217,36 @@ func survivorKey(file string, lines []string, item mutation) string {
 			occurrence++
 		}
 	}
-	return fmt.Sprintf("%s:%s:%d:%d:%s", file, item.Type, item.Column, occurrence, strconv.Quote(line))
+	return fmt.Sprintf("%s:%s:%s:%d:%d:%s", item.Status, file, item.Type, item.Column, occurrence, strconv.Quote(line))
 }
 
-func readSurvivors() (map[string]bool, error) {
+var survivorHashPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// Each entry stores a status-prefixed key, file SHA-256 hash, and reason separated by tabs.
+func readSurvivors() (map[string]string, error) {
 	file, err := os.Open(survivorList)
 	if err != nil {
 		return nil, err
 	}
 	defer file.Close()
-	accepted := make(map[string]bool)
+	accepted := make(map[string]string)
 	for lines := bufio.NewScanner(file); ; {
 		if !lines.Scan() {
 			return accepted, lines.Err()
 		}
-		line := strings.TrimSpace(lines.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
+		line := lines.Text()
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue
 		}
-		key, reason, ok := strings.Cut(line, "\t")
-		if !ok || key == "" || strings.TrimSpace(reason) == "" || accepted[key] {
+		fields := strings.Split(line, "\t")
+		if len(fields) != 3 {
 			return nil, fmt.Errorf("invalid or duplicate survivor entry: %q", line)
 		}
-		accepted[key] = true
+		key, hash, reason := fields[0], fields[1], fields[2]
+		if strings.TrimSpace(key) == "" || !survivorHashPattern.MatchString(hash) || strings.TrimSpace(reason) == "" || accepted[key] != "" {
+			return nil, fmt.Errorf("invalid or duplicate survivor entry: %q", line)
+		}
+		accepted[key] = hash
 	}
 }
