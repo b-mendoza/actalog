@@ -38,10 +38,10 @@
     },
     "domain-modeling": {
       "source": "mattpocock/skills",
-      "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+      "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
       "sourceType": "github",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
-      "computedHash": "7d4453f798d7785c945972abe0871493caf884fa3ee82725cc71e783de6176ea"
+      "computedHash": "0309daaa3e5520b6a1d9c8496bb20284c478748148910730294311ee5690e364"
     },
     "executing-plans": {
       "source": "obra/superpowers",
