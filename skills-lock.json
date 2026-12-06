@@ -17,10 +17,10 @@
     },
     "committing-scoped-changes": {
       "source": "b-mendoza/agent-skills",
-      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
+      "commit": "6ed9f90e45e591711ffffc6497123f7c543b47d2",
       "sourceType": "github",
       "skillPath": "skills/committing-scoped-changes/SKILL.md",
-      "computedHash": "1e400421cb148aa5864dfe93889d9117a0cc366eab0b438f13eb93542c9b6267"
+      "computedHash": "1a8ba63fbc5f4e4d676e7e3fb0401d1b708f4065991f76c733080f1564c1e99b"
     },
     "creating-work-item-children": {
       "source": "b-mendoza/agent-skills",
@@ -73,10 +73,10 @@
     },
     "improving-test-suites": {
       "source": "b-mendoza/agent-skills",
-      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
+      "commit": "6ed9f90e45e591711ffffc6497123f7c543b47d2",
       "sourceType": "github",
       "skillPath": "skills/improving-test-suites/SKILL.md",
-      "computedHash": "3bdf4af510bbde5acd38e7b213fda4ffd02775fbc8a4809d7e072a3a8ac3f742"
+      "computedHash": "c920e22465e24740a36aa527b88f3a51ecbbc32d0a45638932bfc0abd08aa677"
     },
     "interview-me": {
       "source": "addyosmani/agent-skills",
@@ -115,10 +115,10 @@
     },
     "pr-creator": {
       "source": "b-mendoza/agent-skills",
-      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
+      "commit": "6ed9f90e45e591711ffffc6497123f7c543b47d2",
       "sourceType": "github",
       "skillPath": "skills/pr-creator/SKILL.md",
-      "computedHash": "a0f1408c716bde07d2d19710572d982bac4e72403cbdeb2418b7a64c45d7d7a6"
+      "computedHash": "de75042b1e1b52fb7c1399a5d2d93013cb726b3858f7449c1b428650998d90f8"
     },
     "receiving-code-review": {
       "source": "obra/superpowers",
@@ -136,10 +136,10 @@
     },
     "refactoring-code": {
       "source": "b-mendoza/agent-skills",
-      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
+      "commit": "6ed9f90e45e591711ffffc6497123f7c543b47d2",
       "sourceType": "github",
       "skillPath": "skills/refactoring-code/SKILL.md",
-      "computedHash": "320bd4a4c10c4936b6a1d60165d0218d00816485c6776c81887d78b046560a6e"
+      "computedHash": "55668768527fb92e135c4d62805579f6756225aa8f2217b687877e982bdd212c"
     },
     "reporting-skill-issues": {
       "source": "b-mendoza/agent-skills",
@@ -157,10 +157,10 @@
     },
     "review-pull-request": {
       "source": "b-mendoza/agent-skills",
-      "commit": "6a18d1a393b05ac0148eceb443672316c8510510",
+      "commit": "6ed9f90e45e591711ffffc6497123f7c543b47d2",
       "sourceType": "github",
       "skillPath": "skills/review-pull-request/SKILL.md",
-      "computedHash": "3e9fd00beb8abb2dffa0eb670817b3400577f94902cae3fad4cfe07ed9f768d3"
+      "computedHash": "2cc1a377984fe76e9606976bdf1caa5a7271798a3a2373f2d75b5c81b71a07c4"
     },
     "rewriting-code-strictly": {
       "source": "b-mendoza/agent-skills",
