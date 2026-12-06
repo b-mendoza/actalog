@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
-const CAPTION_ID = "proposed-terminal-caption";
 const PANEL_TAB_INDEX = 0;
 const TERMINAL_PANEL = {
   analyticsTab: "terminal",
@@ -51,7 +50,6 @@ export function ProposedTerminal() {
         </fieldset>
       </div>
       <section
-        aria-describedby={CAPTION_ID}
         aria-label={activePanel.label}
         className="landing-focusable-terminal min-h-[12rem] overflow-x-auto p-4"
         tabIndex={PANEL_TAB_INDEX}
@@ -129,10 +127,7 @@ export function ProposedTerminal() {
           )}
         </pre>
       </section>
-      <figcaption
-        className="font-geist-sans text-terminal-muted px-4 pb-3 text-[length:0.875rem] leading-[1.43]"
-        id={CAPTION_ID}
-      >
+      <figcaption className="font-geist-sans text-terminal-muted px-4 pb-3 text-[length:0.875rem] leading-[1.43]">
         {activePanel.caption}
       </figcaption>
     </figure>
