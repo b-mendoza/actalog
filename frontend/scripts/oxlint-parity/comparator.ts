@@ -7,6 +7,7 @@ import type {
   ParityEvaluation,
   ParityFinding,
   PinnedCountDrop,
+  PluginAdapterId,
   PluginCoverage,
   RuleParityResult,
 } from "./types.ts";
@@ -24,15 +25,38 @@ export const loadAcceptedDifferences = (): AcceptedDifferences => {
 
 const entryKey = (rule: string, caseHash: string) => `${rule}::${caseHash}`;
 
+interface PinScope {
+  readonly pluginFilter?: PluginAdapterId;
+  readonly ruleFilter?: string;
+}
+
+const selectPinnedCountsInScope = (
+  pinnedCounts: Readonly<Record<string, number>>,
+  scope: PinScope,
+): ReadonlyArray<readonly [string, number]> => {
+  if (scope.ruleFilter != null) {
+    return [];
+  }
+  if (scope.pluginFilter != null) {
+    const expected = pinnedCounts[scope.pluginFilter];
+    return expected == null ? [] : [[scope.pluginFilter, expected]];
+  }
+  return Object.entries(pinnedCounts);
+};
+
 const findPinnedCountDrops = (
   pinnedCounts: Readonly<Record<string, number>>,
   pluginCoverage: readonly PluginCoverage[],
+  scope: PinScope,
 ): PinnedCountDrop[] => {
   const coverageByPlugin = new Map<string, number>(
     pluginCoverage.map((item) => [item.plugin, item.captured]),
   );
   const drops: PinnedCountDrop[] = [];
-  for (const [plugin, expected] of Object.entries(pinnedCounts)) {
+  for (const [plugin, expected] of selectPinnedCountsInScope(
+    pinnedCounts,
+    scope,
+  )) {
     const actual = coverageByPlugin.get(plugin);
     if (actual != null && actual < expected) {
       drops.push({ actual, expected, plugin });
@@ -59,6 +83,8 @@ const classifyFinding = (
 interface EvaluateParityInput {
   readonly acceptedDifferences: AcceptedDifferences;
   readonly pluginCoverage: readonly PluginCoverage[];
+  readonly pluginFilter?: PluginAdapterId;
+  readonly ruleFilter?: string;
   readonly ruleResults: readonly RuleParityResult[];
 }
 
@@ -108,6 +134,8 @@ const tallyAllFindings = (
 export const evaluateParityResults = ({
   acceptedDifferences,
   pluginCoverage,
+  pluginFilter,
+  ruleFilter,
   ruleResults,
 }: EvaluateParityInput): ParityEvaluation => {
   const acceptedMap = new Map<string, AcceptedDifferenceEntry>(
@@ -125,6 +153,10 @@ export const evaluateParityResults = ({
   const pinnedCountDrops = findPinnedCountDrops(
     acceptedDifferences.pinnedCounts,
     pluginCoverage,
+    {
+      ...(pluginFilter != null && { pluginFilter }),
+      ...(ruleFilter != null && { ruleFilter }),
+    },
   );
   const shouldFail =
     tally.countedMissCount > 0 ||

@@ -303,6 +303,8 @@ export const runParityHarness = async (
   const evaluation = evaluateParityResults({
     acceptedDifferences: loadAcceptedDifferences(),
     pluginCoverage,
+    ...(options.pluginFilter != null && { pluginFilter: options.pluginFilter }),
+    ...(options.ruleFilter != null && { ruleFilter: options.ruleFilter }),
     ruleResults,
   });
 

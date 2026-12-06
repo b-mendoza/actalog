@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { evaluateParityResults } from "./comparator.ts";
 
 const PINNED_COUNT_TEN = 10;
+const PINNED_COUNT_ELEVEN = 11;
+const PINNED_COUNT_TWO = 2;
 const CAPTURED_COUNT_NINE = 9;
 
 describe("parity comparator and accepted differences", () => {
@@ -22,13 +24,13 @@ describe("parity comparator and accepted differences", () => {
           },
         ],
         pinnedCounts: {
-          eslint: 2,
+          eslint: PINNED_COUNT_TWO,
         },
       },
       pluginCoverage: [
         {
-          captured: 2,
-          compared: 2,
+          captured: PINNED_COUNT_TWO,
+          compared: PINNED_COUNT_TWO,
           failures: 0,
           plugin: "eslint",
           skipped: 0,
@@ -130,5 +132,73 @@ describe("parity comparator and accepted differences", () => {
         plugin: "eslint",
       },
     ]);
+  });
+
+  it("enforces only the requested plugin pin", () => {
+    const unrelatedPluginFilter = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: {
+          eslint: PINNED_COUNT_TWO,
+          "react-hooks": PINNED_COUNT_ELEVEN,
+        },
+      },
+      pluginCoverage: [
+        {
+          captured: PINNED_COUNT_TWO,
+          compared: PINNED_COUNT_TWO,
+          failures: 0,
+          plugin: "eslint",
+          skipped: 0,
+        },
+      ],
+      pluginFilter: "eslint",
+      ruleResults: [],
+    });
+
+    expect(unrelatedPluginFilter.shouldFail).toBe(false);
+    expect(unrelatedPluginFilter.pinnedCountDrops).toEqual([]);
+  });
+
+  it("applies no whole-plugin pins when a rule filter is present, even with a plugin filter", () => {
+    const ruleOnly = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: {
+          eslint: PINNED_COUNT_TWO,
+          "react-hooks": PINNED_COUNT_ELEVEN,
+        },
+      },
+      pluginCoverage: [
+        {
+          captured: 1,
+          compared: 1,
+          failures: 0,
+          plugin: "eslint",
+          skipped: 0,
+        },
+      ],
+      ruleFilter: "no-var",
+      ruleResults: [],
+    });
+
+    expect(ruleOnly.shouldFail).toBe(false);
+    expect(ruleOnly.pinnedCountDrops).toEqual([]);
+
+    const pluginAndRule = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: {
+          "react-hooks": PINNED_COUNT_ELEVEN,
+        },
+      },
+      pluginCoverage: [],
+      pluginFilter: "react-hooks",
+      ruleFilter: "react/rules-of-hooks",
+      ruleResults: [],
+    });
+
+    expect(pluginAndRule.shouldFail).toBe(false);
+    expect(pluginAndRule.pinnedCountDrops).toEqual([]);
   });
 });
