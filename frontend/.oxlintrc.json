@@ -772,7 +772,8 @@
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
         "eslint-config/**/*.test.ts",
-        "eslint-plugin-actalog/*.test.ts"
+        "eslint-plugin-actalog/*.test.ts",
+        "scripts/**/*.test.ts"
       ],
       "rules": {
         "vitest/expect-expect": "off",

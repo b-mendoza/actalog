@@ -24,7 +24,7 @@ describe("oxlint runner", () => {
       typeAware: true,
     });
 
-    expect(result.status, result.errorMessage).toBe("ok");
+    expect(result.status).toBe("ok");
     expect(result.reportedHashes.has(testCase.caseHash)).toBe(true);
   });
 

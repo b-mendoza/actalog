@@ -45,6 +45,7 @@ export const testRules = defineConfig(
       "src/**/*.test.tsx",
       "eslint-config/**/*.test.ts",
       "eslint-plugin-actalog/*.test.ts",
+      "scripts/**/*.test.ts",
     ],
     ...vitest.configs.recommended,
     rules: {

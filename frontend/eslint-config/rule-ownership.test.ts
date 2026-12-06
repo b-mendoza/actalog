@@ -66,6 +66,20 @@ const parityOwners = [
   },
 ];
 
+const scriptTestCases = [
+  { name: "an ordinary test", options: "", ruleIds: [] },
+  {
+    name: "a skipped test",
+    options: "{ skip: true }, ",
+    ruleIds: ["vitest/no-disabled-tests"],
+  },
+  {
+    name: "a focused test",
+    options: "{ only: true }, ",
+    ruleIds: ["vitest/no-focused-tests"],
+  },
+];
+
 const distinctRulePairs: Record<string, string> = {
   // SonarJS also checks RegExp patterns held in constants.
   "sonarjs/no-control-regex": "no-control-regex",
@@ -245,6 +259,25 @@ describe("lint rule ownership", () => {
           Object.hasOwn(rules ?? {}, oxlintRule),
         ),
       ).toBe(false);
+    },
+  );
+
+  it.each(scriptTestCases)(
+    "reports the expected Vitest diagnostics for $name under scripts",
+    async ({ options, ruleIds }) => {
+      const [result] = await linter.lintText(
+        `import path from "node:path";
+
+import { expect, it } from "vitest";
+
+it("returns the file extension", ${options}() => {
+  expect(path.extname("runner.ts")).toBe(".ts");
+});`,
+        { filePath: "scripts/oxlint-parity/oxlint-runner.test.ts" },
+      );
+
+      expect.assert(result != null);
+      expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
     },
   );
 
