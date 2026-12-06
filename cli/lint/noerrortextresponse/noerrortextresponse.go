@@ -17,10 +17,13 @@ const diagnosticMessage = "send a fixed public message instead of this error tex
 // Analyzer reports Error() calls in the arguments of a call that writes an HTTP response.
 var Analyzer = &analysis.Analyzer{
 	Name: "noerrortextresponse",
-	Doc:  "report Error() calls in the arguments of a call that takes or acts on an http.ResponseWriter",
-	Run:  run,
+	Doc: "report Error() calls in response-write arguments. A writer receiver matches only http.ResponseWriter methods, " +
+		"not methods such as WriteString. Method expressions can still match through a writer parameter.",
+	Run: run,
 }
 
+// A writer receiver alone does not make other methods, such as WriteString, response writes.
+// A method expression can still match if its receiver parameter implements http.ResponseWriter.
 // Corpus measurements support skipping local method aliases and Error method expressions.
 func run(pass *analysis.Pass) (any, error) {
 	if writerType := linttype.ResponseWriterInterface(pass.Pkg); writerType != nil {
@@ -52,19 +55,20 @@ func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Inte
 }
 
 func hasWriterReceiver(selection *types.Selection, writerType *types.Interface) bool {
-	if selection == nil {
+	if selection == nil || !matchesWriterMethod(selection.Obj(), writerType) {
 		return false
 	}
 	receiver := selection.Recv()
-	if types.Implements(receiver, writerType) {
-		return true
-	}
-	if selection.Kind() != types.MethodVal {
+	return types.Implements(receiver, writerType) || types.Implements(types.NewPointer(receiver), writerType)
+}
+
+func matchesWriterMethod(object types.Object, writerType *types.Interface) bool {
+	method, isMethod := object.(*types.Func)
+	if !isMethod {
 		return false
 	}
-	method := selection.Obj()
-	withoutAddress, _, needsAddress := types.LookupFieldOrMethod(receiver, false, method.Pkg(), method.Name())
-	return withoutAddress == nil && needsAddress && types.Implements(types.NewPointer(receiver), writerType)
+	declared, _, _ := types.LookupFieldOrMethod(writerType, false, method.Pkg(), method.Name())
+	return declared != nil && types.Identical(method.Type(), declared.Type())
 }
 
 func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.Type, writerType *types.Interface) bool {
@@ -78,14 +82,23 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 		fixedParams--
 	}
 	for index := range fixedParams {
-		if types.Implements(signature.Params().At(index).Type(), writerType) {
+		parameter := signature.Params().At(index).Type()
+		if types.Implements(parameter, writerType) {
 			return true
 		}
-		if index < len(call.Args) && types.Implements(info.TypeOf(call.Args[index]), writerType) {
+		if index < len(call.Args) && isWriterArgument(info.TypeOf(call.Args[index]), parameter, writerType) {
 			return true
 		}
 	}
 	return false
+}
+
+func isWriterArgument(argument types.Type, parameter types.Type, writerType *types.Interface) bool {
+	if !types.Implements(argument, writerType) {
+		return false
+	}
+	write, _, _ := types.LookupFieldOrMethod(parameter, false, nil, "Write")
+	return matchesWriterMethod(write, writerType)
 }
 
 func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {

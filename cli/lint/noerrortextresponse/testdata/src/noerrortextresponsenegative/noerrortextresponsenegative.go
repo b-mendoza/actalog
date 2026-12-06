@@ -80,3 +80,9 @@ func (*recorderWriter) Header() http.Header { return nil }
 func (*recorderWriter) WriteHeader(int)     {}
 
 func record(w recorderWriter, err error) { w.Record(err.Error()) }
+
+func recordPointer(w *recorderWriter, err error) { w.Record(err.Error()) }
+
+func recordAudit(subject any, message string) {}
+
+func auditWriter(w http.ResponseWriter, err error) { recordAudit(w, err.Error()) }
