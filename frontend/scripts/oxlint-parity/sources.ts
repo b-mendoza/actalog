@@ -14,8 +14,7 @@ const CACHE_ROOT = path.join(
   FRONTEND_DIRECTORY,
   "node_modules/.cache/oxlint-parity",
 );
-const TARBALL_DIRECTORY = path.join(CACHE_ROOT, "tarballs");
-const EXTRACTED_DIRECTORY = path.join(CACHE_ROOT, "sources");
+const COMPLETION_MARKER = ".parity-sha256";
 const EXTRACT_TIMEOUT_MS = 120_000;
 
 export const loadSourcesConfig = (): readonly SourceEntry[] => {
@@ -63,7 +62,7 @@ const fetchVerifiedTarball = async (
   }
   const buffer = Buffer.from(await response.arrayBuffer());
   verifyTarballHash(entry, buffer);
-  await mkdir(TARBALL_DIRECTORY, { recursive: true });
+  await mkdir(path.dirname(tarballPath), { recursive: true });
   await writeFile(tarballPath, buffer);
 };
 
@@ -108,12 +107,15 @@ const isSourceCacheFresh = async (
 export const ensureUpstreamSource = async (
   entry: SourceEntry,
   isOffline: boolean,
+  cacheRoot = CACHE_ROOT,
 ): Promise<string> => {
-  const targetDirectory = path.join(EXTRACTED_DIRECTORY, entry.id);
-  const markerPath = path.join(targetDirectory, ".parity-sha256");
+  const cacheKey = `${entry.id}-${entry.sha256}`;
+  const extractedDirectory = path.join(cacheRoot, "sources");
+  const targetDirectory = path.join(extractedDirectory, cacheKey);
+  const markerPath = path.join(targetDirectory, COMPLETION_MARKER);
 
   if (!(await isSourceCacheFresh(markerPath, entry.sha256))) {
-    const tarballPath = path.join(TARBALL_DIRECTORY, `${entry.id}.tar.gz`);
+    const tarballPath = path.join(cacheRoot, "tarballs", `${cacheKey}.tar.gz`);
     await fetchVerifiedTarball(entry, tarballPath, isOffline);
     await rm(targetDirectory, { force: true, recursive: true });
     await mkdir(targetDirectory, { recursive: true });
