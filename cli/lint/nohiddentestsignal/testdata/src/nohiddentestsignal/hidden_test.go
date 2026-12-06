@@ -23,6 +23,25 @@ func FuzzReassignedAlias(f *testing.F) {
 	})
 }
 
+func FuzzRangeReassignedAlias(f *testing.F) {
+	fuzz := f.Fuzz
+	for _, fuzz = range []func(any){func(any) {}} {
+	}
+	fuzz(func(t *testing.T, data string) {
+		t.Skip("not a fuzz target") // want "remove t\\.Skip"
+	})
+}
+
+func FuzzIteratorReassignedAlias(f *testing.F) {
+	fuzz := f.Fuzz
+	replacements := func(yield func(func(any)) bool) { yield(func(any) {}) }
+	for fuzz = range replacements {
+	}
+	fuzz(func(t *testing.T, data string) {
+		t.Skip("not a fuzz target") // want "remove t\\.Skip"
+	})
+}
+
 func replaceFuzz(fuzz *func(any)) { *fuzz = func(any) {} }
 
 func FuzzAddressTakenAlias(f *testing.F) {
