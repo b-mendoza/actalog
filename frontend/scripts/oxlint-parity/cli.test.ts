@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it, onTestFinished } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runParityCli } from "../oxlint-parity.ts";
 import { getAdapterById } from "./adapters.ts";
@@ -15,6 +15,10 @@ import { runEslintOnCase } from "./eslint-runner.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import { captureFromFiles } from "./recorder.ts";
 import { loadSourcesConfig } from "./sources.ts";
+
+// Several tests start the parity CLI and real linters as child processes.
+const CLI_PROCESS_TIMEOUT_MS = 30_000;
+vi.setConfig({ testTimeout: CLI_PROCESS_TIMEOUT_MS });
 
 const REACT_HOOKS_PIN = 11;
 const EXPECTED_PAIR_COUNT = 2;
