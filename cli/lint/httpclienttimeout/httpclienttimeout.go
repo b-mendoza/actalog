@@ -102,7 +102,6 @@ func reportZeroClient(pass *analysis.Pass, declaration *ast.ValueSpec) {
 	for _, name := range declaration.Names {
 		if name.Name != "_" {
 			pass.Reportf(name.Pos(), diagnosticMessage)
-			return
 		}
 	}
 }
