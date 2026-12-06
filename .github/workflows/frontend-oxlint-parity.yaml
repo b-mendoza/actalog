@@ -64,10 +64,14 @@ jobs:
             lock = YAML.safe_load(lockfile.split(/^---[ \t]*$/).last)
             direct = lock.fetch("importers").fetch(".").fetch("devDependencies")
             love = direct.fetch("eslint-config-love").fetch("version")
-            transitive = lock.fetch("snapshots").fetch("eslint-config-love@#{love}").fetch("dependencies")
+            love_dependencies = lock.fetch("snapshots").fetch("eslint-config-love@#{love}").fetch("dependencies")
 
             packages.to_h do |name|
-              resolution = direct.dig(name, "version") || transitive.fetch(name)
+              # The parity runner gets these plugins from eslint-config-love.
+              resolution = case name
+                           when "eslint-plugin-n", "eslint-plugin-promise" then love_dependencies.fetch(name)
+                           else direct.fetch(name).fetch("version")
+                           end
               [name, resolution.split("(", 2).first]
             end
           end
