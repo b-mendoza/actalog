@@ -92,7 +92,7 @@ tasks:
       - GOFLAGS="$(go env GOFLAGS) -tags=isolatedroot,measurement" go run ./lint/cmd/analyzers . ./internal/...
 
   lint:analyzers:diff:
-    desc: Compare custom analyzer findings with a base revision (read-only)
+    desc: Compare the base and current analyzer versions on the same current corpus (read-only)
     env:
       BASE: "{{.BASE}}"
     cmds:
