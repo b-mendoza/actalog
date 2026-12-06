@@ -45,6 +45,7 @@ jobs:
           path: |
             ${{ steps.go-cache-paths.outputs.modcache }}
             ${{ steps.go-cache-paths.outputs.buildcache }}
+            ~/.cache/golangci-lint
           key: go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ github.run_id }}
           restore-keys: |
             go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
