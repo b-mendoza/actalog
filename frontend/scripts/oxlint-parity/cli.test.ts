@@ -157,6 +157,39 @@ describe("oxlint-parity CLI and configuration", () => {
     expect(ruleFilteredRun.exitCode).toBe(0);
   });
 
+  it("reports zero matching-option coverage without failing", async () => {
+    const workspaceDirectory = await createTestWorkspace({
+      eqeqeq: ["error", "smart"],
+    });
+    await writeCachedUpstreamRuleFile(workspaceDirectory, "eslint", [
+      "tests/lib/rules/eqeqeq.js",
+      `const { RuleTester } = require("eslint");
+new RuleTester().run("eqeqeq", {}, {
+  valid: [{ code: "a === b;", options: ["always"] }],
+  invalid: [],
+});`,
+    ]);
+
+    const eqeqeqReportPath = path.join(workspaceDirectory, "eqeqeq.json");
+    const eqeqeqRun = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "eqeqeq",
+      "--json",
+      eqeqeqReportPath,
+    ]);
+    expect(eqeqeqRun.exitCode).toBe(0);
+    expect(eqeqeqRun.stdout).toContain("no matching-option comparisons");
+    expect(eqeqeqRun.stdout).toContain(
+      "Rules with zero matching-option coverage (1): eqeqeq",
+    );
+    const eqeqeqReport = await readCliReport(eqeqeqReportPath);
+    expect(eqeqeqReport.evaluation.shouldFail).toBe(false);
+    expect(eqeqeqReport.evaluation.zeroMatchingOptionCoverageRules).toEqual([
+      "eqeqeq",
+    ]);
+  });
+
   it("aborts nonzero without writing JSON on a hard Oxlint runner error", async () => {
     const workspaceDirectory = await createTestWorkspace(
       { "no-var": "error" },

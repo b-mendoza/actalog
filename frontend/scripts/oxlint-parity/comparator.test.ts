@@ -6,6 +6,7 @@ const PINNED_COUNT_TEN = 10;
 const PINNED_COUNT_ELEVEN = 11;
 const PINNED_COUNT_TWO = 2;
 const CAPTURED_COUNT_NINE = 9;
+const MATCHED_OPTION_COUNT_FOUR = 4;
 
 describe("parity comparator and accepted differences", () => {
   it("excludes accepted difference hashes from counted failures and flags stale entries", () => {
@@ -59,6 +60,7 @@ describe("parity comparator and accepted differences", () => {
               rule: "no-var",
             },
           ],
+          matchingOptionComparedCount: 1,
           nativeOnly: false,
           oxlintRuleId: "no-var",
           plugin: "eslint",
@@ -114,6 +116,7 @@ describe("parity comparator and accepted differences", () => {
               rule: "no-var",
             },
           ],
+          matchingOptionComparedCount: 1,
           nativeOnly: false,
           oxlintRuleId: "no-var",
           plugin: "eslint",
@@ -253,5 +256,73 @@ describe("parity comparator and accepted differences", () => {
 
     expect(pluginAndRule.shouldFail).toBe(false);
     expect(pluginAndRule.pinnedCountDrops).toEqual([]);
+  });
+
+  it("reports comparable rules with zero matching-option coverage without failing or counting native-only rules", () => {
+    const evaluation = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: {},
+      },
+      pluginCoverage: [],
+      ruleResults: [
+        {
+          agreeCount: MATCHED_OPTION_COUNT_FOUR,
+          captureFailures: 0,
+          eslintRuleId: "jsx-a11y-x/anchor-has-content",
+          findings: [],
+          matchingOptionComparedCount: MATCHED_OPTION_COUNT_FOUR,
+          nativeOnly: false,
+          oxlintRuleId: "jsx-a11y/anchor-has-content",
+          plugin: "jsx-a11y-x",
+          skippedCount: 0,
+          unsupportedOptionGroups: [],
+        },
+        {
+          agreeCount: PINNED_COUNT_TWO,
+          captureFailures: 0,
+          eslintRuleId: "eqeqeq",
+          findings: [],
+          matchingOptionComparedCount: 0,
+          nativeOnly: false,
+          oxlintRuleId: "eqeqeq",
+          plugin: "eslint",
+          skippedCount: 0,
+          unsupportedOptionGroups: [],
+        },
+        {
+          agreeCount: 0,
+          captureFailures: 0,
+          eslintRuleId: "no-var",
+          findings: [],
+          matchingOptionComparedCount: 0,
+          nativeOnly: false,
+          notComparedReason: "no upstream RuleTester file found",
+          oxlintRuleId: "no-var",
+          plugin: "eslint",
+          skippedCount: 0,
+          unsupportedOptionGroups: [],
+        },
+        {
+          agreeCount: 0,
+          captureFailures: 0,
+          eslintRuleId: null,
+          findings: [],
+          matchingOptionComparedCount: 0,
+          nativeOnly: true,
+          notComparedReason: "native-only, not comparable",
+          oxlintRuleId: "react/jsx-filename-extension",
+          plugin: "native-only",
+          skippedCount: 0,
+          unsupportedOptionGroups: [],
+        },
+      ],
+    });
+
+    expect(evaluation.shouldFail).toBe(false);
+    expect(evaluation.zeroMatchingOptionCoverageRules).toEqual([
+      "eqeqeq",
+      "no-var",
+    ]);
   });
 });

@@ -81,14 +81,19 @@ const formatRuleSummarySection = (output: ParityRunOutput): string[] => {
   const lines = [
     "",
     "=== Per-Rule Summary ===",
-    "rule | plugin | agree | findings | unsupported-opts | unsupported-scope | skipped | failures | note",
+    "rule | plugin | agree | matched-opts | findings | unsupported-opts | unsupported-scope | skipped | failures | note",
   ];
   for (const rule of output.ruleResults) {
     const unsupportedScopeCount = countUnsupportedScopeSkips(
       rule.unsupportedScopeSkips,
     );
+    const note =
+      rule.notComparedReason ??
+      (!rule.nativeOnly && rule.matchingOptionComparedCount === 0
+        ? "no matching-option comparisons"
+        : "");
     lines.push(
-      `${rule.oxlintRuleId} | ${rule.plugin} | ${String(rule.agreeCount)} | ${String(rule.findings.length)} | ${String(rule.unsupportedOptionGroups.length)} | ${String(unsupportedScopeCount)} | ${String(rule.skippedCount)} | ${String(rule.captureFailures)} | ${rule.notComparedReason ?? ""}`,
+      `${rule.oxlintRuleId} | ${rule.plugin} | ${String(rule.agreeCount)} | ${String(rule.matchingOptionComparedCount)} | ${String(rule.findings.length)} | ${String(rule.unsupportedOptionGroups.length)} | ${String(unsupportedScopeCount)} | ${String(rule.skippedCount)} | ${String(rule.captureFailures)} | ${note}`,
     );
   }
   return lines;
@@ -118,6 +123,7 @@ const formatFooterSection = (output: ParityRunOutput): string[] => {
     `Informational findings (non-matching options): ${String(evaluation.informationalCount)}`,
     `Unsupported-option groups: ${String(unsupportedGroups.length)}`,
     `Unsupported-scope skips: ${String(unsupportedScopeCount)}`,
+    `Rules with zero matching-option coverage (${String(evaluation.zeroMatchingOptionCoverageRules.length)}): ${evaluation.zeroMatchingOptionCoverageRules.join(", ")}`,
     `Native-only rules (${String(nativeOnlyRules.length)}): ${nativeOnlyRules.join(", ")}`,
     `Stale accepted-difference entries: ${String(evaluation.staleEntries.length)}`,
     `Pinned-count drops: ${String(evaluation.pinnedCountDrops.length)}`,

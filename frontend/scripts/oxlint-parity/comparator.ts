@@ -17,6 +17,7 @@ const ACCEPTED_PATH = path.join(
   import.meta.dirname,
   "accepted-differences.json",
 );
+const STRING_COLLATOR = new Intl.Collator("en");
 
 export const loadAcceptedDifferences = (): AcceptedDifferences => {
   const raw = readFileSync(ACCEPTED_PATH, "utf-8");
@@ -158,6 +159,13 @@ export const evaluateParityResults = ({
       ...(ruleFilter != null && { ruleFilter }),
     },
   );
+  const zeroMatchingOptionCoverageRules = ruleResults
+    .filter(
+      (result) =>
+        !result.nativeOnly && result.matchingOptionComparedCount === 0,
+    )
+    .map((result) => result.oxlintRuleId)
+    .toSorted((left, right) => STRING_COLLATOR.compare(left, right));
   const shouldFail =
     tally.countedMissCount > 0 ||
     tally.countedFalsePositiveCount > 0 ||
@@ -172,5 +180,6 @@ export const evaluateParityResults = ({
     pinnedCountDrops,
     shouldFail,
     staleEntries,
+    zeroMatchingOptionCoverageRules,
   };
 };

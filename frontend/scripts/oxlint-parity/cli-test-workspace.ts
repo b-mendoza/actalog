@@ -52,6 +52,7 @@ const unsupportedScopeSkipSchema = z.object({
 const ruleResultSchema = z.object({
   agreeCount: z.int(),
   findings: z.array(z.json()),
+  matchingOptionComparedCount: z.int(),
   oxlintRuleId: z.string().trim(),
   unsupportedOptionGroups: z.array(unsupportedGroupSchema),
   unsupportedScopeSkips: z.array(unsupportedScopeSkipSchema).optional(),
@@ -59,6 +60,7 @@ const ruleResultSchema = z.object({
 const evaluationSchema = z.object({
   pinnedCountDrops: z.array(pinnedCountDropSchema),
   shouldFail: z.boolean(),
+  zeroMatchingOptionCoverageRules: z.array(z.string().trim()),
 });
 const cliReportSchema = z.object({
   evaluation: evaluationSchema,

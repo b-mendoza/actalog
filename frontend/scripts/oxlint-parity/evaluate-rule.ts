@@ -50,6 +50,7 @@ interface CaseGroup {
 interface EvaluatedGroup {
   readonly agreeCount: number;
   readonly findings: readonly ParityFinding[];
+  readonly matchingOptionComparedCount: number;
   readonly skippedCount: number;
   readonly unsupportedGroup: UnsupportedOptionGroup | null;
 }
@@ -200,7 +201,15 @@ const tallyGroupCases = (
     }
   }
 
-  return { agreeCount, findings, skippedCount, unsupportedGroup: null };
+  return {
+    agreeCount,
+    findings,
+    matchingOptionComparedCount: results.doesMatchConfig
+      ? agreeCount + findings.length
+      : 0,
+    skippedCount,
+    unsupportedGroup: null,
+  };
 };
 
 const handleNonOkOxlintResult = (
@@ -221,6 +230,7 @@ const handleNonOkOxlintResult = (
   return {
     agreeCount: 0,
     findings: [],
+    matchingOptionComparedCount: 0,
     skippedCount: 0,
     unsupportedGroup: {
       caseCount: meta.group.cases.length,
@@ -371,12 +381,14 @@ export const evaluateRuleCases = async (
   );
 
   let agreeCount = 0;
+  let matchingOptionComparedCount = 0;
   let skippedCount = initialSkippedCount;
   const findings: ParityFinding[] = [];
   const unsupportedOptionGroups: UnsupportedOptionGroup[] = [];
 
   for (const groupResult of groupResults) {
     agreeCount += groupResult.agreeCount;
+    matchingOptionComparedCount += groupResult.matchingOptionComparedCount;
     skippedCount += groupResult.skippedCount;
     findings.push(...groupResult.findings);
     if (groupResult.unsupportedGroup != null) {
@@ -389,6 +401,7 @@ export const evaluateRuleCases = async (
     captureFailures: meta.captureFailures,
     eslintRuleId: rule.eslintRuleId,
     findings,
+    matchingOptionComparedCount,
     nativeOnly: false,
     oxlintRuleId: rule.oxlintRuleId,
     plugin: rule.plugin,

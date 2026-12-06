@@ -119,6 +119,7 @@ export interface RuleParityResult {
   readonly captureFailures: number;
   readonly eslintRuleId: string | null;
   readonly findings: readonly ParityFinding[];
+  readonly matchingOptionComparedCount: number;
   readonly nativeOnly: boolean;
   readonly notComparedReason?: string;
   readonly oxlintRuleId: string;
@@ -151,4 +152,5 @@ export interface ParityEvaluation {
   readonly pinnedCountDrops: readonly PinnedCountDrop[];
   readonly shouldFail: boolean;
   readonly staleEntries: readonly AcceptedDifferenceEntry[];
+  readonly zeroMatchingOptionCoverageRules: readonly string[];
 }
