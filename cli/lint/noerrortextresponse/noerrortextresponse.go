@@ -104,14 +104,19 @@ func isWriterArgument(argument types.Type, parameter types.Type, writerType *typ
 func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
 	for _, argument := range call.Args {
 		if literal := wrappedfunclit.Literal(argument, pass.TypesInfo); literal != nil {
-			reportCallbackReturnText(pass, errorMethod, literal)
+			reportCallbackText(pass, errorMethod, literal)
 			continue
 		}
 		reportErrorText(pass, errorMethod, argument)
 	}
 }
 
-func reportCallbackReturnText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit) {
+func reportCallbackText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit) {
+	// A callback can assign named results before a bare return.
+	if results := literal.Type.Results; results != nil && len(results.List) != 0 && len(results.List[0].Names) != 0 {
+		reportErrorText(pass, errorMethod, literal.Body)
+		return
+	}
 	ast.Inspect(literal.Body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:

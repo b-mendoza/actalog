@@ -59,6 +59,10 @@ func writeCallbackText(w http.ResponseWriter, message func() string) {
 func callbackResponseText(w http.ResponseWriter, err error) {
 	writeCallbackText(w, func() string { return err.Error() })               // want "send a fixed public message instead of this error text"
 	writeCallbackText(w, responseText(func() string { return err.Error() })) // want "send a fixed public message instead of this error text"
+	writeCallbackText(w, func() (message string) {
+		message = err.Error() // want "send a fixed public message instead of this error text"
+		return
+	})
 }
 
 func runCallback(w http.ResponseWriter, callback func()) { callback() }
