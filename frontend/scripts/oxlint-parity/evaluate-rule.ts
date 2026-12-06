@@ -2,6 +2,7 @@ import path from "node:path";
 
 import type { EslintGroupResult } from "./eslint-runner.ts";
 import { isTypeAwareEslintRule, runEslintOnGroup } from "./eslint-runner.ts";
+import { buildFocusedCasesForRule } from "./focused-cases.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import {
   canonicalizeOptions,
@@ -370,9 +371,14 @@ export const evaluateRuleCases = async (
     ruleId: rule.oxlintRuleId,
     sourceRoot: meta.sourceRoot,
   });
+  const focusedCases = buildFocusedCasesForRule(rule);
+  const allComparableCases = deduplicateRuleCases([
+    ...comparableCases,
+    ...focusedCases,
+  ]);
   const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
   const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
-  const groups = groupCases(comparableCases);
+  const groups = groupCases(allComparableCases);
 
   const groupResults = await runWithConcurrency(
     groups,

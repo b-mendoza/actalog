@@ -18,6 +18,10 @@ import { loadSourcesConfig } from "./sources.ts";
 
 const REACT_HOOKS_PIN = 11;
 const EXPECTED_PAIR_COUNT = 2;
+const ANCHOR_UPSTREAM_CASE_COUNT = 2;
+const ANCHOR_FOCUSED_CASE_COUNT = 4;
+const ANCHOR_TOTAL_AGREE_COUNT =
+  ANCHOR_UPSTREAM_CASE_COUNT + ANCHOR_FOCUSED_CASE_COUNT;
 
 const createTestWorkspace = async (
   oxlintRules: Record<string, unknown>,
@@ -157,10 +161,26 @@ describe("oxlint-parity CLI and configuration", () => {
     expect(ruleFilteredRun.exitCode).toBe(0);
   });
 
-  it("reports zero matching-option coverage without failing", async () => {
+  it("compares four focused anchor cases under frontend config without increasing upstream captures and reports zero-coverage rules", async () => {
+    const anchorRule = loadEnabledNativeRules().find(
+      (rule) => rule.oxlintRuleId === "jsx-a11y/anchor-has-content",
+    );
+    expect.assert(anchorRule != null);
+    const anchorOptions = anchorRule.configuredOptions[0];
+    expect.assert(anchorOptions != null);
+
     const workspaceDirectory = await createTestWorkspace({
       eqeqeq: ["error", "smart"],
+      "jsx-a11y/anchor-has-content": ["error", ...anchorOptions],
     });
+    await writeCachedUpstreamRuleFile(workspaceDirectory, "jsx-a11y-x", [
+      "__tests__/src/rules/anchor-has-content.spec.js",
+      `const { RuleTester } = require("eslint");
+new RuleTester({ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } }).run("anchor-has-content", {}, {
+  valid: ["<a>Text</a>;"],
+  invalid: [{ code: "<a />;", errors: [{ message: "missing" }] }],
+});`,
+    ]);
     await writeCachedUpstreamRuleFile(workspaceDirectory, "eslint", [
       "tests/lib/rules/eqeqeq.js",
       `const { RuleTester } = require("eslint");
@@ -169,6 +189,34 @@ new RuleTester().run("eqeqeq", {}, {
   invalid: [],
 });`,
     ]);
+
+    const anchorReportPath = path.join(workspaceDirectory, "anchor.json");
+    const anchorRun = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "jsx-a11y/anchor-has-content",
+      "--json",
+      anchorReportPath,
+    ]);
+    expect(anchorRun.exitCode).toBe(0);
+    const anchorReport = await readCliReport(anchorReportPath);
+    expect(anchorReport.pluginCoverage).toEqual([
+      {
+        captured: ANCHOR_UPSTREAM_CASE_COUNT,
+        compared: ANCHOR_TOTAL_AGREE_COUNT,
+        plugin: "jsx-a11y-x",
+      },
+    ]);
+    const anchorRuleResult = anchorReport.ruleResults.find(
+      (result) => result.oxlintRuleId === "jsx-a11y/anchor-has-content",
+    );
+    expect.assert(anchorRuleResult != null);
+    expect(anchorRuleResult.matchingOptionComparedCount).toBe(
+      ANCHOR_FOCUSED_CASE_COUNT,
+    );
+    expect(anchorRuleResult.agreeCount).toBe(ANCHOR_TOTAL_AGREE_COUNT);
+    expect(anchorRuleResult.findings).toEqual([]);
+    expect(anchorReport.evaluation.zeroMatchingOptionCoverageRules).toEqual([]);
 
     const eqeqeqReportPath = path.join(workspaceDirectory, "eqeqeq.json");
     const eqeqeqRun = await runParityProcess(workspaceDirectory, [

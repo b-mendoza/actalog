@@ -4,6 +4,7 @@ import {
   loadAcceptedDifferences,
 } from "./comparator.ts";
 import { evaluateRuleCases } from "./evaluate-rule.ts";
+import { buildFocusedCasesForRule } from "./focused-cases.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import type { CaptureFileTarget } from "./recorder.ts";
@@ -138,7 +139,10 @@ const evaluatePluginRules = async (
   let totalSkipped = 0;
 
   for (const rule of input.rules) {
-    if (input.rulesWithoutTests.has(rule.oxlintRuleId)) {
+    if (
+      input.rulesWithoutTests.has(rule.oxlintRuleId) &&
+      buildFocusedCasesForRule(rule).length === 0
+    ) {
       ruleResults.push(createNotComparedRuleResult(rule, input.pluginId));
       continue;
     }
