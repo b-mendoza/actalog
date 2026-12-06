@@ -1,18 +1,64 @@
-import neverthrow from "@ninoseki/eslint-plugin-neverthrow";
+import neverthrow, {
+  rules as neverthrowRules,
+} from "@ninoseki/eslint-plugin-neverthrow";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { defineConfig } from "eslint/config";
 import globals from "globals";
 
+import { matchTypeMemberFromModule } from "../eslint-plugin-actalog/type-queries.ts";
+import {
+  isTransparentExpression,
+  unwrapExpression,
+} from "../eslint-plugin-actalog/utilities.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
-// The plugin message steers fixes to match() or _unsafeUnwrap(). Replace it
-// with the isErr() guard from docs/conventions.md. The rule logic is unchanged.
-const pluginMustUseResult = neverthrow.rules?.["must-use-result"];
-if (pluginMustUseResult == null) {
-  throw new Error(
-    "@ninoseki/eslint-plugin-neverthrow must provide must-use-result for the neverthrow policy.",
+const RESULT_TYPE = {
+  moduleName: "neverthrow",
+  exportNames: ["Ok", "Err", "ResultAsync"],
+  memberName: "match",
+};
+
+type ReportedNodes = WeakSet<TSESTree.Node | TSESTree.Token>;
+
+const getUnreportedWrappedCall = (
+  node: TSESTree.Expression,
+  reported: ReportedNodes,
+): TSESTree.CallExpression | undefined => {
+  let expression: TSESTree.Node = node;
+  let hasTypeScriptWrapper = false;
+  while (!reported.has(expression)) {
+    if (expression.type === AST_NODE_TYPES.AwaitExpression) {
+      ({ argument: expression } = expression);
+      continue;
+    }
+    if (!isTransparentExpression(expression)) break;
+    hasTypeScriptWrapper ||= expression.type !== AST_NODE_TYPES.ChainExpression;
+    ({ expression } = expression);
+  }
+  return hasTypeScriptWrapper &&
+    expression.type === AST_NODE_TYPES.CallExpression &&
+    !reported.has(expression)
+    ? expression
+    : undefined;
+};
+
+const hasReportedReceiver = (
+  call: TSESTree.CallExpression,
+  reported: ReportedNodes,
+): boolean => {
+  const callee = unwrapExpression(call.callee);
+  if (callee.type !== AST_NODE_TYPES.MemberExpression) return false;
+  const receiver = unwrapExpression(callee.object);
+  return (
+    reported.has(receiver) ||
+    (receiver.type === AST_NODE_TYPES.CallExpression &&
+      hasReportedReceiver(receiver, reported))
   );
-}
-const mustUseResult = {
+};
+
+const pluginMustUseResult = neverthrowRules["must-use-result"];
+const mustUseResult: typeof pluginMustUseResult = {
   ...pluginMustUseResult,
   meta: {
     ...pluginMustUseResult.meta,
@@ -20,6 +66,30 @@ const mustUseResult = {
       mustUseResult:
         "This code does not handle a neverthrow result, so its failure can disappear. Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`. You can also return the result to a caller that checks it. Do not use `match()`, `_unsafeUnwrap()`, or `_unsafeUnwrapErr()` for this repair.",
     },
+  },
+  create(context) {
+    const reported: ReportedNodes = new WeakSet();
+    const pluginContext: typeof context = {
+      ...context,
+      report(descriptor) {
+        if ("node" in descriptor) reported.add(descriptor.node);
+        context.report(descriptor);
+      },
+    };
+    // The spread does not copy ESLint's inherited context properties.
+    Object.setPrototypeOf(pluginContext, context);
+    const listeners = pluginMustUseResult.create(pluginContext);
+    return {
+      ...listeners,
+      "ExpressionStatement:exit"(node: TSESTree.ExpressionStatement) {
+        listeners["ExpressionStatement:exit"]?.(node);
+        const call = getUnreportedWrappedCall(node.expression, reported);
+        if (call == null || hasReportedReceiver(call, reported)) return;
+        if (matchTypeMemberFromModule(call, context, RESULT_TYPE) === "match") {
+          context.report({ node: call, messageId: "mustUseResult" });
+        }
+      },
+    };
   },
 };
 
@@ -93,6 +163,7 @@ export const sourceRules = defineConfig(
   },
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
+    // @ts-expect-error TS2322: The typed plugin rule context includes legacy members that the ESLint 10 context lacks.
     plugins: {
       [PLUGIN_NAMES.Neverthrow]: {
         ...neverthrow,

@@ -15,6 +15,66 @@ type ResultCase = readonly [name: string, code: string, count: number];
 
 const cases: readonly ResultCase[] = [
   [
+    "a bare discarded err call",
+    'import { err } from "neverthrow"; err("failed");',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a discarded err call under satisfies",
+    'import { err, type Result } from "neverthrow"; err("failed") satisfies Result<unknown, string>;',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a discarded err call under as",
+    'import { err, type Result } from "neverthrow"; err("failed") as Result<unknown, string>;',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a discarded user-function result under a non-null assertion",
+    'import { err, type Result } from "neverthrow"; const operation = (): Result<unknown, string> => err("failed"); operation()!;',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a discarded err call under an angle-bracket assertion",
+    'import { err, type Result } from "neverthrow"; <Result<unknown, string>>err("failed");',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a discarded awaited call under as",
+    'import { errAsync } from "neverthrow"; export const run = async () => { (await errAsync("failed")) as unknown; };',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "an awaited wrapped ResultAsync that the plugin already reports",
+    'import { errAsync, type ResultAsync } from "neverthrow"; export const run = async () => { await (errAsync("failed") as ResultAsync<unknown, string>); };',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a wrapped call chain that the plugin already reports",
+    'import { err } from "neverthrow"; err("failed").mapErr((text) => text) as unknown;',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "an awaited wrapped ResultAsync with its type hidden",
+    'import { errAsync } from "neverthrow"; export const run = async () => { await (errAsync("failed") as unknown); };',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a checked wrapped result",
+    'import { err, type Result } from "neverthrow"; const result = err("failed") as Result<unknown, string>; if (result.isErr()) { throw result.error; }',
+    NO_DIAGNOSTICS,
+  ],
+  [
+    "a returned wrapped result",
+    'import { err, type Result } from "neverthrow"; export const run = () => { return err("failed") as Result<unknown, string>; };',
+    NO_DIAGNOSTICS,
+  ],
+  [
+    "a wrapped non-Result asserted as a Result",
+    'import type { Result } from "neverthrow"; const operation = () => "value"; operation() as unknown as Result<unknown, string>;',
+    NO_DIAGNOSTICS,
+  ],
+  [
     "a discarded isErr call",
     'import { ok } from "neverthrow"; ok("value").isErr();',
     ONE_DIAGNOSTIC,
