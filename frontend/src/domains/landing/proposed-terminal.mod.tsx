@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
@@ -20,10 +20,11 @@ const PANELS = [TERMINAL_PANEL, LOG_PANEL] as const;
 export function ProposedTerminal() {
   const [activePanel, setActivePanel] =
     useState<(typeof PANELS)[number]>(TERMINAL_PANEL);
+  const captionId = useId();
 
   return (
     <figure
-      aria-label={activePanel.caption}
+      aria-labelledby={captionId}
       className="border-terminal-border bg-terminal-bg text-terminal-text overflow-hidden rounded-[12px] border"
     >
       <div className="border-terminal-border flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
@@ -130,7 +131,10 @@ export function ProposedTerminal() {
           )}
         </pre>
       </section>
-      <figcaption className="font-geist-sans text-terminal-muted px-4 pb-3 text-[length:0.875rem] leading-[1.43]">
+      <figcaption
+        className="font-geist-sans text-terminal-muted px-4 pb-3 text-[length:0.875rem] leading-[1.43]"
+        id={captionId}
+      >
         {activePanel.caption}
       </figcaption>
     </figure>
