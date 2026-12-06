@@ -125,4 +125,4 @@ Every subagent dispatch carries the common fields, reference paths, and artifact
 
 Input: `TICKET_KEY=acme-app-42`, `TASK_NUMBER=3`
 
-Detect `github`, load `../references/github-playbook.md` for each subagent, validate `docs/acme-app-42*`, dispatch kickoff, execution, documentation, requirements, clean-code, architecture, security, and finalization in order, then render only Task 3's result, prose without a Status section by default or the unchanged `FINAL_TASK_REPORT` with `RESULT_FORMAT=handoff`. Do not select Task 4.
+Detect `github`, load `./references/github-playbook.md`, pass `PLAYBOOK_PATH=../references/github-playbook.md` to each subagent, validate `docs/acme-app-42*`, dispatch kickoff, execution, documentation, requirements, clean-code, architecture, security, and finalization in order, then render only Task 3's result, prose without a Status section by default or the unchanged `FINAL_TASK_REPORT` with `RESULT_FORMAT=handoff`. Do not select Task 4.
