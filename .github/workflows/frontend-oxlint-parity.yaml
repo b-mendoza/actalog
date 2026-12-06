@@ -76,6 +76,21 @@ jobs:
             end
           end
 
+          def parity_script_at(revision)
+            manifest, status = Open3.capture2("git", "show", "#{revision}:frontend/package.json")
+            abort "Cannot read frontend/package.json at #{revision}." unless status.success?
+
+            package = JSON.parse(manifest)
+            abort "Expected a JSON object in frontend/package.json at #{revision}." unless package.is_a?(Hash)
+
+            scripts = package.fetch("scripts", {})
+            abort "Expected a scripts object in frontend/package.json at #{revision}." unless scripts.is_a?(Hash)
+
+            scripts["check:oxlint-parity"]
+          rescue JSON::ParserError
+            abort "Cannot parse frontend/package.json at #{revision} as JSON."
+          end
+
           packages = source_packages.values + %w[oxlint oxlint-tsgolint]
           head = resolved_versions(File.read("pnpm-lock.yaml"), packages)
           sources = JSON.parse(File.read("scripts/oxlint-parity/sources.json"))
@@ -99,6 +114,7 @@ jobs:
             abort message
           end
 
+          head_script = parity_script_at("HEAD")
           base_sha = ENV.fetch("BASE_SHA")
           run = ENV.fetch("GITHUB_EVENT_NAME") == "workflow_dispatch" || base_sha == "0" * 40
           unless run
@@ -107,6 +123,7 @@ jobs:
 
             base = resolved_versions(base_lock, packages)
             changed = packages.select { |name| base.fetch(name) != head.fetch(name) }
+            script_changed = parity_script_at(base_sha) != head_script
             parity_paths = %w[
               frontend/.oxlintrc.json
               frontend/scripts/oxlint-parity.ts
@@ -118,8 +135,9 @@ jobs:
 
             puts "Changed packages: #{changed.join(', ')}" unless changed.empty?
             puts "The Oxlint configuration or parity harness changed." if diff_status == 1
-            run = !changed.empty? || diff_status == 1
-            puts "No compared package versions or parity files changed." unless run
+            puts "The check:oxlint-parity script changed." if script_changed
+            run = !changed.empty? || diff_status == 1 || script_changed
+            puts "No parity inputs changed." unless run
           end
           File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |output| output.puts("run=#{run}") }
           RUBY
