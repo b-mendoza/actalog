@@ -80,7 +80,7 @@ export function ProposedTerminal() {
               <span className="text-terminal-muted">task match</span>
               {" Yes\n"}
               <span className="text-terminal-muted">outcome</span>
-              {"    Likely as asked\n"}
+              {"    Likely only staging rows go\n"}
               <span className="text-terminal-accent">result</span>
               {"     Passed, ran\n"}
               <span className="text-terminal-snapshot">recovery</span>
@@ -113,7 +113,7 @@ export function ProposedTerminal() {
               </span>
               <span className="text-terminal-accent">check</span>
               {"    Passed: matches the task\n"}
-              {"           Likely result: as asked\n"}
+              {"           Likely result: only staging rows go\n"}
               <span aria-hidden="true" className="text-terminal-accent">
                 {"✓ "}
               </span>
