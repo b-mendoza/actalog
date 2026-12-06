@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - .github/workflows/lint-corpus-diff.yaml
+      - cli/go.mod
+      - cli/go.sum
       - cli/lint/**
       - cli/scripts/lint-corpus-diff.sh
       - cli/scripts/lint_corpus_normalize.go
