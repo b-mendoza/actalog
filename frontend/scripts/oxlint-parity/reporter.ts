@@ -1,8 +1,12 @@
 import type { ParityRunOutput } from "./engine.ts";
-import type { ParityFinding } from "./types.ts";
+import type { ParityFinding, UnsupportedScopeSkip } from "./types.ts";
 
 const MAX_SNIPPET_LENGTH = 100;
 const STRING_COLLATOR = new Intl.Collator("en");
+
+const countUnsupportedScopeSkips = (
+  skips: readonly UnsupportedScopeSkip[] | undefined,
+): number => (skips ?? []).reduce((sum, entry) => sum + entry.caseCount, 0);
 
 const truncateSnippet = (code: string): string => {
   const singleLine = code.replaceAll(/\s+/gv, " ").trim();
@@ -77,11 +81,14 @@ const formatRuleSummarySection = (output: ParityRunOutput): string[] => {
   const lines = [
     "",
     "=== Per-Rule Summary ===",
-    "rule | plugin | agree | findings | unsupported-opts | skipped | failures | note",
+    "rule | plugin | agree | findings | unsupported-opts | unsupported-scope | skipped | failures | note",
   ];
   for (const rule of output.ruleResults) {
+    const unsupportedScopeCount = countUnsupportedScopeSkips(
+      rule.unsupportedScopeSkips,
+    );
     lines.push(
-      `${rule.oxlintRuleId} | ${rule.plugin} | ${String(rule.agreeCount)} | ${String(rule.findings.length)} | ${String(rule.unsupportedOptionGroups.length)} | ${String(rule.skippedCount)} | ${String(rule.captureFailures)} | ${rule.notComparedReason ?? ""}`,
+      `${rule.oxlintRuleId} | ${rule.plugin} | ${String(rule.agreeCount)} | ${String(rule.findings.length)} | ${String(rule.unsupportedOptionGroups.length)} | ${String(unsupportedScopeCount)} | ${String(rule.skippedCount)} | ${String(rule.captureFailures)} | ${rule.notComparedReason ?? ""}`,
     );
   }
   return lines;
@@ -91,6 +98,12 @@ const formatFooterSection = (output: ParityRunOutput): string[] => {
   const { evaluation } = output;
   const unsupportedGroups = output.ruleResults.flatMap(
     (rule) => rule.unsupportedOptionGroups,
+  );
+  const unsupportedScopeSkips = output.ruleResults.flatMap(
+    (rule) => rule.unsupportedScopeSkips ?? [],
+  );
+  const unsupportedScopeCount = countUnsupportedScopeSkips(
+    unsupportedScopeSkips,
   );
   const nativeOnlyRules = output.ruleResults
     .filter((rule) => rule.nativeOnly)
@@ -104,11 +117,18 @@ const formatFooterSection = (output: ParityRunOutput): string[] => {
     `Accepted differences matched: ${String(evaluation.acceptedCount)}`,
     `Informational findings (non-matching options): ${String(evaluation.informationalCount)}`,
     `Unsupported-option groups: ${String(unsupportedGroups.length)}`,
+    `Unsupported-scope skips: ${String(unsupportedScopeCount)}`,
     `Native-only rules (${String(nativeOnlyRules.length)}): ${nativeOnlyRules.join(", ")}`,
     `Stale accepted-difference entries: ${String(evaluation.staleEntries.length)}`,
     `Pinned-count drops: ${String(evaluation.pinnedCountDrops.length)}`,
   ];
 
+  for (const skip of unsupportedScopeSkips) {
+    const label = skip.caseCount === 1 ? "case" : "cases";
+    lines.push(
+      `  UNSUPPORTED SCOPE: ${skip.rule} [${skip.scope}] ${String(skip.caseCount)} ${label} - ${skip.reason}`,
+    );
+  }
   for (const drop of evaluation.pinnedCountDrops) {
     lines.push(
       `  PINNED DROP: ${drop.plugin} captured ${String(drop.actual)} < pinned ${String(drop.expected)}`,

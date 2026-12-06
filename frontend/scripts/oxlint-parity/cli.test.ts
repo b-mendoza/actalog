@@ -11,7 +11,9 @@ import {
   runParityProcess,
   writeCachedUpstreamRuleFile,
 } from "./cli-test-workspace.ts";
+import { runEslintOnCase } from "./eslint-runner.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
+import { captureFromFiles } from "./recorder.ts";
 import { loadSourcesConfig } from "./sources.ts";
 
 const REACT_HOOKS_PIN = 11;
@@ -295,5 +297,83 @@ new RuleTester({ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }
     expect.assert(settingsRule != null);
     expect(settingsRule.agreeCount).toBe(EXPECTED_PAIR_COUNT);
     expect(settingsRule.findings).toEqual([]);
+  });
+
+  it("preserves globalReturn: true in isolated ESLint, reports an unsupported-scope skip in paired replay, and compares a globalReturn: false override", async () => {
+    const workspaceDirectory = await createTestWorkspace({
+      "no-implicit-globals": "error",
+    });
+    const { filePath, sourceRoot } = await writeCachedUpstreamRuleFile(
+      workspaceDirectory,
+      "eslint",
+      [
+        "tests/lib/rules/no-implicit-globals.js",
+        `const { RuleTester } = require("eslint");
+new RuleTester({
+  languageOptions: { sourceType: "script", parserOptions: { ecmaFeatures: { globalReturn: true } } },
+}).run("no-implicit-globals", {}, {
+  valid: ["var foo = 1;"],
+  invalid: [
+    {
+      code: "var foo = 1;",
+      languageOptions: { parserOptions: { ecmaFeatures: { globalReturn: false } } },
+      errors: [{ message: "var" }],
+    },
+  ],
+});`,
+      ],
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath, ruleName: "no-implicit-globals" }],
+      sourceRoot,
+    });
+    expect(captured.failures).toEqual([]);
+    const validGlobalReturnCase = captured.cases.find(
+      (item) => item.kind === "valid",
+    );
+    expect.assert(validGlobalReturnCase != null);
+    expect(
+      runEslintOnCase({
+        eslintRuleId: "no-implicit-globals",
+        testCase: validGlobalReturnCase,
+        typeAware: false,
+      }),
+    ).toEqual({ parseError: false, reported: false });
+
+    const reportPath = path.join(workspaceDirectory, "global-return.json");
+    const result = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "no-implicit-globals",
+      "--json",
+      reportPath,
+    ]);
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("Unsupported-scope skips: 1");
+    expect(result.stdout).toContain("no-implicit-globals [globalReturn]");
+    expect(result.stdout).toContain("Unsupported-option groups: 0");
+
+    const report = await readCliReport(reportPath);
+    expect(report.evaluation.shouldFail).toBe(false);
+    expect(report.pluginCoverage).toEqual([
+      { captured: EXPECTED_PAIR_COUNT, compared: 1, plugin: "eslint" },
+    ]);
+    const ruleResult = report.ruleResults.find(
+      (rule) => rule.oxlintRuleId === "no-implicit-globals",
+    );
+    expect.assert(ruleResult != null);
+    expect(ruleResult.agreeCount).toBe(1);
+    expect(ruleResult.findings).toEqual([]);
+    expect(ruleResult.unsupportedOptionGroups).toEqual([]);
+    expect(ruleResult.unsupportedScopeSkips).toEqual([
+      {
+        caseCount: 1,
+        reason: "Oxlint does not support ecmaFeatures.globalReturn",
+        rule: "no-implicit-globals",
+        scope: "globalReturn",
+      },
+    ]);
   });
 });

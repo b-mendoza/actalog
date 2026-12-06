@@ -65,6 +65,7 @@ const capturedCaseSchema = z.object({
   code: z.string(),
   // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Upstream test filenames can contain meaningful paths.
   filename: z.string().optional(),
+  globalReturn: z.boolean().optional(),
   globals: z.record(z.string().min(1), z.json()).optional(),
   hasCustomParser: z.boolean(),
   jsx: z.boolean().optional(),
@@ -106,6 +107,13 @@ export interface UnsupportedOptionGroup {
   readonly rule: string;
 }
 
+export interface UnsupportedScopeSkip {
+  readonly caseCount: number;
+  readonly reason: string;
+  readonly rule: string;
+  readonly scope: "globalReturn";
+}
+
 export interface RuleParityResult {
   readonly agreeCount: number;
   readonly captureFailures: number;
@@ -117,6 +125,7 @@ export interface RuleParityResult {
   readonly plugin: PluginAdapterId | "native-only";
   readonly skippedCount: number;
   readonly unsupportedOptionGroups: readonly UnsupportedOptionGroup[];
+  readonly unsupportedScopeSkips?: readonly UnsupportedScopeSkip[];
 }
 
 export interface PluginCoverage {

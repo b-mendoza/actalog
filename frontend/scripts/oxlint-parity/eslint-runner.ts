@@ -200,7 +200,12 @@ const verifyCaseSync = ({
       ...(globals != null && { globals }),
       ...(isTs && { parser: tseslint.parser }),
       parserOptions: {
-        ecmaFeatures: { jsx: isJsx },
+        ecmaFeatures: {
+          ...(testCase.globalReturn != null && {
+            globalReturn: testCase.globalReturn,
+          }),
+          jsx: isJsx,
+        },
       },
       sourceType: testCase.sourceType ?? "module",
     },

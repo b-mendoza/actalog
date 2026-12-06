@@ -43,11 +43,18 @@ const unsupportedGroupSchema = z.object({
   errorMessage: z.string().trim(),
   rule: z.string().trim(),
 });
+const unsupportedScopeSkipSchema = z.object({
+  caseCount: z.int(),
+  reason: z.string().trim(),
+  rule: z.string().trim(),
+  scope: z.string().trim(),
+});
 const ruleResultSchema = z.object({
   agreeCount: z.int(),
   findings: z.array(z.json()),
   oxlintRuleId: z.string().trim(),
   unsupportedOptionGroups: z.array(unsupportedGroupSchema),
+  unsupportedScopeSkips: z.array(unsupportedScopeSkipSchema).optional(),
 });
 const evaluationSchema = z.object({
   pinnedCountDrops: z.array(pinnedCountDropSchema),

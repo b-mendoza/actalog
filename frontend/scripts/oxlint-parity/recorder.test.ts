@@ -10,7 +10,7 @@ import { captureFromFiles } from "./recorder.ts";
 const CASE_HASH_HEX_LENGTH = 16;
 const EXPECTED_VALID_COUNT = 2;
 const EXPECTED_INVALID_COUNT = 2;
-const EXPECTED_IDENTITY_CASE_COUNT = 6;
+const EXPECTED_IDENTITY_CASE_COUNT = 10;
 const temporaryDirectories: string[] = [];
 
 const createTemporaryFixtureDirectory = async () => {
@@ -129,7 +129,7 @@ describe("upstream RuleTester stub recorder", () => {
     expect(customParserCase.hasCustomParser).toBe(true);
   });
 
-  it("hashes globals and order-independent nested settings while preserving legacy hashes", async () => {
+  it("hashes globals, order-independent nested settings, and active globalReturn while preserving legacy hashes", async () => {
     const fixtureDirectory = await createTemporaryFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "identity-rule.test.mjs");
 
@@ -146,6 +146,15 @@ describe("upstream RuleTester stub recorder", () => {
         "    { code: 'const plain = 1;', settings: { nested: { b: 2, a: 1 }, list: [{ y: 2, x: 1 }, { w: 4, z: 3 }] } },",
         "    { code: 'const plain = 1;', settings: { list: [{ x: 1, y: 2 }, { z: 3, w: 4 }], nested: { a: 1, b: 2 } } },",
         "    { code: 'const plain = 1;', settings: { list: [{ z: 3, w: 4 }, { x: 1, y: 2 }], nested: { a: 1, b: 2 } } },",
+        "    { code: 'const plain = 1;', languageOptions: { parserOptions: { ecmaFeatures: { globalReturn: true } } } },",
+        "    { code: 'const plain = 1;', parserOptions: { ecmaFeatures: { globalReturn: true } } },",
+        "  ],",
+        "  invalid: [],",
+        "});",
+        "new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run('identity-rule', rule, {",
+        "  valid: [",
+        "    { code: 'const plain = 1;', languageOptions: { parserOptions: { ecmaFeatures: { globalReturn: false } } } },",
+        "    { code: 'const plain = 1;', parserOptions: { ecmaFeatures: { globalReturn: false } } },",
         "  ],",
         "  invalid: [],",
         "});",
@@ -168,6 +177,10 @@ describe("upstream RuleTester stub recorder", () => {
       settingsFirstOrderCase,
       settingsSwappedKeyOrderCase,
       settingsSwappedArrayOrderCase,
+      flatGlobalReturnCase,
+      legacyGlobalReturnCase,
+      flatFalseOverrideCase,
+      legacyFalseOverrideCase,
     ] = captured.cases;
     expect.assert(plainCase != null);
     expect.assert(readonlyGlobalCase != null);
@@ -175,6 +188,10 @@ describe("upstream RuleTester stub recorder", () => {
     expect.assert(settingsFirstOrderCase != null);
     expect.assert(settingsSwappedKeyOrderCase != null);
     expect.assert(settingsSwappedArrayOrderCase != null);
+    expect.assert(flatGlobalReturnCase != null);
+    expect.assert(legacyGlobalReturnCase != null);
+    expect.assert(flatFalseOverrideCase != null);
+    expect.assert(legacyFalseOverrideCase != null);
 
     const expectedLegacyHash = createHash("sha256")
       .update(
@@ -199,5 +216,15 @@ describe("upstream RuleTester stub recorder", () => {
     expect(settingsSwappedArrayOrderCase.caseHash).not.toBe(
       settingsFirstOrderCase.caseHash,
     );
+
+    expect(flatGlobalReturnCase.globalReturn).toBe(true);
+    expect(legacyGlobalReturnCase.globalReturn).toBe(true);
+    expect(flatGlobalReturnCase.caseHash).toBe(legacyGlobalReturnCase.caseHash);
+    expect(flatGlobalReturnCase.caseHash).not.toBe(plainCase.caseHash);
+
+    expect(flatFalseOverrideCase.globalReturn).toBe(false);
+    expect(legacyFalseOverrideCase.globalReturn).toBe(false);
+    expect(flatFalseOverrideCase.caseHash).toBe(plainCase.caseHash);
+    expect(legacyFalseOverrideCase.caseHash).toBe(plainCase.caseHash);
   });
 });

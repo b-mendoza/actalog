@@ -14,9 +14,12 @@ import type {
   ParityFinding,
   RuleParityResult,
   UnsupportedOptionGroup,
+  UnsupportedScopeSkip,
 } from "./types.ts";
 
 const GROUP_CONCURRENCY = 6;
+const UNSUPPORTED_GLOBAL_RETURN_REASON =
+  "Oxlint does not support ecmaFeatures.globalReturn";
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const DEFAULT_TYPE_ROOTS = [
   path.join(FRONTEND_DIRECTORY, "node_modules/@types"),
@@ -293,22 +296,47 @@ const deduplicateRuleCases = (
 
 const filterComparableCases = (
   rawCases: readonly CapturedCase[],
-  sourceRoot: string,
-  getSkipReason?: (testCase: CapturedCase, sourceRoot: string) => string | null,
+  options: {
+    readonly getSkipReason?: (
+      testCase: CapturedCase,
+      sourceRoot: string,
+    ) => string | null;
+    readonly ruleId: string;
+    readonly sourceRoot: string;
+  },
 ): {
   readonly comparableCases: readonly CapturedCase[];
   readonly skippedCount: number;
+  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
 } => {
   const comparableCases: CapturedCase[] = [];
   let skippedCount = 0;
+  let globalReturnSkipCount = 0;
   for (const item of deduplicateRuleCases(rawCases)) {
-    if (item.hasCustomParser || getSkipReason?.(item, sourceRoot) != null) {
+    if (
+      item.hasCustomParser ||
+      options.getSkipReason?.(item, options.sourceRoot) != null
+    ) {
       skippedCount += 1;
+    } else if (item.globalReturn === true) {
+      skippedCount += 1;
+      globalReturnSkipCount += 1;
     } else {
       comparableCases.push(item);
     }
   }
-  return { comparableCases, skippedCount };
+  const unsupportedScopeSkips: UnsupportedScopeSkip[] =
+    globalReturnSkipCount > 0
+      ? [
+          {
+            caseCount: globalReturnSkipCount,
+            reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
+            rule: options.ruleId,
+            scope: "globalReturn",
+          },
+        ]
+      : [];
+  return { comparableCases, skippedCount, unsupportedScopeSkips };
 };
 
 export const evaluateRuleCases = async (
@@ -323,8 +351,15 @@ export const evaluateRuleCases = async (
     readonly sourceRoot: string;
   },
 ): Promise<RuleParityResult> => {
-  const { comparableCases, skippedCount: initialSkippedCount } =
-    filterComparableCases(rawCases, meta.sourceRoot, meta.getSkipReason);
+  const {
+    comparableCases,
+    skippedCount: initialSkippedCount,
+    unsupportedScopeSkips,
+  } = filterComparableCases(rawCases, {
+    ...(meta.getSkipReason != null && { getSkipReason: meta.getSkipReason }),
+    ruleId: rule.oxlintRuleId,
+    sourceRoot: meta.sourceRoot,
+  });
   const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
   const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
   const groups = groupCases(comparableCases);
@@ -359,5 +394,6 @@ export const evaluateRuleCases = async (
     plugin: rule.plugin,
     skippedCount,
     unsupportedOptionGroups,
+    unsupportedScopeSkips,
   };
 };

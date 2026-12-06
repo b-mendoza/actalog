@@ -71,29 +71,39 @@ const extractParserKind = (parser: unknown): ParserKind => {
   return isRecord(parser) ? extractParserKindFromRecord(parser) : "custom";
 };
 
-const getParserOptionsRecord = (
-  config: Record<string, unknown>,
+const readRecordProperty = (
+  record: Record<string, unknown> | undefined,
+  key: string,
 ): Record<string, unknown> | undefined => {
-  const languageOptions = isRecord(config["languageOptions"])
-    ? config["languageOptions"]
-    : undefined;
-  if (languageOptions != null && isRecord(languageOptions["parserOptions"])) {
-    return languageOptions["parserOptions"];
-  }
-  return isRecord(config["parserOptions"])
-    ? config["parserOptions"]
-    : undefined;
+  const value = record?.[key];
+  return isRecord(value) ? value : undefined;
 };
 
-const readJsxFlag = (config: Record<string, unknown>): boolean | undefined => {
-  const parserOptions = getParserOptionsRecord(config);
-  if (parserOptions == null) {
-    return undefined;
-  }
-  const features = isRecord(parserOptions["ecmaFeatures"])
-    ? parserOptions["ecmaFeatures"]
+const getEcmaFeaturesRecord = (
+  config: Record<string, unknown>,
+): Record<string, unknown> | undefined => {
+  const languageOptions = readRecordProperty(config, "languageOptions");
+  const flatParserOptions = readRecordProperty(
+    languageOptions,
+    "parserOptions",
+  );
+  return (
+    readRecordProperty(flatParserOptions, "ecmaFeatures") ??
+    readRecordProperty(
+      readRecordProperty(config, "parserOptions"),
+      "ecmaFeatures",
+    )
+  );
+};
+
+const readEcmaFeatureFlag = (
+  config: Record<string, unknown>,
+  feature: "globalReturn" | "jsx",
+): boolean | undefined => {
+  const features = getEcmaFeaturesRecord(config);
+  return typeof features?.[feature] === "boolean"
+    ? features[feature]
     : undefined;
-  return typeof features?.["jsx"] === "boolean" ? features["jsx"] : undefined;
 };
 
 const readSourceType = (
@@ -183,6 +193,7 @@ const hasEntries = (
 const computeCaseHash = (payload: {
   readonly code: string;
   readonly filename?: string;
+  readonly globalReturn?: true;
   readonly globals?: unknown;
   readonly jsx?: boolean;
   readonly kind: "valid" | "invalid";
@@ -272,7 +283,9 @@ const extractOptionalMetadata = (
   readonly jsx?: boolean;
   readonly sourceType?: CapturedCase["sourceType"];
 } => {
-  const jsx = readJsxFlag(caseObject) ?? readJsxFlag(testerConfig);
+  const jsx =
+    readEcmaFeatureFlag(caseObject, "jsx") ??
+    readEcmaFeatureFlag(testerConfig, "jsx");
   const sourceType = readSourceType(caseObject) ?? readSourceType(testerConfig);
   const filename = resolveCaseFilename(caseObject, testerConfig, {
     isJsx: jsx === true,
@@ -282,6 +295,30 @@ const extractOptionalMetadata = (
     ...(filename != null && { filename }),
     ...(jsx != null && { jsx }),
     ...(sourceType != null && { sourceType }),
+  };
+};
+
+const extractContextMetadata = (
+  caseObject: Record<string, unknown>,
+  testerConfig: Record<string, unknown>,
+): {
+  readonly globalReturn?: boolean;
+  readonly globals?: CapturedCase["globals"];
+  readonly settings?: CapturedCase["settings"];
+} => {
+  const globalReturn =
+    readEcmaFeatureFlag(caseObject, "globalReturn") ??
+    readEcmaFeatureFlag(testerConfig, "globalReturn");
+  const globals = toJsonRecord(
+    mergeNamedSection(readGlobals(testerConfig), readGlobals(caseObject)),
+  );
+  const settings = toJsonRecord(
+    mergeNamedSection(readSettings(testerConfig), readSettings(caseObject)),
+  );
+  return {
+    ...(globalReturn != null && { globalReturn }),
+    ...(globals != null && { globals }),
+    ...(settings != null && { settings }),
   };
 };
 
@@ -297,19 +334,13 @@ const buildNormalizedCase = (
     meta.testerConfig,
     parserKind,
   );
-  const globals = toJsonRecord(
-    mergeNamedSection(readGlobals(meta.testerConfig), readGlobals(caseObject)),
-  );
-  const settings = toJsonRecord(
-    mergeNamedSection(
-      readSettings(meta.testerConfig),
-      readSettings(caseObject),
-    ),
-  );
+  const contextMetadata = extractContextMetadata(caseObject, meta.testerConfig);
+  const { globalReturn, globals, settings } = contextMetadata;
 
   const caseHash = computeCaseHash({
     ...optionalMetadata,
     code,
+    ...(globalReturn === true && { globalReturn: true }),
     ...(hasEntries(globals) && { globals: sortKeysDeep(globals) }),
     kind: meta.kind,
     options,
@@ -319,14 +350,13 @@ const buildNormalizedCase = (
 
   return {
     ...optionalMetadata,
+    ...contextMetadata,
     caseHash,
     code,
-    ...(globals != null && { globals }),
     hasCustomParser: parserKind === "custom",
     kind: meta.kind,
     options,
     rule: meta.ruleName,
-    ...(settings != null && { settings }),
   };
 };
 
