@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
+  open,
   readdir,
   readFile,
   rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
@@ -31,6 +33,8 @@ const FIRST_SOURCE = "first source\n";
 const SECOND_SOURCE = "second source\n";
 const NESTED_SOURCE = "nested source\n";
 const FIRST_SOURCE_FILES = [FIRST_SOURCE, NESTED_SOURCE];
+const BAD_DIGEST =
+  "0000000000000000000000000000000000000000000000000000000000000000";
 const server = setupServer();
 
 const createFixtureDirectory = async (): Promise<string> => {
@@ -80,6 +84,76 @@ describe("upstream source cache", () => {
 
   afterAll(() => {
     server.close();
+  });
+
+  it("keeps the first published source when two cold-cache runs overlap", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    const cacheRoot = path.join(fixtureDirectory, "cache");
+    const { bytes, entry } = await createArchive(fixtureDirectory);
+    const firstRequested = Promise.withResolvers<undefined>();
+    const secondRequested = Promise.withResolvers<undefined>();
+    const firstResponse = Promise.withResolvers<undefined>();
+    const secondResponse = Promise.withResolvers<undefined>();
+    const downloads = [
+      [firstRequested, firstResponse],
+      [secondRequested, secondResponse],
+    ] as const;
+    const pendingDownloads = [...downloads];
+    server.use(
+      http.get(`${TARBALL_URL}/${entry.ref}`, async () => {
+        const download = pendingDownloads.shift();
+        if (download == null) {
+          return HttpResponse.error();
+        }
+        const [requested, response] = download;
+        requested.resolve(undefined);
+        await response.promise;
+        return HttpResponse.arrayBuffer(bytes.buffer);
+      }),
+    );
+
+    const first = ensureUpstreamSource(entry, false, cacheRoot);
+    const runs = [first];
+    try {
+      await Promise.race([firstRequested.promise, first]);
+      const second = ensureUpstreamSource(entry, false, cacheRoot);
+      runs.push(second);
+      await Promise.race([secondRequested.promise, second]);
+      firstResponse.resolve(undefined);
+      const firstRoot = await first;
+      expect(await readSourceFiles(firstRoot)).toEqual(FIRST_SOURCE_FILES);
+      const sourceFile = path.join(firstRoot, "main.js");
+      // An open handle prevents the file system from reusing the inode.
+      const firstFile = await open(sourceFile);
+      try {
+        secondResponse.resolve(undefined);
+        const secondRoot = await second;
+        expect(secondRoot).toBe(firstRoot);
+        expect(await readSourceFiles(secondRoot)).toEqual(FIRST_SOURCE_FILES);
+        const publishedFile = await stat(sourceFile);
+        const originalFile = await firstFile.stat();
+        expect(
+          publishedFile.ino,
+          "the second cache miss replaced the first reader's file",
+        ).toBe(originalFile.ino);
+      } finally {
+        await firstFile.close();
+      }
+    } finally {
+      firstResponse.resolve(undefined);
+      secondResponse.resolve(undefined);
+      await Promise.allSettled(runs);
+    }
+
+    expect(new Set(await readdir(cacheRoot))).toEqual(
+      new Set(["sources", "tarballs"]),
+    );
+    expect(await readdir(path.join(cacheRoot, "sources"))).toEqual([
+      `${entry.id}-${entry.sha256}`,
+    ]);
+    expect(await readdir(path.join(cacheRoot, "tarballs"))).toEqual([
+      `${entry.id}-${entry.sha256}.tar.gz`,
+    ]);
   });
 
   it("reuses a complete source directory offline without its tarball", async () => {
@@ -159,5 +233,23 @@ describe("upstream source cache", () => {
         `${second.entry.id}-${second.entry.sha256}.tar.gz`,
       ]),
     );
+  });
+
+  it("publishes nothing when a download does not match the digest", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    const cacheRoot = path.join(fixtureDirectory, "cache");
+    await mkdir(cacheRoot);
+    const { bytes, entry } = await createArchive(fixtureDirectory);
+    server.use(
+      http.get(`${TARBALL_URL}/${entry.ref}`, () =>
+        HttpResponse.arrayBuffer(bytes.buffer),
+      ),
+    );
+
+    await expect(
+      ensureUpstreamSource({ ...entry, sha256: BAD_DIGEST }, false, cacheRoot),
+    ).rejects.toThrow("SHA-256 mismatch for eslint");
+
+    expect(await readdir(cacheRoot)).toEqual([]);
   });
 });
