@@ -30,6 +30,7 @@ func TestLocalRangeAndBuiltinWrites(t *testing.T) {
 	}
 	copy(local, sharedValues)
 	clear(local[:1])
+	_ = len(sharedValues)
 
 	copy := func([]int, []int) int { return 0 }
 	copy(sharedValues, local)
