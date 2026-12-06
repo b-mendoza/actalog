@@ -20,4 +20,5 @@ func TestPackageBuiltinWrites(t *testing.T) {
 	delete(current.labels, "name") // want "pass this test dependency as an argument or set a field on the test instance"
 	clear(limitsTable)             // want "pass this test dependency as an argument or set a field on the test instance"
 	copy(limitsTable, []int{2})    // want "pass this test dependency as an argument or set a field on the test instance"
+	copy(limits[:], []int{1, 2})   // want "pass this test dependency as an argument or set a field on the test instance"
 }

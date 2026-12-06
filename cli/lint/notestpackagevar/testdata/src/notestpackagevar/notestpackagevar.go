@@ -10,6 +10,7 @@ var (
 	counter     int
 	current     settings
 	currentPtr  = &settings{}
+	limits      [2]int
 	limitsTable = []int{1}
 )
 

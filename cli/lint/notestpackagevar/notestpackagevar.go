@@ -88,11 +88,10 @@ func rootIdentifier(typeInfo *types.Info, target ast.Expr) *ast.Ident {
 		case *ast.Ident:
 			return expression
 		case *ast.SelectorExpr:
-			if _, isFieldSelection := typeInfo.Selections[expression]; !isFieldSelection {
-				return nil
-			}
-			target = expression.X
+			target = selectorReceiver(typeInfo, expression)
 		case *ast.IndexExpr:
+			target = expression.X
+		case *ast.SliceExpr:
 			target = expression.X
 		case *ast.StarExpr:
 			target = expression.X
@@ -100,4 +99,11 @@ func rootIdentifier(typeInfo *types.Info, target ast.Expr) *ast.Ident {
 			return nil
 		}
 	}
+}
+
+func selectorReceiver(typeInfo *types.Info, selector *ast.SelectorExpr) ast.Expr {
+	if _, isSelection := typeInfo.Selections[selector]; isSelection {
+		return selector.X
+	}
+	return nil
 }

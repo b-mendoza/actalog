@@ -29,7 +29,7 @@ func TestLocalRangeAndBuiltinWrites(t *testing.T) {
 		_ = sharedValues
 	}
 	copy(local, sharedValues)
-	clear(local)
+	clear(local[:1])
 
 	copy := func([]int, []int) int { return 0 }
 	copy(sharedValues, local)
