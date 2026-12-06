@@ -3,7 +3,9 @@ package noemptyinterface
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
@@ -14,37 +16,67 @@ import (
 
 const diagnosticMessage = "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
 
-// Analyzer reports empty interfaces outside required external method signatures.
+// Analyzer reports empty interface types except in method signatures that a
+// standard library interface requires or the allowlist permits.
 var Analyzer = &analysis.Analyzer{
 	Name:     "noemptyinterface",
-	Doc:      "report empty interface types except in signatures required by implemented external interfaces",
+	Doc:      "report empty interface types except in method signatures that a standard library interface requires or the allowlist permits",
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      run,
 }
 
+// Each entry in allowedMethodSignatures needs an owner-approved reason.
+var allowedMethodSignatures = []struct {
+	name      string
+	signature *types.Signature
+	reason    string
+}{
+	{
+		name: "As",
+		signature: types.NewSignatureType(nil, nil, nil,
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", types.Universe.Lookup("any").Type())),
+			types.NewTuple(types.NewVar(token.NoPos, nil, "", types.Typ[types.Bool])),
+			false,
+		),
+		reason: "errors.As calls this method through an interface declared inside a function, so no package-level interface states the contract.",
+	},
+}
+
+// A generic receiver must implement the interface for all type arguments.
+// In the corpus only, a standard library package gets
+// findings for contracts from packages with the same first path element, such
+// as database/sql and database/sql/driver.
 func run(pass *analysis.Pass) (any, error) {
 	// Only a method signature with an empty interface needs a contract lookup.
-	interfaces := sync.OnceValue(func() []*types.Interface {
-		return append(importedInterfaces(pass.Pkg), referencedInterfaces(pass)...)
-	})
+	interfaces := sync.OnceValue(func() []*types.Interface { return standardInterfaces(pass.Pkg) })
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for cursor := range files.Root().Preorder((*ast.Ident)(nil), (*ast.InterfaceType)(nil)) {
 		if !isEmptyInterface(pass.TypesInfo, cursor.Node()) {
 			continue
 		}
 		method := signatureMethod(pass.TypesInfo, cursor)
-		if method == nil || !requiredExternalSignature(method, interfaces(), pass.TypesInfo) {
-			pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
+		if method != nil && (listedSignature(method) || requiredStandardSignature(method, interfaces())) {
+			continue
 		}
+		pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
 	}
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
+}
+
+func listedSignature(method *types.Func) bool {
+	for _, allowed := range allowedMethodSignatures {
+		if method.Name() == allowed.name && types.Identical(method.Type(), allowed.signature) {
+			return true
+		}
+	}
+	return false
 }
 
 func signatureMethod(info *types.Info, cursor inspector.Cursor) *types.Func {
 	for enclosing := range cursor.Enclosing((*ast.FuncDecl)(nil)) {
 		decl, _ := enclosing.Node().(*ast.FuncDecl)
 		pos := cursor.Node().Pos()
-		// The external contract requires the signature but not the receiver declaration or body.
+		// The contract requires the signature but not the receiver declaration or body.
 		if decl.Recv == nil || pos < decl.Type.Pos() || pos >= decl.Type.End() {
 			return nil
 		}
@@ -81,12 +113,14 @@ func denotesEmptyInterface(identifier *ast.Ident, typeInfo *types.Info) bool {
 	return isInterface && interfaceType.Empty()
 }
 
-// importedInterfaces walks transitive imports because an external method contract
-// can come from a package that the source does not import directly. Type identity
-// and implementation checks keep the exception limited to required signatures.
-func importedInterfaces(pkg *types.Package) []*types.Interface {
+func standardInterfaces(pkg *types.Package) []*types.Interface {
+	own, _, _ := strings.Cut(pkg.Path(), "/")
 	var interfaces []*types.Interface
 	for _, imported := range typeutil.Dependencies(pkg.Imports()...) {
+		first, _, _ := strings.Cut(imported.Path(), "/")
+		if strings.Contains(first, ".") || first == own {
+			continue
+		}
 		interfaces = append(interfaces, packageInterfaces(imported)...)
 	}
 	return interfaces
@@ -107,135 +141,7 @@ func packageInterfaces(pkg *types.Package) []*types.Interface {
 	return interfaces
 }
 
-// Referenced types include instances and anonymous API types that are not in
-// package scopes. Inspect each such type once without walking imports again.
-func referencedInterfaces(pass *analysis.Pass) []*types.Interface {
-	collector := interfaceCollector{pkg: pass.Pkg, seen: make(map[types.Type]bool)}
-	for identifier, object := range pass.TypesInfo.Uses {
-		if object.Pkg() == nil || object.Pkg() == pass.Pkg {
-			continue
-		}
-		collector.add(object.Type())
-		if instance, ok := pass.TypesInfo.Instances[identifier]; ok {
-			collector.add(instance.Type)
-		}
-	}
-	return collector.interfaces
-}
-
-type interfaceCollector struct {
-	pkg        *types.Package
-	seen       map[types.Type]bool
-	interfaces []*types.Interface
-}
-
-func (c *interfaceCollector) add(typ types.Type) {
-	typ = types.Unalias(typ)
-	if c.seen[typ] {
-		return
-	}
-	c.seen[typ] = true
-
-	switch typ := typ.Underlying().(type) {
-	case *types.Interface:
-		if isExternalInterface(typ, c.pkg) {
-			c.interfaces = append(c.interfaces, typ)
-		}
-	case *types.Signature:
-		c.addSignature(typ)
-	case *types.Struct:
-		c.addFields(typ)
-	case *types.Map:
-		c.add(typ.Key())
-		c.add(typ.Elem())
-	case interface{ Elem() types.Type }:
-		c.add(typ.Elem())
-	}
-}
-
-func (c *interfaceCollector) addSignature(signature *types.Signature) {
-	for parameter := range signature.TypeParams().TypeParams() {
-		c.add(parameter.Constraint())
-	}
-	for parameter := range signature.Params().Variables() {
-		c.add(parameter.Type())
-	}
-	for result := range signature.Results().Variables() {
-		c.add(result.Type())
-	}
-}
-
-func (c *interfaceCollector) addFields(structure *types.Struct) {
-	for field := range structure.Fields() {
-		if field.Exported() {
-			c.add(field.Type())
-		}
-	}
-}
-
-func isExternalInterface(iface *types.Interface, pkg *types.Package) bool {
-	if iface.NumMethods() == 0 {
-		return false
-	}
-	// Instantiating an external function can substitute a locally declared interface.
-	for method := range iface.Methods() {
-		if method.Pkg() == pkg {
-			return false
-		}
-	}
-	return true
-}
-
-func requiredExternalSignature(method *types.Func, interfaces []*types.Interface, info *types.Info) bool {
-	if requiredExternalMethod(method, interfaces) {
-		return true
-	}
-	signature, _ := method.Type().(*types.Signature)
-	if signature.RecvTypeParams().Len() == 0 {
-		return false
-	}
-	// Expression types include receivers with inferred type arguments.
-	receiver := namedReceiver(signature.Recv().Type()).Origin()
-	for _, expression := range info.Types {
-		if matchesReceiverInstance(expression.Type, receiver, method, interfaces) {
-			return true
-		}
-	}
-	return false
-}
-
-func matchesReceiverInstance(typ types.Type, receiver *types.Named, method *types.Func, interfaces []*types.Interface) bool {
-	if tuple, ok := typ.(*types.Tuple); ok {
-		return tupleHasReceiverInstance(tuple, receiver, method, interfaces)
-	}
-	instance := namedReceiver(typ)
-	if instance == nil || instance.Origin() != receiver {
-		return false
-	}
-	object, _, _ := types.LookupFieldOrMethod(instance, true, method.Pkg(), method.Name())
-	concrete, ok := object.(*types.Func)
-	return ok && concrete.Origin() == method && requiredExternalMethod(concrete, interfaces)
-}
-
-func tupleHasReceiverInstance(tuple *types.Tuple, receiver *types.Named, method *types.Func, interfaces []*types.Interface) bool {
-	for result := range tuple.Variables() {
-		if matchesReceiverInstance(result.Type(), receiver, method, interfaces) {
-			return true
-		}
-	}
-	return false
-}
-
-func namedReceiver(typ types.Type) *types.Named {
-	typ = types.Unalias(typ)
-	if pointer, ok := typ.(*types.Pointer); ok {
-		typ = types.Unalias(pointer.Elem())
-	}
-	named, _ := typ.(*types.Named)
-	return named
-}
-
-func requiredExternalMethod(method *types.Func, interfaces []*types.Interface) bool {
+func requiredStandardSignature(method *types.Func, interfaces []*types.Interface) bool {
 	signature, _ := method.Type().(*types.Signature)
 	receiver := signature.Recv().Type()
 	for _, iface := range interfaces {

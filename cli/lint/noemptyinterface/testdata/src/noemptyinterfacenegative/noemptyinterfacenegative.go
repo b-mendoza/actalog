@@ -1,14 +1,15 @@
 package noemptyinterfacenegative
 
 import (
+	"database/sql"
 	"database/sql/driver"
-
-	"contract"
 )
 
-type any int
-
-var shadowed any
+func shadowed() {
+	type any int
+	var value any
+	_ = value
+}
 
 type nonEmpty interface {
 	M()
@@ -20,66 +21,20 @@ func (completeRows) Next(values []driver.Value) error { return nil }
 func (*completeRows) Columns() []string               { return nil }
 func (*completeRows) Close() error                    { return nil }
 
-type adapter struct{}
+type scanner struct{}
 
-func (adapter) Scan(value interface{}) {}
-func (adapter) Put(value int)          {}
+func (*scanner) Scan(src any) error { return nil }
 
-var _ contract.Receiver[int] = adapter{}
+var _ sql.Scanner = (*scanner)(nil)
 
-type genericAdapter[T ~int] struct{}
+type genericScanner[T ~int] struct{}
 
-func (genericAdapter[T]) Scan(value interface{}) {}
-func (genericAdapter[T]) Put(value T)            {}
+func (*genericScanner[T]) Scan(src any) error { return nil }
 
-var _ contract.Receiver[int] = genericAdapter[int]{}
+var _ sql.Scanner = (*genericScanner[int])(nil)
 
-type plain struct{}
+type asError struct{}
 
-func (plain) Receive(value interface{}) {}
+func (asError) Error() string { return "" }
 
-func use() { contract.Register(plain{}) }
-
-type collector struct{}
-
-func (*collector) Collect(value interface{}) {}
-func (*collector) Number(value int)          {}
-
-func useCollectors() { contract.RegisterAll[int](&collector{}) }
-
-type handler struct{}
-
-func (handler) Handle(value interface{}) {}
-
-func useOptions(options contract.Options) {
-	options.Handlers["handler"] = handler{}
-}
-
-type server struct{}
-
-func (server) Serve(value interface{}) {}
-
-var _ = contract.HandlerOption{server{}}
-
-type acceptor struct{}
-
-func (acceptor) Accept(value interface{}) {}
-
-func useAcceptor() { contract.RegisterConstrained[acceptor]() }
-
-type builtCollector[T ~int] struct{}
-
-func (*builtCollector[T]) Collect(value interface{}) {}
-func (*builtCollector[T]) Number(value T)            {}
-
-func newCollectors[T ~int](value T) (*builtCollector[T], *builtCollector[T]) {
-	return &builtCollector[T]{}, &builtCollector[T]{}
-}
-
-func useBuiltCollectors() { contract.RegisterAll[int](newCollectors(1)) }
-
-type nonBasic struct{}
-
-func (nonBasic) Required(value interface{}) {}
-
-var _ = contract.RegisterNonBasic[nonBasic]
+func (asError) As(target any) bool { return false }
