@@ -74,8 +74,9 @@ func isComparison(value inspector.Cursor) bool {
 	case *ast.SwitchStmt:
 		return value.ParentEdgeKind() == edge.SwitchStmt_Tag
 	case *ast.CaseClause:
-		stmt, _ := value.Parent().Parent().Parent().Node().(*ast.SwitchStmt)
-		return stmt != nil && stmt.Tag != nil
+		// A case without a switch tag compares its value with true.
+		_, isExpressionSwitch := value.Parent().Parent().Parent().Node().(*ast.SwitchStmt)
+		return isExpressionSwitch
 	default:
 		return false
 	}

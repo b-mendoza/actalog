@@ -76,6 +76,14 @@ func comparePanicValueInCase(want any) {
 	}
 }
 
+func comparePanicValueInTaglessCase() {
+	recovered := recover()
+	switch {
+	case recovered:
+		return
+	}
+}
+
 func shadowedRecover() string {
 	recover := func() string { return "not a builtin" }
 	return recover()
