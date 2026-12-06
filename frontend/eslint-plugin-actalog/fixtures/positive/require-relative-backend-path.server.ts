@@ -10,6 +10,7 @@ export function request(signal: AbortSignal, id: string) {
   client.patch("/", { signal });
   client("/api/health", { signal });
   client.query("/api/health", { signal });
+  readBindings().valueOf();
 }
 export function unrelated(
   client: KyInstance,

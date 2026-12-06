@@ -12,6 +12,7 @@ export function request(signal: AbortSignal, options: Options) {
   client.delete("/api/uploads", { signal: null });
   client("/api/health", { signal });
   client.query("/api/health", { signal });
+  readBindings().valueOf();
 }
 export function unrelated(
   client: KyInstance,

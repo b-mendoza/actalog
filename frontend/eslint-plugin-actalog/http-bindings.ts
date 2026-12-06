@@ -68,6 +68,7 @@ const HTTP_MEMBER_KINDS: Partial<
   Record<HttpBindingKind, Readonly<Record<string, HttpBindingKind>>>
 > = {
   "app-bindings-module": { getAppBindings: "bindings-getter" },
+  bindings: { httpClient: "backend-client" },
   "ky-module": { default: "ky" },
   "factory-module": { createHttpClient: "factory" },
   ky: { create: "factory", extend: "factory" },
@@ -78,8 +79,10 @@ const getHttpMemberKind = (
   property: string | null,
 ): HttpBindingKind | null => {
   if (objectKind == null || property == null) return null;
-  if (objectKind === "bindings") return "backend-client";
-  return HTTP_MEMBER_KINDS[objectKind]?.[property] ?? null;
+  const members = HTTP_MEMBER_KINDS[objectKind];
+  return members != null && Object.hasOwn(members, property)
+    ? (members[property] ?? null)
+    : null;
 };
 
 // An import from another module can be a re-export of the bindings getter.

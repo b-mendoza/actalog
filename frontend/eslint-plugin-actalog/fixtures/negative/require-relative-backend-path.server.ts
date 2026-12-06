@@ -12,6 +12,8 @@ export function request(signal: AbortSignal, backendUrl: string, path: string) {
   client.get("/\t/other.example", { signal });
   client.get("/\r\n/other.example", { signal });
   readBindings().httpClient("https://backend.test/api/health", { signal });
+  const alias = client;
+  alias("https://backend.test/api/health", { signal });
   client.query("https://backend.test/api/health", { signal });
   // @ts-expect-error TS2554: The fixture checks a missing path argument.
   readBindings().httpClient.get();
