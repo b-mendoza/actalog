@@ -19,7 +19,7 @@ func configuredClient(timeout time.Duration) *http.Client {
 
 type clientPtr *http.Client
 
-var positional = []clientPtr{{nil, nil, nil, time.Second}}
+var definedPointer = []clientPtr{{}}
 var positionalPlainPointer = []*http.Client{{nil, nil, nil, time.Second}}
 
 func clients(transport http.RoundTripper) (*http.Client, Client, *Client) {
