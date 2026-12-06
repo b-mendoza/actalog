@@ -8,6 +8,7 @@ export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
 export const PARSER_MARKER_KEY = "__oxlintParityParserKind";
 
 const CASE_HASH_HEX_LENGTH = 16;
+const STRING_COLLATOR = new Intl.Collator("en");
 const jsonArraySchema = z.array(z.json());
 const jsonRecordSchema = z.record(z.string().min(1), z.json());
 
@@ -144,13 +145,50 @@ const mergeRecords = (input: {
     : { ...input.base, ...input.override };
 };
 
+const compareObjectKeys = (left: string, right: string): number => {
+  const collated = STRING_COLLATOR.compare(left, right);
+  if (collated !== 0) {
+    return collated;
+  }
+  if (left < right) {
+    return -1;
+  }
+  return left > right ? 1 : 0;
+};
+
+const sortKeysDeep = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map((item) => sortKeysDeep(item));
+  }
+  if (isRecord(value)) {
+    const sorted: Record<string, unknown> = {};
+    const entries = Object.entries(value).toSorted(([left], [right]) =>
+      compareObjectKeys(left, right),
+    );
+    for (const [key, item] of entries) {
+      if (item !== undefined) {
+        sorted[key] = sortKeysDeep(item);
+      }
+    }
+    return sorted;
+  }
+  return value;
+};
+
+const hasEntries = (
+  record: Readonly<Record<string, unknown>> | undefined,
+): record is Readonly<Record<string, unknown>> =>
+  record != null && Object.keys(record).length > 0;
+
 const computeCaseHash = (payload: {
   readonly code: string;
   readonly filename?: string;
+  readonly globals?: unknown;
   readonly jsx?: boolean;
   readonly kind: "valid" | "invalid";
   readonly options: readonly unknown[];
   readonly rule: string;
+  readonly settings?: unknown;
   readonly sourceType?: CapturedCase["sourceType"];
 }): string =>
   createHash("sha256")
@@ -212,7 +250,9 @@ const toJsonRecord = (
     return undefined;
   }
   const parsed = jsonRecordSchema.safeParse(roundTripJson(value));
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success && Object.keys(parsed.data).length > 0
+    ? parsed.data
+    : undefined;
 };
 
 const toJsonOptions = (value: unknown): CapturedCase["options"] => {
@@ -270,9 +310,11 @@ const buildNormalizedCase = (
   const caseHash = computeCaseHash({
     ...optionalMetadata,
     code,
+    ...(hasEntries(globals) && { globals: sortKeysDeep(globals) }),
     kind: meta.kind,
     options,
     rule: meta.ruleName,
+    ...(hasEntries(settings) && { settings: sortKeysDeep(settings) }),
   });
 
   return {

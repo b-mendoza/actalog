@@ -52,11 +52,11 @@ interface EvaluatedGroup {
 }
 
 const buildGroupKey = (testCase: CapturedCase): string =>
-  JSON.stringify({
-    globals: testCase.globals ?? null,
-    options: canonicalizeOptions(testCase.options),
-    settings: testCase.settings ?? null,
-  });
+  canonicalizeOptions([
+    testCase.globals ?? null,
+    testCase.options,
+    testCase.settings ?? null,
+  ]);
 
 const groupCases = (cases: readonly CapturedCase[]): readonly CaseGroup[] => {
   const groups = new Map<string, CaseGroup>();

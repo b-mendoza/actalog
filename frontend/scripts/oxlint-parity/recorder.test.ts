@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -6,8 +7,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { captureFromFiles } from "./recorder.ts";
 
+const CASE_HASH_HEX_LENGTH = 16;
 const EXPECTED_VALID_COUNT = 2;
 const EXPECTED_INVALID_COUNT = 2;
+const EXPECTED_IDENTITY_CASE_COUNT = 6;
 const temporaryDirectories: string[] = [];
 
 const createTemporaryFixtureDirectory = async () => {
@@ -124,5 +127,77 @@ describe("upstream RuleTester stub recorder", () => {
     );
     expect.assert(customParserCase != null);
     expect(customParserCase.hasCustomParser).toBe(true);
+  });
+
+  it("hashes globals and order-independent nested settings while preserving legacy hashes", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "identity-rule.test.mjs");
+
+    await writeFile(
+      testFile,
+      [
+        'import { RuleTester } from "eslint";',
+        "const rule = { meta: {}, create: () => ({}) };",
+        "new RuleTester().run('identity-rule', rule, {",
+        "  valid: [",
+        "    'const plain = 1;',",
+        "    { code: 'const plain = 1;', languageOptions: { globals: { foo: 'readonly' } } },",
+        "    { code: 'const plain = 1;', languageOptions: { globals: { foo: 'writable' } } },",
+        "    { code: 'const plain = 1;', settings: { nested: { b: 2, a: 1 }, list: [{ y: 2, x: 1 }, { w: 4, z: 3 }] } },",
+        "    { code: 'const plain = 1;', settings: { list: [{ x: 1, y: 2 }, { z: 3, w: 4 }], nested: { a: 1, b: 2 } } },",
+        "    { code: 'const plain = 1;', settings: { list: [{ z: 3, w: 4 }, { x: 1, y: 2 }], nested: { a: 1, b: 2 } } },",
+        "  ],",
+        "  invalid: [],",
+        "});",
+      ].join("\n"),
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "identity-rule" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(captured.cases).toHaveLength(EXPECTED_IDENTITY_CASE_COUNT);
+
+    const [
+      plainCase,
+      readonlyGlobalCase,
+      writableGlobalCase,
+      settingsFirstOrderCase,
+      settingsSwappedKeyOrderCase,
+      settingsSwappedArrayOrderCase,
+    ] = captured.cases;
+    expect.assert(plainCase != null);
+    expect.assert(readonlyGlobalCase != null);
+    expect.assert(writableGlobalCase != null);
+    expect.assert(settingsFirstOrderCase != null);
+    expect.assert(settingsSwappedKeyOrderCase != null);
+    expect.assert(settingsSwappedArrayOrderCase != null);
+
+    const expectedLegacyHash = createHash("sha256")
+      .update(
+        JSON.stringify({
+          code: "const plain = 1;",
+          kind: "valid",
+          options: [],
+          rule: "identity-rule",
+        }),
+      )
+      .digest("hex")
+      .slice(0, CASE_HASH_HEX_LENGTH);
+
+    expect(plainCase.caseHash).toBe(expectedLegacyHash);
+    expect(readonlyGlobalCase.caseHash).not.toBe(plainCase.caseHash);
+    expect(writableGlobalCase.caseHash).not.toBe(readonlyGlobalCase.caseHash);
+
+    expect(settingsFirstOrderCase.caseHash).not.toBe(plainCase.caseHash);
+    expect(settingsSwappedKeyOrderCase.caseHash).toBe(
+      settingsFirstOrderCase.caseHash,
+    );
+    expect(settingsSwappedArrayOrderCase.caseHash).not.toBe(
+      settingsFirstOrderCase.caseHash,
+    );
   });
 });

@@ -15,6 +15,7 @@ import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import { loadSourcesConfig } from "./sources.ts";
 
 const REACT_HOOKS_PIN = 11;
+const EXPECTED_PAIR_COUNT = 2;
 
 const createTestWorkspace = async (
   oxlintRules: Record<string, unknown>,
@@ -217,5 +218,82 @@ new RuleTester().run("no-var", {}, {
     );
     expect.assert(noVariableResult != null);
     expect(noVariableResult.unsupportedOptionGroups).toHaveLength(1);
+  });
+
+  it("compares same-code cases that differ only in globals or settings", async () => {
+    const workspaceDirectory = await createTestWorkspace({
+      "jsx-a11y/alt-text": "error",
+      "no-implicit-globals": "error",
+    });
+    await writeCachedUpstreamRuleFile(workspaceDirectory, "eslint", [
+      "tests/lib/rules/no-implicit-globals.js",
+      `const { RuleTester } = require("eslint");
+new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-implicit-globals", {}, {
+  valid: [],
+  invalid: [
+    { code: "foo = 1;", errors: [{ message: "leak" }] },
+    { code: "foo = 1;", languageOptions: { globals: { foo: "readonly" } }, errors: [{ message: "readonly" }] },
+  ],
+});`,
+    ]);
+    await writeCachedUpstreamRuleFile(workspaceDirectory, "jsx-a11y-x", [
+      "__tests__/src/rules/alt-text.spec.js",
+      `const { RuleTester } = require("eslint");
+new RuleTester({ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } }).run("alt-text", {}, {
+  valid: [],
+  invalid: [
+    { code: "<Picture />;", settings: { "jsx-a11y-x": { components: { Picture: "img" } } }, errors: [{ message: "alt" }] },
+    { code: "<Picture />;", settings: { "jsx-a11y-x": { components: { Picture: "img", Photo: "img" } } }, errors: [{ message: "alt" }] },
+  ],
+});`,
+    ]);
+
+    const globalsReportPath = path.join(workspaceDirectory, "globals.json");
+    const globalsRun = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "no-implicit-globals",
+      "--json",
+      globalsReportPath,
+    ]);
+    expect(globalsRun.exitCode).toBe(0);
+    const globalsReport = await readCliReport(globalsReportPath);
+    expect(globalsReport.pluginCoverage).toEqual([
+      {
+        captured: EXPECTED_PAIR_COUNT,
+        compared: EXPECTED_PAIR_COUNT,
+        plugin: "eslint",
+      },
+    ]);
+    const globalsRule = globalsReport.ruleResults.find(
+      (rule) => rule.oxlintRuleId === "no-implicit-globals",
+    );
+    expect.assert(globalsRule != null);
+    expect(globalsRule.agreeCount).toBe(EXPECTED_PAIR_COUNT);
+    expect(globalsRule.findings).toEqual([]);
+
+    const settingsReportPath = path.join(workspaceDirectory, "settings.json");
+    const settingsRun = await runParityProcess(workspaceDirectory, [
+      "--offline",
+      "--rule",
+      "jsx-a11y/alt-text",
+      "--json",
+      settingsReportPath,
+    ]);
+    expect(settingsRun.exitCode).toBe(0);
+    const settingsReport = await readCliReport(settingsReportPath);
+    expect(settingsReport.pluginCoverage).toEqual([
+      {
+        captured: EXPECTED_PAIR_COUNT,
+        compared: EXPECTED_PAIR_COUNT,
+        plugin: "jsx-a11y-x",
+      },
+    ]);
+    const settingsRule = settingsReport.ruleResults.find(
+      (rule) => rule.oxlintRuleId === "jsx-a11y/alt-text",
+    );
+    expect.assert(settingsRule != null);
+    expect(settingsRule.agreeCount).toBe(EXPECTED_PAIR_COUNT);
+    expect(settingsRule.findings).toEqual([]);
   });
 });
