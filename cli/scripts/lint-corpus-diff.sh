@@ -21,14 +21,10 @@ go -C "$service_dir" build -mod=readonly -o "$temp_dir/head-analyzers" ./lint/cm
 go -C "$service_dir" build -mod=readonly -o "$temp_dir/normalize" ./scripts/lint_corpus_normalize.go
 
 run_analyzers() {
-  local binary="$1" pattern="$2" status
+  local binary="$1" pattern="$2" status=0
   shift 2
   printf 'Run %s analyzers on %s.\n' "$binary" "$pattern" >&2
-  if (cd "$service_dir" && GOFLAGS="$flags" "$temp_dir/$binary-analyzers" -json "$@") > "$temp_dir/findings.json"; then
-    status=0
-  else
-    status=$?
-  fi
+  (cd "$service_dir" && GOFLAGS="$flags" "$temp_dir/$binary-analyzers" -json "$@") > "$temp_dir/findings.json" || status=$?
   if [[ $status != 0 && $status != 3 ]]; then
     printf 'The %s analyzers failed on %s (exit %s).\n' "$binary" "$pattern" "$status" >&2
     return "$status"
