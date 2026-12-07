@@ -81,10 +81,8 @@ func takesResponseWriter(info *types.Info, call *ast.CallExpr, calleeType types.
 	}
 	for index := range fixedParams {
 		parameter := signature.Params().At(index).Type()
-		if types.Implements(parameter, writerType) {
-			return true
-		}
-		if index < len(call.Args) && isWriterArgument(info.TypeOf(call.Args[index]), parameter, writerType) {
+		if types.Implements(parameter, writerType) ||
+			index < len(call.Args) && isWriterArgument(info.TypeOf(call.Args[index]), parameter, writerType) {
 			return true
 		}
 	}
