@@ -80,7 +80,7 @@ const RESULT_UNWRAP_METHODS = [
 const WITH_CLIENT_NEGATIVE_COUNT = 5;
 const clientMessage = (source: string) =>
   `\`${source}\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`;
-const clientMessages = (...sources: string[]) =>
+const clientCalls = (...sources: string[]) =>
   sources.map((source) => clientMessage(source));
 
 export const fixtureCases: readonly FixtureCase[] = [
@@ -238,17 +238,15 @@ export const fixtureCases: readonly FixtureCase[] = [
     "no-module-scope-http-client",
     "no-module-scope-http-client.ts",
     [
-      ...clientMessages("request.extend", "alias.create", "buildClient"),
-      clientMessage("httpClients.createHttpClient"),
-      clientMessage("kyModule.default.create"),
-      ...clientMessages("makeClient", "shared.extend", "shared.create", "make"),
-      ...clientMessages("bridgedCreateHttpClient", "buildWrappedClient"),
+      ...clientCalls("request.extend", "alias.create", "buildClient"),
+      ...clientCalls("httpClients.createHttpClient", "kyModule.default.create"),
+      ...clientCalls("makeClient", "shared.extend", "shared.create", "make"),
+      ...clientCalls("bridgedCreateHttpClient", "buildWrappedClient"),
       ...repeat(clientMessage("withClient"), WITH_CLIENT_NEGATIVE_COUNT),
-      ...clientMessages("withSecondDefault", "withSecondDefault"),
-      ...clientMessages("withTwoDefaults", "withBodyFactory"),
-      clientMessage("withNestedDefault"),
+      ...clientCalls("withSecondDefault", "withSecondDefault"),
+      ...clientCalls("withTwoDefaults", "withBodyFactory", "withNestedDefault"),
       clientMessage("clientsWithDefault"),
-      ...clientMessages("clientsWithNestedDefault", "choose", "build"),
+      ...clientCalls("clientsWithNestedDefault", "choose", "build"),
     ],
   ],
   ["no-module-scope-http-client", "backend-request-scope.server.test.ts", []],
