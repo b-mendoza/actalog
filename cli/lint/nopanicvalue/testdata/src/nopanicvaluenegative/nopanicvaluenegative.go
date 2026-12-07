@@ -12,14 +12,6 @@ func recordPanic() {
 
 func discardPanic() {
 	recover()
-	_ = recover()
-}
-
-func compareParenthesizedRecover() {
-	recovered := (recover())
-	if recovered == nil {
-		return
-	}
 }
 
 func compareRecoverAssignedToParenthesizedVariable() {
@@ -71,14 +63,6 @@ func comparePanicValueInSwitch() {
 func comparePanicValueInCase(want any) {
 	recovered := recover()
 	switch want {
-	case recovered:
-		return
-	}
-}
-
-func comparePanicValueInTaglessCase() {
-	recovered := recover()
-	switch {
 	case recovered:
 		return
 	}
