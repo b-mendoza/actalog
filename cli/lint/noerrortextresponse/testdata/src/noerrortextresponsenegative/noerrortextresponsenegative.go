@@ -46,13 +46,6 @@ func writeCallbackText(w http.ResponseWriter, message func() string) {
 	http.Error(w, message(), http.StatusInternalServerError)
 }
 
-func callbackWithAudit(w http.ResponseWriter, err error) {
-	writeCallbackText(w, func() string {
-		fmt.Println(err.Error())
-		return "fixed"
-	})
-}
-
 func callbackWithNestedReturn(w http.ResponseWriter, err error) {
 	writeCallbackText(w, func() string {
 		auditText := func() string { return err.Error() }
@@ -102,8 +95,6 @@ type recorderWriter struct {
 
 func (*recorderWriter) Header() http.Header { return nil }
 func (*recorderWriter) WriteHeader(int)     {}
-
-func record(w recorderWriter, err error) { w.Record(err.Error()) }
 
 func recordPointer(w *recorderWriter, err error) { w.Record(err.Error()) }
 
