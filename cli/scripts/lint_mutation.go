@@ -241,15 +241,18 @@ func reviewReport(results report, sourceRoot string) error {
 		return errors.New("Gremlins did not report analyzer mutations")
 	}
 
-	printRows := func(prefix string, rows []string) {
-		slices.Sort(rows)
-		for _, row := range rows {
-			fmt.Printf("%s: %s\n", prefix, row)
-		}
+	slices.Sort(survivors.unreviewed)
+	for _, row := range survivors.unreviewed {
+		fmt.Printf("Unreviewed survivor: %s\n", row)
 	}
-	printRows("Unreviewed survivor", survivors.unreviewed)
-	printRows("Unreviewed uncovered mutant", uncovered.unreviewed)
-	printRows("Mutant to review again", reviewAgain)
+	slices.Sort(uncovered.unreviewed)
+	for _, row := range uncovered.unreviewed {
+		fmt.Printf("Unreviewed uncovered mutant: %s\n", row)
+	}
+	slices.Sort(reviewAgain)
+	for _, row := range reviewAgain {
+		fmt.Printf("Mutant to review again: %s\n", row)
+	}
 	fmt.Printf("Killed: %d. Reviewed survivors: %d. Unreviewed survivors: %d. Survivors to review again: %d. "+
 		"Reviewed uncovered mutants: %d. Unreviewed uncovered mutants: %d. Uncovered mutants to review again: %d. "+
 		"Timed out: %d. Not viable: %d.\n",
