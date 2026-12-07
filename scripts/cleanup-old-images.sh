@@ -19,5 +19,5 @@ jq -r '
 ' <<<"$images"
 
 # Normalize child failures so exit 255 cannot stop xargs early.
-jq --raw-output0 '.[5:][].id' <<<"$images" |
+jq -j '.[5:][].id + "\u0000"' <<<"$images" |
   xargs -0 -P 0 -I {} bash -c '"$@" || exit 1' _ "${vcr[@]}" image rm "$repository" {} "${target[@]}" --yes
