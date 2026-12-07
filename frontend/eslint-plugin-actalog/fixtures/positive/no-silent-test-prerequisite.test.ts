@@ -89,3 +89,37 @@ bridgedTest("re-exported test with assertion", () => {
   const ready = true;
   expect(ready).toBeTruthy();
 });
+
+const check = test.each(["/health"]);
+check("asserts the endpoint in an aliased parameterized test", (url) => {
+  expect(url).toBeTruthy();
+  expect(url).toBe("/health");
+});
+
+const localTest = {
+  each:
+    (values: boolean[]) =>
+    (_name: string, callback: (ready: boolean) => void) =>
+      values.forEach(callback),
+};
+const localCheck = localTest.each([false]);
+localCheck("aliased local chain is not Vitest", (ready) => {
+  if (!ready) return;
+});
+
+let mutableCheck = test.each([false]);
+mutableCheck("does not follow mutable registrations", (ready) => {
+  if (!ready) return;
+});
+mutableCheck = test.each([true]);
+
+const storedCallback = (url: string) => {
+  if (!url) return;
+};
+check("does not follow stored callbacks", storedCallback);
+
+const buildCheck = () => test.each([false]);
+const helperCheck = buildCheck();
+helperCheck("does not follow helper results", (ready) => {
+  if (!ready) return;
+});

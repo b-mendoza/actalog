@@ -5,6 +5,7 @@ import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
 import { doesReferToModuleExport } from "../type-queries.ts";
 import {
+  constValue,
   functionOwner,
   getReferencedVariable,
   isTestFile,
@@ -15,28 +16,28 @@ const TEST_APIS = [
   { moduleName: "vitest", exportName: "it" },
 ] as const;
 
-const isTestApiName = (name: string | null): boolean =>
-  name === "it" || name === "test";
+const isGlobalTestApi = (node: TSESTree.Node, context: RuleContext): boolean =>
+  node.type === AST_NODE_TYPES.Identifier &&
+  (node.name === "it" || node.name === "test") &&
+  (getReferencedVariable(node, context.sourceCode)?.defs.length ?? 0) === 0;
 
 const isVitestTestApi = (node: TSESTree.Node, context: RuleContext): boolean =>
   TEST_APIS.some((target) => doesReferToModuleExport(node, context, target));
 
 const isTestApiCallChain = (
-  node: TSESTree.Expression | TSESTree.Super,
+  expression: TSESTree.Expression | TSESTree.Super,
   context: RuleContext,
+  seen = new Set<TSESLint.Scope.Variable>(),
 ): boolean => {
+  const node = constValue(expression, context.sourceCode, seen);
   if (node.type === AST_NODE_TYPES.CallExpression) {
-    return isTestApiCallChain(node.callee, context);
+    return isTestApiCallChain(node.callee, context, seen);
   }
   if (isVitestTestApi(node, context)) return true;
   if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return isTestApiCallChain(node.object, context);
+    return isTestApiCallChain(node.object, context, seen);
   }
-  return (
-    node.type === AST_NODE_TYPES.Identifier &&
-    isTestApiName(node.name) &&
-    (getReferencedVariable(node, context.sourceCode)?.defs.length ?? 0) === 0
-  );
+  return isGlobalTestApi(node, context);
 };
 
 const getEnclosingTestApi = (

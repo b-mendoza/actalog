@@ -101,3 +101,14 @@ bridgedTest("returns from a re-exported test", () => {
 bridge.it("returns from a re-exported namespace", () => {
   if (!ready) return;
 });
+
+const check = test.each([false]);
+check("returns from an aliased parameterized test", (ready) => {
+  if (!ready) return;
+});
+
+const each = bridge.it.each;
+const bridgedCheck = each([false]);
+bridgedCheck("returns through an alias at each chain step", (ready) => {
+  if (!ready) return;
+});
