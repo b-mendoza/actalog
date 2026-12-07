@@ -1,6 +1,5 @@
 # Use three tab-separated fields: status-prefixed key, analyzer file SHA-256 hash, and reason.
 # Start each key with LIVED: or NOT COVERED:.
-LIVED:lint/httpclienttimeout/httpclienttimeout.go:INVERT_LOGICAL:25:1:"if len(call.Args) != 1 || typeutil.Callee(pass.TypesInfo, call) != types.Universe.Lookup(\"new\") {"	db38b4b5ca7cadf3e63bd0849c8679ad79b41ff4cc257cfd0cd20de21034365b	The builtin new takes one argument. No other valid one-argument call takes http.Client as a type operand.
 LIVED:lint/noemptyinterface/noemptyinterface.go:CONDITIONALS_BOUNDARY:30:1:"if decl.Recv == nil || pos < decl.Type.Pos() || pos >= decl.Type.End() {"	b1a53bcdced0922eb3e3e28e829d1bda90874c0d44153fbc0a626a10fad78c0b	An empty interface node cannot start at the func keyword.
 LIVED:lint/noemptyinterface/noemptyinterface.go:CONDITIONALS_BOUNDARY:54:1:"if ok && iface.IsMethodSet() && iface.NumMethods() > 0 {"	b1a53bcdced0922eb3e3e28e829d1bda90874c0d44153fbc0a626a10fad78c0b	An interface with no methods cannot supply the method that the exemption requires.
 LIVED:lint/noemptyinterface/noemptyinterface.go:CONDITIONALS_BOUNDARY:55:1:"if decl.Recv == nil || pos < decl.Type.Pos() || pos >= decl.Type.End() {"	b1a53bcdced0922eb3e3e28e829d1bda90874c0d44153fbc0a626a10fad78c0b	An empty interface node cannot start at the exclusive end of the signature. A body starts with a brace.

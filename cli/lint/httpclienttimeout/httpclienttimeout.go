@@ -78,7 +78,7 @@ func timeoutField(element ast.Expr, clientType types.Type, index int) ast.Expr {
 }
 
 func reportNewClient(pass *analysis.Pass, call *ast.CallExpr) {
-	if len(call.Args) != 1 || typeutil.Callee(pass.TypesInfo, call) != types.Universe.Lookup("new") {
+	if typeutil.Callee(pass.TypesInfo, call) != types.Universe.Lookup("new") {
 		return
 	}
 	argument := pass.TypesInfo.Types[call.Args[0]]
