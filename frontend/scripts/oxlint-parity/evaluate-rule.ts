@@ -266,6 +266,7 @@ const evaluateCaseGroup = async (
   const oxlintResult = await runOxlintOnGroup({
     cases: group.cases,
     defaultTs: rule.plugin === "typescript-eslint",
+    eslintRuleId,
     ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
     ...(group.globals != null && { globals: group.globals }),
     options: group.options,

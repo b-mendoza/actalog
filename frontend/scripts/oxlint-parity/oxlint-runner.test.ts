@@ -132,4 +132,82 @@ describe("oxlint runner", () => {
     expect(result.reportedHashes.has("explicit-commonjs")).toBe(false);
     expect(result.reportedHashes.has("explicit-script")).toBe(true);
   });
+
+  it("preserves HEAD staging suffixes for nonempty explicit filenames like fixture.vue", async () => {
+    const result = await runOxlintOnGroup({
+      cases: [
+        {
+          caseHash: "vue-no-mode",
+          code: "var v = 1;\n",
+          filename: "fixture.vue",
+          hasCustomParser: false,
+          kind: "invalid" as const,
+          options: [],
+          rule: "no-implicit-globals",
+        },
+        {
+          caseHash: "vue-module",
+          code: "var v = 1;\n",
+          filename: "fixture.vue",
+          hasCustomParser: false,
+          kind: "valid" as const,
+          options: [],
+          rule: "no-implicit-globals",
+          sourceType: "module" as const,
+        },
+      ],
+      options: [],
+      oxlintRuleId: "no-implicit-globals",
+      typeAware: false,
+    });
+
+    expect(result.status).toBe("ok");
+    expect(result.reportedHashes.has("vue-no-mode")).toBe(true);
+    expect(result.reportedHashes.has("vue-module")).toBe(false);
+    expect(result.observedSourceModes.get("vue-no-mode")).toBe("script");
+    expect(result.observedSourceModes.get("vue-module")).toBe("module");
+  });
+
+  it("distinguishes missing plain-JS markers from ineligible fixtures without counting markers as rule reports", async () => {
+    const result = await runOxlintOnGroup({
+      cases: [
+        {
+          caseHash: "suppressed-js",
+          code: "/* oxlint-disable */\nexport const ok = 1;\n",
+          filename: "suppressed.js",
+          hasCustomParser: false,
+          kind: "valid" as const,
+          options: [],
+          rule: "no-var",
+        },
+        {
+          caseHash: "plain-module-js",
+          code: "export const ok = 1;\n",
+          filename: "plain.js",
+          hasCustomParser: false,
+          kind: "valid" as const,
+          options: [],
+          rule: "no-var",
+        },
+        {
+          caseHash: "ineligible-ts",
+          code: "const ok = 1;\n",
+          filename: "typed.ts",
+          hasCustomParser: false,
+          kind: "valid" as const,
+          options: [],
+          rule: "no-var",
+        },
+      ],
+      options: [],
+      oxlintRuleId: "no-var",
+      typeAware: false,
+    });
+
+    expect(result.status).toBe("ok");
+    expect(result.reportedHashes.size).toBe(0);
+    expect(result.observedSourceModes.get("suppressed-js")).toBe("missing");
+    expect(result.observedSourceModes.get("plain-module-js")).toBe("module");
+    expect(result.observedSourceModes.has("ineligible-ts")).toBe(false);
+  });
 });

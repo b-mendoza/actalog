@@ -7,8 +7,21 @@ import process from "node:process";
 
 import * as z from "zod";
 
-import { sanitizeOxlintRelativeFilename } from "./oxlint-source-mode.ts";
-import { KNOWN_FIXTURE_EXTENSIONS } from "./replay-scope.ts";
+import type {
+  ObservedPlainJsSourceMode,
+  PlainJsSourceModeTracker,
+} from "./oxlint-source-mode.ts";
+import {
+  buildSourceModeOxlintConfig,
+  createPlainJsSourceModeTracker,
+  extractSourceModeDiagnostics,
+  recordStagedPlainJsSourceMode,
+  sanitizeOxlintRelativeFilename,
+} from "./oxlint-source-mode.ts";
+import {
+  isPlainJsSourceModeCase,
+  KNOWN_FIXTURE_EXTENSIONS,
+} from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
@@ -71,6 +84,7 @@ const READONLY_GLOBAL_VALUES = new Set<unknown>([
 export interface OxlintGroupInput {
   readonly cases: readonly CapturedCase[];
   readonly defaultTs?: boolean;
+  readonly eslintRuleId?: string;
   readonly fixtureTsconfigBase?: string;
   readonly globals?: Readonly<Record<string, unknown>>;
   readonly options: readonly unknown[];
@@ -81,6 +95,7 @@ export interface OxlintGroupInput {
 
 export interface OxlintGroupResult {
   readonly errorMessage?: string;
+  readonly observedSourceModes: ReadonlyMap<string, ObservedPlainJsSourceMode>;
   readonly parseErrorHashes: ReadonlySet<string>;
   readonly reportedHashes: ReadonlySet<string>;
   readonly status: "ok" | "unsupported-option" | "error";
@@ -155,8 +170,12 @@ const writeTypeAwareTsconfig = async (
 const writeCaseFiles = async (
   temporaryDirectory: string,
   input: OxlintGroupInput,
-): Promise<Map<string, string>> => {
+): Promise<{
+  readonly fileToHash: Map<string, string>;
+  readonly sourceModeTracker: PlainJsSourceModeTracker;
+}> => {
   const fileToHash = new Map<string, string>();
+  const sourceModeTracker = createPlainJsSourceModeTracker();
   const realTemporaryDirectory = await realpath(temporaryDirectory);
 
   if (input.typeAware) {
@@ -168,10 +187,22 @@ const writeCaseFiles = async (
     isTypeAware: input.typeAware,
     knownExtensions: KNOWN_FIXTURE_EXTENSIONS,
   };
+  const eslintRuleId = input.eslintRuleId ?? input.oxlintRuleId;
   await Promise.all(
     input.cases.map(async (testCase, index) => {
       const caseDirectoryName = `case-${String(index)}`;
       const relativePath = sanitizeOxlintRelativeFilename(testCase, flags);
+      recordStagedPlainJsSourceMode(sourceModeTracker, {
+        caseHash: testCase.caseHash,
+        caseIndex: index,
+        isPlainJsEligible:
+          !flags.isDefaultTs &&
+          isPlainJsSourceModeCase(testCase, {
+            eslintRuleId,
+            isTypeAware: input.typeAware,
+          }),
+        relativePath,
+      });
       const fullPath = path.join(
         temporaryDirectory,
         caseDirectoryName,
@@ -192,11 +223,15 @@ const writeCaseFiles = async (
     }),
   );
 
-  return fileToHash;
+  return {
+    fileToHash,
+    sourceModeTracker,
+  };
 };
 
 interface DiagnosticLookupContext {
   readonly fileToHash: ReadonlyMap<string, string>;
+  readonly sourceModeTracker: PlainJsSourceModeTracker;
   readonly temporaryDirectory: string;
 }
 
@@ -275,6 +310,7 @@ const handleOxlintFailure = (execution: OxlintExecution): OxlintGroupResult => {
     errorMessage: isConfigFailure
       ? detail
       : `Oxlint ended with ${termination}${suffix}`,
+    observedSourceModes: new Map(),
     parseErrorHashes: new Set(),
     reportedHashes: new Set(),
     status: isConfigFailure ? "unsupported-option" : "error",
@@ -294,8 +330,14 @@ const parseOxlintExecution = (
   }
 
   const parsed = oxlintOutputSchema.parse(JSON.parse(trimmed));
-  const hashes = collectDiagnosticHashes(parsed.diagnostics, context);
+  const { observedSourceModes, ruleDiagnostics } = extractSourceModeDiagnostics(
+    parsed.diagnostics,
+    (filename) => lookupDiagnosticHash(filename, context),
+    context.sourceModeTracker,
+  );
+  const hashes = collectDiagnosticHashes(ruleDiagnostics, context);
   return {
+    observedSourceModes,
     parseErrorHashes: hashes.parseErrorHashes,
     reportedHashes: hashes.reportedHashes,
     status: "ok",
@@ -347,6 +389,7 @@ export const runOxlintOnGroup = async (
 ): Promise<OxlintGroupResult> => {
   if (input.cases.length === 0) {
     return {
+      observedSourceModes: new Map(),
       parseErrorHashes: new Set(),
       reportedHashes: new Set(),
       status: "ok",
@@ -357,7 +400,10 @@ export const runOxlintOnGroup = async (
     path.join(os.tmpdir(), "oxlint-parity-run-"),
   );
   try {
-    const fileToHash = await writeCaseFiles(temporaryDirectory, input);
+    const { fileToHash, sourceModeTracker } = await writeCaseFiles(
+      temporaryDirectory,
+      input,
+    );
     const normalizedGlobals = normalizeOxlintGlobals(input.globals);
     const normalizedSettings = normalizeOxlintSettings(input.settings);
     const ruleEntry: unknown =
@@ -369,6 +415,7 @@ export const runOxlintOnGroup = async (
       plugins: getOxlintPlugins(input.oxlintRuleId),
       rules: { [input.oxlintRuleId]: ruleEntry },
       ...(normalizedSettings != null && { settings: normalizedSettings }),
+      ...buildSourceModeOxlintConfig(sourceModeTracker),
     };
 
     const configPath = path.join(temporaryDirectory, ".oxlintrc.json");
@@ -381,6 +428,7 @@ export const runOxlintOnGroup = async (
     );
     return parseOxlintExecution(execution, {
       fileToHash,
+      sourceModeTracker,
       temporaryDirectory,
     });
   } finally {

@@ -12,10 +12,9 @@ import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 
 import { runTypeAwareEslintGroup } from "./eslint-type-aware.ts";
+import { shouldEnableJsx, shouldUseTsParser } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 
-const TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
-const JSX_EXTENSIONS = new Set([".jsx", ".tsx"]);
 const WRITABLE_GLOBAL_VALUES = new Set<unknown>([
   true,
   "writable",
@@ -101,40 +100,6 @@ const getRulePluginMap = (
   const pluginName = eslintRuleId.slice(0, slashIndex);
   const plugin = INSTALLED_PLUGINS[pluginName];
   return plugin == null ? {} : { [pluginName]: plugin };
-};
-
-const shouldUseTsParser = (
-  eslintRuleId: string,
-  filename: string | undefined,
-): boolean => {
-  if (
-    eslintRuleId.startsWith("@typescript-eslint/") ||
-    eslintRuleId.startsWith("vitest/") ||
-    eslintRuleId.startsWith("import-x/")
-  ) {
-    return true;
-  }
-  if (filename == null) {
-    return false;
-  }
-  return TS_EXTENSIONS.has(path.extname(filename).toLowerCase());
-};
-
-const shouldEnableJsx = (
-  eslintRuleId: string,
-  testCase: CapturedCase,
-): boolean => {
-  if (
-    testCase.jsx === true ||
-    eslintRuleId.startsWith("jsx-a11y-x/") ||
-    eslintRuleId.startsWith("react-hooks/")
-  ) {
-    return true;
-  }
-  if (testCase.filename != null) {
-    return JSX_EXTENSIONS.has(path.extname(testCase.filename).toLowerCase());
-  }
-  return false;
 };
 
 const normalizeEslintGlobals = (

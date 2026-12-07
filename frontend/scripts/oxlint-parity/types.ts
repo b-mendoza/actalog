@@ -90,6 +90,7 @@ const capturedCaseSchema = z.object({
   sourceType: sourceTypeSchema.optional(),
 });
 export type CapturedCase = z.output<typeof capturedCaseSchema>;
+export type PlainJsSourceType = z.output<typeof sourceTypeSchema>;
 
 const roundTripJson = (value: unknown): unknown => {
   try {
