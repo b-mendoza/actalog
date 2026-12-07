@@ -49,7 +49,8 @@ func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Inte
 	if !callee.IsValue() {
 		return false
 	}
-	if selection := linttype.Selection(info, call.Fun); selection != nil && matchesWriterMethod(selection.Obj(), writerType) {
+	selector, _ := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if selection := info.Selections[selector]; selection != nil && matchesWriterMethod(selection.Obj(), writerType) {
 		receiver := selection.Recv()
 		if types.Implements(receiver, writerType) || types.Implements(types.NewPointer(receiver), writerType) {
 			return true
@@ -219,7 +220,8 @@ func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Nod
 }
 
 func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
-	if selection := linttype.Selection(pass.TypesInfo, call.Fun); selection != nil && selection.Kind() == types.MethodVal {
+	selector, _ := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if selection := pass.TypesInfo.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
 		method := selection.Obj()
 		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
 			pass.Reportf(call.Pos(), diagnosticMessage)
