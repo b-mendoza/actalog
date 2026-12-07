@@ -22,8 +22,6 @@ var Analyzer = &analysis.Analyzer{
 	Run: run,
 }
 
-// A writer receiver alone does not make other methods, such as WriteString, response writes.
-// A method expression can still match if its receiver parameter implements http.ResponseWriter.
 // Corpus measurements support skipping local method aliases and Error method expressions.
 // Callback result tracing follows only direct writes to variables used in a return.
 func run(pass *analysis.Pass) (any, error) {
