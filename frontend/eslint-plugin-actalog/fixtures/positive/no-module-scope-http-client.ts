@@ -45,3 +45,13 @@ export const suppliedNullClient = withSecondDefault("sample", null);
 
 const withOptions = ({ client } = { client: request.create() }) => client.get;
 export const suppliedOptions = withOptions({ client: request });
+
+function* clients() {
+  yield request.create();
+}
+export const iterator = clients();
+
+function* clientsWithDefault(client = request.create()) {
+  yield client;
+}
+export const iteratorWithSuppliedClient = clientsWithDefault(request);

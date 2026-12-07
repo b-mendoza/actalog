@@ -102,20 +102,23 @@ export default defineRule({
         const owner = functionOwner(node);
         if (owner.type === AST_NODE_TYPES.Program) {
           moduleCalls.push(node);
-        } else if (isClientFactory(node.callee, context)) {
-          const index = owner.params.findIndex(
-            (parameter) =>
-              parameter.type === AST_NODE_TYPES.AssignmentPattern &&
-              isWithin(node, parameter.right),
-          );
-          if (index === -1) {
-            creatorsOutsideTopLevelDefaults.add(owner);
-          } else {
-            const indices =
-              factoryDefaultIndices.get(owner) ?? new Set<number>();
-            indices.add(index);
-            factoryDefaultIndices.set(owner, indices);
-          }
+          return;
+        }
+        // Creating a generator iterator runs parameter initializers, not the body.
+        if (owner.generator && isWithin(node, owner.body)) return;
+        if (!isClientFactory(node.callee, context)) return;
+
+        const index = owner.params.findIndex(
+          (parameter) =>
+            parameter.type === AST_NODE_TYPES.AssignmentPattern &&
+            isWithin(node, parameter.right),
+        );
+        if (index === -1) {
+          creatorsOutsideTopLevelDefaults.add(owner);
+        } else {
+          const indices = factoryDefaultIndices.get(owner) ?? new Set<number>();
+          indices.add(index);
+          factoryDefaultIndices.set(owner, indices);
         }
       },
       "Program:exit"() {

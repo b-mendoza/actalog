@@ -61,3 +61,17 @@ const withNestedDefault = ({
   client = request.create(),
 }: { client?: KyInstance } = {}) => client.get;
 export const nestedDefault = withNestedDefault({});
+
+function* clientsWithDefault(client = request.create()) {
+  yield client;
+}
+export const iteratorWithDefault = clientsWithDefault();
+
+function* clientsWithNestedDefault({
+  client = request.create(),
+}: {
+  client?: KyInstance;
+}) {
+  yield client;
+}
+export const iteratorWithNestedDefault = clientsWithNestedDefault({});
