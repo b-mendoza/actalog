@@ -8,10 +8,8 @@ func run(callback func()) {
 	callback()
 }
 
-func inlineLiterals(instance *handler, callbacks map[string]func()) {
+func inlineLiterals(callbacks map[string]func()) {
 	run(func() {})
-	instance.callback = func() {}
-	_ = func() {}
 	_ = handler{callback: func() {}}
 }
 
