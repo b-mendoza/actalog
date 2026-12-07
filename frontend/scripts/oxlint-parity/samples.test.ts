@@ -6,9 +6,9 @@ import { loadKnownMissSamples } from "./samples/load-samples.ts";
 
 const samples = loadKnownMissSamples();
 
-describe("known Oxlint miss samples", () => {
+describe("known Oxlint parity samples", () => {
   it.each(samples)(
-    "$id: ESLint ($eslintRule) reports and Oxlint ($oxlintRule) still misses",
+    "$id: ESLint ($eslintRule) reports and Oxlint ($oxlintRule) yields $expectedOxlint",
     async (sample) => {
       const testCase = {
         caseHash: sample.id,
@@ -27,9 +27,9 @@ describe("known Oxlint miss samples", () => {
       });
 
       expect(
-        eslintResult.reported,
-        `Expected ESLint rule ${sample.eslintRule} to report on sample ${sample.id}`,
-      ).toBe(true);
+        eslintResult,
+        `Expected a clean ESLint run with a ${sample.eslintRule} diagnostic`,
+      ).toEqual({ parseError: false, reported: true });
 
       const oxlintGroup = await runOxlintOnGroup({
         cases: [testCase],
@@ -38,16 +38,19 @@ describe("known Oxlint miss samples", () => {
         typeAware: false,
       });
 
+      const expectedStatus =
+        sample.expectedOxlint === "miss" ? "ok" : "unsupported-option";
       expect(
         oxlintGroup.status,
-        `Oxlint failed unexpectedly for ${sample.id}: ${oxlintGroup.errorMessage ?? ""}`,
-      ).not.toBe("error");
+        `Unexpected Oxlint status for ${sample.id}: ${oxlintGroup.errorMessage ?? ""}`,
+      ).toBe(expectedStatus);
 
-      const hasOxlintReported =
-        oxlintGroup.status === "ok" &&
-        oxlintGroup.reportedHashes.has(sample.id);
       expect(
-        hasOxlintReported,
+        oxlintGroup.parseErrorHashes.has(sample.id),
+        `Oxlint could not parse sample ${sample.id}`,
+      ).toBe(false);
+      expect(
+        oxlintGroup.reportedHashes.has(sample.id),
         `Oxlint now reports ${sample.oxlintRule} on sample ${sample.id}; ownership could move back from ${sample.eslintRule} to Oxlint`,
       ).toBe(false);
     },

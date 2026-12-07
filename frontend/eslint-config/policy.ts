@@ -57,7 +57,7 @@ export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
   "unicorn/prefer-string-raw",
   // Oxlint skips match calls on string literals.
   "unicorn/prefer-regexp-test",
-  // Oxlint skips directory names. ESLint checks them outside src/routes/.
+  // Oxlint rejects directory-check options. ESLint checks directory names outside src/routes/.
   "unicorn/filename-case",
   // The migration drops the scoped ignores for import restrictions.
   "no-restricted-imports",

@@ -33,7 +33,7 @@ const knownMissSampleSchema = z.object({
   code: z.string(),
   description: z.string().trim().min(1),
   eslintRule: z.string().trim().min(1),
-  expectedOxlint: z.literal("miss"),
+  expectedOxlint: z.enum(["miss", "unsupported-option"]),
   filename: z.string().trim().min(1),
   id: z.string().trim().min(1),
   options: z.array(z.json()),

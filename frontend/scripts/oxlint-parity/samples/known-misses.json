@@ -1,10 +1,10 @@
 [
   {
     "id": "unicorn-filename-case-directory-names",
-    "description": "unicorn/filename-case skips directory names",
+    "description": "Oxlint unicorn/filename-case rejects directory-check options",
     "eslintRule": "unicorn/filename-case",
     "oxlintRule": "unicorn/filename-case",
-    "expectedOxlint": "miss",
+    "expectedOxlint": "unsupported-option",
     "filename": "BadDir/good-file.ts",
     "options": [
       {
