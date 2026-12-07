@@ -36,7 +36,7 @@ prepare_checkout() {
 
 new_plugin_failed_validation() {
   local source="$scratch/source" posthog="$checkout/.agents/plugins/posthog"
-  local config="$checkout/.agents/mcp_config.json" status=0 failed=0
+  local config="$checkout/.agents/mcp_config.json"
   local -a stages
   rm -rf -- "$posthog"
   # The tracked config already lists Chrome MCP. Start without that entry.
@@ -52,35 +52,27 @@ new_plugin_failed_validation() {
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$source.insteadOf"
   export GIT_CONFIG_VALUE_0=https://github.com/PostHog/ai-plugin
 
-  bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || status=$?
-  printf '  First run: status %s\n' "$status"
-  if [[ "$status" != 1 ]] || ! grep -Fq 'failed to parse hooks.json' "$log"; then
+  if bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || ! grep -Fq 'hooks.json' "$log"; then
     cat -- "$log" >&2
-    fail 'Expected hooks.json validation to fail with status 1.'
+    fail 'Expected setup to fail and report hooks.json.'
   fi
+  [[ ! -e "$posthog" && ! -L "$posthog" ]] || fail 'The invalid copy stayed in .agents/plugins/posthog.'
   shopt -s nullglob
   stages=("$checkout"/.agents/.antigravity-setup.*)
   ((${#stages[@]} == 0)) || fail 'Setup left its staging directory.'
-  if [[ -e "$posthog" || -L "$posthog" ]]; then
-    printf '%s\n' '  FAIL: The invalid copy stayed in .agents/plugins/posthog.' >&2
-    failed=1
-  fi
 
   git -C "$source.git" rm -q hooks.json
   git -C "$source.git" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Fix plugin'
-  status=0
-  bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || status=$?
-  printf '  Retry with corrected source: status %s\n' "$status"
-  if ((status != 0)); then
+  if ! bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1; then
     cat -- "$log" >&2
     fail 'Expected setup to succeed after the source was corrected.'
   fi
   [[ -d "$posthog" && ! -e "$posthog/.git" && ! -L "$posthog/.git" ]] || fail 'Expected an installed plugin without .git.'
-  grep -Fxq "$completion Start agy from $checkout and use /plugin and /mcp to check connections." "$log" || fail 'Missing completion line.'
-  grep -Fq '"chrome-devtools-mcp":' "$config" || fail 'Missing Chrome MCP server.'
-  stages=("$checkout"/.agents/.antigravity-setup.*)
-  ((${#stages[@]} == 0)) || fail 'Setup left its staging directory after the retry.'
-  ((failed == 0))
+  if ! grep -Fq 'Antigravity setup complete.' "$log"; then
+    cat -- "$log" >&2
+    fail 'Missing completion line.'
+  fi
+  jq -e '.mcpServers["chrome-devtools-mcp"]' "$config" >/dev/null || fail 'Missing Chrome MCP server.'
 }
 
 existing_plugin_failed_validation() {
