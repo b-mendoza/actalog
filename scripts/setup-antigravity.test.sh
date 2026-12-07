@@ -111,31 +111,9 @@ missing_mcp_config() {
 }
 
 command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
-if (($# == 0)); then
-  set -- new_plugin_failed_validation existing_plugin_failed_validation missing_mcp_config
-fi
-
-result=0
-for case_name in "$@"; do
-  printf '%s\n' "$case_name"
-  set +e
-  (
-    set -e
-    prepare_checkout
-    case "$case_name" in
-      new_plugin_failed_validation) new_plugin_failed_validation ;;
-      existing_plugin_failed_validation) existing_plugin_failed_validation ;;
-      missing_mcp_config) missing_mcp_config ;;
-      *) fail "Unknown case: $case_name" ;;
-    esac
-  )
-  case_status=$?
-  set -e
-  if ((case_status == 0)); then
-    printf 'PASS: %s\n' "$case_name"
-  else
-    printf 'FAIL: %s\n' "$case_name" >&2
-    result=1
-  fi
-done
-exit "$result"
+printf '%s\n' 'new_plugin_failed_validation'
+( prepare_checkout; new_plugin_failed_validation )
+printf '%s\n' 'existing_plugin_failed_validation'
+( prepare_checkout; existing_plugin_failed_validation )
+printf '%s\n' 'missing_mcp_config'
+( prepare_checkout; missing_mcp_config )
