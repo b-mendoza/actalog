@@ -45,9 +45,12 @@ func main() {
 }
 
 func run(args []string) error {
-	// Recheck a saved report without running the mutant tests again.
 	if len(args) == 1 {
-		return checkReport(args[0], ".")
+		results, err := readReport(args[0])
+		if err != nil {
+			return err
+		}
+		return reviewReport(results, ".")
 	}
 	if len(args) != 0 {
 		return errors.New("usage: go run scripts/lint_mutation.go [report.json]")
@@ -176,14 +179,6 @@ type mutationReviews struct {
 	total       int
 	unreviewed  []string
 	reviewAgain int
-}
-
-func checkReport(path, sourceRoot string) error {
-	results, err := readReport(path)
-	if err != nil {
-		return err
-	}
-	return reviewReport(results, sourceRoot)
 }
 
 func readReport(path string) (report, error) {
