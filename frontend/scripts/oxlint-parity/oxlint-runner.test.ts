@@ -182,6 +182,39 @@ describe("oxlint runner", () => {
     expect(result.reportedHashes.has("explicit-script")).toBe(true);
   });
 
+  it("returns an error when Oxlint omits a staged fixture from its linted file count", async () => {
+    const result = await runOxlintOnGroup({
+      cases: [
+        {
+          caseHash: "mixed-case",
+          code: "",
+          filename: "FILE.TS",
+          hasCustomParser: false,
+          kind: "invalid" as const,
+          options: [],
+          rule: "unicorn/no-empty-file",
+        },
+        {
+          caseHash: "lowercase-ok",
+          code: "export const ok = 1;\n",
+          filename: "ok.ts",
+          hasCustomParser: false,
+          kind: "valid" as const,
+          options: [],
+          rule: "unicorn/no-empty-file",
+        },
+      ],
+      options: [],
+      oxlintRuleId: "unicorn/no-empty-file",
+      typeAware: false,
+    });
+
+    expect(result.status).toBe("error");
+    expect(result.errorMessage).toContain(
+      "Oxlint linted 1 of 2 staged fixture files",
+    );
+  });
+
   it("preserves HEAD staging suffixes for nonempty explicit filenames like fixture.vue", async () => {
     const result = await runOxlintOnGroup({
       cases: [

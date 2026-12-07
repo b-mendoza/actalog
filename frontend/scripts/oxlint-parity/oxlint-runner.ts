@@ -40,6 +40,7 @@ const oxlintDiagnosticSchema = z.object({
 
 const oxlintOutputSchema = z.object({
   diagnostics: z.array(oxlintDiagnosticSchema),
+  number_of_files: z.int().nonnegative(),
 });
 
 const tsconfigBaseSchema = z.object({
@@ -174,6 +175,7 @@ const writeCaseFiles = async (
 ): Promise<{
   readonly fileToHash: Map<string, string>;
   readonly sourceModeTracker: PlainJsSourceModeTracker;
+  readonly stagedFileCount: number;
 }> => {
   const fileToHash = new Map<string, string>();
   const sourceModeTracker = createPlainJsSourceModeTracker();
@@ -227,12 +229,14 @@ const writeCaseFiles = async (
   return {
     fileToHash,
     sourceModeTracker,
+    stagedFileCount: input.cases.length,
   };
 };
 
 interface DiagnosticLookupContext {
   readonly fileToHash: ReadonlyMap<string, string>;
   readonly sourceModeTracker: PlainJsSourceModeTracker;
+  readonly stagedFileCount: number;
   readonly temporaryDirectory: string;
 }
 
@@ -336,6 +340,15 @@ const parseOxlintExecution = (
   }
 
   const parsed = oxlintOutputSchema.parse(JSON.parse(trimmed));
+  if (parsed.number_of_files !== context.stagedFileCount) {
+    return {
+      errorMessage: `Oxlint linted ${String(parsed.number_of_files)} of ${String(context.stagedFileCount)} staged fixture files`,
+      observedSourceModes: new Map(),
+      parseErrorHashes: new Set(),
+      reportedHashes: new Set(),
+      status: "error",
+    };
+  }
   const { observedSourceModes, ruleDiagnostics } = extractSourceModeDiagnostics(
     parsed.diagnostics,
     (filename) => lookupDiagnosticHash(filename, context),
@@ -406,10 +419,8 @@ export const runOxlintOnGroup = async (
     path.join(os.tmpdir(), "oxlint-parity-run-"),
   );
   try {
-    const { fileToHash, sourceModeTracker } = await writeCaseFiles(
-      temporaryDirectory,
-      input,
-    );
+    const { fileToHash, sourceModeTracker, stagedFileCount } =
+      await writeCaseFiles(temporaryDirectory, input);
     const normalizedGlobals = normalizeOxlintGlobals(input.globals);
     const normalizedSettings = normalizeOxlintSettings(input.settings);
     const ruleEntry: unknown =
@@ -435,6 +446,7 @@ export const runOxlintOnGroup = async (
     return parseOxlintExecution(execution, {
       fileToHash,
       sourceModeTracker,
+      stagedFileCount,
       temporaryDirectory,
     });
   } finally {

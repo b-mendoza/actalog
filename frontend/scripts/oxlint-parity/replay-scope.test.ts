@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -14,6 +15,15 @@ import {
 const CLI_PROCESS_TIMEOUT_MS = 30_000;
 vi.setConfig({ testTimeout: CLI_PROCESS_TIMEOUT_MS });
 
+const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
+const REAL_OXLINT_BIN = path.join(
+  FRONTEND_DIRECTORY,
+  "node_modules/.bin/oxlint",
+);
+const TWO_VALID_NO_VAR_ARCHIVE = {
+  "tests/lib/rules/no-var.js":
+    'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: ["const first = 1;", "const second = 2;"], invalid: [] });',
+};
 const NO_VAR_CONFIG = { "no-var": "error" };
 const NO_IMPLICIT_GLOBALS_SOURCE_MODE_ARCHIVE = {
   "tests/lib/rules/no-implicit-globals.js": `
@@ -84,6 +94,11 @@ const ALL_MIXED_CASE_FILENAME_ARCHIVE = {
       invalid: [{ filename: "FILE.TS", code: "", errors: [{ messageId: "no-empty-file" }] }],
     });`,
 };
+const QUOTED_REAL_OXLINT_BIN = REAL_OXLINT_BIN.replaceAll(
+  "'",
+  String.raw`'\''`,
+);
+const SINGLE_CASE_OXLINT_LAUNCHER = `#!/bin/sh\nexec '${QUOTED_REAL_OXLINT_BIN}' "$1" "$2" "$3" "$4" "$5/case-0"\n`;
 
 describe("oxlint-parity replay scope", () => {
   it("skips a named plain-JS module case whose mode Oxlint cannot preserve while comparing unnamed module and script cases", async () => {
@@ -378,5 +393,30 @@ describe("oxlint-parity replay scope", () => {
         ],
       },
     ]);
+  });
+
+  it("aborts nonzero without writing a report when Oxlint lints fewer fixtures than staged", async () => {
+    const workspace = await createParityWorkspace(NO_VAR_CONFIG, {
+      onCleanup: onTestFinished,
+      oxlintLauncherScript: SINGLE_CASE_OXLINT_LAUNCHER,
+    });
+    await writeCachedUpstreamArchive(
+      workspace,
+      "eslint",
+      TWO_VALID_NO_VAR_ARCHIVE,
+    );
+
+    const reportPath = path.join(workspace, "selection-mismatch.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments("no-var", reportPath),
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("Oxlint runner failed for no-var");
+    expect(result.stderr).toContain(
+      "Oxlint linted 1 of 2 staged fixture files",
+    );
+    expect(existsSync(reportPath)).toBe(false);
   });
 });
