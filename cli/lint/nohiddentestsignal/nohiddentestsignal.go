@@ -12,6 +12,8 @@ import (
 	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"actalog/lint/internal/linttype"
 )
 
 // Analyzer reports test skips outside fuzz targets and sleeps in Go test files.
@@ -134,7 +136,6 @@ func bindsFuzzMethod(typeInfo *types.Info, name inspector.Cursor) bool {
 	if assignment.Tok != token.DEFINE || index >= len(assignment.Rhs) {
 		return false
 	}
-	selector, _ := ast.Unparen(assignment.Rhs[index]).(*ast.SelectorExpr)
-	selection := typeInfo.Selections[selector]
+	selection := linttype.Selection(typeInfo, assignment.Rhs[index])
 	return selection != nil && selection.Kind() == types.MethodVal && isFuzzMethod(selection.Obj())
 }
