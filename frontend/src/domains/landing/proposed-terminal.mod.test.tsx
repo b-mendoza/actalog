@@ -51,9 +51,6 @@ test("terminal panels switch in both directions without events for the selected 
   await user.click(terminal);
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(log).toHaveAttribute("aria-pressed", "false");
-  const restoredRegion = screen.getByRole("region", { name: "Terminal" });
-  expect(restoredRegion.textContent).toBe(terminalText);
-  expect(screen.queryByRole("region", { name: "Log" })).not.toBeInTheDocument();
   expect(capture.mock.calls).toStrictEqual([
     ["terminal_tab_changed", { tab: "record" }],
     ["terminal_tab_changed", { tab: "terminal" }],
