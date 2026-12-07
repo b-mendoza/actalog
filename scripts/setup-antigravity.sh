@@ -30,9 +30,7 @@ configure_plugin linear linear@antigravity-plugins-partners
 configure_plugin posthog https://github.com/PostHog/ai-plugin
 
 # The Chrome marketplace plugin ships skills. Register its MCP server separately.
-if [[ -f "$workspace/mcp_config.json" ]]; then
-  cp -p -- "$workspace/mcp_config.json" "$config/mcp_config.json"
-fi
+cp -p -- "$workspace/mcp_config.json" "$config/mcp_config.json"
 agy --gemini_dir "$agy_tmp" mcp add chrome-devtools-mcp -- npx -y chrome-devtools-mcp@1.15.0
 mv -- "$config/mcp_config.json" "$workspace/mcp_config.json"
 
