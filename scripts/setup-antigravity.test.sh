@@ -39,19 +39,19 @@ new_plugin_failed_validation() {
   local -a stages
   rm -rf -- "$posthog"
   # The tracked config already lists Chrome MCP. Start without that entry.
-  printf '%s\n' '{"mcpServers":{}}' > "$config"
+  printf '%s\n' '{"mcpServers":{}}' >"$config"
 
   # agy appends .git to the URL before Git rewrites it.
   mkdir -- "$source.git"
   git -C "$source.git" init -q --template=
-  printf '%s\n' '{"name":"posthog","version":"1.0.0"}' > "$source.git/plugin.json"
-  printf '%s\n' '{' > "$source.git/hooks.json"
+  printf '%s\n' '{"name":"posthog","version":"1.0.0"}' >"$source.git/plugin.json"
+  printf '%s\n' '{' >"$source.git/hooks.json"
   git -C "$source.git" add plugin.json hooks.json
   git -C "$source.git" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Add invalid plugin'
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$source.insteadOf"
   export GIT_CONFIG_VALUE_0=https://github.com/PostHog/ai-plugin
 
-  if bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || ! grep -Fq 'hooks.json' "$log"; then
+  if bash "$checkout/scripts/setup-antigravity.sh" >"$log" 2>&1 || ! grep -Fq 'hooks.json' "$log"; then
     cat -- "$log" >&2
     fail 'Expected setup to fail and report hooks.json.'
   fi
@@ -62,7 +62,7 @@ new_plugin_failed_validation() {
 
   git -C "$source.git" rm -q hooks.json
   git -C "$source.git" -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Fix plugin'
-  if ! bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1; then
+  if ! bash "$checkout/scripts/setup-antigravity.sh" >"$log" 2>&1; then
     cat -- "$log" >&2
     fail 'Expected setup to succeed after the source was corrected.'
   fi
@@ -76,10 +76,10 @@ new_plugin_failed_validation() {
 
 existing_plugin_failed_validation() {
   local linear="$checkout/.agents/plugins/linear"
-  printf '%s\n' '{' > "$linear/plugin.json"
+  printf '%s\n' '{' >"$linear/plugin.json"
   cp -R -- "$linear" "$scratch/linear-before"
 
-  if bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1; then
+  if bash "$checkout/scripts/setup-antigravity.sh" >"$log" 2>&1; then
     cat -- "$log" >&2
     fail 'Expected setup to reject the existing plugin.'
   fi
@@ -90,7 +90,7 @@ missing_mcp_config() {
   local config="$checkout/.agents/mcp_config.json"
   rm -- "$config"
 
-  if bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || ! grep -Fq 'mcp_config.json' "$log"; then
+  if bash "$checkout/scripts/setup-antigravity.sh" >"$log" 2>&1 || ! grep -Fq 'mcp_config.json' "$log"; then
     cat -- "$log" >&2
     fail 'Expected setup to fail and report mcp_config.json.'
   fi
@@ -103,8 +103,17 @@ missing_mcp_config() {
 
 command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
 printf '%s\n' 'new_plugin_failed_validation'
-( prepare_checkout; new_plugin_failed_validation )
+(
+  prepare_checkout
+  new_plugin_failed_validation
+)
 printf '%s\n' 'existing_plugin_failed_validation'
-( prepare_checkout; existing_plugin_failed_validation )
+(
+  prepare_checkout
+  existing_plugin_failed_validation
+)
 printf '%s\n' 'missing_mcp_config'
-( prepare_checkout; missing_mcp_config )
+(
+  prepare_checkout
+  missing_mcp_config
+)
