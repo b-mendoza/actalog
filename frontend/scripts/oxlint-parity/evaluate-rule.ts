@@ -1,7 +1,11 @@
 import path from "node:path";
 
 import type { EslintGroupResult } from "./eslint-runner.ts";
-import { isTypeAwareEslintRule, runEslintOnGroup } from "./eslint-runner.ts";
+import {
+  isTypeAwareEslintRule,
+  reconcileCaseEditions,
+  runEslintOnGroup,
+} from "./eslint-runner.ts";
 import { buildFocusedCasesForRule } from "./focused-cases.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import {
@@ -291,63 +295,114 @@ const evaluateCaseGroup = async (
 
 const deduplicateRuleCases = (
   rawCases: readonly CapturedCase[],
+  getKey: (testCase: CapturedCase) => string = (testCase) => testCase.caseHash,
 ): readonly CapturedCase[] => {
   const deduped = new Map<string, CapturedCase>();
   for (const item of rawCases) {
-    const existing = deduped.get(item.caseHash);
+    const key = getKey(item);
+    const existing = deduped.get(key);
     if (
       existing == null ||
       (existing.hasCustomParser && !item.hasCustomParser)
     ) {
-      deduped.set(item.caseHash, item);
+      deduped.set(key, item);
     }
   }
   return Array.from(deduped, ([, testCase]) => testCase);
 };
 
-const filterComparableCases = (
-  rawCases: readonly CapturedCase[],
-  options: {
-    readonly getSkipReason?: (
-      testCase: CapturedCase,
-      sourceRoot: string,
-    ) => string | null;
-    readonly ruleId: string;
-    readonly sourceRoot: string;
-  },
-): {
-  readonly comparableCases: readonly CapturedCase[];
-  readonly skippedCount: number;
-  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
-} => {
-  const comparableCases: CapturedCase[] = [];
-  let skippedCount = 0;
-  let globalReturnSkipCount = 0;
-  for (const item of deduplicateRuleCases(rawCases)) {
-    if (
-      item.hasCustomParser ||
-      options.getSkipReason?.(item, options.sourceRoot) != null
-    ) {
-      skippedCount += 1;
-    } else if (item.globalReturn === true) {
-      skippedCount += 1;
-      globalReturnSkipCount += 1;
-    } else {
-      comparableCases.push(item);
-    }
-  }
+const summarizeUnsupportedScopeSkips = (
+  { isTypeAware, ruleId }: Pick<CaseReplayOptions, "isTypeAware" | "ruleId">,
+  globalReturnSkipCount: number,
+  editionSkipCounts: ReadonlyMap<number, number>,
+): readonly UnsupportedScopeSkip[] => {
   const unsupportedScopeSkips: UnsupportedScopeSkip[] =
     globalReturnSkipCount > 0
       ? [
           {
             caseCount: globalReturnSkipCount,
             reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
-            rule: options.ruleId,
+            rule: ruleId,
             scope: "globalReturn",
           },
         ]
       : [];
-  return { comparableCases, skippedCount, unsupportedScopeSkips };
+  for (const [edition, caseCount] of editionSkipCounts) {
+    unsupportedScopeSkips.push({
+      caseCount,
+      reason: isTypeAware
+        ? `Type-aware ESLint replay cannot verify ecmaVersion ${String(edition)}`
+        : `ESLint verdict differs from latest under ecmaVersion ${String(edition)}`,
+      rule: ruleId,
+      scope: "ecmaVersion",
+    });
+  }
+  return unsupportedScopeSkips;
+};
+
+interface CaseReplayOptions {
+  readonly eslintRuleId: string;
+  readonly getSkipReason?: (
+    testCase: CapturedCase,
+    sourceRoot: string,
+  ) => string | null;
+  readonly isTypeAware: boolean;
+  readonly ruleId: string;
+  readonly sourceRoot: string;
+}
+
+const getOtherSkip = (
+  testCase: CapturedCase,
+  options: CaseReplayOptions,
+): "globalReturn" | "other" | null => {
+  if (
+    testCase.hasCustomParser ||
+    options.getSkipReason?.(testCase, options.sourceRoot) != null
+  ) {
+    return "other";
+  }
+  return testCase.globalReturn === true ? "globalReturn" : null;
+};
+
+const filterComparableCases = (
+  rawCases: readonly CapturedCase[],
+  options: CaseReplayOptions,
+): {
+  readonly comparableCases: readonly CapturedCase[];
+  readonly skippedCount: number;
+  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
+} => {
+  // Keep distinct editions until each verdict is known. Findings keep the stable approval hash.
+  const editionCases = deduplicateRuleCases(
+    rawCases,
+    (item) => `${item.caseHash}:${String(item.ecmaVersion)}`,
+  );
+  const editions = reconcileCaseEditions(editionCases, {
+    eslintRuleId: options.eslintRuleId,
+    isTypeAware: options.isTypeAware,
+    shouldSkipEditionCheck: (item) => getOtherSkip(item, options) != null,
+  });
+  const cases = deduplicateRuleCases(editions.candidates);
+  const comparableCases: CapturedCase[] = [];
+  let globalReturnSkipCount = 0;
+  for (const item of cases) {
+    const skip = getOtherSkip(item, options);
+    if (skip === "globalReturn") {
+      globalReturnSkipCount += 1;
+    }
+    if (skip == null) {
+      comparableCases.push(item);
+    }
+  }
+  return {
+    comparableCases,
+    skippedCount: editions.skippedCount + cases.length - comparableCases.length,
+    unsupportedScopeSkips: summarizeUnsupportedScopeSkips(
+      options,
+      globalReturnSkipCount,
+      editions.editionSkipCounts,
+    ),
+  };
 };
 
 export const evaluateRuleCases = async (
@@ -362,12 +417,16 @@ export const evaluateRuleCases = async (
     readonly sourceRoot: string;
   },
 ): Promise<RuleParityResult> => {
+  const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
+  const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
   const {
     comparableCases,
     skippedCount: initialSkippedCount,
     unsupportedScopeSkips,
   } = filterComparableCases(rawCases, {
+    eslintRuleId,
     ...(meta.getSkipReason != null && { getSkipReason: meta.getSkipReason }),
+    isTypeAware,
     ruleId: rule.oxlintRuleId,
     sourceRoot: meta.sourceRoot,
   });
@@ -376,8 +435,6 @@ export const evaluateRuleCases = async (
     ...comparableCases,
     ...focusedCases,
   ]);
-  const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
-  const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
   const groups = groupCases(allComparableCases);
 
   const groupResults = await runWithConcurrency(

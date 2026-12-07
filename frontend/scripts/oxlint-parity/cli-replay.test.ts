@@ -33,6 +33,23 @@ const TYPED_MODULE_ARCHIVE = {
       ],
     });`,
 };
+const NO_REDECLARE_ARCHIVE = {
+  "tests/lib/rules/no-redeclare.js": `
+    const { RuleTester } = require("eslint");
+    const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
+    const options = [{ builtinGlobals: true }];
+    tester.run("no-redeclare", {}, {
+      valid: [
+        { code: "var globalThis = foo", options, languageOptions: { ecmaVersion: 6 } },
+        { code: "var globalThis = foo", options, languageOptions: { ecmaVersion: 2017 } },
+        { code: "var control = foo", options, languageOptions: { ecmaVersion: "latest" } },
+        { code: "var control = foo", options, languageOptions: { ecmaVersion: 6 } },
+        { code: "var oldOnly = foo", options, languageOptions: { ecmaVersion: 6 } },
+        { code: "var modernSyntax = 1n", options, languageOptions: { ecmaVersion: 2018 } },
+      ],
+      invalid: [],
+    });`,
+};
 const FAILED_OXLINT_PROCESSES = [
   {
     command: "exit 2",
@@ -71,6 +88,66 @@ describe("oxlint-parity CLI replay", () => {
       expect(existsSync(reportPath)).toBe(false);
     },
   );
+
+  it("skips only cases whose verdict depends on the edition before deduplication", async () => {
+    const workspace = await createParityWorkspace(
+      { "no-redeclare": ["error", { builtinGlobals: true }] },
+      { onCleanup: onTestFinished },
+    );
+    await writeCachedUpstreamArchive(workspace, "eslint", NO_REDECLARE_ARCHIVE);
+
+    const reportPath = path.join(workspace, "ecma-versions.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments("no-redeclare", reportPath),
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("Unsupported-scope skips: 3");
+    expect(
+      result.stdout
+        .split("\n")
+        .filter((line) => line.includes("UNSUPPORTED SCOPE:")),
+    ).toEqual([
+      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2015",
+      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2017",
+      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2018",
+    ]);
+    const report = await readCliReport(reportPath);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 6, compared: 2, plugin: "eslint" },
+    ]);
+    expect(report.ruleResults).toEqual([
+      {
+        agreeCount: 2,
+        findings: [],
+        matchingOptionComparedCount: 2,
+        oxlintRuleId: "no-redeclare",
+        skippedCount: 3,
+        unsupportedOptionGroups: [],
+        unsupportedScopeSkips: [
+          {
+            caseCount: 1,
+            reason: "ESLint verdict differs from latest under ecmaVersion 2015",
+            rule: "no-redeclare",
+            scope: "ecmaVersion",
+          },
+          {
+            caseCount: 1,
+            reason: "ESLint verdict differs from latest under ecmaVersion 2017",
+            rule: "no-redeclare",
+            scope: "ecmaVersion",
+          },
+          {
+            caseCount: 1,
+            reason: "ESLint verdict differs from latest under ecmaVersion 2018",
+            rule: "no-redeclare",
+            scope: "ecmaVersion",
+          },
+        ],
+      },
+    ]);
+  });
 
   it("compares type-aware diagnostics in both .mts and .cts fixtures", async () => {
     const workspace = await createParityWorkspace(TYPED_MODULE_CONFIG, {

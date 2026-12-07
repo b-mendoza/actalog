@@ -70,6 +70,7 @@ const capturedCaseSchema = z.object({
   caseHash: z.string().trim().min(1),
   // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Code snippets preserve leading and trailing whitespace.
   code: z.string(),
+  ecmaVersion: z.int().optional(),
   // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Upstream test filenames can contain meaningful paths.
   filename: z.string().optional(),
   globalReturn: z.boolean().optional(),
@@ -118,7 +119,7 @@ export interface UnsupportedScopeSkip {
   readonly caseCount: number;
   readonly reason: string;
   readonly rule: string;
-  readonly scope: "globalReturn";
+  readonly scope: "ecmaVersion" | "globalReturn";
 }
 
 export interface RuleParityResult {

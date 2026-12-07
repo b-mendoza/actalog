@@ -3,14 +3,19 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import { ESLint } from "eslint";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { runEslintOnCase } from "./eslint-runner.ts";
 import { captureFromFiles } from "./recorder.ts";
 
 const CASE_HASH_HEX_LENGTH = 16;
 const EXPECTED_VALID_COUNT = 2;
 const EXPECTED_INVALID_COUNT = 2;
 const EXPECTED_IDENTITY_CASE_COUNT = 10;
+const ECMA_VERSION_YEAR_OFFSET = 2009;
+const ES_2015 = 2015;
+const ES_2017 = 2017;
 const temporaryDirectories: string[] = [];
 
 const createTemporaryFixtureDirectory = async () => {
@@ -19,6 +24,51 @@ const createTemporaryFixtureDirectory = async () => {
   );
   temporaryDirectories.push(directory);
   return directory;
+};
+
+const captureEditionCases = async () => {
+  const eslint = new ESLint({ overrideConfigFile: true });
+  const config = await eslint.calculateConfigForFile("case.js");
+  const currentEdition = config?.languageOptions["ecmaVersion"];
+  expect.assert(typeof currentEdition === "number");
+
+  const fixtureDirectory = await createTemporaryFixtureDirectory();
+  const testFile = path.join(fixtureDirectory, "no-redeclare.test.mjs");
+  await writeFile(
+    testFile,
+    `
+    import { RuleTester } from "eslint";
+    const code = "var globalThis = foo";
+    const options = [{ builtinGlobals: true }];
+    const run = (testerOptions, languageSettings) => {
+      new RuleTester(testerOptions).run("no-redeclare", {}, {
+        valid: languageSettings.map(settings => ({ code, options, ...settings })),
+        invalid: [],
+      });
+    };
+    run({ languageOptions: { sourceType: "script", ecmaVersion: 6 } }, [
+      {},
+      { parserOptions: { ecmaVersion: 2015 } },
+      { languageOptions: { ecmaVersion: 2017 }, parserOptions: { ecmaVersion: 6 } },
+      { languageOptions: { ecmaVersion: "latest" } },
+    ]);
+    run({ parserOptions: { sourceType: "script", ecmaVersion: 2017 } }, [
+      {},
+      { parserOptions: { ecmaVersion: "latest" } },
+      { languageOptions: { ecmaVersion: ${String(currentEdition)} } },
+      { parserOptions: { ecmaVersion: ${String(currentEdition - ECMA_VERSION_YEAR_OFFSET)} } },
+    ]);
+    run({ languageOptions: { sourceType: "script" } }, [{}]);
+    `,
+  );
+
+  const captured = await captureFromFiles({
+    adapter: "eslint",
+    files: [{ filePath: testFile, ruleName: "no-redeclare" }],
+    sourceRoot: fixtureDirectory,
+  });
+  expect(captured.failures).toEqual([]);
+  return captured.cases;
 };
 
 describe("upstream RuleTester stub recorder", () => {
@@ -127,6 +177,48 @@ describe("upstream RuleTester stub recorder", () => {
     );
     expect.assert(customParserCase != null);
     expect(customParserCase.hasCustomParser).toBe(true);
+  });
+
+  it("captures flat and legacy editions with case overrides and tester defaults", async () => {
+    const cases = await captureEditionCases();
+    expect(cases.map((item) => item.ecmaVersion)).toEqual([
+      ES_2015,
+      ES_2015,
+      ES_2017,
+      undefined,
+      ES_2017,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("preserves the accepted-difference hash across editions", async () => {
+    const cases = await captureEditionCases();
+    expect(new Set(cases.map((item) => item.caseHash))).toEqual(
+      new Set(["b2cd37a3625bb9d0"]),
+    );
+  });
+
+  it("uses the recorded edition in isolated ESLint replay", () => {
+    const testCase = {
+      caseHash: "isolated-edition",
+      code: "var globalThis = foo",
+      ecmaVersion: ES_2015,
+      hasCustomParser: false,
+      kind: "valid" as const,
+      options: [{ builtinGlobals: true }],
+      rule: "no-redeclare",
+      sourceType: "script" as const,
+    };
+    expect(
+      runEslintOnCase({
+        eslintRuleId: "no-redeclare",
+        testCase,
+        typeAware: false,
+      }),
+    ).toEqual({ parseError: false, reported: false });
   });
 
   it("hashes globals, order-independent nested settings, and active globalReturn while preserving legacy hashes", async () => {

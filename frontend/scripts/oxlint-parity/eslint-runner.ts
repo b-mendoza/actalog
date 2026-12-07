@@ -184,31 +184,38 @@ const resolveCaseFilename = (
   return flags.isJsx ? "case.jsx" : "case.js";
 };
 
+const buildCaseLanguageOptions = (
+  testCase: CapturedCase,
+  { isJsx, isTs }: { readonly isJsx: boolean; readonly isTs: boolean },
+): NonNullable<Linter.Config["languageOptions"]> => {
+  const globals = normalizeEslintGlobals(testCase.globals);
+  return {
+    ecmaVersion: testCase.ecmaVersion ?? "latest",
+    ...(globals != null && { globals }),
+    ...(isTs && { parser: tseslint.parser }),
+    parserOptions: {
+      ecmaFeatures: {
+        ...(testCase.globalReturn != null && {
+          globalReturn: testCase.globalReturn,
+        }),
+        jsx: isJsx,
+      },
+    },
+    sourceType: testCase.sourceType ?? "module",
+  };
+};
+
 const verifyCaseSync = ({
   eslintRuleId,
   testCase,
 }: EslintCaseInput): EslintCaseResult => {
   const isTs = shouldUseTsParser(eslintRuleId, testCase.filename);
   const isJsx = shouldEnableJsx(eslintRuleId, testCase);
-  const globals = normalizeEslintGlobals(testCase.globals);
   const filename = resolveCaseFilename(testCase.filename, { isJsx, isTs });
 
   const config: Linter.Config = {
     files: ["**", "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
-    languageOptions: {
-      ecmaVersion: "latest",
-      ...(globals != null && { globals }),
-      ...(isTs && { parser: tseslint.parser }),
-      parserOptions: {
-        ecmaFeatures: {
-          ...(testCase.globalReturn != null && {
-            globalReturn: testCase.globalReturn,
-          }),
-          jsx: isJsx,
-        },
-      },
-      sourceType: testCase.sourceType ?? "module",
-    },
+    languageOptions: buildCaseLanguageOptions(testCase, { isJsx, isTs }),
     linterOptions: {
       reportUnusedDisableDirectives: "off",
     },
@@ -242,6 +249,68 @@ const verifyCaseSync = ({
 
 export const runEslintOnCase = (input: EslintCaseInput): EslintCaseResult =>
   verifyCaseSync(input);
+
+const classifyVerdict = (
+  result: EslintCaseResult,
+): "config-error" | "parse-error" | "report" | "clean" => {
+  if (result.configError != null) {
+    return "config-error";
+  }
+  if (result.parseError) {
+    return "parse-error";
+  }
+  return result.reported ? "report" : "clean";
+};
+
+const asLatestEditionIfEquivalent = (
+  eslintRuleId: string,
+  recorded: CapturedCase,
+): CapturedCase | null => {
+  const scope = { eslintRuleId, typeAware: false };
+  const latest = { ...recorded, ecmaVersion: undefined };
+  const recordedResult = verifyCaseSync({ ...scope, testCase: recorded });
+  const latestResult = verifyCaseSync({ ...scope, testCase: latest });
+  return classifyVerdict(recordedResult) === classifyVerdict(latestResult)
+    ? latest
+    : null;
+};
+
+export const reconcileCaseEditions = (
+  cases: readonly CapturedCase[],
+  options: {
+    readonly eslintRuleId: string;
+    readonly isTypeAware: boolean;
+    readonly shouldSkipEditionCheck: (testCase: CapturedCase) => boolean;
+  },
+): {
+  readonly candidates: readonly CapturedCase[];
+  readonly editionSkipCounts: ReadonlyMap<number, number>;
+  readonly skippedCount: number;
+} => {
+  const candidates: CapturedCase[] = [];
+  const editionSkipCounts = new Map<number, number>();
+  let skippedCount = 0;
+  for (const item of cases) {
+    const { ecmaVersion } = item;
+    if (ecmaVersion == null || options.shouldSkipEditionCheck(item)) {
+      candidates.push(item);
+      continue;
+    }
+    const latest = options.isTypeAware
+      ? null
+      : asLatestEditionIfEquivalent(options.eslintRuleId, item);
+    if (latest == null) {
+      editionSkipCounts.set(
+        ecmaVersion,
+        (editionSkipCounts.get(ecmaVersion) ?? 0) + 1,
+      );
+      skippedCount += 1;
+    } else {
+      candidates.push(latest);
+    }
+  }
+  return { candidates, editionSkipCounts, skippedCount };
+};
 
 export interface EslintGroupInput {
   readonly cases: readonly CapturedCase[];

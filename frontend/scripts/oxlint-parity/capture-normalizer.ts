@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { ESLint } from "eslint";
 import * as z from "zod";
 
 import type { CapturedCase } from "./types.ts";
@@ -8,6 +9,23 @@ export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
 export const PARSER_MARKER_KEY = "__oxlintParityParserKind";
 
 const CASE_HASH_HEX_LENGTH = 16;
+const FIRST_YEAR_BASED_ECMA_VERSION = 2015;
+const FIRST_YEAR_BASED_ECMA_ALIAS = 6;
+const ECMA_VERSION_YEAR_OFFSET = 2009;
+
+const resolveDefaultEcmaVersion = async (): Promise<number> => {
+  const eslint = new ESLint({ overrideConfigFile: true });
+  const config = await eslint.calculateConfigForFile("case.js");
+  const edition = config?.languageOptions["ecmaVersion"];
+  if (typeof edition !== "number") {
+    throw new TypeError(
+      "Could not resolve the default ECMAScript edition from ESLint",
+    );
+  }
+  return edition;
+};
+
+const defaultEcmaVersion = await resolveDefaultEcmaVersion();
 const STRING_COLLATOR = new Intl.Collator("en");
 const jsonArraySchema = z.array(z.json());
 const jsonRecordSchema = z.record(z.string().min(1), z.json());
@@ -120,6 +138,22 @@ const readSourceType = (
     ? config["parserOptions"]
     : undefined;
   return asSourceType(topParserOptions?.["sourceType"]);
+};
+
+const readEcmaVersion = (config: Record<string, unknown>): unknown =>
+  readRecordProperty(config, "languageOptions")?.["ecmaVersion"] ??
+  readRecordProperty(config, "parserOptions")?.["ecmaVersion"];
+
+const normalizeEcmaVersion = (value: unknown): number | undefined => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    return undefined;
+  }
+  const edition =
+    value >= FIRST_YEAR_BASED_ECMA_ALIAS &&
+    value < FIRST_YEAR_BASED_ECMA_VERSION
+      ? value + ECMA_VERSION_YEAR_OFFSET
+      : value;
+  return edition === defaultEcmaVersion ? undefined : edition;
 };
 
 const readGlobals = (
@@ -279,10 +313,14 @@ const extractOptionalMetadata = (
   testerConfig: Record<string, unknown>,
   parserKind: ParserKind,
 ): {
+  readonly ecmaVersion?: number;
   readonly filename?: string;
   readonly jsx?: boolean;
   readonly sourceType?: CapturedCase["sourceType"];
 } => {
+  const ecmaVersion = normalizeEcmaVersion(
+    readEcmaVersion(caseObject) ?? readEcmaVersion(testerConfig),
+  );
   const jsx =
     readEcmaFeatureFlag(caseObject, "jsx") ??
     readEcmaFeatureFlag(testerConfig, "jsx");
@@ -292,6 +330,7 @@ const extractOptionalMetadata = (
     isTs: parserKind === "ts",
   });
   return {
+    ...(ecmaVersion != null && { ecmaVersion }),
     ...(filename != null && { filename }),
     ...(jsx != null && { jsx }),
     ...(sourceType != null && { sourceType }),
@@ -329,7 +368,7 @@ const buildNormalizedCase = (
   const code = typeof caseObject["code"] === "string" ? caseObject["code"] : "";
   const options = toJsonOptions(caseObject["options"]);
   const parserKind = resolveParserKind(caseObject, meta.testerConfig);
-  const optionalMetadata = extractOptionalMetadata(
+  const { ecmaVersion, ...optionalMetadata } = extractOptionalMetadata(
     caseObject,
     meta.testerConfig,
     parserKind,
@@ -353,6 +392,7 @@ const buildNormalizedCase = (
     ...contextMetadata,
     caseHash,
     code,
+    ecmaVersion,
     hasCustomParser: parserKind === "custom",
     kind: meta.kind,
     options,
