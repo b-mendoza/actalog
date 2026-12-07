@@ -3,9 +3,12 @@ name: Frontend Oxlint Parity
 on:
   pull_request:
     paths: &paths
+      - .github/actions/frontend/setup-env/**
+      - .github/workflows/frontend-oxlint-parity.yaml
       - frontend/.oxlintrc.json
       - frontend/package.json
       - frontend/pnpm-lock.yaml
+      - frontend/pnpm-workspace.yaml
       - frontend/scripts/oxlint-parity.ts
       - frontend/scripts/oxlint-parity/**
 
