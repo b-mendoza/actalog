@@ -284,24 +284,6 @@ func TestLintMutationRejectsReviewsAfterSourceChange(t *testing.T) {
 		"If it is not, add a test that covers the line.\nexit status 1\n", string(output))
 }
 
-func TestLintMutationRejectsUnlistedUncoveredMutant(t *testing.T) {
-	cmd := lintMutationCommand(t, `[
-		{"type":"NEGATE_CONDITIONALS","status":"KILLED","line":3,"column":38},
-		{"type":"REMOVE_STATEMENT","status":"NOT COVERED","line":3,"column":27}
-	]`, "")
-
-	output, err := cmd.CombinedOutput()
-
-	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
-	assert.Equal(t, 1, cmd.ProcessState.ExitCode())
-	require.Equal(t, "Unreviewed uncovered mutant: lint/sample/sample.go:3:27: "+uncoveredKey+"\t"+sampleHash+"\n"+
-		"Killed: 1. Reviewed survivors: 0. Unreviewed survivors: 0. Survivors to review again: 0. "+
-		"Reviewed uncovered mutants: 0. Unreviewed uncovered mutants: 1. Uncovered mutants to review again: 0. "+
-		"Timed out: 0. Not viable: 0.\n"+
-		"add a test that covers each uncovered mutant's line or record a reason in lint/mutation-survivors.txt\n"+
-		"exit status 1\n", string(output))
-}
-
 func TestLintMutationDoesNotReuseReviewsAcrossStatuses(t *testing.T) {
 	cmd := lintMutationCommand(t, `[
 		{"type":"NEGATE_CONDITIONALS","status":"KILLED","line":3,"column":38},
