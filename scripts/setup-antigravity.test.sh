@@ -2,7 +2,6 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
-completion='Antigravity setup complete.'
 
 fail() {
   printf '  FAIL: %s\n' "$*" >&2
@@ -88,17 +87,16 @@ existing_plugin_failed_validation() {
 }
 
 missing_mcp_config() {
-  local config="$checkout/.agents/mcp_config.json" status=0
+  local config="$checkout/.agents/mcp_config.json"
   rm -- "$config"
 
-  bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || status=$?
-  printf '  Missing MCP config: status %s\n' "$status"
-  if [[ "$status" != 1 ]] || ! grep -Fq 'cp:' "$log"; then
+  if bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || ! grep -Fq 'mcp_config.json' "$log"; then
     cat -- "$log" >&2
-    fail 'Expected cp to fail with status 1.'
+    fail 'Expected setup to fail and report mcp_config.json.'
   fi
   [[ ! -e "$config" && ! -L "$config" ]] || fail 'Setup created the missing MCP config.'
-  if grep -Fq "$completion" "$log"; then
+  if grep -Fq 'Antigravity setup complete.' "$log"; then
+    cat -- "$log" >&2
     fail 'Setup printed the completion line.'
   fi
 }
