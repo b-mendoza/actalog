@@ -20,6 +20,20 @@ const ES_2018 = 2018;
 const ES_2020 = 2020;
 const temporaryDirectories: string[] = [];
 
+const hashDemoRuleFilename = (filename: string) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify({
+        filename,
+        code: "const x = 1;",
+        kind: "valid",
+        options: [],
+        rule: "demo-rule",
+      }),
+    )
+    .digest("hex")
+    .slice(0, CASE_HASH_HEX_LENGTH);
+
 const createTemporaryFixtureDirectory = async () => {
   const directory = await mkdtemp(
     path.join(os.tmpdir(), "oxlint-parity-recorder-"),
@@ -381,5 +395,60 @@ describe("upstream RuleTester stub recorder", () => {
     expect(legacyFalseOverrideCase.globalReturn).toBe(false);
     expect(flatFalseOverrideCase.caseHash).toBe(plainCase.caseHash);
     expect(legacyFalseOverrideCase.caseHash).toBe(plainCase.caseHash);
+  });
+
+  it("hashes absolute filenames inside sourceRoot relative to that root while keeping original filenames and external or relative paths unchanged", async () => {
+    const [rootA, rootB] = await Promise.all([
+      createTemporaryFixtureDirectory(),
+      createTemporaryFixtureDirectory(),
+    ]);
+    const relativePath = "./fixtures/sample.js";
+    const pairs = [rootA, rootB].map((root) => ({
+      filePath: path.join(root, "demo-rule.test.mjs"),
+      inside: path.join(root, "fixtures", "sample.js"),
+      root,
+      sibling: `${root}-sibling${path.sep}sample.js`,
+    }));
+    await Promise.all(
+      pairs.map(async ({ filePath, inside, sibling }) =>
+        writeFile(
+          filePath,
+          `import { RuleTester } from "eslint"; new RuleTester().run("demo-rule", {}, { valid: [${JSON.stringify(inside)}, ${JSON.stringify(relativePath)}, ${JSON.stringify(sibling)}].map((filename) => ({ code: "const x = 1;", filename })), invalid: [] });`,
+        ),
+      ),
+    );
+    const [capturedA, capturedB] = await Promise.all(
+      pairs.map(async ({ filePath, root }) =>
+        captureFromFiles({
+          adapter: "eslint",
+          files: [{ filePath, ruleName: "demo-rule" }],
+          sourceRoot: root,
+        }),
+      ),
+    );
+    const [pairA, pairB] = pairs;
+    expect.assert(
+      pairA != null && pairB != null && capturedA != null && capturedB != null,
+    );
+    expect([capturedA.failures, capturedB.failures]).toEqual([[], []]);
+    const insideHash = hashDemoRuleFilename("fixtures/sample.js");
+    const relativeHash = hashDemoRuleFilename(relativePath);
+    expect(
+      capturedA.cases.map((item) => [item.caseHash, item.filename]),
+    ).toEqual([
+      [insideHash, pairA.inside],
+      [relativeHash, relativePath],
+      [hashDemoRuleFilename(pairA.sibling), pairA.sibling],
+    ]);
+    expect(
+      capturedB.cases.map((item) => [item.caseHash, item.filename]),
+    ).toEqual([
+      [insideHash, pairB.inside],
+      [relativeHash, relativePath],
+      [hashDemoRuleFilename(pairB.sibling), pairB.sibling],
+    ]);
+    expect(capturedA.cases.at(-1)?.caseHash).not.toBe(
+      capturedB.cases.at(-1)?.caseHash,
+    );
   });
 });

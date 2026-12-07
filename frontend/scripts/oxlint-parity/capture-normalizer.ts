@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
 
 import { ESLint } from "eslint";
 import * as z from "zod";
@@ -35,6 +36,8 @@ type ParserKind = "standard" | "ts" | "custom";
 export interface CaptureState {
   readonly cases: CapturedCase[];
   currentRuleName: string;
+  readonly realSourceRoot?: string;
+  readonly sourceRoot?: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -97,28 +100,20 @@ const readRecordProperty = (
   return isRecord(value) ? value : undefined;
 };
 
-const getEcmaFeaturesRecord = (
-  config: Record<string, unknown>,
-): Record<string, unknown> | undefined => {
-  const languageOptions = readRecordProperty(config, "languageOptions");
-  const flatParserOptions = readRecordProperty(
-    languageOptions,
-    "parserOptions",
-  );
-  return (
-    readRecordProperty(flatParserOptions, "ecmaFeatures") ??
-    readRecordProperty(
-      readRecordProperty(config, "parserOptions"),
-      "ecmaFeatures",
-    )
-  );
-};
-
 const readEcmaFeatureFlag = (
   config: Record<string, unknown>,
   feature: "globalReturn" | "jsx",
 ): boolean | undefined => {
-  const features = getEcmaFeaturesRecord(config);
+  const flatOptions = readRecordProperty(
+    readRecordProperty(config, "languageOptions"),
+    "parserOptions",
+  );
+  const features =
+    readRecordProperty(flatOptions, "ecmaFeatures") ??
+    readRecordProperty(
+      readRecordProperty(config, "parserOptions"),
+      "ecmaFeatures",
+    );
   return typeof features?.[feature] === "boolean"
     ? features[feature]
     : undefined;
@@ -202,15 +197,6 @@ const readSettings = (
 ): Record<string, unknown> | undefined =>
   isRecord(config["settings"]) ? config["settings"] : undefined;
 
-const mergeRecords = (input: {
-  readonly base?: Record<string, unknown>;
-  readonly override?: Record<string, unknown>;
-}): Record<string, unknown> | undefined => {
-  return input.base == null && input.override == null
-    ? undefined
-    : { ...input.base, ...input.override };
-};
-
 const compareObjectKeys = (left: string, right: string): number => {
   const collated = STRING_COLLATOR.compare(left, right);
   if (collated !== 0) {
@@ -288,18 +274,44 @@ const resolveParserKind = (
 
 interface CaseMeta {
   readonly kind: "valid" | "invalid";
+  readonly realSourceRoot?: string;
   readonly ruleName: string;
+  readonly sourceRoot?: string;
   readonly testerConfig: Record<string, unknown>;
 }
+
+const getRelativeInsideRoot = (root: string, target: string): string | null => {
+  const relativePath = path.relative(path.resolve(root), path.resolve(target));
+  return relativePath === "" ||
+    relativePath === ".." ||
+    relativePath.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relativePath)
+    ? null
+    : relativePath.split(path.sep).join("/");
+};
+
+const normalizeFilenameForHash = (
+  filename: string | undefined,
+  meta: Pick<CaseMeta, "realSourceRoot" | "sourceRoot">,
+): string | undefined => {
+  if (filename == null || !path.isAbsolute(filename)) {
+    return filename;
+  }
+  for (const root of [meta.sourceRoot, meta.realSourceRoot]) {
+    const relative =
+      root == null ? null : getRelativeInsideRoot(root, filename);
+    if (relative != null) {
+      return relative;
+    }
+  }
+  return filename;
+};
 
 const mergeNamedSection = (
   base: Record<string, unknown> | undefined,
   override: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined =>
-  mergeRecords({
-    ...(base != null && { base }),
-    ...(override != null && { override }),
-  });
+  base == null && override == null ? undefined : { ...base, ...override };
 
 const roundTripJson = (value: unknown): unknown => {
   try {
@@ -351,13 +363,7 @@ const extractOptionalMetadata = (
   caseObject: Record<string, unknown>,
   testerConfig: Record<string, unknown>,
   parserKind: ParserKind,
-): {
-  readonly ecmaVersion?: number;
-  readonly filename?: string;
-  readonly jsx?: boolean;
-  readonly parserEcmaVersion?: CapturedCase["parserEcmaVersion"];
-  readonly sourceType?: CapturedCase["sourceType"];
-} => {
+) => {
   const editions = resolveEditions(caseObject, testerConfig);
   const jsx =
     readEcmaFeatureFlag(caseObject, "jsx") ??
@@ -378,11 +384,7 @@ const extractOptionalMetadata = (
 const extractContextMetadata = (
   caseObject: Record<string, unknown>,
   testerConfig: Record<string, unknown>,
-): {
-  readonly globalReturn?: boolean;
-  readonly globals?: CapturedCase["globals"];
-  readonly settings?: CapturedCase["settings"];
-} => {
+) => {
   const globalReturn =
     readEcmaFeatureFlag(caseObject, "globalReturn") ??
     readEcmaFeatureFlag(testerConfig, "globalReturn");
@@ -408,11 +410,14 @@ const buildNormalizedCase = (
   const parserKind = resolveParserKind(caseObject, meta.testerConfig);
   const { ecmaVersion, parserEcmaVersion, ...optionalMetadata } =
     extractOptionalMetadata(caseObject, meta.testerConfig, parserKind);
+  const { filename, ...restOptionalMetadata } = optionalMetadata;
+  const hashFilename = normalizeFilenameForHash(filename, meta);
   const contextMetadata = extractContextMetadata(caseObject, meta.testerConfig);
   const { globalReturn, globals, settings } = contextMetadata;
 
   const caseHash = computeCaseHash({
-    ...optionalMetadata,
+    ...(hashFilename != null && { filename: hashFilename }),
+    ...restOptionalMetadata,
     code,
     ...(globalReturn === true && { globalReturn: true }),
     ...(hasEntries(globals) && { globals: sortKeysDeep(globals) }),
@@ -436,19 +441,6 @@ const buildNormalizedCase = (
   };
 };
 
-const normalizeSingleCase = (
-  rawCase: unknown,
-  meta: CaseMeta,
-): CapturedCase | null => {
-  if (typeof rawCase === "string") {
-    return buildNormalizedCase({ code: rawCase }, meta);
-  }
-  if (isRecord(rawCase) && typeof rawCase["code"] === "string") {
-    return buildNormalizedCase(rawCase, meta);
-  }
-  return null;
-};
-
 const appendCases = (
   state: CaptureState,
   items: unknown,
@@ -458,9 +450,9 @@ const appendCases = (
     return;
   }
   for (const item of items) {
-    const captured = normalizeSingleCase(item, meta);
-    if (captured != null) {
-      state.cases.push(captured);
+    const raw = typeof item === "string" ? { code: item } : item;
+    if (isRecord(raw) && typeof raw["code"] === "string") {
+      state.cases.push(buildNormalizedCase(raw, meta));
     }
   }
 };
@@ -484,12 +476,20 @@ export const recordRuleTesterRun = (
 
   appendCases(state, runArguments.tests["valid"], {
     kind: "valid",
+    ...(state.realSourceRoot != null && {
+      realSourceRoot: state.realSourceRoot,
+    }),
     ruleName: effectiveRuleName,
+    ...(state.sourceRoot != null && { sourceRoot: state.sourceRoot }),
     testerConfig: normalizedTesterConfig,
   });
   appendCases(state, runArguments.tests["invalid"], {
     kind: "invalid",
+    ...(state.realSourceRoot != null && {
+      realSourceRoot: state.realSourceRoot,
+    }),
     ruleName: effectiveRuleName,
+    ...(state.sourceRoot != null && { sourceRoot: state.sourceRoot }),
     testerConfig: normalizedTesterConfig,
   });
 };

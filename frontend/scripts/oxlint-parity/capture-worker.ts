@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import type {
   LoadFnOutput,
   LoadHookContext,
@@ -237,10 +237,24 @@ interface WorkerFailure {
   readonly ruleName: string;
 }
 
+const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
+  try {
+    return realpathSync(sourceRoot);
+  } catch {
+    return undefined;
+  }
+};
+
 const runCaptureWorker = async (): Promise<void> => {
   const rawInput = await readStdinText();
   const input = workerInputSchema.parse(JSON.parse(rawInput));
-  const state: CaptureState = { cases: [], currentRuleName: "" };
+  const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
+  const state: CaptureState = {
+    cases: [],
+    currentRuleName: "",
+    ...(realSourceRoot != null && { realSourceRoot }),
+    sourceRoot: input.sourceRoot,
+  };
 
   const collectorApi = {
     fixturesRootDir: input.fixturesRootDir ?? "",
