@@ -356,7 +356,11 @@ export interface UnsupportedScopeSkip {
   readonly caseCount: number;
   readonly reason: string;
   readonly rule: string;
-  readonly scope: "ecmaVersion" | "globalReturn" | "unsupportedOptions";
+  readonly scope:
+    | "ecmaVersion"
+    | "filename"
+    | "globalReturn"
+    | "unsupportedOptions";
 }
 
 export interface RuleParityResult {

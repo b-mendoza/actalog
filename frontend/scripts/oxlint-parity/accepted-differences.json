@@ -217,16 +217,6 @@
       "reason": "no-restricted-syntax bans the class that contains the method."
     },
     {
-      "rule": "unicorn/no-empty-file",
-      "caseHash": "3deb55e49634ffc7",
-      "reason": "Neither project linter selects the fixture's mixed-case file extension."
-    },
-    {
-      "rule": "unicorn/no-empty-file",
-      "caseHash": "77e40b9d4f3bd3b4",
-      "reason": "Neither project linter selects the fixture's mixed-case file extension."
-    },
-    {
       "rule": "unicorn/no-static-only-class",
       "caseHash": "148e26bd55d2bf0a",
       "reason": "no-restricted-syntax bans the class that declares the static members."

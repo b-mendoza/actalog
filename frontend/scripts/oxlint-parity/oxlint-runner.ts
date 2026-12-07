@@ -7,6 +7,7 @@ import process from "node:process";
 
 import * as z from "zod";
 
+import { KNOWN_FIXTURE_EXTENSIONS } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
@@ -54,17 +55,6 @@ const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
   unicorn: "unicorn",
   vitest: "vitest",
 };
-
-const KNOWN_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".cjs",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".cts",
-]);
 
 const WRITABLE_GLOBAL_VALUES = new Set<unknown>([
   true,
@@ -156,7 +146,7 @@ const sanitizeRelativeFilename = (
     return fallbackName;
   }
   const extension = path.extname(last).toLowerCase();
-  if (!KNOWN_EXTENSIONS.has(extension)) {
+  if (!KNOWN_FIXTURE_EXTENSIONS.has(extension)) {
     segments[segments.length - 1] = `${last}${defaultExtension}`;
   }
   return segments.join("/");

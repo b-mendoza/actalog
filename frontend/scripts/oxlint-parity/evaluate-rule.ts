@@ -14,6 +14,11 @@ import {
 } from "./oxlint-config.ts";
 import type { OxlintGroupResult } from "./oxlint-runner.ts";
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
+import {
+  filterReplayScopeCases,
+  getReplayScopeSkip,
+  summarizeUnsupportedScopeSkips,
+} from "./replay-scope.ts";
 import type {
   CapturedCase,
   ParityFinding,
@@ -21,7 +26,6 @@ import type {
   UnsupportedOptionGroup,
   UnsupportedScopeSkip,
 } from "./types.ts";
-import { UNSUPPORTED_OPTIONS_CAPTURE_REASON } from "./types.ts";
 
 const GROUP_CONCURRENCY = 6;
 const UNSUPPORTED_GLOBAL_RETURN_REASON =
@@ -312,37 +316,6 @@ const deduplicateRuleCases = (
   return Array.from(deduped, ([, testCase]) => testCase);
 };
 
-const summarizeUnsupportedScopeSkips = (
-  options: CaseReplayOptions,
-  globalReturnSkipCount: number,
-  editionSkipCounts: ReadonlyMap<string, number>,
-): readonly UnsupportedScopeSkip[] => {
-  const editionPrefix = options.isTypeAware
-    ? "Type-aware ESLint replay cannot verify"
-    : "ESLint verdict differs from latest under";
-  const entries: readonly UnsupportedScopeSkip[] = [
-    {
-      caseCount: globalReturnSkipCount,
-      reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
-      rule: options.ruleId,
-      scope: "globalReturn",
-    },
-    ...Array.from(editionSkipCounts, ([edition, caseCount]) => ({
-      caseCount,
-      reason: `${editionPrefix} ecmaVersion ${edition}`,
-      rule: options.ruleId,
-      scope: "ecmaVersion" as const,
-    })),
-    {
-      caseCount: options.unsupportedOptionsCaptureFailures,
-      reason: UNSUPPORTED_OPTIONS_CAPTURE_REASON,
-      rule: options.ruleId,
-      scope: "unsupportedOptions",
-    },
-  ];
-  return entries.filter((entry) => entry.caseCount > 0);
-};
-
 interface CaseReplayOptions {
   readonly eslintRuleId: string;
   readonly getSkipReason?: (
@@ -385,27 +358,40 @@ const filterComparableCases = (
   const editions = reconcileCaseEditions(editionCases, {
     eslintRuleId: options.eslintRuleId,
     isTypeAware: options.isTypeAware,
-    shouldSkipEditionCheck: (item) => getOtherSkip(item, options) != null,
+    shouldSkipEditionCheck: (item) =>
+      getOtherSkip(item, options) != null || getReplayScopeSkip(item) != null,
   });
   const cases = deduplicateRuleCases(editions.candidates);
-  const comparableCases: CapturedCase[] = [];
+  const eligible: CapturedCase[] = [];
   let globalReturnSkipCount = 0;
   for (const item of cases) {
     const skip = getOtherSkip(item, options);
     if (skip === "globalReturn") {
       globalReturnSkipCount += 1;
+    } else if (skip == null) {
+      eligible.push(item);
     }
-    if (skip == null) {
-      comparableCases.push(item);
-    }
+  }
+  const { comparableCases, skips } = filterReplayScopeCases(
+    eligible,
+    options.ruleId,
+  );
+  const preEditionSkips: UnsupportedScopeSkip[] = [...skips];
+  if (globalReturnSkipCount > 0) {
+    preEditionSkips.unshift({
+      caseCount: globalReturnSkipCount,
+      reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
+      rule: options.ruleId,
+      scope: "globalReturn",
+    });
   }
   return {
     comparableCases,
     skippedCount: editions.skippedCount + cases.length - comparableCases.length,
     unsupportedScopeSkips: summarizeUnsupportedScopeSkips(
       options,
-      globalReturnSkipCount,
       editions.editionSkipCounts,
+      preEditionSkips,
     ),
   };
 };
