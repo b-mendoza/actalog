@@ -56,8 +56,7 @@ func isResponseWriterField(field *types.Var, responseWriter *types.Interface) bo
 	if field.Embedded() {
 		return types.Implements(fieldType, responseWriter) || types.Implements(types.NewPointer(fieldType), responseWriter)
 	}
-	named, ok := types.Unalias(fieldType).(*types.Named)
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == "ResponseWriter"
+	return linttype.IsNamed(fieldType, "net/http", "ResponseWriter")
 }
 
 func declaresWriteMethod(named *types.Named) bool {
