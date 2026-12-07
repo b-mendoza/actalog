@@ -170,7 +170,7 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    files: ["**/*.{ts,tsx,mts,cts}"],
+    files: ["**/*.{ts,tsx,mts,cts}", "scripts/**/*.{js,jsx,mjs,cjs}"],
     // @ts-expect-error TS2322: The typed plugin rule context includes legacy members that the ESLint 10 context lacks.
     plugins: {
       [PLUGIN_NAMES.Neverthrow]: {
@@ -180,6 +180,11 @@ export const sourceRules = defineConfig(
     },
     rules: {
       [`${PLUGIN_NAMES.Neverthrow}/must-use-result`]: SEVERITY_LEVELS.Error,
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    rules: {
       [`${PLUGIN_NAMES.Actalog}/no-result-unwrap`]: SEVERITY_LEVELS.Error,
     },
   },

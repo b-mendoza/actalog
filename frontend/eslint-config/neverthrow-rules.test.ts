@@ -10,6 +10,7 @@ const ONE_DIAGNOSTIC = 1;
 const TYPED_LINT_SETUP_TIMEOUT_MS = 30_000;
 const RULE_ID = "neverthrow/must-use-result";
 const NO_RESULT_UNWRAP_RULE_ID = "actalog/no-result-unwrap";
+const JAVASCRIPT_SCRIPT_PATH = "scripts/check-result.mjs";
 
 type ResultCase = readonly [name: string, code: string, count: number];
 
@@ -134,6 +135,16 @@ describe("neverthrow policy after the Oxlint bridge", () => {
       "..",
       "eslint.config.ts",
     ),
+    overrideConfig: {
+      languageOptions: {
+        parserOptions: {
+          projectService: {
+            allowDefaultProject: [JAVASCRIPT_SCRIPT_PATH],
+            defaultProject: "tsconfig.node.json",
+          },
+        },
+      },
+    },
     ruleFilter: ({ ruleId }) =>
       ruleId === RULE_ID || ruleId === NO_RESULT_UNWRAP_RULE_ID,
   });
@@ -164,6 +175,21 @@ describe("neverthrow policy after the Oxlint bridge", () => {
         message.includes("if (result.isErr()) { throw result.error; }"),
       ),
     ).toBe(true);
+  });
+
+  it("reports only the discarded result in a JavaScript script", async () => {
+    const [result] = await linter.lintText(
+      `import { err } from "neverthrow";
+err("discarded");
+const checked = err("checked");
+if (checked.isErr()) { throw checked.error; }`,
+      { filePath: JAVASCRIPT_SCRIPT_PATH },
+    );
+
+    expect.assert(result != null);
+    expect(result.messages).toMatchObject([
+      { ruleId: RULE_ID, severity: SEVERITY_LEVELS.Error, line: 2 },
+    ]);
   });
 
   it("rejects a result unwrap with the real ESLint configuration", async () => {
