@@ -7,6 +7,10 @@ export const TYPE_AWARE_PROJECT_INCLUDE: readonly string[] = [
   "case-*/**/*.tsx",
   "case-*/**/*.mts",
   "case-*/**/*.cts",
+  "case-*/**/*.js",
+  "case-*/**/*.jsx",
+  "case-*/**/*.mjs",
+  "case-*/**/*.cjs",
 ];
 
 const PLUGIN_ADAPTER_IDS = [

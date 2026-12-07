@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -258,5 +258,58 @@ describe("oxlint runner", () => {
     expect(result.observedSourceModes.get("suppressed-js")).toBe("missing");
     expect(result.observedSourceModes.get("plain-module-js")).toBe("module");
     expect(result.observedSourceModes.has("ineligible-ts")).toBe(false);
+  });
+
+  it("reports typed diagnostics for a staged .js fixture resolved through tsconfig paths", async () => {
+    const scratchDirectory = await mkdtemp(
+      path.join(os.tmpdir(), "oxlint-parity-paths-"),
+    );
+    onTestFinished(async () =>
+      rm(scratchDirectory, { force: true, recursive: true }),
+    );
+    const declarationPath = path.join(scratchDirectory, "non-thenable.d.ts");
+    await writeFile(
+      declarationPath,
+      "export declare const value: number;\n",
+      "utf-8",
+    );
+    const fixtureTsconfigBase = JSON.stringify({
+      compilerOptions: {
+        esModuleInterop: true,
+        module: "esnext",
+        moduleResolution: "bundler",
+        noEmit: true,
+        paths: {
+          "parity-non-thenable": [declarationPath],
+        },
+        skipLibCheck: true,
+        strict: true,
+        target: "es2022",
+      },
+    });
+    const testCase = {
+      caseHash: "typed-js-paths",
+      code: 'import { value } from "parity-non-thenable";\nexport async function run() {\n  await value;\n}\n',
+      filename: "fixture.js",
+      hasCustomParser: false,
+      kind: "invalid" as const,
+      options: [],
+      rule: "typescript/await-thenable",
+    };
+
+    const result = await runOxlintOnGroup({
+      cases: [testCase],
+      defaultTs: true,
+      eslintRuleId: "@typescript-eslint/await-thenable",
+      fixtureTsconfigBase,
+      options: [],
+      oxlintRuleId: "typescript/await-thenable",
+      typeAware: true,
+    });
+
+    expect(result.status).toBe("ok");
+    expect(result.parseErrorHashes.size).toBe(0);
+    expect(result.reportedHashes.has("typed-js-paths")).toBe(true);
+    expect(result.reportedHashes.size).toBe(1);
   });
 });
