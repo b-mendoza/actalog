@@ -190,6 +190,9 @@ func checkReport(path, sourceRoot string) error {
 	if killed+survivors.total == 0 {
 		reviewErrors = append(reviewErrors, errors.New("No mutant test finished. Check the Gremlins report."))
 	}
+	if timedOut > 0 {
+		reviewErrors = append(reviewErrors, errors.New("At least 1 mutant test timed out. Check the Gremlins report."))
+	}
 	if len(survivors.unreviewed) > 0 {
 		reviewErrors = append(reviewErrors, errors.New("add a fixture that kills each new survivor or record a reason in "+survivorList))
 	}

@@ -45,8 +45,22 @@ func TestLintMutationRejectsReportWithoutCompletedTests(t *testing.T) {
 		"Reviewed uncovered mutants: 0. Unreviewed uncovered mutants: 1. Uncovered mutants to review again: 0. "+
 		"Timed out: 1. Not viable: 1.\n"+
 		"No mutant test finished. Check the Gremlins report.\n"+
+		"At least 1 mutant test timed out. Check the Gremlins report.\n"+
 		"add a test that covers each uncovered mutant's line or record a reason in lint/mutation-survivors.txt\n"+
 		"exit status 1\n", string(output))
+}
+
+func TestLintMutationRejectsTimedOutMutant(t *testing.T) {
+	cmd := lintMutationCommand(t, `[
+		{"type":"NEGATE_CONDITIONALS","status":"KILLED","line":3,"column":38},
+		{"type":"CONDITIONALS_BOUNDARY","status":"TIMED OUT","line":3,"column":38}
+	]`, "")
+
+	output, err := cmd.CombinedOutput()
+
+	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
+	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", output)
+	assert.Contains(t, string(output), "1 mutant test timed out. Check the Gremlins report.")
 }
 
 func TestLintMutationAcceptsMatchingReviews(t *testing.T) {
