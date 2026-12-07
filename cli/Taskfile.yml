@@ -8,7 +8,7 @@ vars:
   # `test` leaves these tests out, and `test:expensive` runs only them.
   # CI runs `test` only. Do not add `test:expensive` to CI, because CI minutes are limited.
   # A test that this list does not name runs in `test`.
-  EXPENSIVE_TESTS: "^(TestAnalyzers|TestLintMutationRunsGremlinsWithProjectSettings|TestLintMutationRejectsMissingMutant|TestStoreCapacity|TestStorePendingCountLimit|TestStoreSeparateBotProcesses|TestStoreSubmitLatencyDoesNotScanHistory)$"
+  EXPENSIVE_TESTS: "^(TestAnalyzers|TestLintMutationRunsGremlinsWithProjectSettings|TestLintMutationRejectsMissingMutant|TestLintMutationRejectsRestoreFailure|TestStoreCapacity|TestStorePendingCountLimit|TestStoreSeparateBotProcesses|TestStoreSubmitLatencyDoesNotScanHistory)$"
 
 tasks:
   demo:

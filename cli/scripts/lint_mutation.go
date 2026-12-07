@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -88,7 +89,7 @@ func run(args []string) error {
 	env := slices.DeleteFunc(os.Environ(), func(entry string) bool {
 		return strings.HasPrefix(entry, "GREMLINS_")
 	})
-	env = append(env, "GOMAXPROCS=3")
+	env = append(env, "GOMAXPROCS=3", "NO_COLOR=1")
 
 	dryReportPath := filepath.Join(work, "dry-run.json")
 	if err := runGremlins(append(gremlinsArgs, "--dry-run", "--output="+dryReportPath), env); err != nil {
@@ -124,12 +125,33 @@ func run(args []string) error {
 func runGremlins(args, env []string) error {
 	cmd := exec.Command("go", args...)
 	cmd.Env = env
+	var restoreErrors restoreErrorDetector
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = io.MultiWriter(os.Stderr, &restoreErrors)
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("run Gremlins: %w", err)
 	}
+	if restoreErrors.found {
+		return errors.New("\nGremlins failed to restore a mutation. Check the diagnostic above.")
+	}
 	return nil
+}
+
+const restoreErrorMarker = "ERROR: failed to restore mutation at "
+
+type restoreErrorDetector struct {
+	tail  string
+	found bool
+}
+
+func (d *restoreErrorDetector) Write(data []byte) (int, error) {
+	if !d.found {
+		chunk := d.tail + string(data)
+		d.found = strings.Contains(chunk, restoreErrorMarker)
+		tailStart := max(0, len(chunk)-len(restoreErrorMarker)+1)
+		d.tail = strings.Clone(chunk[tailStart:])
+	}
+	return len(data), nil
 }
 
 type mutationLocation struct {

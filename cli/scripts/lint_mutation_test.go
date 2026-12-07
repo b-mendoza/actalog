@@ -1,6 +1,7 @@
 package main_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -173,6 +174,47 @@ func TestZero(t *testing.T) {
 	require.Contains(t, string(output), "failed to apply mutation at lint/sample/locked.go:3:34")
 	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", output)
 	assert.Contains(t, string(output), "Gremlins report is missing mutation at lint/sample/locked.go:3:34 (CONDITIONALS_NEGATION)")
+}
+
+func TestLintMutationRejectsRestoreFailure(t *testing.T) {
+	root := mutationModule(t, "")
+	mutationWriteFile(t, root, "lint/sample/sample.go", "package sample\n\nfunc add(n, k int) int { return n + k }\n")
+	mutationWriteFile(t, root, "lint/sample/sample_test.go", `package sample
+
+import (
+	"os"
+	"testing"
+)
+
+func TestAdd(t *testing.T) {
+	got := add(3, 2)
+	if testing.CoverMode() == "" && got == 1 {
+		if err := os.Rename("sample.go", "sample.original"); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir("sample.go", 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got != 5 {
+		t.Fatalf("add(3, 2) = %d, want 5", got)
+	}
+}
+`)
+	reportPath := filepath.Join(root.Name(), "exported-report.json")
+	cmd := mutationCommand(t, root.Name())
+	cmd.Env = append(cmd.Environ(), "LINT_MUTATION_REPORT="+reportPath)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	err := cmd.Run()
+
+	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, stderr.String())
+	require.Contains(t, stderr.String(), "ERROR: failed to restore mutation at lint/sample/sample.go:3:35")
+	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", stderr.String())
+	assert.Contains(t, stderr.String(), "\nGremlins failed to restore a mutation.")
+	_, statErr := root.Stat("exported-report.json")
+	assert.ErrorIs(t, statErr, os.ErrNotExist)
 }
 
 func TestLintMutationRejectsReportWithoutCompletedTests(t *testing.T) {
