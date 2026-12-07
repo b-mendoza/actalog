@@ -51,16 +51,13 @@ func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Inte
 	if !callee.IsValue() {
 		return false
 	}
-	return hasWriterReceiver(methodSelection(info, call.Fun), writerType) ||
-		takesResponseWriter(info, call, callee.Type, writerType)
-}
-
-func hasWriterReceiver(selection *types.Selection, writerType *types.Interface) bool {
-	if selection == nil || !matchesWriterMethod(selection.Obj(), writerType) {
-		return false
+	if selection := linttype.Selection(info, call.Fun); selection != nil && matchesWriterMethod(selection.Obj(), writerType) {
+		receiver := selection.Recv()
+		if types.Implements(receiver, writerType) || types.Implements(types.NewPointer(receiver), writerType) {
+			return true
+		}
 	}
-	receiver := selection.Recv()
-	return types.Implements(receiver, writerType) || types.Implements(types.NewPointer(receiver), writerType)
+	return takesResponseWriter(info, call, callee.Type, writerType)
 }
 
 func matchesWriterMethod(object types.Object, writerType *types.Interface) bool {
@@ -230,7 +227,7 @@ func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Nod
 }
 
 func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
-	if selection := methodSelection(pass.TypesInfo, call.Fun); selection != nil && selection.Kind() == types.MethodVal {
+	if selection := linttype.Selection(pass.TypesInfo, call.Fun); selection != nil && selection.Kind() == types.MethodVal {
 		method := selection.Obj()
 		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
 			pass.Reportf(call.Pos(), diagnosticMessage)
@@ -240,16 +237,4 @@ func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast
 	if literal := wrappedfunclit.Literal(call.Fun, pass.TypesInfo); literal != nil {
 		reportErrorText(pass, errorMethod, literal.Body)
 	}
-}
-
-func methodSelection(info *types.Info, expression ast.Expr) *types.Selection {
-	selector, isSelector := ast.Unparen(expression).(*ast.SelectorExpr)
-	if !isSelector {
-		return nil
-	}
-	selection := info.Selections[selector]
-	if selection != nil && selection.Kind() != types.FieldVal {
-		return selection
-	}
-	return nil
 }

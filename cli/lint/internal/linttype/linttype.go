@@ -2,6 +2,7 @@
 package linttype
 
 import (
+	"go/ast"
 	"go/types"
 
 	"golang.org/x/tools/go/types/typeutil"
@@ -36,4 +37,13 @@ func Dereference(valueType types.Type) types.Type {
 		return pointer.Elem()
 	}
 	return unaliased
+}
+
+// Selection returns the recorded selection for expression, or nil when expression has none.
+func Selection(info *types.Info, expression ast.Expr) *types.Selection {
+	selector, ok := ast.Unparen(expression).(*ast.SelectorExpr)
+	if !ok {
+		return nil
+	}
+	return info.Selections[selector]
 }
