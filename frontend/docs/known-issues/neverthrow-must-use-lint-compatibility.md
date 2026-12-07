@@ -30,7 +30,7 @@ Oxlint runs the active copy of this rule. `.oxlintrc.json` enables its `checkThe
 
 `neverthrow/must-use-result` reports unchecked `Result` and `ResultAsync` values. It checks discarded calls to known constructors and user functions. It also checks stored results that code does not handle.
 
-The plugin skips calls with an immediate TypeScript wrapper. The ESLint adapter checks discarded calls under `as`, `satisfies`, non-null assertions, and angle-bracket assertions. It also checks these wrappers with `await`. It uses the same rule ID and repair message. It adds no report if the plugin already reports the call or its call chain.
+The plugin skips calls with an immediate TypeScript wrapper. The ESLint adapter checks discarded calls under `as`, `satisfies`, non-null assertions, and angle-bracket assertions. It also checks these wrappers with `await` or unary `void`. It uses the same rule ID and repair message. It adds no report if the plugin already reports the call or its call chain.
 
 `actalog/no-result-unwrap` checks how code uses a result. It reports calls to `match()`, `unwrapOr()`, `_unsafeUnwrap()`, and `_unsafeUnwrapErr()` on neverthrow results. Use `isErr()` instead. The rule does not report calls when it cannot identify the receiver type.
 

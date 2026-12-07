@@ -21,6 +21,14 @@ const RESULT_TYPE = {
 
 type ReportedNodes = WeakSet<TSESTree.Node | TSESTree.Token>;
 
+const isAwaitOrVoid = (
+  node: TSESTree.Node,
+): node is
+  | TSESTree.AwaitExpression
+  | (TSESTree.UnaryExpression & { operator: "void" }) =>
+  node.type === AST_NODE_TYPES.AwaitExpression ||
+  (node.type === AST_NODE_TYPES.UnaryExpression && node.operator === "void");
+
 const getUnreportedWrappedCall = (
   node: TSESTree.Expression,
   reported: ReportedNodes,
@@ -28,7 +36,7 @@ const getUnreportedWrappedCall = (
   let expression: TSESTree.Node = node;
   let hasTypeScriptWrapper = false;
   while (!reported.has(expression)) {
-    if (expression.type === AST_NODE_TYPES.AwaitExpression) {
+    if (isAwaitOrVoid(expression)) {
       ({ argument: expression } = expression);
       continue;
     }

@@ -40,6 +40,26 @@ const cases: readonly ResultCase[] = [
     ONE_DIAGNOSTIC,
   ],
   [
+    "a discarded ResultAsync under void and satisfies",
+    'import { errAsync } from "neverthrow"; void (errAsync("failed") satisfies PromiseLike<unknown>);',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a bare discarded ResultAsync under void",
+    'import { errAsync } from "neverthrow"; void errAsync("failed");',
+    ONE_DIAGNOSTIC,
+  ],
+  [
+    "a wrapped non-Result under void",
+    'void (Promise.resolve("value") satisfies PromiseLike<unknown>);',
+    NO_DIAGNOSTICS,
+  ],
+  [
+    "a checked ResultAsync under satisfies",
+    'import { errAsync } from "neverthrow"; export const run = async () => { const result = await (errAsync("failed") satisfies PromiseLike<unknown>); if (result.isErr()) { throw result.error; } return result.value; };',
+    NO_DIAGNOSTICS,
+  ],
+  [
     "a discarded awaited call under as",
     'import { errAsync } from "neverthrow"; export const run = async () => { (await errAsync("failed")) as unknown; };',
     ONE_DIAGNOSTIC,
