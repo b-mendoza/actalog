@@ -248,7 +248,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       ...clientMessages("withTwoDefaults", "withBodyFactory"),
       clientMessage("withNestedDefault"),
       clientMessage("clientsWithDefault"),
-      ...clientMessages("clientsWithNestedDefault", "choose"),
+      ...clientMessages("clientsWithNestedDefault", "choose", "build"),
     ],
   ],
   ["no-module-scope-http-client", "backend-request-scope.server.test.ts", []],

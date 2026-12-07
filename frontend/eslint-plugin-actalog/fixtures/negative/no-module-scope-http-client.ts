@@ -79,3 +79,8 @@ export const iteratorWithNestedDefault = clientsWithNestedDefault({});
 const choose = (clients = new Map([["api", request.create()]])) =>
   clients.get("api");
 export const omittedMap = choose();
+
+function build(this: void, client = request.create(), label = "") {
+  return { client, label };
+}
+export const defaultClientWithLabel = build(undefined, "ready");

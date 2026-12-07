@@ -89,6 +89,13 @@ const canSkipParameterDefault = (
   );
 };
 
+const getRuntimeParameters = (parameters: readonly TSESTree.Parameter[]) => {
+  const [first] = parameters;
+  return first?.type === AST_NODE_TYPES.Identifier && first.name === "this"
+    ? parameters.slice(1)
+    : parameters;
+};
+
 export default defineRule({
   meta: {
     docs: { description: "Keep HTTP client creation inside request scope." },
@@ -113,7 +120,7 @@ export default defineRule({
         if (owner.generator && isWithin(node, owner.body)) return;
         if (!isClientFactory(node.callee, context)) return;
 
-        const index = owner.params.findIndex(
+        const index = getRuntimeParameters(owner.params).findIndex(
           (parameter) =>
             parameter.type === AST_NODE_TYPES.AssignmentPattern &&
             isWithin(node, parameter.right),

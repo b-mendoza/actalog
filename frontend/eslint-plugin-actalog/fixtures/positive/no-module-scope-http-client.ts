@@ -59,3 +59,8 @@ export const iteratorWithSuppliedClient = clientsWithDefault(request);
 const choose = (clients = new Map([["api", request.create()]])) =>
   clients.get("api");
 export const suppliedMap = choose(new Map([["api", request]]));
+
+function build(this: void, client = request.create(), label = "") {
+  return { client, label };
+}
+export const suppliedClientWithThis = build(request);
