@@ -29,7 +29,8 @@ func run(pass *analysis.Pass) (any, error) {
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	root := files.Root()
 	for call := range root.Preorder((*ast.CallExpr)(nil)) {
-		if isBuiltinCall(pass.TypesInfo, call.Node(), "recover") {
+		callExpr, _ := call.Node().(*ast.CallExpr)
+		if typeutil.Callee(pass.TypesInfo, callExpr) == types.Universe.Lookup("recover") {
 			checkRecoveredValue(pass, root, call)
 		}
 	}
@@ -64,8 +65,11 @@ func isAllowedUse(pass *analysis.Pass, value inspector.Cursor) bool {
 	if isComparison(value) || isDiscardOrWrite(value) {
 		return true
 	}
-	return value.ParentEdgeKind() == edge.CallExpr_Args &&
-		isBuiltinCall(pass.TypesInfo, value.Parent().Node(), "panic") && !inHTTPFunction(pass.TypesInfo, value)
+	if value.ParentEdgeKind() != edge.CallExpr_Args {
+		return false
+	}
+	call, _ := value.Parent().Node().(*ast.CallExpr)
+	return typeutil.Callee(pass.TypesInfo, call) == types.Universe.Lookup("panic") && !inHTTPFunction(pass.TypesInfo, value)
 }
 
 // Comparisons do not disclose the value.
@@ -146,13 +150,4 @@ func hasHTTPParameter(typeInfo *types.Info, parameters *ast.FieldList) bool {
 		}
 	}
 	return false
-}
-
-func isBuiltinCall(typeInfo *types.Info, node ast.Node, name string) bool {
-	call, isCall := node.(*ast.CallExpr)
-	if !isCall {
-		return false
-	}
-	builtin, isBuiltin := typeutil.Callee(typeInfo, call).(*types.Builtin)
-	return isBuiltin && builtin.Name() == name
 }
