@@ -3,10 +3,12 @@
 version: "3.51.1"
 
 vars:
-  # These tests use the most CI time. `test` leaves them out, and `test:expensive` runs only them.
+  # These tests use the most CI time or run external tools (Gremlins, Task, Bash, Git).
+  # The network-free Linux test image must skip the external tool tests.
+  # `test` leaves these tests out, and `test:expensive` runs only them.
   # CI runs `test` only. Do not add `test:expensive` to CI, because CI minutes are limited.
   # A test that this list does not name runs in `test`.
-  EXPENSIVE_TESTS: "^(TestAnalyzers|TestStoreCapacity|TestStorePendingCountLimit|TestStoreSeparateBotProcesses|TestStoreSubmitLatencyDoesNotScanHistory)$"
+  EXPENSIVE_TESTS: "^(TestAnalyzers|TestLintMutationRunsGremlinsWithProjectSettings|TestStoreCapacity|TestStorePendingCountLimit|TestStoreSeparateBotProcesses|TestStoreSubmitLatencyDoesNotScanHistory)$"
 
 tasks:
   demo:

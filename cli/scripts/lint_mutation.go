@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -72,13 +73,22 @@ func run(args []string) error {
 		return err
 	}
 
+	configPath := filepath.Join(work, "gremlins.yaml")
+	if err := os.WriteFile(configPath, []byte("{}"), 0o600); err != nil {
+		return err
+	}
 	reportPath := filepath.Join(work, "report.json")
 	cmd := exec.Command("go", "-C", work, "tool", "gremlins", "unleash",
+		"--config="+configPath,
 		"--integration", "--coverpkg=./lint/...", "--invert-logical",
 		`--exclude-files=(^|/)(testdata/|cmd/analyzers/main\.go$)`,
 		"--workers=6", "--timeout-min=25s", "--output-statuses=lctv", "--output="+reportPath)
 	// Gremlins halves the worker count in integration mode.
-	cmd.Env = append(os.Environ(), "GOMAXPROCS=3")
+	env := slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		return strings.HasPrefix(entry, "GREMLINS_")
+	})
+	env = append(env, "GOMAXPROCS=3")
+	cmd.Env = env
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("run Gremlins: %w", err)

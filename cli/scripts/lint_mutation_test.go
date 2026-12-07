@@ -1,9 +1,11 @@
 package main_test
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,7 +33,111 @@ const (
 		{"type":"CONDITIONALS_BOUNDARY","status":"LIVED","line":3,"column":38},
 		{"type":"REMOVE_STATEMENT","status":"NOT COVERED","line":3,"column":27}
 	]`
+	mutationSampleTest = `package sample
+
+import "testing"
+
+func TestPositive(t *testing.T) {
+	if !positive(1) || positive(-1) {
+		t.Fatal("wrong sign")
+	}
+}
+`
 )
+
+type mutationResult struct {
+	Type   string `json:"type"`
+	Status string `json:"status"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
+}
+
+type mutationFileResult struct {
+	Name      string           `json:"file_name"`
+	Mutations []mutationResult `json:"mutations"`
+}
+
+type mutationReport struct {
+	Module string               `json:"go_module"`
+	Files  []mutationFileResult `json:"files"`
+}
+
+func TestLintMutationRunsGremlinsWithProjectSettings(t *testing.T) {
+	root := mutationModule(t, survivorKey+"\t"+sampleHash+"\t"+survivorReason+"\n")
+	mutationWriteFile(t, root, "lint/sample/sample.go", sampleSource)
+	mutationWriteFile(t, root, "lint/sample/sample_test.go", mutationSampleTest)
+
+	configHome := mutationOpenRoot(t, t.TempDir())
+	mutationWriteFile(t, configHome, "gremlins/gremlins/.gremlins.yaml", `mutants:
+  conditionals-boundary:
+    enabled: false
+`)
+	goEnv, err := exec.CommandContext(t.Context(), "go", "env", "GOENV").Output()
+	require.NoError(t, err)
+	reportPath := filepath.Join(root.Name(), "exported-report.json")
+	cmd := mutationCommand(t, root.Name())
+	cmd.Env = append(cmd.Environ(),
+		"XDG_CONFIG_HOME="+configHome.Name(),
+		"GREMLINS_MUTANTS_CONDITIONALS_NEGATION_ENABLED=false",
+		"GOENV="+strings.TrimRight(string(goEnv), "\r\n"),
+		"LINT_MUTATION_REPORT="+reportPath,
+	)
+
+	output, err := cmd.CombinedOutput()
+
+	require.NoError(t, err, "%s", output)
+	assert.Contains(t, string(output), "Killed: 1. Reviewed survivors: 1.")
+	data, err := root.ReadFile("exported-report.json")
+	require.NoError(t, err)
+	var report mutationReport
+	require.NoError(t, json.Unmarshal(data, &report))
+	assert.Equal(t, "actalog", report.Module)
+	require.Len(t, report.Files, 1)
+	assert.Equal(t, "lint/sample/sample.go", report.Files[0].Name)
+	assert.ElementsMatch(t, []mutationResult{
+		{Type: "CONDITIONALS_NEGATION", Status: "KILLED", Line: 3, Column: 38},
+		{Type: "CONDITIONALS_BOUNDARY", Status: "LIVED", Line: 3, Column: 38},
+	}, report.Files[0].Mutations)
+}
+
+func mutationModule(t *testing.T, survivors string) *os.Root {
+	t.Helper()
+	root := mutationOpenRoot(t, t.TempDir())
+	module := mutationOpenRoot(t, "..")
+	for _, name := range []string{"go.mod", "go.sum"} {
+		data, err := module.ReadFile(name)
+		require.NoError(t, err)
+		require.NoError(t, root.WriteFile(name, data, 0o600))
+	}
+	mutationWriteFile(t, root, "lint/mutation-survivors.txt", survivors)
+	return root
+}
+
+func mutationOpenRoot(t *testing.T, path string) *os.Root {
+	t.Helper()
+	root, err := os.OpenRoot(path)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, root.Close())
+	})
+	return root
+}
+
+func mutationWriteFile(t *testing.T, root *os.Root, name string, contents string) {
+	t.Helper()
+	path := filepath.FromSlash(name)
+	require.NoError(t, root.MkdirAll(filepath.Dir(path), 0o700))
+	require.NoError(t, root.WriteFile(path, []byte(contents), 0o600))
+}
+
+func mutationCommand(t *testing.T, root string) *exec.Cmd {
+	t.Helper()
+	script, err := filepath.Abs("lint_mutation.go")
+	require.NoError(t, err)
+	cmd := exec.CommandContext(t.Context(), "go", "run", script) //nolint:gosec // G204: The script path resolves a fixed name in the package directory.
+	cmd.Dir = root
+	return cmd
+}
 
 func TestLintMutationRejectsReportWithoutCompletedTests(t *testing.T) {
 	cmd := lintMutationCommand(t, reportWithoutCompletedTests, "")
