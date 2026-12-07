@@ -1,6 +1,5 @@
 name: Frontend Oxlint Parity
 
-# Keep the Oxlint configuration and harness paths in sync with the gate below.
 on:
   pull_request:
     paths: &paths
@@ -17,7 +16,6 @@ on:
 
   workflow_dispatch:
 
-# A later push can skip parity even if an earlier push changed a version.
 # Cancel obsolete pull request runs only.
 concurrency:
   group: "${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}"
@@ -39,14 +37,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
 
-      - name: Check parity inputs
-        id: parity-inputs
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - name: Validate parity source pins
         run: |
-          ruby -rjson -ropen3 -ryaml <<'RUBY'
+          ruby -rjson -ryaml <<'RUBY'
           source_packages = {
             "eslint" => "eslint",
             "typescript-eslint" => "typescript-eslint",
@@ -76,23 +70,7 @@ jobs:
             end
           end
 
-          def parity_script_at(revision)
-            manifest, status = Open3.capture2("git", "show", "#{revision}:frontend/package.json")
-            abort "Cannot read frontend/package.json at #{revision}." unless status.success?
-
-            package = JSON.parse(manifest)
-            abort "Expected a JSON object in frontend/package.json at #{revision}." unless package.is_a?(Hash)
-
-            scripts = package.fetch("scripts", {})
-            abort "Expected a scripts object in frontend/package.json at #{revision}." unless scripts.is_a?(Hash)
-
-            scripts["check:oxlint-parity"]
-          rescue JSON::ParserError
-            abort "Cannot parse frontend/package.json at #{revision} as JSON."
-          end
-
-          packages = source_packages.values + %w[oxlint oxlint-tsgolint]
-          head = resolved_versions(File.read("pnpm-lock.yaml"), packages)
+          locked_versions = resolved_versions(File.read("pnpm-lock.yaml"), source_packages.values)
           sources = JSON.parse(File.read("scripts/oxlint-parity/sources.json"))
           abort "Update the parity package map to match sources.json." unless sources.map { |source| source.fetch("id") }.sort == source_packages.keys.sort
 
@@ -106,48 +84,19 @@ jobs:
             ref = source.fetch("ref")
             pin = ref[/\Arefs\/tags\/v(.+)\z/, 1]
             pin ||= react_hooks_refs[ref] if package == "eslint-plugin-react-hooks"
-            next if pin == head.fetch(package)
+            next if pin == locked_versions.fetch(package)
 
-            message = "#{package} is locked at #{head.fetch(package)}, but sources.json pins #{ref}. " \
+            message = "#{package} is locked at #{locked_versions.fetch(package)}, but sources.json pins #{ref}. " \
                       "Update the source ref and SHA-256 to match the locked release."
             message += " For a React Hooks commit, also update its release mapping here." if package == "eslint-plugin-react-hooks"
             abort message
           end
-
-          head_script = parity_script_at("HEAD")
-          base_sha = ENV.fetch("BASE_SHA")
-          run = ENV.fetch("GITHUB_EVENT_NAME") == "workflow_dispatch" || base_sha == "0" * 40
-          unless run
-            base_lock, status = Open3.capture2("git", "show", "#{base_sha}:frontend/pnpm-lock.yaml")
-            abort "Cannot read the frontend lockfile at #{base_sha}." unless status.success?
-
-            base = resolved_versions(base_lock, packages)
-            changed = packages.select { |name| base.fetch(name) != head.fetch(name) }
-            script_changed = parity_script_at(base_sha) != head_script
-            parity_paths = %w[
-              frontend/.oxlintrc.json
-              frontend/scripts/oxlint-parity.ts
-              frontend/scripts/oxlint-parity
-            ]
-            system("git", "diff", "--quiet", base_sha, "HEAD", "--", *parity_paths.map { |path| ":(top)#{path}" })
-            diff_status = $?.exitstatus
-            abort "Cannot compare parity files at #{base_sha} and HEAD." unless [0, 1].include?(diff_status)
-
-            puts "Changed packages: #{changed.join(', ')}" unless changed.empty?
-            puts "The Oxlint configuration or parity harness changed." if diff_status == 1
-            puts "The check:oxlint-parity script changed." if script_changed
-            run = !changed.empty? || diff_status == 1 || script_changed
-            puts "No parity inputs changed." unless run
-          end
-          File.open(ENV.fetch("GITHUB_OUTPUT"), "a") { |output| output.puts("run=#{run}") }
           RUBY
 
       - name: Set up frontend dependencies
-        if: steps.parity-inputs.outputs.run == 'true'
         uses: $/.github/actions/frontend/setup-env
 
       - name: Run the Oxlint parity tool
-        if: steps.parity-inputs.outputs.run == 'true'
         run: |
           # Start from verified upstream archives, not restored source files.
           rm -rf -- node_modules/.cache/oxlint-parity
