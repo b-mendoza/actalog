@@ -1,6 +1,9 @@
 package notestpackagevarnegative
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 type workflow struct {
 	download func() string
@@ -9,6 +12,7 @@ type workflow struct {
 var (
 	shared       = workflow{download: func() string { return "real" }}
 	sharedValues = []int{1}
+	sharedName   = "shared"
 )
 
 func TestLocalWrites(t *testing.T) {
@@ -29,9 +33,15 @@ func TestLocalRangeAndBuiltinWrites(t *testing.T) {
 		_ = sharedValues
 	}
 	copy(local, sharedValues)
+	copy([]byte(sharedName), "x")
+	copy(cloneValues(sharedValues), local)
 	clear(local[:1])
 	_ = len(sharedValues)
 
 	copy := func([]int, []int) int { return 0 }
 	copy(sharedValues, local)
+}
+
+func cloneValues(values []int) []int {
+	return slices.Clone(values)
 }

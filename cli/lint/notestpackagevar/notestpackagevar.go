@@ -87,17 +87,48 @@ func rootIdentifier(typeInfo *types.Info, target ast.Expr) *ast.Ident {
 		switch expression := ast.Unparen(target).(type) {
 		case *ast.Ident:
 			return expression
-		case *ast.SelectorExpr:
-			target = selectorReceiver(typeInfo, expression)
-		case *ast.IndexExpr:
-			target = expression.X
-		case *ast.SliceExpr:
-			target = expression.X
-		case *ast.StarExpr:
-			target = expression.X
-		default:
+		case nil:
 			return nil
+		default:
+			target = writeReceiver(typeInfo, expression)
 		}
+	}
+}
+
+func writeReceiver(typeInfo *types.Info, target ast.Expr) ast.Expr {
+	switch expression := target.(type) {
+	case *ast.SelectorExpr:
+		return selectorReceiver(typeInfo, expression)
+	case *ast.IndexExpr:
+		return expression.X
+	case *ast.SliceExpr:
+		return expression.X
+	case *ast.StarExpr:
+		return expression.X
+	case *ast.CallExpr:
+		return storageConversionOperand(typeInfo, expression)
+	default:
+		return nil
+	}
+}
+
+func storageConversionOperand(typeInfo *types.Info, call *ast.CallExpr) ast.Expr {
+	if !typeInfo.Types[call.Fun].IsType() {
+		return nil
+	}
+	operand := call.Args[0]
+	if hasReferenceStorage(typeInfo.TypeOf(operand)) && hasReferenceStorage(typeInfo.TypeOf(call)) {
+		return operand
+	}
+	return nil
+}
+
+func hasReferenceStorage(valueType types.Type) bool {
+	switch valueType.Underlying().(type) {
+	case *types.Slice, *types.Map, *types.Pointer:
+		return true
+	default:
+		return false
 	}
 }
 
