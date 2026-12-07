@@ -119,11 +119,7 @@ func reportCallbackText(pass *analysis.Pass, errorMethod types.Object, literal *
 		case *ast.AssignStmt:
 			values = assignedReturnValues(info, returned, node.Lhs, node.Rhs)
 		case *ast.ValueSpec:
-			targets := make([]ast.Expr, 0, len(node.Names))
-			for _, name := range node.Names {
-				targets = append(targets, name)
-			}
-			values = assignedReturnValues(info, returned, targets, node.Values)
+			values = assignedReturnValues(info, returned, node.Names, node.Values)
 		}
 		for _, value := range values {
 			reportErrorText(pass, errorMethod, value)
@@ -177,10 +173,10 @@ func addReturnReads(info *types.Info, statement *ast.ReturnStmt, returned map[*t
 	})
 }
 
-func assignedReturnValues(
+func assignedReturnValues[T ast.Expr](
 	info *types.Info,
 	returned map[*types.Var]struct{},
-	targets []ast.Expr,
+	targets []T,
 	values []ast.Expr,
 ) []ast.Expr {
 	if len(values) == 0 {
