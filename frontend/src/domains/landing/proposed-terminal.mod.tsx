@@ -3,23 +3,92 @@ import { useId, useState } from "react";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const PANEL_TAB_INDEX = 0;
-const TERMINAL_PANEL = {
-  analyticsTab: "terminal",
-  label: "Terminal",
-  caption: "Example of a planned check.",
-} as const;
-
-const LOG_PANEL = {
-  analyticsTab: "record",
-  label: "Log",
-  caption: "Example of a planned signed log.",
-} as const;
-
-const PANELS = [TERMINAL_PANEL, LOG_PANEL] as const;
+// Each value starts at column 12. Both bodies have the same number
+// of lines to limit height changes on a switch.
+const PANELS = [
+  {
+    analyticsTab: "terminal",
+    label: "Terminal",
+    caption: "Example of a planned check.",
+    output: (
+      <>
+        <span className="text-terminal-muted">{"  task"}</span>
+        {"     Delete old staging rows\n"}
+        <span className="text-terminal-muted">{"  plan"}</span>
+        {"     Delete a production table\n"}
+        <span aria-hidden="true" className="text-terminal-error">
+          {"● "}
+        </span>
+        <span className="text-terminal-error">check</span>
+        {"    Flagged: outside the task\n"}
+        {"           Likely result: data loss\n"}
+        <span aria-hidden="true" className="text-terminal-muted">
+          {"↳ "}
+        </span>
+        <span className="text-terminal-muted">agent</span>
+        {"    Gets both reasons\n"}
+        {"           First delete did not run\n"}
+        <span className="text-terminal-muted">{"  new plan"}</span>
+        {" Delete old staging rows\n"}
+        <span aria-hidden="true" className="text-terminal-accent">
+          {"● "}
+        </span>
+        <span className="text-terminal-accent">check</span>
+        {"    Passed: matches the task\n"}
+        {"           Likely result: only staging rows go\n"}
+        <span aria-hidden="true" className="text-terminal-accent">
+          {"✓ "}
+        </span>
+        <span className="text-terminal-accent">runs</span>
+        {"     Old staging rows deleted\n"}
+        <span aria-hidden="true" className="text-terminal-snapshot">
+          {"↺ "}
+        </span>
+        <span className="text-terminal-snapshot">recovery</span>
+        {" Planned where supported\n"}
+        {"           Only if needed"}
+      </>
+    ),
+  },
+  {
+    analyticsTab: "record",
+    label: "Log",
+    caption: "Example of a planned signed log.",
+    output: (
+      <>
+        <span className="text-terminal-muted">task</span>
+        {"       Delete old staging rows\n"}
+        <span className="text-terminal-muted">plan</span>
+        {"       Delete a production table\n"}
+        <span className="text-terminal-muted">task match</span>
+        {" No\n"}
+        <span className="text-terminal-muted">outcome</span>
+        {"    Likely data loss\n"}
+        <span className="text-terminal-error">result</span>
+        {"     Flagged, not run\n"}
+        <span className="text-terminal-muted">feedback</span>
+        {"   Both reasons to the agent\n"}
+        <span className="text-terminal-muted">new plan</span>
+        {"   Delete old staging rows\n"}
+        <span className="text-terminal-muted">task match</span>
+        {" Yes\n"}
+        <span className="text-terminal-muted">outcome</span>
+        {"    Likely only staging rows go\n"}
+        <span className="text-terminal-accent">result</span>
+        {"     Passed, ran\n"}
+        <span className="text-terminal-snapshot">recovery</span>
+        {"   Not needed\n"}
+        <span className="text-terminal-signed">signature</span>
+        {"  Planned"}
+      </>
+    ),
+  },
+] as const;
 
 export function ProposedTerminal() {
-  const [activePanel, setActivePanel] =
-    useState<(typeof PANELS)[number]>(TERMINAL_PANEL);
+  const [activePanel, setActivePanel] = useState<(typeof PANELS)[number]>(
+    PANELS[0],
+  );
   const captionId = useId();
 
   return (
@@ -59,76 +128,7 @@ export function ProposedTerminal() {
         tabIndex={PANEL_TAB_INDEX}
       >
         <pre className="font-geist-mono text-terminal-text text-[length:0.875rem] leading-[1.57]">
-          {/*
-            Each value starts at column 12. Both bodies have the same number
-            of lines to limit height changes on a switch.
-          */}
-          {activePanel === LOG_PANEL ? (
-            <>
-              <span className="text-terminal-muted">task</span>
-              {"       Delete old staging rows\n"}
-              <span className="text-terminal-muted">plan</span>
-              {"       Delete a production table\n"}
-              <span className="text-terminal-muted">task match</span>
-              {" No\n"}
-              <span className="text-terminal-muted">outcome</span>
-              {"    Likely data loss\n"}
-              <span className="text-terminal-error">result</span>
-              {"     Flagged, not run\n"}
-              <span className="text-terminal-muted">feedback</span>
-              {"   Both reasons to the agent\n"}
-              <span className="text-terminal-muted">new plan</span>
-              {"   Delete old staging rows\n"}
-              <span className="text-terminal-muted">task match</span>
-              {" Yes\n"}
-              <span className="text-terminal-muted">outcome</span>
-              {"    Likely only staging rows go\n"}
-              <span className="text-terminal-accent">result</span>
-              {"     Passed, ran\n"}
-              <span className="text-terminal-snapshot">recovery</span>
-              {"   Not needed\n"}
-              <span className="text-terminal-signed">signature</span>
-              {"  Planned"}
-            </>
-          ) : (
-            <>
-              <span className="text-terminal-muted">{"  task"}</span>
-              {"     Delete old staging rows\n"}
-              <span className="text-terminal-muted">{"  plan"}</span>
-              {"     Delete a production table\n"}
-              <span aria-hidden="true" className="text-terminal-error">
-                {"● "}
-              </span>
-              <span className="text-terminal-error">check</span>
-              {"    Flagged: outside the task\n"}
-              {"           Likely result: data loss\n"}
-              <span aria-hidden="true" className="text-terminal-muted">
-                {"↳ "}
-              </span>
-              <span className="text-terminal-muted">agent</span>
-              {"    Gets both reasons\n"}
-              {"           First delete did not run\n"}
-              <span className="text-terminal-muted">{"  new plan"}</span>
-              {" Delete old staging rows\n"}
-              <span aria-hidden="true" className="text-terminal-accent">
-                {"● "}
-              </span>
-              <span className="text-terminal-accent">check</span>
-              {"    Passed: matches the task\n"}
-              {"           Likely result: only staging rows go\n"}
-              <span aria-hidden="true" className="text-terminal-accent">
-                {"✓ "}
-              </span>
-              <span className="text-terminal-accent">runs</span>
-              {"     Old staging rows deleted\n"}
-              <span aria-hidden="true" className="text-terminal-snapshot">
-                {"↺ "}
-              </span>
-              <span className="text-terminal-snapshot">recovery</span>
-              {" Planned where supported\n"}
-              {"           Only if needed"}
-            </>
-          )}
+          {activePanel.output}
         </pre>
       </section>
       <figcaption
