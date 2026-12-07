@@ -7,9 +7,10 @@ export NO_UPDATE_NOTIFIER=1
 vcr=(pnpm dlx --allow-build=esbuild vercel@64.0.1 vcr)
 target=(--scope bryan-mendozas-projects --project actalog)
 
-# Use jq -e so a failed listing does not look like a successful no-op.
+# Reject NUL bytes before xargs splits the image IDs.
 images=$("${vcr[@]}" image ls "$repository" "${target[@]}" --format json --limit 100 |
-  jq -e '.images | sort_by(.createdAt) | reverse')
+  jq -e '.images | sort_by(.createdAt) | reverse |
+    if any(.[].id; index("\u0000")) then error("an image ID contains a NUL byte") else . end')
 
 jq -r '
   def show($label): "\($label) \(length) images:",
