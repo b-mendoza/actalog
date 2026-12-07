@@ -316,23 +316,45 @@ const collectDiagnosticHashes = (
   return sets;
 };
 
+interface OxlintExecution {
+  readonly exitCode: number | null;
+  readonly signal: NodeJS.Signals | null;
+  readonly stderr: string;
+  readonly stdout: string;
+}
+
+const handleOxlintFailure = (execution: OxlintExecution): OxlintGroupResult => {
+  const detail = `${execution.stdout}\n${execution.stderr}`.trim();
+  const isConfigFailure =
+    execution.signal == null &&
+    execution.exitCode === 1 &&
+    (detail.includes("Failed to parse oxlint configuration") ||
+      detail.includes("Invalid configuration for rule"));
+  const termination =
+    execution.signal == null
+      ? `exit code ${String(execution.exitCode)}`
+      : `signal ${execution.signal}`;
+  const suffix = detail.length > 0 ? `: ${detail}` : " without JSON output";
+  return {
+    errorMessage: isConfigFailure
+      ? detail
+      : `Oxlint ended with ${termination}${suffix}`,
+    parseErrorHashes: new Set(),
+    reportedHashes: new Set(),
+    status: isConfigFailure ? "unsupported-option" : "error",
+  };
+};
+
 const parseOxlintExecution = (
-  stdout: string,
-  stderr: string,
+  execution: OxlintExecution,
   context: DiagnosticLookupContext,
 ): OxlintGroupResult => {
-  const trimmed = stdout.trim();
-  if (!trimmed.startsWith("{")) {
-    const combined = `${stdout}\n${stderr}`.trim();
-    const isConfigFailure =
-      combined.includes("Failed to parse oxlint configuration") ||
-      combined.includes("Invalid configuration for rule");
-    return {
-      errorMessage: combined,
-      parseErrorHashes: new Set(),
-      reportedHashes: new Set(),
-      status: isConfigFailure ? "unsupported-option" : "error",
-    };
+  const trimmed = execution.stdout.trim();
+  const hasNormalExit =
+    execution.signal == null &&
+    (execution.exitCode === 0 || execution.exitCode === 1);
+  if (!hasNormalExit || !trimmed.startsWith("{")) {
+    return handleOxlintFailure(execution);
   }
 
   const parsed = oxlintOutputSchema.parse(JSON.parse(trimmed));
@@ -348,7 +370,7 @@ const runOxlintProcess = async (
   configPath: string,
   temporaryDirectory: string,
   isTypeAware: boolean,
-): Promise<{ readonly stderr: string; readonly stdout: string }> => {
+): Promise<OxlintExecution> => {
   const cliArguments = ["--config", configPath, "--format", "json"];
   if (isTypeAware) {
     cliArguments.push("--type-aware");
@@ -377,6 +399,8 @@ const runOxlintProcess = async (
   await once(child, "close");
 
   return {
+    exitCode: child.exitCode,
+    signal: child.signalCode,
     stderr: Buffer.concat(stderrChunks).toString("utf-8"),
     stdout: Buffer.concat(stdoutChunks).toString("utf-8"),
   };
@@ -414,12 +438,12 @@ export const runOxlintOnGroup = async (
     const configPath = path.join(temporaryDirectory, ".oxlintrc.json");
     await writeFile(configPath, JSON.stringify(configObject), "utf-8");
 
-    const { stdout, stderr } = await runOxlintProcess(
+    const execution = await runOxlintProcess(
       configPath,
       temporaryDirectory,
       input.typeAware,
     );
-    return parseOxlintExecution(stdout, stderr, {
+    return parseOxlintExecution(execution, {
       fileToHash,
       temporaryDirectory,
     });
