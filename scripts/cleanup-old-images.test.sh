@@ -18,7 +18,7 @@ missing_argument() {
   empty=$(mktemp -d)
   output=$(env -i PATH=/usr/bin:/bin HOME="$empty" /bin/bash "$script" 2>&1) || status=$?
   rm -rf -- "$empty"
-  if (( status == 0 )) || ! grep -Fq 'Usage: cleanup-old-images.sh <repository>' <<<"$output"; then
+  if ((status == 0)) || ! grep -Fq 'Usage: cleanup-old-images.sh <repository>' <<<"$output"; then
     printf '%s\n' "$output" >&2
     fail 'Expected a usage error without a repository.'
   fi
@@ -107,13 +107,16 @@ create_repository() {
   # Record ownership before the trap handles a signal.
   trap 'interrupted=130' INT
   trap 'interrupted=143' TERM
-  (trap '' INT TERM; "${vcr[@]}" create "$repository" "${target[@]}") ||
+  (
+    trap '' INT TERM
+    "${vcr[@]}" create "$repository" "${target[@]}"
+  ) ||
     fail "Could not create $repository."
   repositories+=("$repository")
   printf 'Created test repository: %s\n' "$repository"
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  (( interrupted == 0 )) || exit "$interrupted"
+  ((interrupted == 0)) || exit "$interrupted"
 }
 
 image_tags() {
@@ -129,7 +132,10 @@ seed_repository() {
     printf '%s\n' "$tag" >"$scratch/context/tag"
     DOCKER_CONFIG=$scratch/docker "${vcr[@]}" build docker "$scratch/context" \
       "$repository:$tag" "${target[@]}" --push -- --provenance=false >"$scratch/build.log" 2>&1 ||
-      { cat "$scratch/build.log" >&2; fail "Could not push $repository:$tag."; }
+      {
+        cat "$scratch/build.log" >&2
+        fail "Could not push $repository:$tag."
+      }
   done
   tags=$(image_tags "$repository")
   printf 'Tags before cleanup: %s\n' "$tags"
@@ -142,7 +148,7 @@ assert_retention() {
   printf 'Cleanup exit: %s\n%s\n' "$status" "$output"
   tags=$(image_tags "$repository")
   printf 'Tags after cleanup: %s\n' "$tags"
-  (( status == 0 )) || fail 'Expected cleanup to exit 0.'
+  ((status == 0)) || fail 'Expected cleanup to exit 0.'
   grep -Fq '(tags: t1)' <<<"$output" || fail 'Expected t1 in the cleanup output.'
   grep -Fq '(tags: t2)' <<<"$output" || fail 'Expected t2 in the cleanup output.'
   [[ $tags == '[["t3"],["t4"],["t5"],["t6"],["t7"]]' ]] || fail 'Expected only t3 through t7.'
@@ -153,7 +159,7 @@ listing_failure() {
   repository=$(repository_name)
   output=$(bash "$script" "$repository" 2>&1) || status=$?
   printf 'Cleanup exit: %s\n%s\n' "$status" "$output"
-  (( status != 0 )) || fail 'Expected cleanup to fail for a missing repository.'
+  ((status != 0)) || fail 'Expected cleanup to fail for a missing repository.'
   if grep -q '^Keeping' <<<"$output"; then
     fail 'Cleanup printed a keep list after the listing failed.'
   fi
@@ -174,7 +180,10 @@ FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4b
 RUN apt-get update && apt-get install -y --no-install-recommends jq ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN npm install --global pnpm@12.26.0
 DOCKERFILE
-    { cat "$scratch/jq16-build.log" >&2; fail 'Could not build the jq 1.6 image.'; }
+    {
+      cat "$scratch/jq16-build.log" >&2
+      fail 'Could not build the jq 1.6 image.'
+    }
   version=$(docker run --rm "$jq16_image" jq --version)
   printf 'Container jq version: %s\n' "$version"
   [[ $version == jq-1.6 ]] || fail 'Expected jq-1.6 in the container.'
