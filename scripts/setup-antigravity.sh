@@ -33,7 +33,7 @@ configure_plugin posthog https://github.com/PostHog/ai-plugin
 
 # The Chrome marketplace plugin ships skills. Register its MCP server separately.
 cp -p -- "$workspace/mcp_config.json" "$config/mcp_config.json"
-agy --gemini_dir "$agy_tmp" mcp add chrome-devtools-mcp -- npx -y chrome-devtools-mcp@1.15.0
+agy --gemini_dir "$agy_tmp" mcp add chrome-devtools-mcp -- npx -y chrome-devtools-mcp@latest
 mv -- "$config/mcp_config.json" "$workspace/mcp_config.json"
 
 printf 'Antigravity setup complete. Start agy from %s and use /plugin and /mcp to check connections.\n' "$PWD"
