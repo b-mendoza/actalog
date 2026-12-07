@@ -13,7 +13,7 @@ images=$("${vcr[@]}" image ls "$repository" "${target[@]}" --format json --limit
     if any(.[].id; index("\u0000")) then error("an image ID contains a NUL byte") else . end')
 
 jq -r '
-  def show($label): "\($label) \(length) images:",
+  def show($title): "\($title) \(length) images:",
     (.[] | "  \(.id) (tags: \(.tags | join(", ")))");
   (.[:5] | show("Keeping")), "", (.[5:] | show("Cleaning up"))
 ' <<<"$images"
