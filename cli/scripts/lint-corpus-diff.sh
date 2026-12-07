@@ -58,9 +58,8 @@ fi
   printf 'Analyzer\tAdded\tRemoved\n'
   awk -F '\t' '
     NR <= 2 { next }
-    /^\+/ { added[substr($1, 2)]++; names[substr($1, 2)] = 1 }
-    /^-/ { removed[substr($1, 2)]++; names[substr($1, 2)] = 1 }
-    END { for (name in names) printf "%s\t%d\t%d\n", name, added[name], removed[name] }
+    /^[+-]/ { name = substr($1, 2); added[name] += /^\+/; removed[name] += /^-/ }
+    END { for (name in added) printf "%s\t%d\t%d\n", name, added[name], removed[name] }
   ' "$temp_dir/findings.diff" | sort
   printf '%s\n' "$result"
 } > "$temp_dir/summary.txt"
