@@ -10,6 +10,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticFormat = "compare the complete %s with %s, or with %s when its order is not deterministic; " +
@@ -64,9 +66,8 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	if !isMembershipCheck(function) {
 		return
 	}
-	callee := ast.Unparen(call.Fun)
 	containerIndex := 1
-	if selection := methodSelection(pass.TypesInfo, callee); selection != nil {
+	if selection := linttype.Selection(pass.TypesInfo, call.Fun); selection != nil {
 		if selection.Kind() != types.MethodVal {
 			return
 		}
@@ -78,13 +79,6 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	if collection := recordCollection(pass.TypesInfo.TypeOf(call.Args[containerIndex])); collection != "" {
 		reportPartialCheck(pass, call, function.Name(), collection)
 	}
-}
-
-func methodSelection(info *types.Info, callee ast.Expr) *types.Selection {
-	if selector, isSelector := callee.(*ast.SelectorExpr); isSelector {
-		return info.Selections[selector]
-	}
-	return nil
 }
 
 func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, name string, collection string) {
