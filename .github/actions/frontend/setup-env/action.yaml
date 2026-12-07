@@ -2,6 +2,12 @@ name: "Setup Node.js, pnpm and dependencies"
 
 description: Setup Node.js environment, pnpm package manager, restore and save the pnpm store and lint caches, and install project dependencies
 
+inputs:
+  cache-lint-results:
+    description: Restore and save the ESLint and type-check results cache
+    required: false
+    default: "true"
+
 runs:
   using: composite
   steps:
@@ -49,6 +55,7 @@ runs:
     # A cache entry cannot change, so the run ID gives each run a new key.
     # The restore keys pick the newest entry, first for the same lockfile.
     - name: Cache ESLint and type-check results
+      if: inputs.cache-lint-results == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: frontend/node_modules/.cache

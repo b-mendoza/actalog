@@ -98,6 +98,8 @@ jobs:
 
       - name: Set up frontend dependencies
         uses: $/.github/actions/frontend/setup-env
+        with:
+          cache-lint-results: "false"
 
       - name: Run the Oxlint parity tool
         run: |
