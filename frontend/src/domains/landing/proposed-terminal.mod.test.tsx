@@ -5,8 +5,6 @@ import { expect, test, vi } from "vitest";
 import { ProposedTerminal } from "#/domains/landing/proposed-terminal.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-const NON_WHITESPACE = /\S/v;
-
 test("terminal panels switch in both directions without events for the selected tab", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
@@ -17,21 +15,17 @@ test("terminal panels switch in both directions without events for the selected 
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(log).toHaveAttribute("aria-pressed", "false");
   const terminalRegion = screen.getByRole("region", { name: "Terminal" });
-  const terminalText = terminalRegion.textContent;
-  expect(terminalText.trim()).not.toBe("");
   expect(terminalRegion).toHaveAttribute("tabindex", "0");
+  expect(terminalRegion).toHaveTextContent("Flagged: outside the task");
   screen.getByRole("figure", { name: "Example of a planned check." });
 
   await user.click(log);
   expect(log).toHaveAttribute("aria-pressed", "true");
   expect(terminal).toHaveAttribute("aria-pressed", "false");
   const logRegion = screen.getByRole("region", { name: "Log" });
+  expect(logRegion).toHaveTextContent("Flagged, not run");
   expect(logRegion).not.toHaveAccessibleDescription();
   screen.getByRole("figure", { name: "Example of a planned signed log." });
-  expect(logRegion).toHaveTextContent(NON_WHITESPACE);
-  expect(logRegion).not.toHaveTextContent(
-    terminalText.replaceAll(/\s+/gv, " ").trim(),
-  );
   expect(
     screen.queryByRole("region", { name: "Terminal" }),
   ).not.toBeInTheDocument();
