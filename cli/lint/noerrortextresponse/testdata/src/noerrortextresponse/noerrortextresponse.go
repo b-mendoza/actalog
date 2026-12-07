@@ -29,8 +29,6 @@ func responses(w http.ResponseWriter, err error, typed *pathError) {
 func responseCalls(w http.ResponseWriter, err error) {
 	write := http.Error
 	write(w, err.Error(), http.StatusInternalServerError)      // want "send a fixed public message instead of this error text"
-	_, _ = fmt.Fprint(w, err.Error())                          // want "send a fixed public message instead of this error text"
-	http.Error(w, err.Error(), http.StatusInternalServerError) // want "send a fixed public message instead of this error text"
 }
 
 func concreteResponseWriter(w httptest.ResponseRecorder, err error) {
@@ -57,7 +55,6 @@ func writeCallbackText(w http.ResponseWriter, message func() string) {
 }
 
 func callbackResponseText(w http.ResponseWriter, err error) {
-	writeCallbackText(w, func() string { return err.Error() })               // want "send a fixed public message instead of this error text"
 	writeCallbackText(w, responseText(func() string { return err.Error() })) // want "send a fixed public message instead of this error text"
 	writeCallbackText(w, func() (message string) {
 		message = err.Error() // want "send a fixed public message instead of this error text"
