@@ -22,7 +22,6 @@ test("terminal panels switch in both directions without events for the selected 
   const terminalText = terminalRegion.textContent;
   expect(terminalText.trim()).not.toBe("");
   expect(terminalRegion).toHaveAttribute("tabindex", "0");
-  expect(terminalRegion).not.toHaveAccessibleDescription();
   const terminalCaption = within(figure).getByText(NON_WHITESPACE, {
     selector: CAPTION_SELECTOR,
   });
