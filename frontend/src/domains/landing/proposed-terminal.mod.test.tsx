@@ -22,7 +22,6 @@ test("terminal panels switch in both directions without events for the selected 
   const terminalText = terminalRegion.textContent;
   expect(terminalText.trim()).not.toBe("");
   expect(terminalRegion).toHaveAttribute("tabindex", "0");
-  expect(terminalRegion).toHaveAccessibleName("Terminal");
   expect(terminalRegion).not.toHaveAccessibleDescription();
   const terminalCaption = within(figure).getByText(NON_WHITESPACE, {
     selector: CAPTION_SELECTOR,
@@ -36,7 +35,6 @@ test("terminal panels switch in both directions without events for the selected 
   expect(terminal).toHaveAttribute("aria-pressed", "false");
   const logRegion = screen.getByRole("region", { name: "Log" });
   expect(logRegion).toBeVisible();
-  expect(logRegion).toHaveAccessibleName("Log");
   expect(logRegion).not.toHaveAccessibleDescription();
   const logCaption = within(figure).getByText(NON_WHITESPACE, {
     selector: CAPTION_SELECTOR,
