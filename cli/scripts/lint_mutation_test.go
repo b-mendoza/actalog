@@ -3,6 +3,7 @@ package main_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -258,6 +259,37 @@ func TestLintMutationAcceptsMatchingReviews(t *testing.T) {
 	require.Equal(t, "Killed: 1. Reviewed survivors: 1. Unreviewed survivors: 0. Survivors to review again: 0. "+
 		"Reviewed uncovered mutants: 1. Unreviewed uncovered mutants: 0. Uncovered mutants to review again: 0. "+
 		"Timed out: 0. Not viable: 0.\n", string(output))
+}
+
+var invalidSurvivorEntries = []struct {
+	name      string
+	line      string
+	preceding string
+}{
+	{name: "wrong-field-count", line: survivorKey + "\t" + sampleHash},
+	{name: "blank-key", line: "\t" + sampleHash + "\t" + survivorReason},
+	{name: "invalid-hash", line: survivorKey + "\t" + strings.ToUpper(sampleHash) + "\t" + survivorReason},
+	{name: "blank-reason", line: survivorKey + "\t" + sampleHash + "\t"},
+	{
+		name:      "duplicate-key",
+		line:      survivorKey + "\t" + sampleHash + "\t" + survivorReason,
+		preceding: survivorKey + "\t" + sampleHash + "\t" + survivorReason + "\n",
+	},
+}
+
+func TestLintMutationRejectsInvalidSurvivorEntries(t *testing.T) {
+	for _, tc := range invalidSurvivorEntries {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := lintMutationCommand(t, reportWithReviewableMutants,
+				tc.preceding+tc.line+"\n"+uncoveredKey+"\t"+sampleHash+"\t"+uncoveredReason+"\n")
+
+			output, err := cmd.CombinedOutput()
+
+			require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
+			assert.Equal(t, 1, cmd.ProcessState.ExitCode())
+			require.Equal(t, fmt.Sprintf("invalid or duplicate survivor entry: %q\nexit status 1\n", tc.line), string(output))
+		})
+	}
 }
 
 func TestLintMutationRejectsReviewsAfterSourceChange(t *testing.T) {
