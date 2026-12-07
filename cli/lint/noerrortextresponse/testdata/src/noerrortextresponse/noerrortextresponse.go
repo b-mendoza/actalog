@@ -65,6 +65,22 @@ func callbackResponseText(w http.ResponseWriter, err error) {
 	})
 }
 
+func callbackWithReturnedVariable(w http.ResponseWriter, err error) {
+	writeCallbackText(w, func() string {
+		message := err.Error() // want "send a fixed public message instead of this error text"
+		return message
+	})
+}
+
+func callbackTextPair(message string) (string, string) { return message, "" }
+
+func callbackWithReturnedTuple(w http.ResponseWriter, err error) {
+	writeCallbackText(w, func() string {
+		var message, suffix = callbackTextPair(err.Error()) // want "send a fixed public message instead of this error text"
+		return message + suffix
+	})
+}
+
 func runCallback(w http.ResponseWriter, callback func()) { callback() }
 
 func responseInCallback(w http.ResponseWriter, err error) {

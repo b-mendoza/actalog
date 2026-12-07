@@ -61,6 +61,30 @@ func callbackWithNestedReturn(w http.ResponseWriter, err error) {
 	})
 }
 
+func namedCallbackWithAudit(w http.ResponseWriter, err error) {
+	write := writeCallbackText
+	write(w, func() (message string) {
+		fmt.Println(err.Error())
+		return "fixed"
+	})
+}
+
+func callbackWithAuditVariable(w http.ResponseWriter, err error) {
+	writeCallbackText(w, func() string {
+		detail := err.Error()
+		fmt.Println(detail)
+		return "fixed"
+	})
+}
+
+func callbackWithPairedAuditVariable(w http.ResponseWriter, err error) {
+	writeCallbackText(w, func() string {
+		var message, detail = "fixed", err.Error()
+		fmt.Println(detail)
+		return message
+	})
+}
+
 func pair() (int, string) { return 0, "" }
 
 func consume(int, string) {}

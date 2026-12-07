@@ -25,6 +25,7 @@ var Analyzer = &analysis.Analyzer{
 // A writer receiver alone does not make other methods, such as WriteString, response writes.
 // A method expression can still match if its receiver parameter implements http.ResponseWriter.
 // Corpus measurements support skipping local method aliases and Error method expressions.
+// Callback result tracing follows only direct writes to variables used in a return.
 func run(pass *analysis.Pass) (any, error) {
 	if writerType := linttype.ResponseWriterInterface(pass.Pkg); writerType != nil {
 		errorType := types.Universe.Lookup("error").Type()
@@ -112,21 +113,108 @@ func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, cal
 }
 
 func reportCallbackText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit) {
-	// A callback can assign named results before a bare return.
-	if results := literal.Type.Results; results != nil && len(results.List) != 0 && len(results.List[0].Names) != 0 {
-		reportErrorText(pass, errorMethod, literal.Body)
-		return
-	}
+	info := pass.TypesInfo
+	returned := returnedVariables(info, literal)
 	ast.Inspect(literal.Body, func(node ast.Node) bool {
+		var values []ast.Expr
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.ReturnStmt:
 			reportErrorText(pass, errorMethod, node)
 			return false
+		case *ast.AssignStmt:
+			values = assignedReturnValues(info, returned, node.Lhs, node.Rhs)
+		case *ast.ValueSpec:
+			targets := make([]ast.Expr, 0, len(node.Names))
+			for _, name := range node.Names {
+				targets = append(targets, name)
+			}
+			values = assignedReturnValues(info, returned, targets, node.Values)
+		}
+		for _, value := range values {
+			reportErrorText(pass, errorMethod, value)
 		}
 		return true
 	})
+}
+
+func returnedVariables(info *types.Info, literal *ast.FuncLit) map[*types.Var]struct{} {
+	returned := make(map[*types.Var]struct{})
+	ast.Inspect(literal.Body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.ReturnStmt:
+			if len(node.Results) == 0 {
+				addNamedResults(info, literal.Type.Results, returned)
+			}
+			addReturnReads(info, node, returned)
+			return false
+		}
+		return true
+	})
+	return returned
+}
+
+func addNamedResults(info *types.Info, results *ast.FieldList, returned map[*types.Var]struct{}) {
+	if results == nil {
+		return
+	}
+	for _, field := range results.List {
+		for _, name := range field.Names {
+			if variable, ok := info.Defs[name].(*types.Var); ok {
+				returned[variable] = struct{}{}
+			}
+		}
+	}
+}
+
+func addReturnReads(info *types.Info, statement *ast.ReturnStmt, returned map[*types.Var]struct{}) {
+	ast.Inspect(statement, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.Ident:
+			if variable, ok := info.Uses[node].(*types.Var); ok {
+				returned[variable] = struct{}{}
+			}
+		}
+		return true
+	})
+}
+
+func assignedReturnValues(
+	info *types.Info,
+	returned map[*types.Var]struct{},
+	targets []ast.Expr,
+	values []ast.Expr,
+) []ast.Expr {
+	if len(values) == 0 {
+		return nil
+	}
+	var used []ast.Expr
+	for index, target := range targets {
+		if !isReturnedTarget(info, returned, target) {
+			continue
+		}
+		// One tuple expression can supply several targets. Report it once.
+		if len(values) == 1 {
+			return values
+		}
+		used = append(used, values[index])
+	}
+	return used
+}
+
+func isReturnedTarget(info *types.Info, returned map[*types.Var]struct{}, target ast.Expr) bool {
+	name, isName := ast.Unparen(target).(*ast.Ident)
+	if !isName {
+		return false
+	}
+	variable, _ := info.ObjectOf(name).(*types.Var)
+	_, isReturned := returned[variable]
+	return isReturned
 }
 
 func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node) {
