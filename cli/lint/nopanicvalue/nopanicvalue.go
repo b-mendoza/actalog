@@ -11,6 +11,8 @@ import (
 	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticMessage = "a panic value can contain private data; compare it without disclosure and record only that a panic occurred; in HTTP code, call panic(http.ErrAbortHandler) instead of re-raising the recovered value, because net/http writes that value to Server.ErrorLog"
@@ -136,19 +138,14 @@ func hasHTTPParameter(typeInfo *types.Info, parameters *ast.FieldList) bool {
 	for _, parameter := range parameters.List {
 		parameterType := types.Unalias(typeInfo.TypeOf(parameter.Type))
 		pointer, isPointer := parameterType.(*types.Pointer)
-		if isPointer && isHTTPType(pointer.Elem(), "Request") {
+		if isPointer && linttype.IsNamed(pointer.Elem(), "net/http", "Request") {
 			return true
 		}
-		if !isPointer && isHTTPType(parameterType, "ResponseWriter") {
+		if !isPointer && linttype.IsNamed(parameterType, "net/http", "ResponseWriter") {
 			return true
 		}
 	}
 	return false
-}
-
-func isHTTPType(parameter types.Type, name string) bool {
-	named, ok := types.Unalias(parameter).(*types.Named)
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == "net/http" && named.Obj().Name() == name
 }
 
 func isBuiltinCall(typeInfo *types.Info, node ast.Node, name string) bool {
