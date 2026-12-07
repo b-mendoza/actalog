@@ -21,7 +21,7 @@ import process from "node:process";
 import * as z from "zod";
 
 import type { PluginAdapterId, SourceEntry } from "./types.ts";
-import { sourcesConfigSchema } from "./types.ts";
+import { acceptedDifferencesSchema, sourcesConfigSchema } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const CLI_TIMEOUT_MS = 60_000;
@@ -65,6 +65,7 @@ const ruleResultSchema = z.object({
 const evaluationSchema = z.object({
   pinnedCountDrops: z.array(pinnedCountDropSchema),
   shouldFail: z.boolean(),
+  staleEntries: acceptedDifferencesSchema.shape.entries,
   zeroMatchingOptionCoverageRules: z.array(z.string().trim()),
 });
 const cliReportSchema = z.object({

@@ -148,8 +148,14 @@ export const evaluateParityResults = ({
   const allFindings = ruleResults.flatMap((result) => result.findings);
   const tally = tallyAllFindings(allFindings, acceptedMap);
 
+  const selectedRuleIds =
+    pluginFilter == null && ruleFilter == null
+      ? null
+      : new Set(ruleResults.map((result) => result.oxlintRuleId));
   const staleEntries = acceptedDifferences.entries.filter(
-    (entry) => !tally.matchedKeys.has(entryKey(entry.rule, entry.caseHash)),
+    (entry) =>
+      (selectedRuleIds == null || selectedRuleIds.has(entry.rule)) &&
+      !tally.matchedKeys.has(entryKey(entry.rule, entry.caseHash)),
   );
   const pinnedCountDrops = findPinnedCountDrops(
     acceptedDifferences.pinnedCounts,

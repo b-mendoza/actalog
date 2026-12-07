@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -50,6 +51,51 @@ const NO_REDECLARE_ARCHIVE = {
       invalid: [],
     });`,
 };
+const STALE_NO_VAR = {
+  caseHash: "old-no-var",
+  reason: "Accepted no-var difference",
+  rule: "no-var",
+};
+const STALE_NO_REDECLARE = {
+  caseHash: "old-no-redeclare",
+  reason: "Accepted no-redeclare difference",
+  rule: "no-redeclare",
+};
+const STALE_DISABLED_CORE = {
+  caseHash: "old-no-alert",
+  reason: "Accepted difference for disabled core rule",
+  rule: "no-alert",
+};
+const STALE_OTHER_PLUGIN = {
+  caseHash: "old-await-thenable",
+  reason: "Accepted difference for another plugin",
+  rule: TYPED_MODULE_RULE,
+};
+const STALE_ENTRIES = [
+  STALE_NO_VAR,
+  STALE_NO_REDECLARE,
+  STALE_DISABLED_CORE,
+  STALE_OTHER_PLUGIN,
+];
+const STALE_ENTRY_SELECTIONS = [
+  { args: ["--rule", "no-var"], label: "rule", stale: [STALE_NO_VAR] },
+  {
+    args: ["--plugin", "eslint"],
+    label: "plugin",
+    stale: [STALE_NO_VAR, STALE_NO_REDECLARE],
+  },
+  {
+    args: ["--plugin", "eslint", "--rule", "no-redeclare"],
+    label: "combined",
+    stale: [STALE_NO_REDECLARE],
+  },
+  {
+    args: ["--plugin", "typescript-eslint", "--rule", "no-var"],
+    label: "empty",
+    stale: [],
+  },
+  { args: [], label: "full", stale: STALE_ENTRIES },
+];
 const FAILED_OXLINT_PROCESSES = [
   {
     command: "exit 2",
@@ -148,6 +194,51 @@ describe("oxlint-parity CLI replay", () => {
       },
     ]);
   });
+
+  it.each(STALE_ENTRY_SELECTIONS)(
+    "reports exactly the stale entries for the $label selection without failing",
+    async ({ args, stale }) => {
+      const workspace = await createParityWorkspace(
+        { ...NO_VAR_CONFIG, "no-redeclare": "error" },
+        { onCleanup: onTestFinished },
+      );
+      await writeCachedUpstreamArchive(
+        workspace,
+        "eslint",
+        VALID_NO_VAR_ARCHIVE,
+      );
+      await writeFile(
+        path.join(workspace, "scripts/oxlint-parity/accepted-differences.json"),
+        JSON.stringify({ entries: STALE_ENTRIES, pinnedCounts: {} }),
+      );
+
+      const reportPath = path.join(workspace, "stale-entries.json");
+      const result = await runParityProcess(workspace, [
+        "--offline",
+        ...args,
+        "--json",
+        reportPath,
+      ]);
+
+      expect(result.exitCode).toBe(0);
+      expect(result.stdout).toContain(
+        `Stale accepted-difference entries: ${String(stale.length)}`,
+      );
+      expect(
+        result.stdout
+          .split("\n")
+          .filter((line) => line.includes("STALE ENTRY:")),
+      ).toEqual(
+        stale.map(
+          ({ rule, caseHash, reason }) =>
+            `  STALE ENTRY: ${rule} [${caseHash}] ${reason}`,
+        ),
+      );
+      const report = await readCliReport(reportPath);
+      expect(report.evaluation.staleEntries).toEqual(stale);
+      expect(report.evaluation.shouldFail).toBe(false);
+    },
+  );
 
   it("compares type-aware diagnostics in both .mts and .cts fixtures", async () => {
     const workspace = await createParityWorkspace(TYPED_MODULE_CONFIG, {
