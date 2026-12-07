@@ -176,7 +176,6 @@ func checkMissingMutations(expected, results report) error {
 }
 
 type mutationReviews struct {
-	total       int
 	unreviewed  []string
 	reviewAgain int
 }
@@ -199,7 +198,7 @@ func reviewReport(results report, sourceRoot string) error {
 		return err
 	}
 
-	var killed, timedOut, notViable int
+	statusCounts := make(map[string]int)
 	var survivors, uncovered mutationReviews
 	var reviewAgain []string
 	for _, file := range results.Files {
@@ -214,23 +213,15 @@ func reviewReport(results report, sourceRoot string) error {
 		fileHash := fmt.Sprintf("%x", sha256.Sum256(source))
 		lines := strings.Split(string(source), "\n")
 		for _, item := range file.Mutations {
+			statusCounts[item.Status]++
 			var reviews *mutationReviews
 			switch item.Status {
-			case "KILLED":
-				// Gremlins v0.7.0 discards go test output and maps exit 1 to KILLED.
-				// The report has no separate build result, so failed builds count as completed tests.
-				killed++
+			case "KILLED", "TIMED OUT", "NOT VIABLE":
 				continue
 			case "LIVED":
 				reviews = &survivors
 			case "NOT COVERED":
 				reviews = &uncovered
-			case "TIMED OUT":
-				timedOut++
-				continue
-			case "NOT VIABLE":
-				notViable++
-				continue
 			default:
 				return fmt.Errorf("unexpected mutation status: %q", item.Status)
 			}
@@ -239,7 +230,6 @@ func reviewReport(results report, sourceRoot string) error {
 			}
 			key := survivorKey(file.Name, lines, item)
 			location := fmt.Sprintf("%s:%d:%d", file.Name, item.Line, item.Column)
-			reviews.total++
 			switch recorded, ok := accepted[key]; {
 			case !ok:
 				reviews.unreviewed = append(reviews.unreviewed, fmt.Sprintf("%s: %s\t%s", location, key, fileHash))
@@ -268,15 +258,17 @@ func reviewReport(results report, sourceRoot string) error {
 	fmt.Printf("Killed: %d. Reviewed survivors: %d. Unreviewed survivors: %d. Survivors to review again: %d. "+
 		"Reviewed uncovered mutants: %d. Unreviewed uncovered mutants: %d. Uncovered mutants to review again: %d. "+
 		"Timed out: %d. Not viable: %d.\n",
-		killed, survivors.total-len(survivors.unreviewed)-survivors.reviewAgain, len(survivors.unreviewed), survivors.reviewAgain,
-		uncovered.total-len(uncovered.unreviewed)-uncovered.reviewAgain, len(uncovered.unreviewed), uncovered.reviewAgain,
-		timedOut, notViable)
+		statusCounts["KILLED"], statusCounts["LIVED"]-len(survivors.unreviewed)-survivors.reviewAgain, len(survivors.unreviewed), survivors.reviewAgain,
+		statusCounts["NOT COVERED"]-len(uncovered.unreviewed)-uncovered.reviewAgain, len(uncovered.unreviewed), uncovered.reviewAgain,
+		statusCounts["TIMED OUT"], statusCounts["NOT VIABLE"])
 
 	var reviewErrors []error
-	if killed+survivors.total == 0 {
+	// Gremlins v0.7.0 discards go test output and maps exit 1 to KILLED.
+	// The report has no separate build result, so failed builds count as completed tests.
+	if statusCounts["KILLED"]+statusCounts["LIVED"] == 0 {
 		reviewErrors = append(reviewErrors, errors.New("No mutant test finished. Check the Gremlins report."))
 	}
-	if timedOut > 0 {
+	if statusCounts["TIMED OUT"] > 0 {
 		reviewErrors = append(reviewErrors, errors.New("At least 1 mutant test timed out. Check the Gremlins report."))
 	}
 	if len(survivors.unreviewed) > 0 {
