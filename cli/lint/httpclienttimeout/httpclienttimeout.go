@@ -55,21 +55,13 @@ func reportLiteralWithoutTimeout(pass *analysis.Pass, literal *ast.CompositeLit)
 }
 
 func setsTimeout(typeInfo *types.Info, literal *ast.CompositeLit, clientType types.Type) bool {
-	timeout := timeoutExpression(literal, clientType)
-	if timeout == nil {
-		return false
-	}
-	value := typeInfo.Types[timeout].Value
-	return value == nil || constant.Compare(value, token.GTR, constant.MakeInt64(0))
-}
-
-func timeoutExpression(literal *ast.CompositeLit, clientType types.Type) ast.Expr {
 	for index, element := range literal.Elts {
 		if timeout := timeoutField(element, clientType, index); timeout != nil {
-			return timeout
+			value := typeInfo.Types[timeout].Value
+			return value == nil || constant.Compare(value, token.GTR, constant.MakeInt64(0))
 		}
 	}
-	return nil
+	return false
 }
 
 func timeoutField(element ast.Expr, clientType types.Type, index int) ast.Expr {
