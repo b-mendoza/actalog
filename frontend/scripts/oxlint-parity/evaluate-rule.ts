@@ -314,7 +314,7 @@ const deduplicateRuleCases = (
 const summarizeUnsupportedScopeSkips = (
   { isTypeAware, ruleId }: Pick<CaseReplayOptions, "isTypeAware" | "ruleId">,
   globalReturnSkipCount: number,
-  editionSkipCounts: ReadonlyMap<number, number>,
+  editionSkipCounts: ReadonlyMap<string, number>,
 ): readonly UnsupportedScopeSkip[] => {
   const unsupportedScopeSkips: UnsupportedScopeSkip[] =
     globalReturnSkipCount > 0
@@ -331,8 +331,8 @@ const summarizeUnsupportedScopeSkips = (
     unsupportedScopeSkips.push({
       caseCount,
       reason: isTypeAware
-        ? `Type-aware ESLint replay cannot verify ecmaVersion ${String(edition)}`
-        : `ESLint verdict differs from latest under ecmaVersion ${String(edition)}`,
+        ? `Type-aware ESLint replay cannot verify ecmaVersion ${edition}`
+        : `ESLint verdict differs from latest under ecmaVersion ${edition}`,
       rule: ruleId,
       scope: "ecmaVersion",
     });
@@ -375,7 +375,8 @@ const filterComparableCases = (
   // Keep distinct editions until each verdict is known. Findings keep the stable approval hash.
   const editionCases = deduplicateRuleCases(
     rawCases,
-    (item) => `${item.caseHash}:${String(item.ecmaVersion)}`,
+    (item) =>
+      `${item.caseHash}:${String(item.ecmaVersion)}:${String(item.parserEcmaVersion)}`,
   );
   const editions = reconcileCaseEditions(editionCases, {
     eslintRuleId: options.eslintRuleId,

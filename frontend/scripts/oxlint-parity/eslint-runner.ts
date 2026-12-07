@@ -186,20 +186,23 @@ const resolveCaseFilename = (
 
 const buildCaseLanguageOptions = (
   testCase: CapturedCase,
-  { isJsx, isTs }: { readonly isJsx: boolean; readonly isTs: boolean },
+  flags: { readonly isJsx: boolean; readonly isTs: boolean },
 ): NonNullable<Linter.Config["languageOptions"]> => {
   const globals = normalizeEslintGlobals(testCase.globals);
   return {
     ecmaVersion: testCase.ecmaVersion ?? "latest",
     ...(globals != null && { globals }),
-    ...(isTs && { parser: tseslint.parser }),
+    ...(flags.isTs && { parser: tseslint.parser }),
     parserOptions: {
       ecmaFeatures: {
         ...(testCase.globalReturn != null && {
           globalReturn: testCase.globalReturn,
         }),
-        jsx: isJsx,
+        jsx: flags.isJsx,
       },
+      ...(testCase.parserEcmaVersion != null && {
+        ecmaVersion: testCase.parserEcmaVersion,
+      }),
     },
     sourceType: testCase.sourceType ?? "module",
   };
@@ -262,18 +265,40 @@ const classifyVerdict = (
   return result.reported ? "report" : "clean";
 };
 
+const formatEditionSkipKey = (
+  ecmaVersion: number | undefined,
+  parserEcmaVersion: CapturedCase["parserEcmaVersion"],
+): string => {
+  if (parserEcmaVersion == null) {
+    return String(ecmaVersion);
+  }
+  const languageLabel = ecmaVersion == null ? "latest" : String(ecmaVersion);
+  return `${languageLabel} (parser ${String(parserEcmaVersion)})`;
+};
+
 const asLatestEditionIfEquivalent = (
   eslintRuleId: string,
   recorded: CapturedCase,
 ): CapturedCase | null => {
   const scope = { eslintRuleId, typeAware: false };
-  const latest = { ...recorded, ecmaVersion: undefined };
+  const latest: CapturedCase = {
+    ...recorded,
+    ecmaVersion: undefined,
+    parserEcmaVersion: undefined,
+  };
   const recordedResult = verifyCaseSync({ ...scope, testCase: recorded });
   const latestResult = verifyCaseSync({ ...scope, testCase: latest });
   return classifyVerdict(recordedResult) === classifyVerdict(latestResult)
     ? latest
     : null;
 };
+
+const shouldReconcileEdition = (
+  item: CapturedCase,
+  shouldSkipEditionCheck: (testCase: CapturedCase) => boolean,
+): boolean =>
+  (item.ecmaVersion != null || item.parserEcmaVersion != null) &&
+  !shouldSkipEditionCheck(item);
 
 export const reconcileCaseEditions = (
   cases: readonly CapturedCase[],
@@ -284,15 +309,14 @@ export const reconcileCaseEditions = (
   },
 ): {
   readonly candidates: readonly CapturedCase[];
-  readonly editionSkipCounts: ReadonlyMap<number, number>;
+  readonly editionSkipCounts: ReadonlyMap<string, number>;
   readonly skippedCount: number;
 } => {
   const candidates: CapturedCase[] = [];
-  const editionSkipCounts = new Map<number, number>();
+  const editionSkipCounts = new Map<string, number>();
   let skippedCount = 0;
   for (const item of cases) {
-    const { ecmaVersion } = item;
-    if (ecmaVersion == null || options.shouldSkipEditionCheck(item)) {
+    if (!shouldReconcileEdition(item, options.shouldSkipEditionCheck)) {
       candidates.push(item);
       continue;
     }
@@ -300,9 +324,13 @@ export const reconcileCaseEditions = (
       ? null
       : asLatestEditionIfEquivalent(options.eslintRuleId, item);
     if (latest == null) {
+      const editionKey = formatEditionSkipKey(
+        item.ecmaVersion,
+        item.parserEcmaVersion,
+      );
       editionSkipCounts.set(
-        ecmaVersion,
-        (editionSkipCounts.get(ecmaVersion) ?? 0) + 1,
+        editionKey,
+        (editionSkipCounts.get(editionKey) ?? 0) + 1,
       );
       skippedCount += 1;
     } else {

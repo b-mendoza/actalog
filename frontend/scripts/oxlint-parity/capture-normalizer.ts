@@ -144,16 +144,38 @@ const readEcmaVersion = (config: Record<string, unknown>): unknown =>
   readRecordProperty(config, "languageOptions")?.["ecmaVersion"] ??
   readRecordProperty(config, "parserOptions")?.["ecmaVersion"];
 
+const readParserEcmaVersion = (config: Record<string, unknown>): unknown =>
+  readRecordProperty(
+    readRecordProperty(config, "languageOptions"),
+    "parserOptions",
+  )?.["ecmaVersion"];
+
+const normalizeEcmaYear = (value: number): number =>
+  value >= FIRST_YEAR_BASED_ECMA_ALIAS && value < FIRST_YEAR_BASED_ECMA_VERSION
+    ? value + ECMA_VERSION_YEAR_OFFSET
+    : value;
+
 const normalizeEcmaVersion = (value: unknown): number | undefined => {
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
     return undefined;
   }
-  const edition =
-    value >= FIRST_YEAR_BASED_ECMA_ALIAS &&
-    value < FIRST_YEAR_BASED_ECMA_VERSION
-      ? value + ECMA_VERSION_YEAR_OFFSET
-      : value;
+  const edition = normalizeEcmaYear(value);
   return edition === defaultEcmaVersion ? undefined : edition;
+};
+
+const normalizeParserEcmaVersion = (
+  value: unknown,
+  languageEcmaVersion: number | undefined,
+): CapturedCase["parserEcmaVersion"] => {
+  let normalized: CapturedCase["parserEcmaVersion"] | null = null;
+  if (value === "latest") {
+    normalized = languageEcmaVersion == null ? null : "latest";
+  } else if (typeof value === "number" && Number.isSafeInteger(value)) {
+    const edition = normalizeEcmaYear(value);
+    normalized =
+      edition === (languageEcmaVersion ?? defaultEcmaVersion) ? null : edition;
+  }
+  return normalized ?? undefined;
 };
 
 const readGlobals = (
@@ -308,6 +330,23 @@ const toJsonOptions = (value: unknown): CapturedCase["options"] => {
   return parsed.success ? parsed.data : [];
 };
 
+const resolveEditions = (
+  caseObject: Record<string, unknown>,
+  testerConfig: Record<string, unknown>,
+) => {
+  const ecmaVersion = normalizeEcmaVersion(
+    readEcmaVersion(caseObject) ?? readEcmaVersion(testerConfig),
+  );
+  const parserEcmaVersion = normalizeParserEcmaVersion(
+    readParserEcmaVersion(caseObject) ?? readParserEcmaVersion(testerConfig),
+    ecmaVersion,
+  );
+  return {
+    ...(ecmaVersion != null && { ecmaVersion }),
+    ...(parserEcmaVersion != null && { parserEcmaVersion }),
+  };
+};
+
 const extractOptionalMetadata = (
   caseObject: Record<string, unknown>,
   testerConfig: Record<string, unknown>,
@@ -316,11 +355,10 @@ const extractOptionalMetadata = (
   readonly ecmaVersion?: number;
   readonly filename?: string;
   readonly jsx?: boolean;
+  readonly parserEcmaVersion?: CapturedCase["parserEcmaVersion"];
   readonly sourceType?: CapturedCase["sourceType"];
 } => {
-  const ecmaVersion = normalizeEcmaVersion(
-    readEcmaVersion(caseObject) ?? readEcmaVersion(testerConfig),
-  );
+  const editions = resolveEditions(caseObject, testerConfig);
   const jsx =
     readEcmaFeatureFlag(caseObject, "jsx") ??
     readEcmaFeatureFlag(testerConfig, "jsx");
@@ -330,7 +368,7 @@ const extractOptionalMetadata = (
     isTs: parserKind === "ts",
   });
   return {
-    ...(ecmaVersion != null && { ecmaVersion }),
+    ...editions,
     ...(filename != null && { filename }),
     ...(jsx != null && { jsx }),
     ...(sourceType != null && { sourceType }),
@@ -368,11 +406,8 @@ const buildNormalizedCase = (
   const code = typeof caseObject["code"] === "string" ? caseObject["code"] : "";
   const options = toJsonOptions(caseObject["options"]);
   const parserKind = resolveParserKind(caseObject, meta.testerConfig);
-  const { ecmaVersion, ...optionalMetadata } = extractOptionalMetadata(
-    caseObject,
-    meta.testerConfig,
-    parserKind,
-  );
+  const { ecmaVersion, parserEcmaVersion, ...optionalMetadata } =
+    extractOptionalMetadata(caseObject, meta.testerConfig, parserKind);
   const contextMetadata = extractContextMetadata(caseObject, meta.testerConfig);
   const { globalReturn, globals, settings } = contextMetadata;
 
@@ -396,6 +431,7 @@ const buildNormalizedCase = (
     hasCustomParser: parserKind === "custom",
     kind: meta.kind,
     options,
+    parserEcmaVersion,
     rule: meta.ruleName,
   };
 };

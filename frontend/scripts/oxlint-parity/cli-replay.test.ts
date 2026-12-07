@@ -51,6 +51,22 @@ const NO_REDECLARE_ARCHIVE = {
       invalid: [],
     });`,
 };
+const NO_REDECLARE_PARSER_EDITION_ARCHIVE = {
+  "tests/lib/rules/no-redeclare.js": `
+    const { RuleTester } = require("eslint");
+    const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
+    tester.run("no-redeclare", {}, {
+      valid: [],
+      invalid: [
+        { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] },
+        { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] },
+      ],
+    });`,
+};
+const NO_REDECLARE_PARSER_ONLY_2018_ARCHIVE = {
+  "tests/lib/rules/no-redeclare.js":
+    'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors: [{ messageId: "redeclared" }] }] });',
+};
 const STALE_NO_VAR = {
   caseHash: "old-no-var",
   reason: "Accepted no-var difference",
@@ -193,6 +209,79 @@ describe("oxlint-parity CLI replay", () => {
         ],
       },
     ]);
+  });
+
+  it("compares a language-2018 / parser-2020 BigInt case even when an unparseable language-2018 twin precedes it", async () => {
+    const workspace = await createParityWorkspace(
+      { "no-redeclare": "error" },
+      { onCleanup: onTestFinished },
+    );
+    await writeCachedUpstreamArchive(
+      workspace,
+      "eslint",
+      NO_REDECLARE_PARSER_EDITION_ARCHIVE,
+    );
+
+    const reportPath = path.join(workspace, "parser-edition.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments("no-redeclare", reportPath),
+    );
+
+    expect(result.exitCode).toBe(0);
+    const report = await readCliReport(reportPath);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 2, compared: 1, plugin: "eslint" },
+    ]);
+    expect(report.ruleResults[0]).toMatchObject({
+      agreeCount: 1,
+      findings: [],
+      matchingOptionComparedCount: 1,
+      skippedCount: 1,
+      unsupportedScopeSkips: [
+        {
+          caseCount: 1,
+          reason: "ESLint verdict differs from latest under ecmaVersion 2018",
+          rule: "no-redeclare",
+          scope: "ecmaVersion",
+        },
+      ],
+    });
+  });
+
+  it("clears parserEcmaVersion on latest replay so a parser-2018 BigInt case reports one edition skip", async () => {
+    const workspace = await createParityWorkspace(
+      { "no-redeclare": "error" },
+      { onCleanup: onTestFinished },
+    );
+    await writeCachedUpstreamArchive(
+      workspace,
+      "eslint",
+      NO_REDECLARE_PARSER_ONLY_2018_ARCHIVE,
+    );
+    const reportPath = path.join(workspace, "parser-only-2018.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments("no-redeclare", reportPath),
+    );
+    expect(result.exitCode).toBe(0);
+    const report = await readCliReport(reportPath);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 1, compared: 0, plugin: "eslint" },
+    ]);
+    expect(report.ruleResults[0]).toMatchObject({
+      agreeCount: 0,
+      skippedCount: 1,
+      unsupportedScopeSkips: [
+        {
+          caseCount: 1,
+          reason:
+            "ESLint verdict differs from latest under ecmaVersion latest (parser 2018)",
+          rule: "no-redeclare",
+          scope: "ecmaVersion",
+        },
+      ],
+    });
   });
 
   it.each(STALE_ENTRY_SELECTIONS)(

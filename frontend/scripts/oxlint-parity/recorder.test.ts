@@ -16,6 +16,8 @@ const EXPECTED_IDENTITY_CASE_COUNT = 10;
 const ECMA_VERSION_YEAR_OFFSET = 2009;
 const ES_2015 = 2015;
 const ES_2017 = 2017;
+const ES_2018 = 2018;
+const ES_2020 = 2020;
 const temporaryDirectories: string[] = [];
 
 const createTemporaryFixtureDirectory = async () => {
@@ -219,6 +221,67 @@ describe("upstream RuleTester stub recorder", () => {
         typeAware: false,
       }),
     ).toEqual({ parseError: false, reported: false });
+  });
+
+  it("captures nested flat parserEcmaVersion separately from language ecmaVersion without altering approval hashes", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "parser-edition.test.mjs");
+    await writeFile(
+      testFile,
+      [
+        'import { RuleTester } from "eslint";',
+        'const code = "var a = 1n; var a = 2n;";',
+        'const errors = [{ messageId: "redeclared" }];',
+        'new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, {',
+        "  valid: [],",
+        "  invalid: [",
+        "    { code, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors },",
+        '    { code, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: "latest" } }, errors },',
+        "    { code, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2018 } }, errors },",
+        "    { code, languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors },",
+        '    { code, languageOptions: { parserOptions: { ecmaVersion: "latest" } }, errors },',
+        "    { code, parserOptions: { ecmaVersion: 2018 }, errors },",
+        "  ],",
+        "});",
+      ].join("\n"),
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "no-redeclare" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(
+      captured.cases.map((item) => [item.ecmaVersion, item.parserEcmaVersion]),
+    ).toEqual([
+      [ES_2018, ES_2020],
+      [ES_2018, "latest"],
+      [ES_2018, undefined],
+      [undefined, ES_2018],
+      [undefined, undefined],
+      [ES_2018, undefined],
+    ]);
+    expect(new Set(captured.cases.map((item) => item.caseHash)).size).toBe(1);
+
+    const [parser2020, parserLatest, parser2018] = captured.cases;
+    expect.assert(
+      parser2020 != null && parserLatest != null && parser2018 != null,
+    );
+    expect(
+      [parser2020, parserLatest, parser2018].map((testCase) =>
+        runEslintOnCase({
+          eslintRuleId: "no-redeclare",
+          testCase,
+          typeAware: false,
+        }),
+      ),
+    ).toEqual([
+      { parseError: false, reported: true },
+      { parseError: false, reported: true },
+      { parseError: true, reported: false },
+    ]);
   });
 
   it("hashes globals, order-independent nested settings, and active globalReturn while preserving legacy hashes", async () => {

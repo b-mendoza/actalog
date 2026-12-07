@@ -65,6 +65,7 @@ export const acceptedDifferencesSchema = z.object({
 export type AcceptedDifferences = z.output<typeof acceptedDifferencesSchema>;
 
 const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
+const parserEcmaVersionSchema = z.union([z.int(), z.literal("latest")]);
 
 const capturedCaseSchema = z.object({
   caseHash: z.string().trim().min(1),
@@ -79,6 +80,7 @@ const capturedCaseSchema = z.object({
   jsx: z.boolean().optional(),
   kind: z.enum(["valid", "invalid"]),
   options: z.array(z.json()),
+  parserEcmaVersion: parserEcmaVersionSchema.optional(),
   rule: z.string().trim().min(1),
   settings: z.record(z.string().min(1), z.json()).optional(),
   sourceType: sourceTypeSchema.optional(),
