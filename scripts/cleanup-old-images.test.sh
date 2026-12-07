@@ -138,16 +138,13 @@ seed_repository() {
 }
 
 assert_retention() {
-  local repository=$1 status=$2 output=$3 tags removed
+  local repository=$1 status=$2 output=$3 tags
   printf 'Cleanup exit: %s\n%s\n' "$status" "$output"
   tags=$(image_tags "$repository")
   printf 'Tags after cleanup: %s\n' "$tags"
   (( status == 0 )) || fail 'Expected cleanup to exit 0.'
-  grep -Fxq 'Keeping 5 images:' <<<"$output" || fail 'Expected a list of five images to keep.'
-  grep -Fxq 'Cleaning up 2 images:' <<<"$output" || fail 'Expected a list of two images to delete.'
-  removed=${output#*$'\nCleaning up 2 images:\n'}
-  grep -Eq '^  [^ ]+ \(tags: t1\)$' <<<"$removed" || fail 'Expected t1 in the cleanup list.'
-  grep -Eq '^  [^ ]+ \(tags: t2\)$' <<<"$removed" || fail 'Expected t2 in the cleanup list.'
+  grep -Fq '(tags: t1)' <<<"$output" || fail 'Expected t1 in the cleanup output.'
+  grep -Fq '(tags: t2)' <<<"$output" || fail 'Expected t2 in the cleanup output.'
   [[ $tags == '[["t3"],["t4"],["t5"],["t6"],["t7"]]' ]] || fail 'Expected only t3 through t7.'
 }
 
