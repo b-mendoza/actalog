@@ -90,14 +90,11 @@ func signatureMethod(info *types.Info, cursor inspector.Cursor) *types.Func {
 }
 
 func isEmptyInterface(info *types.Info, node ast.Node) bool {
-	switch node := node.(type) {
-	case *ast.Ident:
-		return denotesEmptyInterface(node, info)
-	case *ast.InterfaceType:
-		return len(node.Methods.List) == 0
-	default:
-		return false
+	if identifier, isIdent := node.(*ast.Ident); isIdent {
+		return denotesEmptyInterface(identifier, info)
 	}
+	interfaceType, isInterface := node.(*ast.InterfaceType)
+	return isInterface && len(interfaceType.Methods.List) == 0
 }
 
 func denotesEmptyInterface(identifier *ast.Ident, typeInfo *types.Info) bool {
