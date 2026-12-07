@@ -1,5 +1,6 @@
 import { vi as mockApi } from "vitest";
 import { vi as bridgedVi } from "../support/reexports.ts";
+import * as bridge from "../support/reexports.ts";
 
 const bodies: unknown[] = [];
 const handler = mockApi.fn(async ({ request }: { request: Request }) => {
@@ -30,3 +31,13 @@ const bridgedHandler = bridgedVi.fn(
 void bridgedHandler.mock.calls[0]?.[0].request.url;
 const bytesMock = bridgedVi.fn<(value: { bytes(): Uint8Array }) => void>();
 bytesMock.mock.calls[0]![0].bytes();
+
+const { vi: destructuredVi } = bridge;
+destructuredVi.fn(async (request: Request) => {
+  bodies.push(await request.json());
+});
+
+declare const unrelatedObject: { vi: typeof bridgedVi };
+const { vi: unrelatedVi } = unrelatedObject;
+const unrelatedHandler = unrelatedVi.fn<(request: Request) => void>();
+void unrelatedHandler.mock.calls[0]![0].json();

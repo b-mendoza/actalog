@@ -232,6 +232,8 @@ export const fixtureCases: readonly FixtureCase[] = [
       `\`handler.mock.calls[0]?.[0].request.bytes()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
       `\`bridgedHandler.mock.calls[0]?.[0].request.json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
       `\`optionalRequestMock.mock.calls[0]![0]?.[key]()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
+      `\`destructuredHandler.mock.calls[0]![0].json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
+      `\`shorthandHandler.mock.calls[0]![0].json()\` reads a request body from a Vitest mock record. Ky can consume the body first. ${NO_LATE_REQUEST_BODY_READ_GUIDANCE}`,
     ],
   ],
   [

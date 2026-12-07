@@ -10,12 +10,15 @@ import {
   getMemberName,
   getTypeServices,
   isInconclusiveType,
+  isModuleExport,
 } from "../type-queries.ts";
 import {
+  constValue,
   getConstDeclarator,
   getImportName,
   getRawPropertyName,
   getReferencedVariable,
+  getRuntimeImportDeclaration,
   isTestFile,
 } from "../utilities.ts";
 
@@ -111,6 +114,49 @@ const getImportKind = (
   return name === "vi" ? "vi" : null;
 };
 
+const isRuntimeNamespaceImport = (
+  initializer: TSESTree.Expression,
+  sourceCode: TSESLint.SourceCode,
+): boolean => {
+  const namespace = constValue(initializer, sourceCode);
+  return (
+    namespace.type === AST_NODE_TYPES.Identifier &&
+    getReferencedVariable(namespace, sourceCode)?.defs.some(
+      (definition) =>
+        definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier &&
+        getRuntimeImportDeclaration(definition) != null,
+    ) === true
+  );
+};
+
+const getDirectBindingKey = (
+  pattern: TSESTree.BindingName,
+  binding: TSESTree.Node,
+): TSESTree.Node | null => {
+  const property = binding.parent;
+  return pattern.type === AST_NODE_TYPES.ObjectPattern &&
+    property?.type === AST_NODE_TYPES.Property &&
+    property.value === binding &&
+    property.parent === pattern &&
+    !property.computed
+    ? property.key
+    : null;
+};
+
+const isDestructuredViExport = (
+  declaration: TSESTree.VariableDeclarator,
+  binding: TSESTree.Node,
+  context: RuleContext,
+): boolean => {
+  const key = getDirectBindingKey(declaration.id, binding);
+  return (
+    key != null &&
+    declaration.init != null &&
+    isRuntimeNamespaceImport(declaration.init, context.sourceCode) &&
+    isModuleExport(key, context, VITEST_VI)
+  );
+};
+
 const getRecordReferenceKind = (
   node: Extract<TSESTree.Node, { type: "Identifier" }>,
   context: RuleContext,
@@ -124,11 +170,13 @@ const getRecordReferenceKind = (
     if (imported != null) return imported;
     const declaration = getConstDeclarator(definition);
     if (declaration?.init == null) continue;
-    return getPatternKind(
-      declaration.id,
-      definition.name,
-      getRecordKind(declaration.init, context, seen),
-    );
+    return isDestructuredViExport(declaration, definition.name, context)
+      ? "vi"
+      : getPatternKind(
+          declaration.id,
+          definition.name,
+          getRecordKind(declaration.init, context, seen),
+        );
   }
   return null;
 };

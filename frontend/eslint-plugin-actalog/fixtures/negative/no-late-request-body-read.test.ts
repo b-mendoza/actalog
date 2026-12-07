@@ -2,6 +2,7 @@ import type { HttpResponseResolver } from "msw";
 import { expect, vi as mockApi } from "vitest";
 import * as vitest from "vitest";
 import { vi as bridgedVi } from "../support/reexports.ts";
+import * as bridge from "../support/reexports.ts";
 
 const handler = mockApi.fn<HttpResponseResolver>();
 void handler.mock.calls[0]?.[0].request.json();
@@ -36,3 +37,12 @@ const bridgedHandler = bridgedVi.fn<HttpResponseResolver>();
 void bridgedHandler.mock.calls[0]?.[0].request.json();
 const key = "bytes";
 void optionalRequestMock.mock.calls[0]![0]?.[key]();
+
+const { vi: destructuredVi } = bridge;
+const destructuredHandler = destructuredVi.fn<(request: Request) => void>();
+void destructuredHandler.mock.calls[0]![0].json();
+
+const namespace = bridge;
+const { vi } = namespace;
+const shorthandHandler = vi.fn<(request: Request) => void>();
+void shorthandHandler.mock.calls[0]![0].json();
