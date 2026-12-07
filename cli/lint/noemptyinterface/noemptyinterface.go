@@ -80,7 +80,7 @@ func signatureMethod(info *types.Info, cursor inspector.Cursor) *types.Func {
 		decl, _ := enclosing.Node().(*ast.FuncDecl)
 		pos := cursor.Node().Pos()
 		// The contract requires the signature but not the receiver declaration or body.
-		if decl.Recv == nil || pos < decl.Type.Pos() || pos >= decl.Type.End() {
+		if decl.Recv == nil || pos >= decl.Type.End() {
 			return nil
 		}
 		method, _ := info.Defs[decl.Name].(*types.Func)
