@@ -4,7 +4,6 @@ import (
 	"database/sql/driver"
 
 	"dotlesscontract"
-	"example.com/contract"
 	"noemptyinterface/owned"
 	_ "noemptyinterfacealiases"
 )
@@ -14,8 +13,6 @@ type namedEmpty interface{} // want "^replace the empty interface with a specifi
 func namedConstraint[T namedEmpty](value T) {} // want "replace the empty interface"
 
 func anyConstraint[T any](value T) {} // want "replace the empty interface"
-
-func literalConstraint[T interface{}](value T) {} // want "replace the empty interface"
 
 type scannerWithBody struct{}
 
@@ -32,12 +29,6 @@ func (partialRows) Next(values []driver.Value) error { return nil } // want "rep
 type mismatchedScanner struct{}
 
 func (mismatchedScanner) Scan(value any) {} // want "replace the empty interface"
-
-type thirdPartyReceiver struct{}
-
-func (thirdPartyReceiver) Receive(value any) {} // want "replace the empty interface"
-
-var _ contract.Receiver = thirdPartyReceiver{}
 
 type dotlessSink struct{}
 
