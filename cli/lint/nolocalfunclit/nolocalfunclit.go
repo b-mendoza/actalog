@@ -39,7 +39,7 @@ func reportBoundLiterals[T ast.Expr](pass *analysis.Pass, targets []T, values []
 		return
 	}
 	for index, value := range values {
-		if !wrappedfunclit.IsLiteral(value, pass.TypesInfo) {
+		if wrappedfunclit.Literal(value, pass.TypesInfo) == nil {
 			continue
 		}
 		if name, isName := ast.Unparen(targets[index]).(*ast.Ident); isName && name.Name != "_" {
