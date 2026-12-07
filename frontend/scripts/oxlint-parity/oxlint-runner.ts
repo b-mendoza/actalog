@@ -7,6 +7,7 @@ import process from "node:process";
 
 import * as z from "zod";
 
+import { sanitizeOxlintRelativeFilename } from "./oxlint-source-mode.ts";
 import { KNOWN_FIXTURE_EXTENSIONS } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
@@ -95,63 +96,6 @@ const getOxlintPlugins = (oxlintRuleId: string): string[] => {
   return plugin == null ? [] : [plugin];
 };
 
-const isTsRule = (rule: string): boolean =>
-  rule.startsWith("typescript/") ||
-  rule.startsWith("vitest/") ||
-  rule.startsWith("import/");
-
-const isJsxRule = (rule: string): boolean =>
-  rule.startsWith("jsx-a11y/") || rule.startsWith("react/");
-
-const inferJsExtension = (sourceType: CapturedCase["sourceType"]): string => {
-  if (sourceType === "commonjs") {
-    return ".cjs";
-  }
-  return sourceType === "module" ? ".mjs" : ".js";
-};
-
-const inferExtension = (
-  testCase: CapturedCase,
-  flags: { readonly isDefaultTs: boolean; readonly isTypeAware: boolean },
-): string => {
-  const isTs =
-    flags.isTypeAware || flags.isDefaultTs || isTsRule(testCase.rule);
-  const isJsx = testCase.jsx === true || isJsxRule(testCase.rule);
-  if (isTs) {
-    return isJsx ? ".tsx" : ".ts";
-  }
-  return isJsx ? ".jsx" : inferJsExtension(testCase.sourceType);
-};
-
-const sanitizeRelativeFilename = (
-  testCase: CapturedCase,
-  flags: { readonly isDefaultTs: boolean; readonly isTypeAware: boolean },
-): string => {
-  const defaultExtension = inferExtension(testCase, flags);
-  const fallbackName = testCase.rule.startsWith("vitest/")
-    ? `case.test${defaultExtension}`
-    : `case${defaultExtension}`;
-  if (testCase.filename == null || testCase.filename.length === 0) {
-    return fallbackName;
-  }
-  const segments = testCase.filename
-    .replaceAll("\\", "/")
-    .split("/")
-    .filter(
-      (part) =>
-        part.length > 0 && part !== "." && part !== ".." && !part.includes(":"),
-    );
-  const last = segments.at(-1);
-  if (last == null) {
-    return fallbackName;
-  }
-  const extension = path.extname(last).toLowerCase();
-  if (!KNOWN_FIXTURE_EXTENSIONS.has(extension)) {
-    segments[segments.length - 1] = `${last}${defaultExtension}`;
-  }
-  return segments.join("/");
-};
-
 const normalizeOxlintSettings = (
   settings?: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> | undefined => {
@@ -222,11 +166,12 @@ const writeCaseFiles = async (
   const flags = {
     isDefaultTs: input.defaultTs === true,
     isTypeAware: input.typeAware,
+    knownExtensions: KNOWN_FIXTURE_EXTENSIONS,
   };
   await Promise.all(
     input.cases.map(async (testCase, index) => {
       const caseDirectoryName = `case-${String(index)}`;
-      const relativePath = sanitizeRelativeFilename(testCase, flags);
+      const relativePath = sanitizeOxlintRelativeFilename(testCase, flags);
       const fullPath = path.join(
         temporaryDirectory,
         caseDirectoryName,

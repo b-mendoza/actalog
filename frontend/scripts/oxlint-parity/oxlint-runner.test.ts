@@ -79,4 +79,57 @@ describe("oxlint runner", () => {
     expect(result.reportedHashes.has("valid-const")).toBe(false);
     expect(result.reportedHashes.has("invalid-var")).toBe(true);
   });
+
+  it("stages unnamed plain JavaScript using the resolved module, commonjs, or script extension", async () => {
+    const cases = [
+      {
+        caseHash: "default-module",
+        code: "var defaultMod = 1;\n",
+        hasCustomParser: false,
+        kind: "valid" as const,
+        options: [],
+        rule: "no-implicit-globals",
+      },
+      {
+        caseHash: "explicit-module",
+        code: "var explicitMod = 1;\n",
+        hasCustomParser: false,
+        kind: "valid" as const,
+        options: [],
+        rule: "no-implicit-globals",
+        sourceType: "module" as const,
+      },
+      {
+        caseHash: "explicit-commonjs",
+        code: "var cjsVar = 1;\n",
+        hasCustomParser: false,
+        kind: "valid" as const,
+        options: [],
+        rule: "no-implicit-globals",
+        sourceType: "commonjs" as const,
+      },
+      {
+        caseHash: "explicit-script",
+        code: "var scriptVar = 1;\n",
+        hasCustomParser: false,
+        kind: "invalid" as const,
+        options: [],
+        rule: "no-implicit-globals",
+        sourceType: "script" as const,
+      },
+    ];
+
+    const result = await runOxlintOnGroup({
+      cases,
+      options: [],
+      oxlintRuleId: "no-implicit-globals",
+      typeAware: false,
+    });
+
+    expect(result.status).toBe("ok");
+    expect(result.reportedHashes.has("default-module")).toBe(false);
+    expect(result.reportedHashes.has("explicit-module")).toBe(false);
+    expect(result.reportedHashes.has("explicit-commonjs")).toBe(false);
+    expect(result.reportedHashes.has("explicit-script")).toBe(true);
+  });
 });
