@@ -77,6 +77,12 @@ const RESULT_UNWRAP_METHODS = [
   "_unsafeUnwrapErr",
 ];
 
+const WITH_CLIENT_NEGATIVE_COUNT = 5;
+const clientMessage = (source: string) =>
+  `\`${source}\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`;
+const clientMessages = (...sources: string[]) =>
+  sources.map((source) => clientMessage(source));
+
 export const fixtureCases: readonly FixtureCase[] = [
   [
     "no-result-unwrap",
@@ -232,27 +238,15 @@ export const fixtureCases: readonly FixtureCase[] = [
     "no-module-scope-http-client",
     "no-module-scope-http-client.ts",
     [
-      `\`request.extend\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`alias.create\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`buildClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`httpClients.createHttpClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`kyModule.default.create\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`makeClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`shared.extend\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`shared.create\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`make\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`bridgedCreateHttpClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`buildWrappedClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withClient\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withSecondDefault\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withSecondDefault\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withTwoDefaults\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withBodyFactory\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
-      `\`withNestedDefault\` creates an HTTP client at module scope. ${NO_MODULE_SCOPE_HTTP_CLIENT_GUIDANCE}`,
+      ...clientMessages("request.extend", "alias.create", "buildClient"),
+      clientMessage("httpClients.createHttpClient"),
+      clientMessage("kyModule.default.create"),
+      ...clientMessages("makeClient", "shared.extend", "shared.create", "make"),
+      ...clientMessages("bridgedCreateHttpClient", "buildWrappedClient"),
+      ...repeat(clientMessage("withClient"), WITH_CLIENT_NEGATIVE_COUNT),
+      ...clientMessages("withSecondDefault", "withSecondDefault"),
+      ...clientMessages("withTwoDefaults", "withBodyFactory"),
+      clientMessage("withNestedDefault"),
     ],
   ],
   ["no-module-scope-http-client", "backend-request-scope.server.test.ts", []],
