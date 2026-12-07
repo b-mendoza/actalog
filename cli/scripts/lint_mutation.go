@@ -311,23 +311,19 @@ func readSurvivors() (map[string]string, error) {
 	}
 	defer file.Close()
 	accepted := make(map[string]string)
-	for lines := bufio.NewScanner(file); ; {
-		if !lines.Scan() {
-			return accepted, lines.Err()
-		}
+	lines := bufio.NewScanner(file)
+	for lines.Scan() {
 		line := lines.Text()
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue
 		}
 		fields := strings.Split(line, "\t")
-		if len(fields) != 3 {
+		if len(fields) != 3 || strings.TrimSpace(fields[0]) == "" || !survivorHashPattern.MatchString(fields[1]) ||
+			strings.TrimSpace(fields[2]) == "" || accepted[fields[0]] != "" {
 			return nil, fmt.Errorf("invalid or duplicate survivor entry: %q", line)
 		}
-		key, hash, reason := fields[0], fields[1], fields[2]
-		if strings.TrimSpace(key) == "" || !survivorHashPattern.MatchString(hash) || strings.TrimSpace(reason) == "" || accepted[key] != "" {
-			return nil, fmt.Errorf("invalid or duplicate survivor entry: %q", line)
-		}
-		accepted[key] = hash
+		accepted[fields[0]] = fields[1]
 	}
+	return accepted, lines.Err()
 }
