@@ -133,6 +133,8 @@ html {
   }
 
   .landing [data-landing-terminal-tab][aria-pressed="true"] {
+    /* Without this, Chromium paints a Canvas backplate that hides the label. */
+    forced-color-adjust: none;
     color: HighlightText;
     background-color: Highlight;
     text-decoration: underline;
