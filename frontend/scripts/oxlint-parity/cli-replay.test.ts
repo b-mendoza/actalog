@@ -67,6 +67,20 @@ const NO_REDECLARE_PARSER_ONLY_2018_ARCHIVE = {
   "tests/lib/rules/no-redeclare.js":
     'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors: [{ messageId: "redeclared" }] }] });',
 };
+const MAX_DEPTH_LOSSY_OPTIONS_ARCHIVE = {
+  "tests/lib/rules/max-depth.js": `
+    const { RuleTester } = require("eslint");
+    const cyclic = {};
+    cyclic.self = cyclic;
+    new RuleTester().run("max-depth", {}, {
+      valid: [
+        { code: "if (a) { if (b) {} }", options: [Infinity] },
+        { code: "if (a) {}", options: [cyclic] },
+        { code: "if (a) {}", options: [1] },
+      ],
+      invalid: [],
+    });`,
+};
 const STALE_NO_VAR = {
   caseHash: "old-no-var",
   reason: "Accepted no-var difference",
@@ -279,6 +293,50 @@ describe("oxlint-parity CLI replay", () => {
             "ESLint verdict differs from latest under ecmaVersion latest (parser 2018)",
           rule: "no-redeclare",
           scope: "ecmaVersion",
+        },
+      ],
+    });
+  });
+
+  it("rejects lossy and unserializable options with a distinct CLI reason while comparing the finite control", async () => {
+    const workspace = await createParityWorkspace(
+      { "max-depth": ["error", 1] },
+      { onCleanup: onTestFinished },
+    );
+    await writeCachedUpstreamArchive(
+      workspace,
+      "eslint",
+      MAX_DEPTH_LOSSY_OPTIONS_ARCHIVE,
+    );
+
+    const reportPath = path.join(workspace, "lossy-options.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments("max-depth", reportPath),
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("eslint | 1 | 1 | 0 | 2");
+    expect(result.stdout).toContain("Unsupported-scope skips: 2");
+    expect(result.stdout).toContain(
+      "  UNSUPPORTED SCOPE: max-depth [unsupportedOptions] 2 cases - RuleTester case options cannot be represented losslessly in JSON",
+    );
+    const report = await readCliReport(reportPath);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 1, compared: 1, plugin: "eslint" },
+    ]);
+    expect(report.ruleResults[0]).toMatchObject({
+      agreeCount: 1,
+      findings: [],
+      matchingOptionComparedCount: 1,
+      skippedCount: 0,
+      unsupportedScopeSkips: [
+        {
+          caseCount: 2,
+          reason:
+            "RuleTester case options cannot be represented losslessly in JSON",
+          rule: "max-depth",
+          scope: "unsupportedOptions",
         },
       ],
     });

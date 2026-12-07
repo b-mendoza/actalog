@@ -1,3 +1,5 @@
+import { types } from "node:util";
+
 import * as z from "zod";
 
 export const TYPE_AWARE_PROJECT_INCLUDE: readonly string[] = [
@@ -66,6 +68,8 @@ export type AcceptedDifferences = z.output<typeof acceptedDifferencesSchema>;
 
 const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
 const parserEcmaVersionSchema = z.union([z.int(), z.literal("latest")]);
+const jsonArraySchema = z.array(z.json());
+const jsonRecordSchema = z.record(z.string().min(1), z.json());
 
 const capturedCaseSchema = z.object({
   caseHash: z.string().trim().min(1),
@@ -75,23 +79,195 @@ const capturedCaseSchema = z.object({
   // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Upstream test filenames can contain meaningful paths.
   filename: z.string().optional(),
   globalReturn: z.boolean().optional(),
-  globals: z.record(z.string().min(1), z.json()).optional(),
+  globals: jsonRecordSchema.optional(),
   hasCustomParser: z.boolean(),
   jsx: z.boolean().optional(),
   kind: z.enum(["valid", "invalid"]),
-  options: z.array(z.json()),
+  options: jsonArraySchema,
   parserEcmaVersion: parserEcmaVersionSchema.optional(),
   rule: z.string().trim().min(1),
-  settings: z.record(z.string().min(1), z.json()).optional(),
+  settings: jsonRecordSchema.optional(),
   sourceType: sourceTypeSchema.optional(),
 });
 export type CapturedCase = z.output<typeof capturedCaseSchema>;
 
+const roundTripJson = (value: unknown): unknown => {
+  try {
+    const serialized = JSON.stringify(value);
+    return JSON.parse(serialized);
+  } catch {
+    return undefined;
+  }
+};
+
+export const parseJsonRecord = (
+  value: Readonly<Record<string, unknown>> | undefined,
+): CapturedCase["globals"] => {
+  if (value == null) {
+    return undefined;
+  }
+  const parsed = jsonRecordSchema.safeParse(roundTripJson(value));
+  return parsed.success && Object.keys(parsed.data).length > 0
+    ? parsed.data
+    : undefined;
+};
+
+type UnknownRecord = Record<string, unknown>;
+
+export const isRecord = (value: unknown): value is UnknownRecord =>
+  typeof value === "object" && value != null && !Array.isArray(value);
+
+export const readRecordProperty = (
+  record: UnknownRecord | undefined,
+  key: string,
+): UnknownRecord | undefined => {
+  const value = record?.[key];
+  return isRecord(value) ? value : undefined;
+};
+
+export const UNSUPPORTED_OPTIONS_CAPTURE_REASON =
+  "RuleTester case options cannot be represented losslessly in JSON";
+
+const isPlainJsonObject = (
+  value: unknown,
+): value is Readonly<Record<string, unknown>> => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype == null;
+};
+
+const isPlainDataProperty = (
+  target: object,
+  key: string,
+  ancestors: Set<object>,
+): boolean => {
+  const descriptor = Object.getOwnPropertyDescriptor(target, key);
+  return (
+    descriptor?.enumerable === true &&
+    "value" in descriptor &&
+    isPlainJsonValue(descriptor.value, ancestors)
+  );
+};
+
+const isPlainJsonArray = (
+  value: readonly unknown[],
+  ancestors: Set<object>,
+): boolean => {
+  if (
+    Object.getPrototypeOf(value) !== Array.prototype ||
+    "toJSON" in value ||
+    ancestors.has(value) ||
+    Reflect.ownKeys(value).length !== value.length + 1
+  ) {
+    return false;
+  }
+  ancestors.add(value);
+  try {
+    for (let index = 0; index < value.length; index += 1) {
+      if (!isPlainDataProperty(value, String(index), ancestors)) {
+        return false;
+      }
+    }
+    return true;
+  } finally {
+    ancestors.delete(value);
+  }
+};
+
+const isPlainJsonRecord = (
+  value: Readonly<Record<string, unknown>>,
+  ancestors: Set<object>,
+): boolean => {
+  if ("toJSON" in value || ancestors.has(value)) {
+    return false;
+  }
+  ancestors.add(value);
+  try {
+    for (const key of Reflect.ownKeys(value)) {
+      if (
+        typeof key !== "string" ||
+        key === "toJSON" ||
+        key === "__proto__" ||
+        !isPlainDataProperty(value, key, ancestors)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  } finally {
+    ancestors.delete(value);
+  }
+};
+
+const isPlainJsonPrimitive = (value: unknown): boolean =>
+  (value !== undefined && value == null) ||
+  typeof value === "boolean" ||
+  typeof value === "string" ||
+  (typeof value === "number" &&
+    Number.isFinite(value) &&
+    !Object.is(value, -0));
+
+const isPlainJsonValue = (value: unknown, ancestors: Set<object>): boolean => {
+  if (types.isProxy(value)) {
+    return false;
+  }
+  if (isPlainJsonPrimitive(value)) {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return isPlainJsonArray(value, ancestors);
+  }
+  return isPlainJsonObject(value) && isPlainJsonRecord(value, ancestors);
+};
+
+export type NormalizedOptionsResult =
+  | { readonly ok: true; readonly options: CapturedCase["options"] }
+  | { readonly ok: false; readonly reason: string };
+
+const unsupportedOptions = {
+  ok: false,
+  reason: UNSUPPORTED_OPTIONS_CAPTURE_REASON,
+} as const;
+
+export const parseCaseJsonOptions = (
+  caseObject: Readonly<Record<string, unknown>>,
+): NormalizedOptionsResult => {
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(caseObject, "options");
+    if (descriptor == null) {
+      return { ok: true, options: [] };
+    }
+    if (!Object.hasOwn(descriptor, "value")) {
+      return unsupportedOptions;
+    }
+    const value: unknown = descriptor.value;
+    if (
+      types.isProxy(value) ||
+      !Array.isArray(value) ||
+      !isPlainJsonArray(value, new Set())
+    ) {
+      return unsupportedOptions;
+    }
+    const parsed = jsonArraySchema.safeParse(roundTripJson(value));
+    return parsed.success
+      ? { ok: true, options: parsed.data }
+      : unsupportedOptions;
+  } catch {
+    return unsupportedOptions;
+  }
+};
+
+const captureFailureKindSchema = z.enum(["load-error", "unsupported-options"]);
+
 const captureFailureSchema = z.object({
   error: z.string().trim().min(1),
   filePath: z.string().trim().min(1),
+  kind: captureFailureKindSchema.optional(),
   ruleName: z.string().trim().min(1),
 });
+export type CaptureFailure = z.output<typeof captureFailureSchema>;
 
 export const captureBatchResultSchema = z.object({
   cases: z.array(capturedCaseSchema),
@@ -121,7 +297,7 @@ export interface UnsupportedScopeSkip {
   readonly caseCount: number;
   readonly reason: string;
   readonly rule: string;
-  readonly scope: "ecmaVersion" | "globalReturn";
+  readonly scope: "ecmaVersion" | "globalReturn" | "unsupportedOptions";
 }
 
 export interface RuleParityResult {

@@ -2,9 +2,14 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { ESLint } from "eslint";
-import * as z from "zod";
 
-import type { CapturedCase } from "./types.ts";
+import type { CapturedCase, CaptureFailure } from "./types.ts";
+import {
+  isRecord,
+  parseCaseJsonOptions,
+  parseJsonRecord,
+  readRecordProperty,
+} from "./types.ts";
 
 export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
 export const PARSER_MARKER_KEY = "__oxlintParityParserKind";
@@ -28,20 +33,18 @@ const resolveDefaultEcmaVersion = async (): Promise<number> => {
 
 const defaultEcmaVersion = await resolveDefaultEcmaVersion();
 const STRING_COLLATOR = new Intl.Collator("en");
-const jsonArraySchema = z.array(z.json());
-const jsonRecordSchema = z.record(z.string().min(1), z.json());
 
 type ParserKind = "standard" | "ts" | "custom";
+type UnknownRecord = Record<string, unknown>;
 
 export interface CaptureState {
   readonly cases: CapturedCase[];
+  currentFilePath?: string;
   currentRuleName: string;
+  readonly failures: CaptureFailure[];
   readonly realSourceRoot?: string;
   readonly sourceRoot?: string;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value != null && !Array.isArray(value);
 
 const asSourceType = (value: unknown): CapturedCase["sourceType"] => {
   if (value === "module") {
@@ -90,14 +93,6 @@ const extractParserKind = (parser: unknown): ParserKind => {
     return extractParserKindFromString(parser);
   }
   return isRecord(parser) ? extractParserKindFromRecord(parser) : "custom";
-};
-
-const readRecordProperty = (
-  record: Record<string, unknown> | undefined,
-  key: string,
-): Record<string, unknown> | undefined => {
-  const value = record?.[key];
-  return isRecord(value) ? value : undefined;
 };
 
 const readEcmaFeatureFlag = (
@@ -273,11 +268,12 @@ const resolveParserKind = (
   extractParserKind(readParser(caseObject) ?? readParser(testerConfig));
 
 interface CaseMeta {
+  readonly filePath: string;
   readonly kind: "valid" | "invalid";
   readonly realSourceRoot?: string;
   readonly ruleName: string;
   readonly sourceRoot?: string;
-  readonly testerConfig: Record<string, unknown>;
+  readonly testerConfig: UnknownRecord;
 }
 
 const getRelativeInsideRoot = (root: string, target: string): string | null => {
@@ -312,35 +308,6 @@ const mergeNamedSection = (
   override: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined =>
   base == null && override == null ? undefined : { ...base, ...override };
-
-const roundTripJson = (value: unknown): unknown => {
-  try {
-    const serialized = JSON.stringify(value);
-    return JSON.parse(serialized);
-  } catch {
-    return undefined;
-  }
-};
-
-const toJsonRecord = (
-  value: Record<string, unknown> | undefined,
-): CapturedCase["globals"] => {
-  if (value == null) {
-    return undefined;
-  }
-  const parsed = jsonRecordSchema.safeParse(roundTripJson(value));
-  return parsed.success && Object.keys(parsed.data).length > 0
-    ? parsed.data
-    : undefined;
-};
-
-const toJsonOptions = (value: unknown): CapturedCase["options"] => {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  const parsed = jsonArraySchema.safeParse(roundTripJson(value));
-  return parsed.success ? parsed.data : [];
-};
 
 const resolveEditions = (
   caseObject: Record<string, unknown>,
@@ -388,10 +355,10 @@ const extractContextMetadata = (
   const globalReturn =
     readEcmaFeatureFlag(caseObject, "globalReturn") ??
     readEcmaFeatureFlag(testerConfig, "globalReturn");
-  const globals = toJsonRecord(
+  const globals = parseJsonRecord(
     mergeNamedSection(readGlobals(testerConfig), readGlobals(caseObject)),
   );
-  const settings = toJsonRecord(
+  const settings = parseJsonRecord(
     mergeNamedSection(readSettings(testerConfig), readSettings(caseObject)),
   );
   return {
@@ -401,12 +368,20 @@ const extractContextMetadata = (
   };
 };
 
+type NormalizedCaseResult =
+  | { readonly capturedCase: CapturedCase; readonly status: "captured" }
+  | { readonly reason: string; readonly status: "rejected" };
+
 const buildNormalizedCase = (
-  caseObject: Record<string, unknown>,
+  caseObject: UnknownRecord,
   meta: CaseMeta,
-): CapturedCase => {
+): NormalizedCaseResult => {
+  const normalizedOptions = parseCaseJsonOptions(caseObject);
+  if (!normalizedOptions.ok) {
+    return { reason: normalizedOptions.reason, status: "rejected" };
+  }
   const code = typeof caseObject["code"] === "string" ? caseObject["code"] : "";
-  const options = toJsonOptions(caseObject["options"]);
+  const { options } = normalizedOptions;
   const parserKind = resolveParserKind(caseObject, meta.testerConfig);
   const { ecmaVersion, parserEcmaVersion, ...optionalMetadata } =
     extractOptionalMetadata(caseObject, meta.testerConfig, parserKind);
@@ -428,16 +403,19 @@ const buildNormalizedCase = (
   });
 
   return {
-    ...optionalMetadata,
-    ...contextMetadata,
-    caseHash,
-    code,
-    ecmaVersion,
-    hasCustomParser: parserKind === "custom",
-    kind: meta.kind,
-    options,
-    parserEcmaVersion,
-    rule: meta.ruleName,
+    capturedCase: {
+      ...optionalMetadata,
+      ...contextMetadata,
+      caseHash,
+      code,
+      ecmaVersion,
+      hasCustomParser: parserKind === "custom",
+      kind: meta.kind,
+      options,
+      parserEcmaVersion,
+      rule: meta.ruleName,
+    },
+    status: "captured",
   };
 };
 
@@ -451,11 +429,27 @@ const appendCases = (
   }
   for (const item of items) {
     const raw = typeof item === "string" ? { code: item } : item;
-    if (isRecord(raw) && typeof raw["code"] === "string") {
-      state.cases.push(buildNormalizedCase(raw, meta));
+    if (!isRecord(raw) || typeof raw["code"] !== "string") {
+      continue;
     }
+    const normalized = buildNormalizedCase(raw, meta);
+    if (normalized.status === "captured") {
+      state.cases.push(normalized.capturedCase);
+      continue;
+    }
+    state.failures.push({
+      error: normalized.reason,
+      filePath: meta.filePath,
+      kind: "unsupported-options",
+      ruleName: meta.ruleName,
+    });
   }
 };
+
+const resolveNonEmptyText = (
+  primary: string | undefined,
+  fallback: string,
+): string => (primary != null && primary.length > 0 ? primary : fallback);
 
 export const recordRuleTesterRun = (
   state: CaptureState,
@@ -468,6 +462,7 @@ export const recordRuleTesterRun = (
   if (!isRecord(runArguments.tests)) {
     return;
   }
+  const filePath = resolveNonEmptyText(state.currentFilePath, "<unknown>");
   const normalizedTesterConfig = isRecord(testerConfig) ? testerConfig : {};
   const effectiveRuleName =
     state.currentRuleName.length > 0
@@ -475,6 +470,7 @@ export const recordRuleTesterRun = (
       : runArguments.ruleName;
 
   appendCases(state, runArguments.tests["valid"], {
+    filePath,
     kind: "valid",
     ...(state.realSourceRoot != null && {
       realSourceRoot: state.realSourceRoot,
@@ -484,6 +480,7 @@ export const recordRuleTesterRun = (
     testerConfig: normalizedTesterConfig,
   });
   appendCases(state, runArguments.tests["invalid"], {
+    filePath,
     kind: "invalid",
     ...(state.realSourceRoot != null && {
       realSourceRoot: state.realSourceRoot,

@@ -21,6 +21,7 @@ import type {
   UnsupportedOptionGroup,
   UnsupportedScopeSkip,
 } from "./types.ts";
+import { UNSUPPORTED_OPTIONS_CAPTURE_REASON } from "./types.ts";
 
 const GROUP_CONCURRENCY = 6;
 const UNSUPPORTED_GLOBAL_RETURN_REASON =
@@ -312,32 +313,34 @@ const deduplicateRuleCases = (
 };
 
 const summarizeUnsupportedScopeSkips = (
-  { isTypeAware, ruleId }: Pick<CaseReplayOptions, "isTypeAware" | "ruleId">,
+  options: CaseReplayOptions,
   globalReturnSkipCount: number,
   editionSkipCounts: ReadonlyMap<string, number>,
 ): readonly UnsupportedScopeSkip[] => {
-  const unsupportedScopeSkips: UnsupportedScopeSkip[] =
-    globalReturnSkipCount > 0
-      ? [
-          {
-            caseCount: globalReturnSkipCount,
-            reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
-            rule: ruleId,
-            scope: "globalReturn",
-          },
-        ]
-      : [];
-  for (const [edition, caseCount] of editionSkipCounts) {
-    unsupportedScopeSkips.push({
+  const editionPrefix = options.isTypeAware
+    ? "Type-aware ESLint replay cannot verify"
+    : "ESLint verdict differs from latest under";
+  const entries: readonly UnsupportedScopeSkip[] = [
+    {
+      caseCount: globalReturnSkipCount,
+      reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
+      rule: options.ruleId,
+      scope: "globalReturn",
+    },
+    ...Array.from(editionSkipCounts, ([edition, caseCount]) => ({
       caseCount,
-      reason: isTypeAware
-        ? `Type-aware ESLint replay cannot verify ecmaVersion ${edition}`
-        : `ESLint verdict differs from latest under ecmaVersion ${edition}`,
-      rule: ruleId,
-      scope: "ecmaVersion",
-    });
-  }
-  return unsupportedScopeSkips;
+      reason: `${editionPrefix} ecmaVersion ${edition}`,
+      rule: options.ruleId,
+      scope: "ecmaVersion" as const,
+    })),
+    {
+      caseCount: options.unsupportedOptionsCaptureFailures,
+      reason: UNSUPPORTED_OPTIONS_CAPTURE_REASON,
+      rule: options.ruleId,
+      scope: "unsupportedOptions",
+    },
+  ];
+  return entries.filter((entry) => entry.caseCount > 0);
 };
 
 interface CaseReplayOptions {
@@ -349,6 +352,7 @@ interface CaseReplayOptions {
   readonly isTypeAware: boolean;
   readonly ruleId: string;
   readonly sourceRoot: string;
+  readonly unsupportedOptionsCaptureFailures: number;
 }
 
 const getOtherSkip = (
@@ -416,6 +420,7 @@ export const evaluateRuleCases = async (
       sourceRoot: string,
     ) => string | null;
     readonly sourceRoot: string;
+    readonly unsupportedOptionsCaptureFailures?: number;
   },
 ): Promise<RuleParityResult> => {
   const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
@@ -430,6 +435,8 @@ export const evaluateRuleCases = async (
     isTypeAware,
     ruleId: rule.oxlintRuleId,
     sourceRoot: meta.sourceRoot,
+    unsupportedOptionsCaptureFailures:
+      meta.unsupportedOptionsCaptureFailures ?? 0,
   });
   const focusedCases = buildFocusedCasesForRule(rule);
   const allComparableCases = deduplicateRuleCases([

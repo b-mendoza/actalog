@@ -231,12 +231,6 @@ const readStdinText = async (): Promise<string> => {
   return Buffer.concat(chunks).toString("utf-8");
 };
 
-interface WorkerFailure {
-  readonly error: string;
-  readonly filePath: string;
-  readonly ruleName: string;
-}
-
 const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
   try {
     return realpathSync(sourceRoot);
@@ -251,7 +245,9 @@ const runCaptureWorker = async (): Promise<void> => {
   const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
   const state: CaptureState = {
     cases: [],
+    currentFilePath: "",
     currentRuleName: "",
+    failures: [],
     ...(realSourceRoot != null && { realSourceRoot }),
     sourceRoot: input.sourceRoot,
   };
@@ -301,17 +297,18 @@ const runCaptureWorker = async (): Promise<void> => {
     },
   });
 
-  const failures: WorkerFailure[] = [];
   try {
     for (const file of input.files) {
       state.currentRuleName = file.ruleName;
+      state.currentFilePath = file.filePath;
       try {
         // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.currentRuleName tracks the active rule.
         await loadSingleTestFile(file.filePath, input.sourceRoot);
       } catch (error: unknown) {
-        failures.push({
+        state.failures.push({
           error: error instanceof Error ? error.message : String(error),
           filePath: file.filePath,
+          kind: "load-error",
           ruleName: file.ruleName,
         });
       }
@@ -320,7 +317,9 @@ const runCaptureWorker = async (): Promise<void> => {
     hooks.deregister();
   }
 
-  process.stdout.write(JSON.stringify({ cases: state.cases, failures }));
+  process.stdout.write(
+    JSON.stringify({ cases: state.cases, failures: state.failures }),
+  );
 };
 
 const isDirectExecution =

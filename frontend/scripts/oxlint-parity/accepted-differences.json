@@ -1,13 +1,13 @@
 {
   "pinnedCounts": {
-    "eslint": 7534,
+    "eslint": 7533,
     "promise": 70,
     "n": 56,
-    "vitest": 711,
+    "vitest": 710,
     "jsx-a11y-x": 5352,
-    "unicorn": 2282,
+    "unicorn": 2276,
     "typescript-eslint": 8343,
-    "import-x": 232,
+    "import-x": 229,
     "react-hooks": 11
   },
   "entries": [

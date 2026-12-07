@@ -12,6 +12,7 @@ import { captureFromFiles } from "./recorder.ts";
 import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
 import type {
   CapturedCase,
+  CaptureFailure,
   ParityEvaluation,
   PluginAdapterId,
   PluginCoverage,
@@ -100,18 +101,25 @@ const createNotComparedRuleResult = (
 });
 
 const countFailuresByRule = (
-  failures: ReadonlyArray<{
-    readonly filePath: string;
-    readonly ruleName: string;
-  }>,
+  failures: readonly CaptureFailure[],
   fileToOxlintRule: ReadonlyMap<string, string>,
-): Map<string, number> => {
+): {
+  readonly failureCountByRule: ReadonlyMap<string, number>;
+  readonly unsupportedOptionsCountByRule: ReadonlyMap<string, number>;
+} => {
   const failureCountByRule = new Map<string, number>();
+  const unsupportedOptionsCountByRule = new Map<string, number>();
   for (const failure of failures) {
     const ruleId = fileToOxlintRule.get(failure.filePath) ?? failure.ruleName;
     failureCountByRule.set(ruleId, (failureCountByRule.get(ruleId) ?? 0) + 1);
+    if (failure.kind === "unsupported-options") {
+      unsupportedOptionsCountByRule.set(
+        ruleId,
+        (unsupportedOptionsCountByRule.get(ruleId) ?? 0) + 1,
+      );
+    }
   }
-  return failureCountByRule;
+  return { failureCountByRule, unsupportedOptionsCountByRule };
 };
 
 interface PluginRuleEvaluationInput {
@@ -125,7 +133,34 @@ interface PluginRuleEvaluationInput {
   readonly rules: readonly EnabledNativeRule[];
   readonly rulesWithoutTests: ReadonlySet<string>;
   readonly sourceRoot: string;
+  readonly unsupportedOptionsCountByRule: ReadonlyMap<string, number>;
 }
+
+const evaluateSinglePluginRule = async (
+  rule: EnabledNativeRule,
+  input: PluginRuleEvaluationInput,
+): Promise<RuleParityResult> => {
+  if (
+    input.rulesWithoutTests.has(rule.oxlintRuleId) &&
+    buildFocusedCasesForRule(rule).length === 0
+  ) {
+    return createNotComparedRuleResult(rule, input.pluginId);
+  }
+  const ruleCases = input.casesByRule.get(rule.oxlintRuleId) ?? [];
+  const ruleFailures = input.failureCountByRule.get(rule.oxlintRuleId) ?? 0;
+  const unsupportedOptionsFailures =
+    input.unsupportedOptionsCountByRule.get(rule.oxlintRuleId) ?? 0;
+  return evaluateRuleCases(rule, ruleCases, {
+    captureFailures: ruleFailures,
+    ...(input.getSkipReason != null && {
+      getSkipReason: input.getSkipReason,
+    }),
+    sourceRoot: input.sourceRoot,
+    ...(unsupportedOptionsFailures > 0 && {
+      unsupportedOptionsCaptureFailures: unsupportedOptionsFailures,
+    }),
+  });
+};
 
 const evaluatePluginRules = async (
   input: PluginRuleEvaluationInput,
@@ -139,23 +174,8 @@ const evaluatePluginRules = async (
   let totalSkipped = 0;
 
   for (const rule of input.rules) {
-    if (
-      input.rulesWithoutTests.has(rule.oxlintRuleId) &&
-      buildFocusedCasesForRule(rule).length === 0
-    ) {
-      ruleResults.push(createNotComparedRuleResult(rule, input.pluginId));
-      continue;
-    }
-    const ruleCases = input.casesByRule.get(rule.oxlintRuleId) ?? [];
-    const ruleFailures = input.failureCountByRule.get(rule.oxlintRuleId) ?? 0;
     // oxlint-disable-next-line no-await-in-loop -- Rules run sequentially so type-aware TS memory stays bounded.
-    const result = await evaluateRuleCases(rule, ruleCases, {
-      captureFailures: ruleFailures,
-      ...(input.getSkipReason != null && {
-        getSkipReason: input.getSkipReason,
-      }),
-      sourceRoot: input.sourceRoot,
-    });
+    const result = await evaluateSinglePluginRule(rule, input);
     ruleResults.push(result);
     totalCompared += result.agreeCount + result.findings.length;
     totalSkipped += result.skippedCount;
@@ -204,12 +224,13 @@ const runPluginAdapter = async ({
       sourceRoot,
     });
 
+    const failureCounts = countFailuresByRule(
+      captured.failures,
+      targets.fileToOxlintRule,
+    );
     const evaluated = await evaluatePluginRules({
       casesByRule: bucketCapturedCases(captured.cases),
-      failureCountByRule: countFailuresByRule(
-        captured.failures,
-        targets.fileToOxlintRule,
-      ),
+      failureCountByRule: failureCounts.failureCountByRule,
       ...(adapter.shouldSkipCase != null && {
         getSkipReason: adapter.shouldSkipCase,
       }),
@@ -217,6 +238,8 @@ const runPluginAdapter = async ({
       rules,
       rulesWithoutTests: targets.rulesWithoutTests,
       sourceRoot,
+      unsupportedOptionsCountByRule:
+        failureCounts.unsupportedOptionsCountByRule,
     });
 
     return {
