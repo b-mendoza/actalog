@@ -75,3 +75,7 @@ function* clientsWithNestedDefault({
   yield client;
 }
 export const iteratorWithNestedDefault = clientsWithNestedDefault({});
+
+const choose = (clients = new Map([["api", request.create()]])) =>
+  clients.get("api");
+export const omittedMap = choose();

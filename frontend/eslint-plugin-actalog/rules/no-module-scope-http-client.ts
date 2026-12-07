@@ -59,6 +59,14 @@ const getLocalFunction = (expression: TSESTree.Node, context: RuleContext) => {
   );
 };
 
+const DEFINED_ARGUMENT_TYPES: ReadonlySet<AST_NODE_TYPES> = new Set([
+  AST_NODE_TYPES.Literal,
+  AST_NODE_TYPES.ObjectExpression,
+  AST_NODE_TYPES.ArrayExpression,
+  AST_NODE_TYPES.TemplateLiteral,
+  AST_NODE_TYPES.NewExpression,
+]);
+
 const canSkipParameterDefault = (
   callArguments: TSESTree.CallExpression["arguments"],
   index: number,
@@ -75,10 +83,7 @@ const canSkipParameterDefault = (
   }
   const value = constValue(argument, context.sourceCode);
   return (
-    value.type === AST_NODE_TYPES.Literal ||
-    value.type === AST_NODE_TYPES.ObjectExpression ||
-    value.type === AST_NODE_TYPES.ArrayExpression ||
-    value.type === AST_NODE_TYPES.TemplateLiteral ||
+    DEFINED_ARGUMENT_TYPES.has(value.type) ||
     ASTUtils.isFunction(value) ||
     getHttpBindingKind(value, context) === "ky"
   );

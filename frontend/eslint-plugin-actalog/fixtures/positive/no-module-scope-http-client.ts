@@ -55,3 +55,7 @@ function* clientsWithDefault(client = request.create()) {
   yield client;
 }
 export const iteratorWithSuppliedClient = clientsWithDefault(request);
+
+const choose = (clients = new Map([["api", request.create()]])) =>
+  clients.get("api");
+export const suppliedMap = choose(new Map([["api", request]]));
