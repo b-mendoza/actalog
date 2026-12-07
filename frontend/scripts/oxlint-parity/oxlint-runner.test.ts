@@ -1,11 +1,60 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
 
+const sourceModePlugin = vi.hoisted(() => ({ path: null as string | null }));
+
+vi.mock(import("./oxlint-source-mode.ts"), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    ...original,
+    buildSourceModeOxlintConfig: (tracker) => {
+      const config = original.buildSourceModeOxlintConfig(tracker);
+      return sourceModePlugin.path == null || !("jsPlugins" in config)
+        ? config
+        : { ...config, jsPlugins: [sourceModePlugin.path] };
+    },
+  };
+});
+
 describe("oxlint runner", () => {
+  it("reports a marker plugin load failure as a runner error", async () => {
+    const directory = await mkdtemp(
+      path.join(os.tmpdir(), "oxlint-parity-missing-plugin-"),
+    );
+    sourceModePlugin.path = path.join(directory, "missing-source-mode.ts");
+    onTestFinished(async () => {
+      sourceModePlugin.path = null;
+      await rm(directory, { force: true, recursive: true });
+    });
+
+    const result = await runOxlintOnGroup({
+      cases: [
+        {
+          caseHash: "module-export",
+          code: "export const ok = 1;\n",
+          filename: "fixture.js",
+          hasCustomParser: false,
+          kind: "valid" as const,
+          options: [],
+          rule: "no-var",
+        },
+      ],
+      eslintRuleId: "no-var",
+      options: [],
+      oxlintRuleId: "no-var",
+      typeAware: false,
+    });
+
+    expect(result.status).toBe("error");
+    expect(result.errorMessage).toContain("Failed to load JS plugin");
+  });
+
   it("finds the type-aware linter without pnpm's PATH", async () => {
     vi.stubEnv("PATH", path.dirname(process.execPath));
     const testCase = {

@@ -294,13 +294,18 @@ interface OxlintExecution {
   readonly stdout: string;
 }
 
+// A plugin load failure is a runner fault, not an unsupported rule option.
+const isRuleConfigFailure = (detail: string): boolean =>
+  !detail.includes("Failed to load JS plugin") &&
+  (detail.includes("Failed to parse oxlint configuration") ||
+    detail.includes("Invalid configuration for rule"));
+
 const handleOxlintFailure = (execution: OxlintExecution): OxlintGroupResult => {
   const detail = `${execution.stdout}\n${execution.stderr}`.trim();
   const isConfigFailure =
     execution.signal == null &&
     execution.exitCode === 1 &&
-    (detail.includes("Failed to parse oxlint configuration") ||
-      detail.includes("Invalid configuration for rule"));
+    isRuleConfigFailure(detail);
   const termination =
     execution.signal == null
       ? `exit code ${String(execution.exitCode)}`
