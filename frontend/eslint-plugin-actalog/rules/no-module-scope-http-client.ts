@@ -12,6 +12,7 @@ import {
 import {
   constValue,
   functionOwner,
+  getHttpPropertyName,
   getReferencedVariable,
   isTestFile,
   isWithin,
@@ -59,7 +60,9 @@ const getLocalFunction = (expression: TSESTree.Node, context: RuleContext) => {
   );
 };
 
-const DEFINED_ARGUMENT_TYPES: ReadonlySet<AST_NODE_TYPES> = new Set([
+type FactoryDefault = Readonly<{ index: number; property: string | null }>;
+
+const DEFINED_VALUE_TYPES: ReadonlySet<AST_NODE_TYPES> = new Set([
   AST_NODE_TYPES.Literal,
   AST_NODE_TYPES.ObjectExpression,
   AST_NODE_TYPES.ArrayExpression,
@@ -67,9 +70,50 @@ const DEFINED_ARGUMENT_TYPES: ReadonlySet<AST_NODE_TYPES> = new Set([
   AST_NODE_TYPES.NewExpression,
 ]);
 
+const isDefinedValue = (node: TSESTree.Node, context: RuleContext): boolean => {
+  const value = constValue(node, context.sourceCode);
+  return (
+    DEFINED_VALUE_TYPES.has(value.type) ||
+    ASTUtils.isFunction(value) ||
+    getHttpBindingKind(value, context) === "ky"
+  );
+};
+
+const getLastProperty = (
+  object: TSESTree.ObjectExpression,
+  name: string,
+): TSESTree.Property | null => {
+  for (const property of object.properties.toReversed()) {
+    if (property.type === AST_NODE_TYPES.SpreadElement) return null;
+    const key = getHttpPropertyName(property);
+    if (key == null) return null;
+    if (key === name) return property;
+  }
+  return null;
+};
+
+const hasDefinedProperty = (
+  argument: TSESTree.Node,
+  name: string,
+  context: RuleContext,
+): boolean => {
+  const object = unwrapHttpExpression(argument);
+  if (object.type !== AST_NODE_TYPES.ObjectExpression) return false;
+  const property = getLastProperty(object, name);
+  // A literal prototype setter does not define an own property.
+  return (
+    property?.kind === "init" &&
+    (name !== "__proto__" ||
+      property.computed ||
+      property.shorthand ||
+      property.method) &&
+    isDefinedValue(property.value, context)
+  );
+};
+
 const canSkipParameterDefault = (
   callArguments: TSESTree.CallExpression["arguments"],
-  index: number,
+  { index, property }: FactoryDefault,
   context: RuleContext,
 ): boolean => {
   const argument = callArguments[index];
@@ -81,12 +125,9 @@ const canSkipParameterDefault = (
   ) {
     return false;
   }
-  const value = constValue(argument, context.sourceCode);
-  return (
-    DEFINED_ARGUMENT_TYPES.has(value.type) ||
-    ASTUtils.isFunction(value) ||
-    getHttpBindingKind(value, context) === "ky"
-  );
+  return property == null
+    ? isDefinedValue(argument, context)
+    : hasDefinedProperty(argument, property, context);
 };
 
 const getRuntimeParameters = (parameters: readonly TSESTree.Parameter[]) => {
@@ -94,6 +135,40 @@ const getRuntimeParameters = (parameters: readonly TSESTree.Parameter[]) => {
   return first?.type === AST_NODE_TYPES.Identifier && first.name === "this"
     ? parameters.slice(1)
     : parameters;
+};
+
+const getPropertyDefault = (
+  node: TSESTree.CallExpression,
+  pattern: TSESTree.Node,
+): string | null => {
+  if (pattern.type !== AST_NODE_TYPES.ObjectPattern) return null;
+  const property = pattern.properties.find(
+    (entry) =>
+      entry.type === AST_NODE_TYPES.Property &&
+      entry.value.type === AST_NODE_TYPES.AssignmentPattern &&
+      isWithin(node, entry.value.right),
+  );
+  return property?.type === AST_NODE_TYPES.Property
+    ? getHttpPropertyName(property)
+    : null;
+};
+
+const getFactoryDefault = (
+  node: TSESTree.CallExpression,
+  parameters: readonly TSESTree.Parameter[],
+): FactoryDefault | null => {
+  for (const [index, parameter] of getRuntimeParameters(parameters).entries()) {
+    const hasWholeDefault = parameter.type === AST_NODE_TYPES.AssignmentPattern;
+    if (hasWholeDefault && isWithin(node, parameter.right)) {
+      return { index, property: null };
+    }
+    const property = getPropertyDefault(
+      node,
+      hasWholeDefault ? parameter.left : parameter,
+    );
+    if (property != null) return { index, property };
+  }
+  return null;
 };
 
 export default defineRule({
@@ -107,8 +182,8 @@ export default defineRule({
   create(context) {
     if (isTestFile(context.filename)) return {};
     const moduleCalls: TSESTree.CallExpression[] = [];
-    const creatorsOutsideTopLevelDefaults = new Set<TSESTree.Node>();
-    const factoryDefaultIndices = new Map<TSESTree.Node, Set<number>>();
+    const unconditionalCreators = new Set<TSESTree.Node>();
+    const factoryDefaults = new Map<TSESTree.Node, FactoryDefault[]>();
     return {
       CallExpression(node) {
         const owner = functionOwner(node);
@@ -120,17 +195,13 @@ export default defineRule({
         if (owner.generator && isWithin(node, owner.body)) return;
         if (!isClientFactory(node.callee, context)) return;
 
-        const index = getRuntimeParameters(owner.params).findIndex(
-          (parameter) =>
-            parameter.type === AST_NODE_TYPES.AssignmentPattern &&
-            isWithin(node, parameter.right),
-        );
-        if (index === -1) {
-          creatorsOutsideTopLevelDefaults.add(owner);
+        const factoryDefault = getFactoryDefault(node, owner.params);
+        if (factoryDefault == null) {
+          unconditionalCreators.add(owner);
         } else {
-          const indices = factoryDefaultIndices.get(owner) ?? new Set<number>();
-          indices.add(index);
-          factoryDefaultIndices.set(owner, indices);
+          const defaults = factoryDefaults.get(owner) ?? [];
+          defaults.push(factoryDefault);
+          factoryDefaults.set(owner, defaults);
         }
       },
       "Program:exit"() {
@@ -138,11 +209,17 @@ export default defineRule({
           const wrapper = getLocalFunction(node.callee, context);
           const doesCallFactoryThroughWrapper =
             wrapper != null &&
-            (creatorsOutsideTopLevelDefaults.has(wrapper) ||
-              [...(factoryDefaultIndices.get(wrapper) ?? [])].some(
-                (index) =>
-                  !canSkipParameterDefault(node.arguments, index, context),
-              ));
+            (unconditionalCreators.has(wrapper) ||
+              factoryDefaults
+                .get(wrapper)
+                ?.some(
+                  (factoryDefault) =>
+                    !canSkipParameterDefault(
+                      node.arguments,
+                      factoryDefault,
+                      context,
+                    ),
+                ) === true);
           if (
             !doesCallFactoryThroughWrapper &&
             !isClientFactory(node.callee, context)

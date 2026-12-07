@@ -245,6 +245,7 @@ export const fixtureCases: readonly FixtureCase[] = [
       ...repeat(clientMessage("withClient"), WITH_CLIENT_NEGATIVE_COUNT),
       ...clientCalls("withSecondDefault", "withSecondDefault"),
       ...clientCalls("withTwoDefaults", "withBodyFactory", "withNestedDefault"),
+      ...clientCalls("pickClient", "pickClient", "pickClient", "pickClient"),
       clientMessage("clientsWithDefault"),
       ...clientCalls("clientsWithNestedDefault", "choose", "build"),
     ],

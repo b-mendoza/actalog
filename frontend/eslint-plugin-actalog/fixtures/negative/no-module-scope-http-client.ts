@@ -62,6 +62,24 @@ const withNestedDefault = ({
 }: { client?: KyInstance } = {}) => client.get;
 export const nestedDefault = withNestedDefault({});
 
+const pickClient = ({
+  client = request.create(),
+}: {
+  client?: KyInstance | undefined;
+}) => client;
+export const missingProperty = pickClient({});
+export const undefinedProperty = pickClient({ client: undefined });
+declare const options: { client?: KyInstance };
+export const spreadAfterProperty = pickClient({
+  client: request,
+  ...options,
+});
+declare const key: string;
+export const unknownKeyAfterProperty = pickClient({
+  client: request,
+  [key]: undefined,
+});
+
 function* clientsWithDefault(client = request.create()) {
   yield client;
 }

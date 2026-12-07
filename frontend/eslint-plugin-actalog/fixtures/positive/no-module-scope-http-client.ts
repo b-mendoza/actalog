@@ -46,6 +46,22 @@ export const suppliedNullClient = withSecondDefault("sample", null);
 const withOptions = ({ client } = { client: request.create() }) => client.get;
 export const suppliedOptions = withOptions({ client: request });
 
+const pickClient = ({ client = request.create() }: { client?: KyInstance }) =>
+  client;
+export const suppliedProperty = pickClient({ client: request });
+declare const options: { client?: KyInstance };
+export const suppliedAfterSpread = pickClient({
+  ...options,
+  client: request,
+});
+
+const withBothDefaults = (
+  { client = request.create() }: { client?: KyInstance } = {
+    client: request.extend({}),
+  },
+) => client;
+export const suppliedWithBothDefaults = withBothDefaults({ client: request });
+
 function* clients() {
   yield request.create();
 }
