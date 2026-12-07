@@ -92,18 +92,12 @@ func run(args []string) error {
 	env = append(env, "GOMAXPROCS=3", "NO_COLOR=1")
 
 	dryReportPath := filepath.Join(work, "dry-run.json")
-	if err := runGremlins(append(gremlinsArgs, "--dry-run", "--output="+dryReportPath), env); err != nil {
-		return err
-	}
-	expected, err := readReport(dryReportPath)
+	expected, err := runGremlins(append(gremlinsArgs, "--dry-run"), env, dryReportPath)
 	if err != nil {
 		return err
 	}
 	reportPath := filepath.Join(work, "report.json")
-	if err := runGremlins(append(gremlinsArgs, "--output="+reportPath), env); err != nil {
-		return err
-	}
-	results, err := readReport(reportPath)
+	results, err := runGremlins(gremlinsArgs, env, reportPath)
 	if err != nil {
 		return err
 	}
@@ -122,19 +116,19 @@ func run(args []string) error {
 	return reviewReport(results, work)
 }
 
-func runGremlins(args, env []string) error {
-	cmd := exec.Command("go", args...)
+func runGremlins(args, env []string, path string) (report, error) {
+	cmd := exec.Command("go", append(args, "--output="+path)...)
 	cmd.Env = env
 	var restoreErrors restoreErrorDetector
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = io.MultiWriter(os.Stderr, &restoreErrors)
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("run Gremlins: %w", err)
+		return report{}, fmt.Errorf("run Gremlins: %w", err)
 	}
 	if restoreErrors.found {
-		return errors.New("\nGremlins failed to restore a mutation. Check the diagnostic above.")
+		return report{}, errors.New("\nGremlins failed to restore a mutation. Check the diagnostic above.")
 	}
-	return nil
+	return readReport(path)
 }
 
 const restoreErrorMarker = "ERROR: failed to restore mutation at "
