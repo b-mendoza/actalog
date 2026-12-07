@@ -3,6 +3,7 @@ package noemptyinterface
 import (
 	"database/sql/driver"
 
+	"dotlesscontract"
 	"example.com/contract"
 	"noemptyinterface/owned"
 	_ "noemptyinterfacealiases"
@@ -37,6 +38,12 @@ type thirdPartyReceiver struct{}
 func (thirdPartyReceiver) Receive(value any) {} // want "replace the empty interface"
 
 var _ contract.Receiver = thirdPartyReceiver{}
+
+type dotlessSink struct{}
+
+func (dotlessSink) Put(value any) {} // want "replace the empty interface"
+
+var _ dotlesscontract.Sink = dotlessSink{}
 
 type ownSink struct{}
 

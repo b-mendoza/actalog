@@ -3,8 +3,11 @@ package noemptyinterface
 
 import (
 	"go/ast"
+	"go/build"
 	"go/token"
 	"go/types"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -118,12 +121,26 @@ func standardInterfaces(pkg *types.Package) []*types.Interface {
 	var interfaces []*types.Interface
 	for _, imported := range typeutil.Dependencies(pkg.Imports()...) {
 		first, _, _ := strings.Cut(imported.Path(), "/")
-		if strings.Contains(first, ".") || first == own {
+		if first == own || !isStandardPackage(imported.Path()) {
 			continue
 		}
 		interfaces = append(interfaces, packageInterfaces(imported)...)
 	}
 	return interfaces
+}
+
+// Match the go command's standard-package check for the gc toolchain.
+func isStandardPackage(path string) bool {
+	entries, err := os.ReadDir(filepath.Join(build.Default.GOROOT, "src", path))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if strings.HasSuffix(entry.Name(), ".go") {
+			return true
+		}
+	}
+	return false
 }
 
 func packageInterfaces(pkg *types.Package) []*types.Interface {
