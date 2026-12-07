@@ -361,6 +361,7 @@ export interface UnsupportedScopeSkip {
     | "ecmaVersion"
     | "filename"
     | "globalReturn"
+    | "sourceType"
     | "unsupportedOptions";
 }
 

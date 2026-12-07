@@ -19,6 +19,8 @@ const JSX_EXTENSIONS = new Set([".jsx", ".tsx"]);
 
 const UNSUPPORTED_FILENAME_REASON =
   "Oxlint directory selection ignores mixed-case fixture extensions";
+const UNSUPPORTED_SOURCE_TYPE_REASON =
+  "Oxlint did not confirm a plain-JavaScript sourceType with the same ESLint verdict";
 
 export const shouldUseTsParser = (
   eslintRuleId: string,
@@ -156,3 +158,20 @@ export const summarizeUnsupportedScopeSkips = (
       ]
     : []),
 ];
+
+export const appendSourceTypeScopeSkip = (
+  skips: readonly UnsupportedScopeSkip[],
+  ruleId: string,
+  caseCount: number,
+): readonly UnsupportedScopeSkip[] =>
+  caseCount > 0
+    ? [
+        ...skips,
+        {
+          caseCount,
+          reason: UNSUPPORTED_SOURCE_TYPE_REASON,
+          rule: ruleId,
+          scope: "sourceType",
+        },
+      ]
+    : skips;

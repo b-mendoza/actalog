@@ -12,6 +12,7 @@ import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 
 import { runTypeAwareEslintGroup } from "./eslint-type-aware.ts";
+import type { ObservedPlainJsSourceMode } from "./oxlint-source-mode.ts";
 import { shouldEnableJsx, shouldUseTsParser } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 
@@ -309,7 +310,9 @@ export interface EslintGroupInput {
   readonly cases: readonly CapturedCase[];
   readonly eslintRuleId: string;
   readonly fixtureTsconfigBase?: string;
+  readonly observedSourceModes?: ReadonlyMap<string, ObservedPlainJsSourceMode>;
   readonly options: readonly unknown[];
+  readonly oxlintParseErrorHashes?: ReadonlySet<string>;
   readonly typeAware: boolean;
 }
 
@@ -317,18 +320,70 @@ export interface EslintGroupResult {
   readonly configErrorHashes: ReadonlySet<string>;
   readonly parseErrorHashes: ReadonlySet<string>;
   readonly reportedHashes: ReadonlySet<string>;
+  readonly sourceTypeSkipHashes: ReadonlySet<string>;
 }
+
+const shouldRetryAlternateMode = (
+  baseline: EslintCaseResult,
+  observedMode: ObservedPlainJsSourceMode | undefined,
+): observedMode is ObservedPlainJsSourceMode =>
+  baseline.configError == null && !baseline.parseError && observedMode != null;
+
+const isEquivalentAlternateResult = (
+  baseline: EslintCaseResult,
+  alternate: EslintCaseResult,
+): boolean =>
+  alternate.configError == null &&
+  !alternate.parseError &&
+  alternate.reported === baseline.reported;
+
+interface ReconciledSyncCaseResult extends EslintCaseResult {
+  readonly sourceTypeSkip?: boolean;
+}
+
+const reconcileSyncCaseSourceMode = (
+  baseline: EslintCaseResult,
+  context: {
+    readonly eslintRuleId: string;
+    readonly hasOxlintParseError: boolean;
+    readonly observedMode: ObservedPlainJsSourceMode | undefined;
+    readonly testCase: CapturedCase;
+  },
+): ReconciledSyncCaseResult => {
+  if (!shouldRetryAlternateMode(baseline, context.observedMode)) {
+    return baseline;
+  }
+  if (context.observedMode === "missing") {
+    return context.hasOxlintParseError
+      ? baseline
+      : { ...baseline, sourceTypeSkip: true };
+  }
+  if (context.observedMode === (context.testCase.sourceType ?? "module")) {
+    return baseline;
+  }
+  const alternate = verifyCaseSync({
+    eslintRuleId: context.eslintRuleId,
+    testCase: { ...context.testCase, sourceType: context.observedMode },
+    typeAware: false,
+  });
+  return isEquivalentAlternateResult(baseline, alternate)
+    ? alternate
+    : { ...baseline, sourceTypeSkip: true };
+};
 
 const recordSyncCaseResult = (
   caseHash: string,
-  result: EslintCaseResult,
+  result: ReconciledSyncCaseResult,
   buckets: {
     readonly configErrorHashes: Set<string>;
     readonly parseErrorHashes: Set<string>;
     readonly reportedHashes: Set<string>;
+    readonly sourceTypeSkipHashes: Set<string>;
   },
 ): void => {
-  if (result.configError != null) {
+  if (result.sourceTypeSkip === true) {
+    buckets.sourceTypeSkipHashes.add(caseHash);
+  } else if (result.configError != null) {
     buckets.configErrorHashes.add(caseHash);
   } else if (result.parseError) {
     buckets.parseErrorHashes.add(caseHash);
@@ -345,10 +400,11 @@ export const runEslintOnGroup = async (
       configErrorHashes: new Set(),
       parseErrorHashes: new Set(),
       reportedHashes: new Set(),
+      sourceTypeSkipHashes: new Set(),
     };
   }
   if (input.typeAware) {
-    return runTypeAwareEslintGroup({
+    const result = await runTypeAwareEslintGroup({
       cases: input.cases,
       eslintRuleId: input.eslintRuleId,
       ...(input.fixtureTsconfigBase != null && {
@@ -357,20 +413,29 @@ export const runEslintOnGroup = async (
       options: input.options,
       plugins: getRulePluginMap(input.eslintRuleId),
     });
+    return { ...result, sourceTypeSkipHashes: new Set() };
   }
 
   const buckets = {
     configErrorHashes: new Set<string>(),
     parseErrorHashes: new Set<string>(),
     reportedHashes: new Set<string>(),
+    sourceTypeSkipHashes: new Set<string>(),
   };
   for (const testCase of input.cases) {
-    const result = verifyCaseSync({
+    const baseline = verifyCaseSync({
       eslintRuleId: input.eslintRuleId,
       testCase,
       typeAware: false,
     });
-    recordSyncCaseResult(testCase.caseHash, result, buckets);
+    const reconciled = reconcileSyncCaseSourceMode(baseline, {
+      eslintRuleId: input.eslintRuleId,
+      hasOxlintParseError:
+        input.oxlintParseErrorHashes?.has(testCase.caseHash) === true,
+      observedMode: input.observedSourceModes?.get(testCase.caseHash),
+      testCase,
+    });
+    recordSyncCaseResult(testCase.caseHash, reconciled, buckets);
   }
   return buckets;
 };

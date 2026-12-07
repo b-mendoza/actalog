@@ -15,6 +15,7 @@ import {
 import type { OxlintGroupResult } from "./oxlint-runner.ts";
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
 import {
+  appendSourceTypeScopeSkip,
   filterReplayScopeCases,
   getReplayScopeSkip,
   summarizeUnsupportedScopeSkips,
@@ -62,6 +63,7 @@ interface EvaluatedGroup {
   readonly findings: readonly ParityFinding[];
   readonly matchingOptionComparedCount: number;
   readonly skippedCount: number;
+  readonly sourceTypeSkipCount: number;
   readonly unsupportedGroup: UnsupportedOptionGroup | null;
 }
 
@@ -172,6 +174,18 @@ const compareCaseOutcome = (
   return { status: "agree" };
 };
 
+const isSkippedGroupCase = (
+  hash: string,
+  results: {
+    readonly eslintResult: EslintGroupResult;
+    readonly oxlintResult: OxlintGroupResult;
+  },
+): boolean =>
+  results.eslintResult.configErrorHashes.has(hash) ||
+  results.eslintResult.parseErrorHashes.has(hash) ||
+  results.eslintResult.sourceTypeSkipHashes.has(hash) ||
+  results.oxlintResult.parseErrorHashes.has(hash);
+
 const tallyGroupCases = (
   cases: readonly CapturedCase[],
   results: {
@@ -187,11 +201,7 @@ const tallyGroupCases = (
 
   for (const testCase of cases) {
     const hash = testCase.caseHash;
-    const hasError =
-      results.eslintResult.configErrorHashes.has(hash) ||
-      results.eslintResult.parseErrorHashes.has(hash) ||
-      results.oxlintResult.parseErrorHashes.has(hash);
-    if (hasError) {
+    if (isSkippedGroupCase(hash, results)) {
       skippedCount += 1;
       continue;
     }
@@ -218,6 +228,7 @@ const tallyGroupCases = (
       ? agreeCount + findings.length
       : 0,
     skippedCount,
+    sourceTypeSkipCount: results.eslintResult.sourceTypeSkipHashes.size,
     unsupportedGroup: null,
   };
 };
@@ -242,6 +253,7 @@ const handleNonOkOxlintResult = (
     findings: [],
     matchingOptionComparedCount: 0,
     skippedCount: 0,
+    sourceTypeSkipCount: 0,
     unsupportedGroup: {
       caseCount: meta.group.cases.length,
       errorMessage: oxlintResult.errorMessage ?? "Oxlint config error",
@@ -287,7 +299,9 @@ const evaluateCaseGroup = async (
     cases: group.cases,
     eslintRuleId,
     ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
+    observedSourceModes: oxlintResult.observedSourceModes,
     options: group.options,
+    oxlintParseErrorHashes: oxlintResult.parseErrorHashes,
     typeAware: isTypeAware,
   });
 
@@ -412,11 +426,7 @@ export const evaluateRuleCases = async (
 ): Promise<RuleParityResult> => {
   const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
   const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
-  const {
-    comparableCases,
-    skippedCount: initialSkippedCount,
-    unsupportedScopeSkips,
-  } = filterComparableCases(rawCases, {
+  const filtered = filterComparableCases(rawCases, {
     eslintRuleId,
     ...(meta.getSkipReason != null && { getSkipReason: meta.getSkipReason }),
     isTypeAware,
@@ -425,35 +435,33 @@ export const evaluateRuleCases = async (
     unsupportedOptionsCaptureFailures:
       meta.unsupportedOptionsCaptureFailures ?? 0,
   });
-  const focusedCases = buildFocusedCasesForRule(rule);
-  const allComparableCases = deduplicateRuleCases([
-    ...comparableCases,
-    ...focusedCases,
-  ]);
-  const groups = groupCases(allComparableCases);
-
+  const groups = groupCases(
+    deduplicateRuleCases([
+      ...filtered.comparableCases,
+      ...buildFocusedCasesForRule(rule),
+    ]),
+  );
   const groupResults = await runWithConcurrency(
     groups,
     isTypeAware ? 1 : GROUP_CONCURRENCY,
     async (group) => evaluateCaseGroup(rule, group, isTypeAware),
   );
-
   let agreeCount = 0;
   let matchingOptionComparedCount = 0;
-  let skippedCount = initialSkippedCount;
+  let { skippedCount } = filtered;
+  let sourceTypeSkipCount = 0;
   const findings: ParityFinding[] = [];
   const unsupportedOptionGroups: UnsupportedOptionGroup[] = [];
-
   for (const groupResult of groupResults) {
     agreeCount += groupResult.agreeCount;
     matchingOptionComparedCount += groupResult.matchingOptionComparedCount;
     skippedCount += groupResult.skippedCount;
+    sourceTypeSkipCount += groupResult.sourceTypeSkipCount;
     findings.push(...groupResult.findings);
     if (groupResult.unsupportedGroup != null) {
       unsupportedOptionGroups.push(groupResult.unsupportedGroup);
     }
   }
-
   return {
     agreeCount,
     captureFailures: meta.captureFailures,
@@ -465,6 +473,10 @@ export const evaluateRuleCases = async (
     plugin: rule.plugin,
     skippedCount,
     unsupportedOptionGroups,
-    unsupportedScopeSkips,
+    unsupportedScopeSkips: appendSourceTypeScopeSkip(
+      filtered.unsupportedScopeSkips,
+      rule.oxlintRuleId,
+      sourceTypeSkipCount,
+    ),
   };
 };
