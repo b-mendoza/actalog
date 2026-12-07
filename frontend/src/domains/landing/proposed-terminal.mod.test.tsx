@@ -1,11 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import posthog from "posthog-js";
 import { expect, test, vi } from "vitest";
 
 import { ProposedTerminal } from "#/domains/landing/proposed-terminal.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-const CAPTION_SELECTOR = ":scope > figcaption:last-child";
 const NON_WHITESPACE = /\S/v;
 
 test("terminal panels switch in both directions without events for the selected tab", async () => {
@@ -17,28 +16,18 @@ test("terminal panels switch in both directions without events for the selected 
   const log = screen.getByRole("button", { name: "Log" });
   expect(terminal).toHaveAttribute("aria-pressed", "true");
   expect(log).toHaveAttribute("aria-pressed", "false");
-  const figure = screen.getByRole("figure");
   const terminalRegion = screen.getByRole("region", { name: "Terminal" });
   const terminalText = terminalRegion.textContent;
   expect(terminalText.trim()).not.toBe("");
   expect(terminalRegion).toHaveAttribute("tabindex", "0");
-  const terminalCaption = within(figure).getByText(NON_WHITESPACE, {
-    selector: CAPTION_SELECTOR,
-  });
-  const terminalCaptionText = terminalCaption.textContent;
-  expect(figure).toHaveAccessibleName(terminalCaptionText);
+  screen.getByRole("figure", { name: "Example of a planned check." });
 
   await user.click(log);
   expect(log).toHaveAttribute("aria-pressed", "true");
   expect(terminal).toHaveAttribute("aria-pressed", "false");
   const logRegion = screen.getByRole("region", { name: "Log" });
   expect(logRegion).not.toHaveAccessibleDescription();
-  const logCaption = within(figure).getByText(NON_WHITESPACE, {
-    selector: CAPTION_SELECTOR,
-  });
-  const logCaptionText = logCaption.textContent;
-  expect(figure).toHaveAccessibleName(logCaptionText);
-  expect(logCaptionText).not.toBe(terminalCaptionText);
+  screen.getByRole("figure", { name: "Example of a planned signed log." });
   expect(logRegion).toHaveTextContent(NON_WHITESPACE);
   expect(logRegion).not.toHaveTextContent(
     terminalText.replaceAll(/\s+/gv, " ").trim(),
