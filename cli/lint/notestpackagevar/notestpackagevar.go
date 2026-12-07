@@ -80,33 +80,21 @@ func reportPackageVariableWrite(pass *analysis.Pass, target ast.Expr) {
 
 // rootIdentifier returns the variable that a write changes: value for value.field[index].
 func rootIdentifier(typeInfo *types.Info, target ast.Expr) *ast.Ident {
-	for {
-		switch expression := ast.Unparen(target).(type) {
-		case *ast.Ident:
-			return expression
-		case nil:
-			return nil
-		default:
-			target = writeReceiver(typeInfo, expression)
-		}
-	}
-}
-
-func writeReceiver(typeInfo *types.Info, target ast.Expr) ast.Expr {
-	switch expression := target.(type) {
+	switch expression := ast.Unparen(target).(type) {
+	case *ast.Ident:
+		return expression
 	case *ast.SelectorExpr:
-		return selectorReceiver(typeInfo, expression)
+		return rootIdentifier(typeInfo, selectorReceiver(typeInfo, expression))
 	case *ast.IndexExpr:
-		return expression.X
+		return rootIdentifier(typeInfo, expression.X)
 	case *ast.SliceExpr:
-		return expression.X
+		return rootIdentifier(typeInfo, expression.X)
 	case *ast.StarExpr:
-		return expression.X
+		return rootIdentifier(typeInfo, expression.X)
 	case *ast.CallExpr:
-		return storageConversionOperand(typeInfo, expression)
-	default:
-		return nil
+		return rootIdentifier(typeInfo, storageConversionOperand(typeInfo, expression))
 	}
+	return nil
 }
 
 func storageConversionOperand(typeInfo *types.Info, call *ast.CallExpr) ast.Expr {
