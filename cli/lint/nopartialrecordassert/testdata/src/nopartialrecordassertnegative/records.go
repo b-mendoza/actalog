@@ -21,3 +21,12 @@ type OpaqueAssertions struct {
 	Assertions string
 	Equal      string
 }
+
+type otherAssertions struct{ Assertions string }
+
+type AmbiguousAssertions struct {
+	otherAssertions
+	privateAssertions
+}
+
+func (AmbiguousAssertions) Equal() {}

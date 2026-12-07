@@ -50,3 +50,8 @@ func TestPromotedRepairThroughPrivateField(t *testing.T) {
 	var opaque nopartialrecordassertnegative.OpaqueAssertions
 	opaque.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with the package-level Testify require\\.Equal, or with the package-level Testify require\\.ElementsMatch"
 }
+
+func TestAmbiguousPromotedRepair(t *testing.T) {
+	var w nopartialrecordassertnegative.AmbiguousAssertions
+	w.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with the package-level Testify require\\.Equal, or with the package-level Testify require\\.ElementsMatch"
+}
