@@ -185,14 +185,9 @@ DOCKERFILE
   assert_retention "$repository" "$status" "$output"
 }
 
-if (( $# == 0 )); then
-  set -- listing_failure retention_host retention_jq16
-fi
-for test_case; do
-  printf '\nRUN %s\n' "$test_case"
-  case $test_case in
-    listing_failure | retention_host | retention_jq16) "$test_case" ;;
-    *) fail "Unknown test case: $test_case." ;;
-  esac
-  printf 'PASS %s\n' "$test_case"
-done
+printf '\nRUN listing_failure\n'
+listing_failure
+printf '\nRUN retention_host\n'
+retention_host
+printf '\nRUN retention_jq16\n'
+retention_jq16
