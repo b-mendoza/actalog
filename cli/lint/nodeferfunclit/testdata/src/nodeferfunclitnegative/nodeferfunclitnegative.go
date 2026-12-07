@@ -4,8 +4,7 @@ type resource struct{}
 
 func (resource) Close() {}
 
-func deferredNamedCalls(value resource, cancel func()) {
-	defer cancel()
+func deferredNamedCalls(value resource) {
 	defer value.Close()
 	go func() {}()
 }
