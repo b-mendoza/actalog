@@ -26,6 +26,17 @@ const ANCHOR_UPSTREAM_CASE_COUNT = 2;
 const ANCHOR_FOCUSED_CASE_COUNT = 4;
 const ANCHOR_TOTAL_AGREE_COUNT =
   ANCHOR_UPSTREAM_CASE_COUNT + ANCHOR_FOCUSED_CASE_COUNT;
+const EXPECTED_SOURCE_IDS = [
+  "eslint",
+  "promise",
+  "n",
+  "vitest",
+  "jsx-a11y-x",
+  "unicorn",
+  "typescript-eslint",
+  "import-x",
+  "react-hooks",
+];
 
 const createTestWorkspace = async (
   oxlintRules: Record<string, unknown>,
@@ -64,59 +75,39 @@ describe("oxlint-parity CLI and configuration", () => {
     };
 
     expect(adapter.shouldSkipCase(testCase, "/upstream")).toBeNull();
+    const webpackCase = {
+      ...testCase,
+      settings: { "import-x/resolver": "webpack" },
+    };
+    const nextResolverCase = {
+      ...testCase,
+      settings: { "import-x/resolver-next": [] },
+    };
+    expect(adapter.shouldSkipCase(webpackCase, "/upstream")).not.toBeNull();
     expect(
-      adapter.shouldSkipCase(
-        {
-          ...testCase,
-          settings: { "import-x/resolver": "webpack" },
-        },
-        "/upstream",
-      ),
-    ).not.toBeNull();
-    expect(
-      adapter.shouldSkipCase(
-        {
-          ...testCase,
-          settings: { "import-x/resolver-next": [] },
-        },
-        "/upstream",
-      ),
+      adapter.shouldSkipCase(nextResolverCase, "/upstream"),
     ).not.toBeNull();
   });
 
   it("compares import order even when a fixture sets a resolver", () => {
     const adapter = getAdapterById("import-x");
     expect.assert(adapter?.shouldSkipCase != null);
-
-    expect(
-      adapter.shouldSkipCase(
-        {
-          caseHash: "import-order",
-          code: `statement(); import "./module";`,
-          hasCustomParser: false,
-          kind: "invalid",
-          options: [],
-          rule: "import/first",
-          settings: { "import-x/resolver": "webpack" },
-        },
-        "/upstream",
-      ),
-    ).toBeNull();
+    const orderCase = {
+      caseHash: "import-order",
+      code: `statement(); import "./module";`,
+      hasCustomParser: false,
+      kind: "invalid" as const,
+      options: [],
+      rule: "import/first",
+      settings: { "import-x/resolver": "webpack" },
+    };
+    expect(adapter.shouldSkipCase(orderCase, "/upstream")).toBeNull();
   });
 
   it("loads pinned SHA-256 hashes for all upstream sources", () => {
-    const sources = loadSourcesConfig();
-    expect(sources.map((entry) => entry.id)).toEqual([
-      "eslint",
-      "promise",
-      "n",
-      "vitest",
-      "jsx-a11y-x",
-      "unicorn",
-      "typescript-eslint",
-      "import-x",
-      "react-hooks",
-    ]);
+    expect(loadSourcesConfig().map((entry) => entry.id)).toEqual(
+      EXPECTED_SOURCE_IDS,
+    );
   });
 
   it("exits cleanly when filtered to a non-matching rule in offline mode", async () => {
