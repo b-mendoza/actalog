@@ -324,6 +324,31 @@ func TestLintMutationDoesNotReuseReviewsAcrossStatuses(t *testing.T) {
 		"exit status 1\n", string(output))
 }
 
+func TestLintMutationSortsUnreviewedRows(t *testing.T) {
+	cmd := lintMutationCommand(t, `[
+		{"type":"NEGATE_CONDITIONALS","status":"KILLED","line":3,"column":38},
+		{"type":"CONDITIONALS_BOUNDARY","status":"LIVED","line":3,"column":38},
+		{"type":"REMOVE_STATEMENT","status":"LIVED","line":3,"column":27},
+		{"type":"CONDITIONALS_BOUNDARY","status":"NOT COVERED","line":3,"column":38},
+		{"type":"REMOVE_STATEMENT","status":"NOT COVERED","line":3,"column":27}
+	]`, "")
+
+	output, err := cmd.CombinedOutput()
+
+	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
+	assert.Equal(t, 1, cmd.ProcessState.ExitCode())
+	require.Equal(t, "Unreviewed survivor: lint/sample/sample.go:3:27: LIVED:"+statementKey+"\t"+sampleHash+"\n"+
+		"Unreviewed survivor: lint/sample/sample.go:3:38: LIVED:"+boundaryKey+"\t"+sampleHash+"\n"+
+		"Unreviewed uncovered mutant: lint/sample/sample.go:3:27: NOT COVERED:"+statementKey+"\t"+sampleHash+"\n"+
+		"Unreviewed uncovered mutant: lint/sample/sample.go:3:38: NOT COVERED:"+boundaryKey+"\t"+sampleHash+"\n"+
+		"Killed: 1. Reviewed survivors: 0. Unreviewed survivors: 2. Survivors to review again: 0. "+
+		"Reviewed uncovered mutants: 0. Unreviewed uncovered mutants: 2. Uncovered mutants to review again: 0. "+
+		"Timed out: 0. Not viable: 0.\n"+
+		"add a fixture that kills each new survivor or record a reason in lint/mutation-survivors.txt\n"+
+		"add a test that covers each uncovered mutant's line or record a reason in lint/mutation-survivors.txt\n"+
+		"exit status 1\n", string(output))
+}
+
 func lintMutationCommand(t *testing.T, mutations string, survivors string) *exec.Cmd {
 	t.Helper()
 	root := t.TempDir()
