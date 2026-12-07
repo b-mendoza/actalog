@@ -26,7 +26,7 @@ func run(pass *analysis.Pass) (any, error) {
 			case *ast.AssignStmt:
 				reportBoundLiterals(pass, statement.Lhs, statement.Rhs)
 			case *ast.ValueSpec:
-				reportBoundLiterals(pass, identifierExpressions(statement.Names), statement.Values)
+				reportBoundLiterals(pass, statement.Names, statement.Values)
 			}
 		}
 	}
@@ -34,15 +34,7 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func identifierExpressions(names []*ast.Ident) []ast.Expr {
-	expressions := make([]ast.Expr, 0, len(names))
-	for _, name := range names {
-		expressions = append(expressions, name)
-	}
-	return expressions
-}
-
-func reportBoundLiterals(pass *analysis.Pass, targets []ast.Expr, values []ast.Expr) {
+func reportBoundLiterals[T ast.Expr](pass *analysis.Pass, targets []T, values []ast.Expr) {
 	if len(targets) != len(values) {
 		return
 	}
