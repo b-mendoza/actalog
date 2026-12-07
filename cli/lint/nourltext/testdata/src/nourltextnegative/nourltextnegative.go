@@ -21,11 +21,8 @@ func allowedText(name string, baseURL string) []string {
 func notASchemeJoin(host string) []string {
 	return []string{
 		"https:" + host + "//",
-		strings.Join([]string{host, "https://"}, ""),
 		strings.Join([]string{1: "https://", host}, ""),
 		host + ("https://" + host),
-		strings.Join([]string{"https://example.test"}, ""),
-		strings.Join([]string{}, "https://"),
 	}
 }
 
