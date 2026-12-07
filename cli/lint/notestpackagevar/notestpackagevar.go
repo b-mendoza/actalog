@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 const diagnosticMessage = "pass this test dependency as an argument or set a field on the test instance; " +
@@ -60,11 +61,7 @@ func reportRangeAssignment(pass *analysis.Pass, statement *ast.RangeStmt) {
 }
 
 func reportBuiltinWrite(pass *analysis.Pass, call *ast.CallExpr) {
-	identifier, ok := ast.Unparen(call.Fun).(*ast.Ident)
-	if !ok || len(call.Args) == 0 {
-		return
-	}
-	builtin, ok := pass.TypesInfo.Uses[identifier].(*types.Builtin)
+	builtin, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Builtin)
 	if !ok {
 		return
 	}
