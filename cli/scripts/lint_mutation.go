@@ -77,21 +77,37 @@ func run(args []string) error {
 	if err := os.WriteFile(configPath, []byte("{}"), 0o600); err != nil {
 		return err
 	}
-	reportPath := filepath.Join(work, "report.json")
-	cmd := exec.Command("go", "-C", work, "tool", "gremlins", "unleash",
-		"--config="+configPath,
+	gremlinsArgs := []string{
+		"-C", work, "tool", "gremlins", "unleash",
+		"--config=" + configPath,
 		"--integration", "--coverpkg=./lint/...", "--invert-logical",
 		`--exclude-files=(^|/)(testdata/|cmd/analyzers/main\.go$)`,
-		"--workers=6", "--timeout-min=25s", "--output-statuses=lctv", "--output="+reportPath)
+		"--workers=6", "--timeout-min=25s", "--output-statuses=lctv",
+	}
 	// Gremlins halves the worker count in integration mode.
 	env := slices.DeleteFunc(os.Environ(), func(entry string) bool {
 		return strings.HasPrefix(entry, "GREMLINS_")
 	})
 	env = append(env, "GOMAXPROCS=3")
-	cmd.Env = env
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("run Gremlins: %w", err)
+
+	dryReportPath := filepath.Join(work, "dry-run.json")
+	if err := runGremlins(append(gremlinsArgs, "--dry-run", "--output="+dryReportPath), env); err != nil {
+		return err
+	}
+	expected, err := readReport(dryReportPath)
+	if err != nil {
+		return err
+	}
+	reportPath := filepath.Join(work, "report.json")
+	if err := runGremlins(append(gremlinsArgs, "--output="+reportPath), env); err != nil {
+		return err
+	}
+	results, err := readReport(reportPath)
+	if err != nil {
+		return err
+	}
+	if err := checkMissingMutations(expected, results); err != nil {
+		return err
 	}
 	if output := os.Getenv("LINT_MUTATION_REPORT"); output != "" {
 		data, err := os.ReadFile(reportPath)
@@ -102,7 +118,42 @@ func run(args []string) error {
 			return err
 		}
 	}
-	return checkReport(reportPath, work)
+	return reviewReport(results, work)
+}
+
+func runGremlins(args, env []string) error {
+	cmd := exec.Command("go", args...)
+	cmd.Env = env
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("run Gremlins: %w", err)
+	}
+	return nil
+}
+
+type mutationLocation struct {
+	file   string
+	line   int
+	column int
+	kind   string
+}
+
+func checkMissingMutations(expected, results report) error {
+	reported := make(map[mutationLocation]struct{})
+	for _, file := range results.Files {
+		for _, item := range file.Mutations {
+			reported[mutationLocation{file.Name, item.Line, item.Column, item.Type}] = struct{}{}
+		}
+	}
+	for _, file := range expected.Files {
+		for _, item := range file.Mutations {
+			if _, ok := reported[mutationLocation{file.Name, item.Line, item.Column, item.Type}]; !ok {
+				return fmt.Errorf("Gremlins report is missing mutation at %s:%d:%d (%s)", file.Name, item.Line, item.Column, item.Type)
+			}
+		}
+	}
+	return nil
 }
 
 type mutationReviews struct {
@@ -112,14 +163,26 @@ type mutationReviews struct {
 }
 
 func checkReport(path, sourceRoot string) error {
-	data, err := os.ReadFile(path)
+	results, err := readReport(path)
 	if err != nil {
 		return err
 	}
+	return reviewReport(results, sourceRoot)
+}
+
+func readReport(path string) (report, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return report{}, err
+	}
 	var results report
 	if err := json.Unmarshal(data, &results); err != nil {
-		return fmt.Errorf("read Gremlins report: %w", err)
+		return report{}, fmt.Errorf("read Gremlins report: %w", err)
 	}
+	return results, nil
+}
+
+func reviewReport(results report, sourceRoot string) error {
 	accepted, err := readSurvivors()
 	if err != nil {
 		return err

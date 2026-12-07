@@ -139,6 +139,42 @@ func mutationCommand(t *testing.T, root string) *exec.Cmd {
 	return cmd
 }
 
+func TestLintMutationRejectsMissingMutant(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root can write to the locked fixture source")
+	}
+	root := mutationModule(t, survivorKey+"\t"+sampleHash+"\t"+survivorReason+"\n")
+	mutationWriteFile(t, root, "lint/sample/sample.go", sampleSource)
+	mutationWriteFile(t, root, "lint/sample/sample_test.go", mutationSampleTest)
+	mutationWriteFile(t, root, "lint/sample/locked.go", "package sample\n\nfunc zero(n int) bool { return n == 0 }\n")
+	mutationWriteFile(t, root, "lint/sample/locked_test.go", `package sample
+
+import (
+	"os"
+	"testing"
+)
+
+func TestZero(t *testing.T) {
+	if !zero(0) {
+		t.Fatal("zero does not match")
+	}
+	if testing.CoverMode() != "" {
+		if err := os.Chmod("locked.go", 0o400); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+`)
+	cmd := mutationCommand(t, root.Name())
+
+	output, err := cmd.CombinedOutput()
+
+	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
+	require.Contains(t, string(output), "failed to apply mutation at lint/sample/locked.go:3:34")
+	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", output)
+	assert.Contains(t, string(output), "Gremlins report is missing mutation at lint/sample/locked.go:3:34 (CONDITIONALS_NEGATION)")
+}
+
 func TestLintMutationRejectsReportWithoutCompletedTests(t *testing.T) {
 	cmd := lintMutationCommand(t, reportWithoutCompletedTests, "")
 
