@@ -76,13 +76,14 @@ new_plugin_failed_validation() {
 }
 
 existing_plugin_failed_validation() {
-  local linear="$checkout/.agents/plugins/linear" status=0
+  local linear="$checkout/.agents/plugins/linear"
   printf '%s\n' '{' > "$linear/plugin.json"
   cp -R -- "$linear" "$scratch/linear-before"
 
-  bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1 || status=$?
-  printf '  Invalid existing plugin: status %s\n' "$status"
-  ((status != 0)) || fail 'Expected setup to reject the existing plugin.'
+  if bash "$checkout/scripts/setup-antigravity.sh" > "$log" 2>&1; then
+    cat -- "$log" >&2
+    fail 'Expected setup to reject the existing plugin.'
+  fi
   diff -r -- "$scratch/linear-before" "$linear" || fail 'Setup changed the existing plugin.'
 }
 
