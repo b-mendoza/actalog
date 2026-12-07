@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Keep the five newest images in the backend registry.
+# Keep the five newest images in the specified Vercel registry repository.
 set -euo pipefail
 
+repository=${1:?Usage: cleanup-old-images.sh <repository>}
 export NO_UPDATE_NOTIFIER=1
 vcr=(pnpm dlx --allow-build=esbuild vercel@64.0.1 vcr)
 target=(--scope bryan-mendozas-projects --project actalog)
 
 # Use jq -e so a failed listing does not look like a successful no-op.
-images=$("${vcr[@]}" image ls backend "${target[@]}" --format json --limit 100 |
+images=$("${vcr[@]}" image ls "$repository" "${target[@]}" --format json --limit 100 |
   jq -e '.images | sort_by(.createdAt) | reverse')
 
 jq -r '
@@ -18,4 +19,4 @@ jq -r '
 
 # Normalize child failures so exit 255 cannot stop xargs early.
 jq --raw-output0 '.[5:][].id' <<<"$images" |
-  xargs -0 -P 0 -I {} bash -c '"$@" || exit 1' _ "${vcr[@]}" image rm backend {} "${target[@]}" --yes
+  xargs -0 -P 0 -I {} bash -c '"$@" || exit 1' _ "${vcr[@]}" image rm "$repository" {} "${target[@]}" --yes
