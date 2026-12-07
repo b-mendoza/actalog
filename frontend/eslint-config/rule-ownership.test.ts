@@ -9,6 +9,7 @@ import * as z from "zod";
 import { SEVERITY_LEVELS } from "./constants.ts";
 import { listLintableFiles } from "./lintable-files.ts";
 import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
+import { ESLINT_ONLY_RULES } from "./policy.ts";
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
 const rulesSchema = z.looseObject({});
@@ -280,6 +281,27 @@ it("returns the file extension", ${options}() => {
       expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
     },
   );
+
+  it("does not enable ESLint-only rules in the generated Oxlint config", () => {
+    const blocks = [
+      { scope: "root", rules: oxlintConfig.rules },
+      ...(oxlintConfig.overrides ?? []).map(({ files, rules }) => ({
+        scope: files.join(", "),
+        rules,
+      })),
+    ];
+    const conflicts: string[] = [];
+    for (const { scope, rules } of blocks) {
+      const enabledRules = getEnabledRules(rules ?? {});
+      for (const rule of enabledRules) {
+        if (ESLINT_ONLY_RULES.has(rule)) {
+          conflicts.push(`${scope}: ${rule}`);
+        }
+      }
+    }
+
+    expect(conflicts).toEqual([]);
+  });
 
   it.each(eslintOnlyRules)("runs %s only in ESLint", async (rule) => {
     const file =
