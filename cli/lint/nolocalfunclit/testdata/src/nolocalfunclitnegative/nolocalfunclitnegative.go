@@ -27,3 +27,8 @@ func assignedNonLiterals(instance *handler) {
 	boxed := any(func() {})
 	_ = boxed
 }
+
+func boundConvertedFunction[T ~func()](callback func()) {
+	converted := T(callback)
+	converted()
+}

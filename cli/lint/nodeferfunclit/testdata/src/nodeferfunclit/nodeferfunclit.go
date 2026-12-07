@@ -17,3 +17,7 @@ type cleanup func()
 func deferredConvertedLiteral() {
 	defer cleanup(func() {})() // want "move this deferred cleanup into a named function and defer a call to it"
 }
+
+func deferredLiteralConvertedToTypeParameter[T ~func()]() {
+	defer T(func() {})() // want "move this deferred cleanup into a named function and defer a call to it"
+}

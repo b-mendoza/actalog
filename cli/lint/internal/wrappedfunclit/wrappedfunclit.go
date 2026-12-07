@@ -28,6 +28,10 @@ func isFunctionType(value types.TypeAndValue) bool {
 	if !value.IsType() {
 		return false
 	}
+	// A function literal can convert to a type parameter only if its type set permits the conversion.
+	if _, isTypeParameter := types.Unalias(value.Type).(*types.TypeParam); isTypeParameter {
+		return true
+	}
 	_, isSignature := value.Type.Underlying().(*types.Signature)
 	return isSignature
 }

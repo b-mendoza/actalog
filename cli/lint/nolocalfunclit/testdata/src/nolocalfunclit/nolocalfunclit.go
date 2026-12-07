@@ -17,3 +17,8 @@ func assignedLiterals() {
 }
 
 var convertedCallback = (cleanup)((cleanup((func() {})))) // want "write this function literal inline at its call or struct field, or declare a named function"
+
+func boundLiteralConvertedToTypeParameter[T ~func()]() {
+	callback := T(func() {}) // want "write this function literal inline at its call or struct field, or declare a named function"
+	callback()
+}

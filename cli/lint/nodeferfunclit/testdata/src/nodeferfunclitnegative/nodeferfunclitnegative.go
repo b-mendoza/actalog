@@ -17,3 +17,7 @@ func makeCleanup(cleanup func()) func() {
 func deferredReturnedFunction() {
 	defer makeCleanup(func() {})()
 }
+
+func deferredConvertedFunction[T ~func()](cleanup func()) {
+	defer T(cleanup)()
+}

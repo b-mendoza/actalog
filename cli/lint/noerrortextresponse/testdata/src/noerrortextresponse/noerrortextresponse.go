@@ -72,6 +72,10 @@ func callbackWithReturnedVariable(w http.ResponseWriter, err error) {
 	})
 }
 
+func callbackConvertedToTypeParameter[T ~func() string](w http.ResponseWriter, err error) {
+	writeCallbackText(w, T(func() string { return err.Error() })) // want "send a fixed public message instead of this error text"
+}
+
 func callbackTextPair(message string) (string, string) { return message, "" }
 
 func callbackWithReturnedTuple(w http.ResponseWriter, err error) {
