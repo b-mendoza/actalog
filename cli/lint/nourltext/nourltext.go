@@ -30,22 +30,18 @@ var Analyzer = &analysis.Analyzer{
 func run(pass *analysis.Pass) (any, error) {
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 	for cursor := range files.Root().Preorder((*ast.BinaryExpr)(nil), (*ast.CallExpr)(nil)) {
-		if joinsURL(pass.TypesInfo, cursor) {
+		var reports bool
+		switch expression := cursor.Node().(type) {
+		case *ast.BinaryExpr:
+			reports = joinsURLText(pass.TypesInfo, cursor, expression)
+		case *ast.CallExpr:
+			reports = joinsURLInCall(pass.TypesInfo, expression)
+		}
+		if reports {
 			pass.Reportf(cursor.Node().Pos(), diagnosticMessage)
 		}
 	}
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func joinsURL(info *types.Info, cursor inspector.Cursor) bool {
-	switch expression := cursor.Node().(type) {
-	case *ast.BinaryExpr:
-		return joinsURLText(info, cursor, expression)
-	case *ast.CallExpr:
-		return joinsURLInCall(info, expression)
-	default:
-		return false
-	}
 }
 
 func joinsURLText(info *types.Info, cursor inspector.Cursor, join *ast.BinaryExpr) bool {
