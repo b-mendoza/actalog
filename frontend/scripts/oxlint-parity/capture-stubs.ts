@@ -10,11 +10,12 @@ const customParser = { ${PARSER_MARKER_KEY}: "custom" };
 const standardParser = { ${PARSER_MARKER_KEY}: "standard", meta: { name: "espree" } };
 
 export function RuleTester(config) {
+  const defaultConfig = RuleTester.getDefaultConfig();
   const testerConfig = config ?? {};
   return {
     defineRule() {},
     run(name, _rule, tests) {
-      collector.recordRun(testerConfig, {
+      collector.recordRun([defaultConfig, testerConfig], {
         ruleName: typeof name === "string" ? name : "",
         tests,
       });
@@ -25,9 +26,13 @@ RuleTester.describe = (_name, fn) => { if (typeof fn === "function") fn(); };
 RuleTester.it = (_name, fn) => { if (typeof fn === "function") fn(); };
 RuleTester.itOnly = (_name, fn) => { if (typeof fn === "function") fn(); };
 RuleTester.afterAll = () => {};
-RuleTester.setDefaultConfig = () => {};
-RuleTester.getDefaultConfig = () => ({});
-RuleTester.resetDefaultConfig = () => {};
+RuleTester.setDefaultConfig = (config) => {
+  collector.setDefaultConfig(config);
+};
+RuleTester.getDefaultConfig = () => collector.getDefaultConfig();
+RuleTester.resetDefaultConfig = () => {
+  collector.resetDefaultConfig();
+};
 
 export const ruleTester = new RuleTester();
 export const createRuleTesterWithTypes = (config) => new RuleTester(config);
@@ -61,11 +66,12 @@ export const createCjsRuleTesterSource = (): string => `
 const collector = globalThis[Symbol.for(${JSON.stringify(COLLECTOR_SYMBOL_KEY)})];
 
 function RuleTester(config) {
+  const defaultConfig = RuleTester.getDefaultConfig();
   const testerConfig = config ?? {};
   return {
     defineRule() {},
     run(name, _rule, tests) {
-      collector.recordRun(testerConfig, {
+      collector.recordRun([defaultConfig, testerConfig], {
         ruleName: typeof name === "string" ? name : "",
         tests,
       });
@@ -76,9 +82,13 @@ RuleTester.describe = (_name, fn) => { if (typeof fn === "function") fn(); };
 RuleTester.it = (_name, fn) => { if (typeof fn === "function") fn(); };
 RuleTester.itOnly = (_name, fn) => { if (typeof fn === "function") fn(); };
 RuleTester.afterAll = () => {};
-RuleTester.setDefaultConfig = () => {};
-RuleTester.getDefaultConfig = () => ({});
-RuleTester.resetDefaultConfig = () => {};
+RuleTester.setDefaultConfig = (config) => {
+  collector.setDefaultConfig(config);
+};
+RuleTester.getDefaultConfig = () => collector.getDefaultConfig();
+RuleTester.resetDefaultConfig = () => {
+  collector.resetDefaultConfig();
+};
 function ESLint() {
   return { lintText: async () => [], lintFiles: async () => [] };
 }

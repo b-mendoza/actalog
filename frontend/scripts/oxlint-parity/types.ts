@@ -125,6 +125,65 @@ export const readRecordProperty = (
   return isRecord(value) ? value : undefined;
 };
 
+const hasMergeableRecordKey = (record: UnknownRecord, key: string): boolean =>
+  key !== "__proto__" &&
+  Object.getOwnPropertyDescriptor(record, key)?.enumerable === true;
+
+// ESLint merges overlapping non-array objects, replaces arrays, and keeps earlier values on undefined.
+const mergeConfigRecords = (
+  first: UnknownRecord,
+  second: UnknownRecord,
+  seen: WeakMap<UnknownRecord, WeakMap<UnknownRecord, UnknownRecord>>,
+): UnknownRecord => {
+  const seenWithFirst =
+    seen.get(first) ?? new WeakMap<UnknownRecord, UnknownRecord>();
+  const previous = seenWithFirst.get(second);
+  if (previous != null) {
+    return previous;
+  }
+
+  const merged = { ...first, ...second };
+  Reflect.deleteProperty(merged, "__proto__");
+  seenWithFirst.set(second, merged);
+  seen.set(first, seenWithFirst);
+  const keys = Object.keys(second);
+  for (const key of keys) {
+    if (!hasMergeableRecordKey(first, key)) {
+      continue;
+    }
+    const before = first[key];
+    const after = second[key];
+    if (isRecord(before) && isRecord(after)) {
+      merged[key] = mergeConfigRecords(before, after, seen);
+    } else if (after === undefined) {
+      merged[key] = before;
+    }
+  }
+  return merged;
+};
+
+export const mergeRecordLayers = (
+  layers: readonly UnknownRecord[],
+  read: (layer: UnknownRecord) => UnknownRecord | undefined,
+): UnknownRecord | undefined => {
+  let merged: UnknownRecord | null = null;
+  for (const layer of layers) {
+    const record = read(layer);
+    if (record == null) {
+      continue;
+    }
+    merged = mergeConfigRecords(merged ?? {}, record, new WeakMap());
+  }
+  return merged ?? undefined;
+};
+
+export const parseJsonSettings = (
+  layers: readonly UnknownRecord[],
+): CapturedCase["settings"] =>
+  parseJsonRecord(
+    mergeRecordLayers(layers, (layer) => readRecordProperty(layer, "settings")),
+  );
+
 export const UNSUPPORTED_OPTIONS_CAPTURE_REASON =
   "RuleTester case options cannot be represented losslessly in JSON";
 

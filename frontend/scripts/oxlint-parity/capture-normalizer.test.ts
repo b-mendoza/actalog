@@ -6,8 +6,49 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { captureFromFiles } from "./recorder.ts";
 
+const ES_2017 = 2017;
+const ES_2018 = 2018;
 const EXPECTED_LOSSY_FAILURE_COUNT = 6;
 const EXPECTED_SURVIVING_DEPTH = 2;
+const DEFAULT_CONFIG_MODULE_FORMATS = [
+  {
+    extension: "mjs",
+    importLine: 'import { RuleTester } from "eslint";',
+    label: "ESM",
+  },
+  {
+    extension: "cjs",
+    importLine: 'const { RuleTester } = require("eslint");',
+    label: "CJS",
+  },
+];
+const EXPECTED_DEFAULT_CONFIG_RESULTS = [
+  [
+    "var a = 1;",
+    ES_2017,
+    true,
+    "script",
+    { c: "writable", d: "readonly" },
+    { k: "d", s: "c" },
+  ],
+  [
+    "var b = 1;",
+    undefined,
+    true,
+    "script",
+    { c: "writable", d: "readonly", x: "readonly" },
+    { k: "d", s: "x" },
+  ],
+  [
+    "var c = 1;",
+    ES_2018,
+    true,
+    "script",
+    { d: "readonly" },
+    { k: "d", s: "d" },
+  ],
+  ["var d = 1;", undefined, undefined, "script", undefined, undefined],
+];
 const temporaryDirectories: string[] = [];
 
 const createTemporaryFixtureDirectory = async () => {
@@ -26,6 +67,50 @@ describe("RuleTester capture normalization and defaults", () => {
         rm(directory, { force: true, recursive: true }),
       ),
     );
+  });
+
+  it("preserves HEAD fields and approval hashes for custom parser wrappers, parser null fallback, and __proto__ settings", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "control-hash.test.mjs");
+    await writeFile(
+      testFile,
+      [
+        'import { RuleTester } from "eslint";',
+        'const wrapperParser = { meta: { name: "ts-parser-wrapper" }, parseForESLint: () => ({}) };',
+        'new RuleTester({ languageOptions: { parser: wrapperParser }, settings: { base: "keep" } }).run("demo-rule", {}, {',
+        '  valid: [{ code: "const x = 1;", settings: { enabled: true, ["__proto__"]: { toJSON() { return { foreign: true }; } } } }, { code: "const y = 1;", parser: null }],',
+        "  invalid: [],",
+        "});",
+      ].join("\n"),
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "demo-rule" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(captured.cases).toEqual([
+      {
+        caseHash: "0acc3fecf165674f",
+        code: "const x = 1;",
+        hasCustomParser: true,
+        kind: "valid",
+        options: [],
+        rule: "demo-rule",
+        settings: { base: "keep", enabled: true },
+      },
+      {
+        caseHash: "844e5d9fa6103660",
+        code: "const y = 1;",
+        hasCustomParser: true,
+        kind: "valid",
+        options: [],
+        rule: "demo-rule",
+        settings: { base: "keep" },
+      },
+    ]);
   });
 
   it("rejects negative zero, arrays with extra properties, non-enumerable toJSON, and accessors without calling getters", async () => {
@@ -205,5 +290,185 @@ describe("RuleTester capture normalization and defaults", () => {
             ["y;", []],
           ],
     );
+  });
+
+  it("keeps earlier globals and settings on undefined, overrides with off/false/null, and deep-merges nested settings", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "nested-settings.test.mjs");
+    await writeFile(
+      testFile,
+      [
+        'import { RuleTester } from "eslint";',
+        'RuleTester.setDefaultConfig({ languageOptions: { globals: { keep: "readonly", disable: "readonly", falsy: "readonly", nullable: "readonly" } }, settings: { nested: { fromDefault: true, keep: true, list: ["default"] } } });',
+        'new RuleTester({ languageOptions: { globals: { keep: undefined } }, settings: { nested: { fromConstructor: true, list: ["constructor"] } } }).run("demo-rule", {}, {',
+        '  valid: [{ code: "x;", languageOptions: { globals: { keep: undefined, disable: "off", falsy: false, nullable: null } }, settings: { nested: { fromCase: true, keep: undefined, list: ["case"] } } }],',
+        "  invalid: [] });",
+        "RuleTester.resetDefaultConfig();",
+        'new RuleTester({ settings: { keep: "base", nested: { fromConstructor: true, intact: 1, list: ["a"] } } }).run("demo-rule", {}, {',
+        '  valid: [{ code: "y;", settings: { keep: undefined, nested: { fromCase: true, intact: undefined, list: ["b"] } } }],',
+        "  invalid: [] });",
+      ].join("\n"),
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "demo-rule" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(
+      captured.cases.map((item) => [item.code, item.globals, item.settings]),
+    ).toEqual([
+      [
+        "x;",
+        { disable: "off", falsy: false, keep: "readonly", nullable: null },
+        {
+          nested: {
+            fromCase: true,
+            fromConstructor: true,
+            fromDefault: true,
+            keep: true,
+            list: ["case"],
+          },
+        },
+      ],
+      [
+        "y;",
+        undefined,
+        {
+          keep: "base",
+          nested: {
+            fromCase: true,
+            fromConstructor: true,
+            intact: 1,
+            list: ["b"],
+          },
+        },
+      ],
+    ]);
+  });
+
+  it.each(DEFAULT_CONFIG_MODULE_FORMATS)(
+    "retains $label RuleTester default config at construction, resolves overrides in order, and clears after reset",
+    async ({ extension, importLine }) => {
+      const fixtureDirectory = await createTemporaryFixtureDirectory();
+      const testFile = path.join(fixtureDirectory, `defaults.${extension}`);
+      await writeFile(
+        testFile,
+        [
+          importLine,
+          "RuleTester.setDefaultConfig({",
+          '  languageOptions: { ecmaVersion: 2017, globals: { d: "readonly" }, parserOptions: { ecmaFeatures: { jsx: true } } },',
+          '  settings: { k: "d", s: "d" },',
+          "});",
+          'if (RuleTester.getDefaultConfig().languageOptions?.ecmaVersion !== 2017) throw new Error("getDefaultConfig mismatch");',
+          'const inherited = new RuleTester({ languageOptions: { sourceType: "script", globals: { c: "writable" } }, settings: { s: "c" } });',
+          'const overridden = new RuleTester({ languageOptions: { ecmaVersion: 2018, sourceType: "script" } });',
+          "RuleTester.resetDefaultConfig();",
+          'if (RuleTester.getDefaultConfig().languageOptions !== undefined) throw new Error("resetDefaultConfig mismatch");',
+          'const afterReset = new RuleTester({ languageOptions: { sourceType: "script" } });',
+          'inherited.run("no-redeclare", {}, {',
+          "  valid: [",
+          '    { code: "var a = 1;" },',
+          '    { code: "var b = 1;", languageOptions: { ecmaVersion: "latest", globals: { x: "readonly" } }, settings: { s: "x" } },',
+          "  ],",
+          "  invalid: [],",
+          "});",
+          'overridden.run("no-redeclare", {}, { valid: [{ code: "var c = 1;" }], invalid: [] });',
+          'afterReset.run("no-redeclare", {}, { valid: [{ code: "var d = 1;" }], invalid: [] });',
+        ].join("\n"),
+      );
+
+      const captured = await captureFromFiles({
+        adapter: "eslint",
+        files: [{ filePath: testFile, ruleName: "no-redeclare" }],
+        sourceRoot: fixtureDirectory,
+      });
+
+      expect(captured.failures).toEqual([]);
+      expect(
+        captured.cases.map((item) => [
+          item.code,
+          item.ecmaVersion,
+          item.jsx,
+          item.sourceType,
+          item.globals,
+          item.settings,
+        ]),
+      ).toEqual(EXPECTED_DEFAULT_CONFIG_RESULTS);
+    },
+  );
+
+  it("keeps RuleTester default config across files that import a shared setup helper", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const setupFile = path.join(fixtureDirectory, "setup.mjs");
+    const firstTestFile = path.join(fixtureDirectory, "first.test.mjs");
+    const secondTestFile = path.join(fixtureDirectory, "second.test.mjs");
+    await writeFile(
+      setupFile,
+      [
+        'import { RuleTester } from "eslint";',
+        "RuleTester.setDefaultConfig({ languageOptions: { ecmaVersion: 2017 } });",
+      ].join("\n"),
+    );
+    await writeFile(
+      firstTestFile,
+      'import "./setup.mjs";\nimport { RuleTester } from "eslint";\nnew RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var first = 1;" }], invalid: [] });',
+    );
+    await writeFile(
+      secondTestFile,
+      'import "./setup.mjs";\nimport { RuleTester } from "eslint";\nnew RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var second = 1;" }], invalid: [] });',
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [
+        { filePath: firstTestFile, ruleName: "no-redeclare" },
+        { filePath: secondTestFile, ruleName: "no-redeclare" },
+      ],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(captured.cases.map((item) => [item.code, item.ecmaVersion])).toEqual(
+      [
+        ["var first = 1;", ES_2017],
+        ["var second = 1;", ES_2017],
+      ],
+    );
+  });
+
+  it("stores the supplied default config reference and validates non-object inputs like ESLint", async () => {
+    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "default-reference.test.mjs");
+    await writeFile(
+      testFile,
+      [
+        'import { RuleTester } from "eslint";',
+        "let threwOnNull = false;",
+        "try { RuleTester.setDefaultConfig(null); } catch (error) { threwOnNull = error instanceof TypeError; }",
+        'if (!threwOnNull) { throw new Error("expected TypeError on null"); }',
+        "const shared = { languageOptions: { ecmaVersion: 2017 }, rules: false };",
+        "RuleTester.setDefaultConfig(shared);",
+        'if (JSON.stringify(shared.rules) !== "{}") throw new Error("falsy rules were not replaced");',
+        'if (RuleTester.getDefaultConfig() !== shared) { throw new Error("default config was copied"); }',
+        "shared.languageOptions = { ecmaVersion: 2018 };",
+        'const tester = new RuleTester({ languageOptions: { sourceType: "script" }, settings: { nested: { base: true } } });',
+        "RuleTester.resetDefaultConfig();",
+        'tester.run("no-redeclare", {}, { valid: [{ code: "var mutated = 1;", settings: { nested: { item: true } } }], invalid: [] });',
+      ].join("\n"),
+    );
+
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "no-redeclare" }],
+      sourceRoot: fixtureDirectory,
+    });
+
+    expect(captured.failures).toEqual([]);
+    expect(
+      captured.cases.map((item) => [item.ecmaVersion, item.settings]),
+    ).toEqual([[ES_2018, { nested: { base: true, item: true } }]]);
   });
 });

@@ -6,8 +6,10 @@ import { ESLint } from "eslint";
 import type { CapturedCase, CaptureFailure } from "./types.ts";
 import {
   isRecord,
+  mergeRecordLayers,
   parseCaseJsonOptions,
   parseJsonRecord,
+  parseJsonSettings,
   readRecordProperty,
 } from "./types.ts";
 
@@ -31,6 +33,7 @@ const resolveDefaultEcmaVersion = async (): Promise<number> => {
   return edition;
 };
 
+const CASE_KINDS = ["valid", "invalid"] as const;
 const defaultEcmaVersion = await resolveDefaultEcmaVersion();
 const STRING_COLLATOR = new Intl.Collator("en");
 
@@ -95,12 +98,15 @@ const extractParserKind = (parser: unknown): ParserKind => {
   return isRecord(parser) ? extractParserKindFromRecord(parser) : "custom";
 };
 
+const readLanguageOptions = (layer: UnknownRecord): UnknownRecord | undefined =>
+  readRecordProperty(layer, "languageOptions");
+
 const readEcmaFeatureFlag = (
-  config: Record<string, unknown>,
+  config: UnknownRecord,
   feature: "globalReturn" | "jsx",
 ): boolean | undefined => {
   const flatOptions = readRecordProperty(
-    readRecordProperty(config, "languageOptions"),
+    readLanguageOptions(config),
     "parserOptions",
   );
   const features =
@@ -113,32 +119,6 @@ const readEcmaFeatureFlag = (
     ? features[feature]
     : undefined;
 };
-
-const readSourceType = (
-  config: Record<string, unknown>,
-): CapturedCase["sourceType"] => {
-  const languageOptions = isRecord(config["languageOptions"])
-    ? config["languageOptions"]
-    : undefined;
-  const fromLanguage = asSourceType(languageOptions?.["sourceType"]);
-  if (fromLanguage != null) {
-    return fromLanguage;
-  }
-  const topParserOptions = isRecord(config["parserOptions"])
-    ? config["parserOptions"]
-    : undefined;
-  return asSourceType(topParserOptions?.["sourceType"]);
-};
-
-const readEcmaVersion = (config: Record<string, unknown>): unknown =>
-  readRecordProperty(config, "languageOptions")?.["ecmaVersion"] ??
-  readRecordProperty(config, "parserOptions")?.["ecmaVersion"];
-
-const readParserEcmaVersion = (config: Record<string, unknown>): unknown =>
-  readRecordProperty(
-    readRecordProperty(config, "languageOptions"),
-    "parserOptions",
-  )?.["ecmaVersion"];
 
 const normalizeEcmaYear = (value: number): number =>
   value >= FIRST_YEAR_BASED_ECMA_ALIAS && value < FIRST_YEAR_BASED_ECMA_VERSION
@@ -168,29 +148,19 @@ const normalizeParserEcmaVersion = (
   return normalized ?? undefined;
 };
 
-const readGlobals = (
-  config: Record<string, unknown>,
-): Record<string, unknown> | undefined => {
-  const languageOptions = isRecord(config["languageOptions"])
-    ? config["languageOptions"]
-    : undefined;
-  if (languageOptions != null && isRecord(languageOptions["globals"])) {
-    return languageOptions["globals"];
+const resolveFromLayers = (
+  layers: readonly UnknownRecord[],
+  read: (layer: UnknownRecord) => unknown,
+): unknown => {
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const layer = layers[index];
+    const value = layer == null ? undefined : read(layer);
+    if (value != null) {
+      return value;
+    }
   }
-  return isRecord(config["globals"]) ? config["globals"] : undefined;
+  return undefined;
 };
-
-const readParser = (config: Record<string, unknown>): unknown => {
-  const languageOptions = isRecord(config["languageOptions"])
-    ? config["languageOptions"]
-    : undefined;
-  return languageOptions?.["parser"] ?? config["parser"];
-};
-
-const readSettings = (
-  config: Record<string, unknown>,
-): Record<string, unknown> | undefined =>
-  isRecord(config["settings"]) ? config["settings"] : undefined;
 
 const compareObjectKeys = (left: string, right: string): number => {
   const collated = STRING_COLLATOR.compare(left, right);
@@ -223,49 +193,9 @@ const sortKeysDeep = (value: unknown): unknown => {
 };
 
 const hasEntries = (
-  record: Readonly<Record<string, unknown>> | undefined,
-): record is Readonly<Record<string, unknown>> =>
+  record: Readonly<UnknownRecord> | undefined,
+): record is Readonly<UnknownRecord> =>
   record != null && Object.keys(record).length > 0;
-
-const computeCaseHash = (payload: {
-  readonly code: string;
-  readonly filename?: string;
-  readonly globalReturn?: true;
-  readonly globals?: unknown;
-  readonly jsx?: boolean;
-  readonly kind: "valid" | "invalid";
-  readonly options: readonly unknown[];
-  readonly rule: string;
-  readonly settings?: unknown;
-  readonly sourceType?: CapturedCase["sourceType"];
-}): string =>
-  createHash("sha256")
-    .update(JSON.stringify(payload))
-    .digest("hex")
-    .slice(0, CASE_HASH_HEX_LENGTH);
-
-const resolveCaseFilename = (
-  caseObject: Record<string, unknown>,
-  testerConfig: Record<string, unknown>,
-  flags: { readonly isJsx: boolean; readonly isTs: boolean },
-): string | undefined => {
-  if (typeof caseObject["filename"] === "string") {
-    return caseObject["filename"];
-  }
-  if (typeof testerConfig["filename"] === "string") {
-    return testerConfig["filename"];
-  }
-  if (flags.isTs) {
-    return flags.isJsx ? "case.tsx" : "case.ts";
-  }
-  return undefined;
-};
-
-const resolveParserKind = (
-  caseObject: Record<string, unknown>,
-  testerConfig: Record<string, unknown>,
-): ParserKind =>
-  extractParserKind(readParser(caseObject) ?? readParser(testerConfig));
 
 interface CaseMeta {
   readonly filePath: string;
@@ -273,7 +203,7 @@ interface CaseMeta {
   readonly realSourceRoot?: string;
   readonly ruleName: string;
   readonly sourceRoot?: string;
-  readonly testerConfig: UnknownRecord;
+  readonly testerConfigs: readonly UnknownRecord[];
 }
 
 const getRelativeInsideRoot = (root: string, target: string): string | null => {
@@ -294,8 +224,10 @@ const normalizeFilenameForHash = (
     return filename;
   }
   for (const root of [meta.sourceRoot, meta.realSourceRoot]) {
-    const relative =
-      root == null ? null : getRelativeInsideRoot(root, filename);
+    if (root == null) {
+      continue;
+    }
+    const relative = getRelativeInsideRoot(root, filename);
     if (relative != null) {
       return relative;
     }
@@ -303,64 +235,97 @@ const normalizeFilenameForHash = (
   return filename;
 };
 
-const mergeNamedSection = (
-  base: Record<string, unknown> | undefined,
-  override: Record<string, unknown> | undefined,
-): Record<string, unknown> | undefined =>
-  base == null && override == null ? undefined : { ...base, ...override };
+interface CaseMetadata {
+  readonly ecmaVersion?: number;
+  readonly filename?: string;
+  readonly globalReturn?: boolean;
+  readonly globals?: CapturedCase["globals"];
+  readonly jsx?: boolean;
+  readonly parserEcmaVersion?: CapturedCase["parserEcmaVersion"];
+  readonly settings?: CapturedCase["settings"];
+  readonly sourceType?: CapturedCase["sourceType"];
+}
 
-const resolveEditions = (
-  caseObject: Record<string, unknown>,
-  testerConfig: Record<string, unknown>,
-) => {
-  const ecmaVersion = normalizeEcmaVersion(
-    readEcmaVersion(caseObject) ?? readEcmaVersion(testerConfig),
+const resolveFilename = (
+  layers: readonly UnknownRecord[],
+  isTs: boolean,
+  isJsx: boolean,
+): string | undefined => {
+  const explicit = resolveFromLayers(layers, (layer) =>
+    typeof layer["filename"] === "string" ? layer["filename"] : undefined,
   );
-  const parserEcmaVersion = normalizeParserEcmaVersion(
-    readParserEcmaVersion(caseObject) ?? readParserEcmaVersion(testerConfig),
-    ecmaVersion,
-  );
-  return {
-    ...(ecmaVersion != null && { ecmaVersion }),
-    ...(parserEcmaVersion != null && { parserEcmaVersion }),
-  };
+  if (typeof explicit === "string") {
+    return explicit;
+  }
+  if (!isTs) {
+    return undefined;
+  }
+  return isJsx ? "case.tsx" : "case.ts";
 };
 
-const extractOptionalMetadata = (
-  caseObject: Record<string, unknown>,
-  testerConfig: Record<string, unknown>,
+const extractEditionAndSyntaxMetadata = (
+  layers: readonly UnknownRecord[],
   parserKind: ParserKind,
-) => {
-  const editions = resolveEditions(caseObject, testerConfig);
-  const jsx =
-    readEcmaFeatureFlag(caseObject, "jsx") ??
-    readEcmaFeatureFlag(testerConfig, "jsx");
-  const sourceType = readSourceType(caseObject) ?? readSourceType(testerConfig);
-  const filename = resolveCaseFilename(caseObject, testerConfig, {
-    isJsx: jsx === true,
-    isTs: parserKind === "ts",
-  });
+): CaseMetadata => {
+  const ecmaVersion = normalizeEcmaVersion(
+    resolveFromLayers(
+      layers,
+      (layer) =>
+        readLanguageOptions(layer)?.["ecmaVersion"] ??
+        readRecordProperty(layer, "parserOptions")?.["ecmaVersion"],
+    ),
+  );
+  const parserEcmaVersion = normalizeParserEcmaVersion(
+    resolveFromLayers(
+      layers,
+      (layer) =>
+        readRecordProperty(readLanguageOptions(layer), "parserOptions")?.[
+          "ecmaVersion"
+        ],
+    ),
+    ecmaVersion,
+  );
+  const jsxRaw = resolveFromLayers(layers, (layer) =>
+    readEcmaFeatureFlag(layer, "jsx"),
+  );
+  const jsx = typeof jsxRaw === "boolean" ? jsxRaw : undefined;
+  const sourceType = asSourceType(
+    resolveFromLayers(
+      layers,
+      (layer) =>
+        asSourceType(readLanguageOptions(layer)?.["sourceType"]) ??
+        asSourceType(
+          readRecordProperty(layer, "parserOptions")?.["sourceType"],
+        ),
+    ),
+  );
+  const filename = resolveFilename(layers, parserKind === "ts", jsx === true);
   return {
-    ...editions,
+    ...(ecmaVersion != null && { ecmaVersion }),
     ...(filename != null && { filename }),
     ...(jsx != null && { jsx }),
+    ...(parserEcmaVersion != null && { parserEcmaVersion }),
     ...(sourceType != null && { sourceType }),
   };
 };
 
 const extractContextMetadata = (
-  caseObject: Record<string, unknown>,
-  testerConfig: Record<string, unknown>,
-) => {
+  layers: readonly UnknownRecord[],
+): CaseMetadata => {
+  const globalReturnRaw = resolveFromLayers(layers, (layer) =>
+    readEcmaFeatureFlag(layer, "globalReturn"),
+  );
   const globalReturn =
-    readEcmaFeatureFlag(caseObject, "globalReturn") ??
-    readEcmaFeatureFlag(testerConfig, "globalReturn");
+    typeof globalReturnRaw === "boolean" ? globalReturnRaw : undefined;
   const globals = parseJsonRecord(
-    mergeNamedSection(readGlobals(testerConfig), readGlobals(caseObject)),
+    mergeRecordLayers(
+      layers,
+      (layer) =>
+        readRecordProperty(readLanguageOptions(layer), "globals") ??
+        readRecordProperty(layer, "globals"),
+    ),
   );
-  const settings = parseJsonRecord(
-    mergeNamedSection(readSettings(testerConfig), readSettings(caseObject)),
-  );
+  const settings = parseJsonSettings(layers);
   return {
     ...(globalReturn != null && { globalReturn }),
     ...(globals != null && { globals }),
@@ -372,6 +337,36 @@ type NormalizedCaseResult =
   | { readonly capturedCase: CapturedCase; readonly status: "captured" }
   | { readonly reason: string; readonly status: "rejected" };
 
+const computeNormalizedCaseHash = (input: {
+  readonly code: string;
+  readonly meta: CaseMeta;
+  readonly metadata: CaseMetadata;
+  readonly options: CapturedCase["options"];
+}): string => {
+  const { code, meta, metadata, options } = input;
+  const hashFilename = normalizeFilenameForHash(metadata.filename, meta);
+  const payload = {
+    ...(hashFilename != null && { filename: hashFilename }),
+    ...(metadata.jsx != null && { jsx: metadata.jsx }),
+    ...(metadata.sourceType != null && { sourceType: metadata.sourceType }),
+    code,
+    ...(metadata.globalReturn === true && { globalReturn: true }),
+    ...(hasEntries(metadata.globals) && {
+      globals: sortKeysDeep(metadata.globals),
+    }),
+    kind: meta.kind,
+    options,
+    rule: meta.ruleName,
+    ...(hasEntries(metadata.settings) && {
+      settings: sortKeysDeep(metadata.settings),
+    }),
+  };
+  return createHash("sha256")
+    .update(JSON.stringify(payload))
+    .digest("hex")
+    .slice(0, CASE_HASH_HEX_LENGTH);
+};
+
 const buildNormalizedCase = (
   caseObject: UnknownRecord,
   meta: CaseMeta,
@@ -381,38 +376,26 @@ const buildNormalizedCase = (
     return { reason: normalizedOptions.reason, status: "rejected" };
   }
   const code = typeof caseObject["code"] === "string" ? caseObject["code"] : "";
+  const layers = [...meta.testerConfigs, caseObject];
+  const parserKind = extractParserKind(
+    resolveFromLayers(
+      layers,
+      (layer) => readLanguageOptions(layer)?.["parser"] ?? layer["parser"],
+    ),
+  );
+  const metadata: CaseMetadata = {
+    ...extractEditionAndSyntaxMetadata(layers, parserKind),
+    ...extractContextMetadata(layers),
+  };
   const { options } = normalizedOptions;
-  const parserKind = resolveParserKind(caseObject, meta.testerConfig);
-  const { ecmaVersion, parserEcmaVersion, ...optionalMetadata } =
-    extractOptionalMetadata(caseObject, meta.testerConfig, parserKind);
-  const { filename, ...restOptionalMetadata } = optionalMetadata;
-  const hashFilename = normalizeFilenameForHash(filename, meta);
-  const contextMetadata = extractContextMetadata(caseObject, meta.testerConfig);
-  const { globalReturn, globals, settings } = contextMetadata;
-
-  const caseHash = computeCaseHash({
-    ...(hashFilename != null && { filename: hashFilename }),
-    ...restOptionalMetadata,
-    code,
-    ...(globalReturn === true && { globalReturn: true }),
-    ...(hasEntries(globals) && { globals: sortKeysDeep(globals) }),
-    kind: meta.kind,
-    options,
-    rule: meta.ruleName,
-    ...(hasEntries(settings) && { settings: sortKeysDeep(settings) }),
-  });
-
   return {
     capturedCase: {
-      ...optionalMetadata,
-      ...contextMetadata,
-      caseHash,
+      ...metadata,
+      caseHash: computeNormalizedCaseHash({ code, meta, metadata, options }),
       code,
-      ecmaVersion,
       hasCustomParser: parserKind === "custom",
       kind: meta.kind,
       options,
-      parserEcmaVersion,
       rule: meta.ruleName,
     },
     status: "captured",
@@ -446,6 +429,13 @@ const appendCases = (
   }
 };
 
+const normalizeTesterConfigs = (
+  testerConfig: unknown,
+): readonly UnknownRecord[] =>
+  (Array.isArray(testerConfig) ? testerConfig : [testerConfig]).filter(
+    (layer): layer is UnknownRecord => isRecord(layer),
+  );
+
 const resolveNonEmptyText = (
   primary: string | undefined,
   fallback: string,
@@ -454,39 +444,21 @@ const resolveNonEmptyText = (
 export const recordRuleTesterRun = (
   state: CaptureState,
   testerConfig: unknown,
-  runArguments: {
-    readonly ruleName: string;
-    readonly tests: unknown;
-  },
+  runArguments: { readonly ruleName: string; readonly tests: unknown },
 ): void => {
   if (!isRecord(runArguments.tests)) {
     return;
   }
-  const filePath = resolveNonEmptyText(state.currentFilePath, "<unknown>");
-  const normalizedTesterConfig = isRecord(testerConfig) ? testerConfig : {};
-  const effectiveRuleName =
-    state.currentRuleName.length > 0
-      ? state.currentRuleName
-      : runArguments.ruleName;
-
-  appendCases(state, runArguments.tests["valid"], {
-    filePath,
-    kind: "valid",
+  const sharedMeta = {
+    filePath: resolveNonEmptyText(state.currentFilePath, "<unknown>"),
     ...(state.realSourceRoot != null && {
       realSourceRoot: state.realSourceRoot,
     }),
-    ruleName: effectiveRuleName,
+    ruleName: resolveNonEmptyText(state.currentRuleName, runArguments.ruleName),
     ...(state.sourceRoot != null && { sourceRoot: state.sourceRoot }),
-    testerConfig: normalizedTesterConfig,
-  });
-  appendCases(state, runArguments.tests["invalid"], {
-    filePath,
-    kind: "invalid",
-    ...(state.realSourceRoot != null && {
-      realSourceRoot: state.realSourceRoot,
-    }),
-    ruleName: effectiveRuleName,
-    ...(state.sourceRoot != null && { sourceRoot: state.sourceRoot }),
-    testerConfig: normalizedTesterConfig,
-  });
+    testerConfigs: normalizeTesterConfigs(testerConfig),
+  };
+  for (const kind of CASE_KINDS) {
+    appendCases(state, runArguments.tests[kind], { ...sharedMeta, kind });
+  }
 };

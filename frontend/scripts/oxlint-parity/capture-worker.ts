@@ -231,6 +231,15 @@ const readStdinText = async (): Promise<string> => {
   return Buffer.concat(chunks).toString("utf-8");
 };
 
+const DEFAULT_CONFIG_TYPE_ERROR =
+  "RuleTester.setDefaultConfig: config must be an object";
+
+const defaultConfigInputSchema = z.custom<Record<string, unknown>>(
+  (value): value is Record<string, unknown> =>
+    typeof value === "object" && value != null,
+  DEFAULT_CONFIG_TYPE_ERROR,
+);
+
 const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
   try {
     return realpathSync(sourceRoot);
@@ -251,15 +260,29 @@ const runCaptureWorker = async (): Promise<void> => {
     ...(realSourceRoot != null && { realSourceRoot }),
     sourceRoot: input.sourceRoot,
   };
+  let defaultRuleTesterConfig: Record<string, unknown> = { rules: {} };
 
   const collectorApi = {
     fixturesRootDir: input.fixturesRootDir ?? "",
     getCurrentRuleName: () => state.currentRuleName,
+    getDefaultConfig: () => defaultRuleTesterConfig,
     recordRun: (
       testerConfig: unknown,
       runArguments: { readonly ruleName: string; readonly tests: unknown },
     ) => {
       recordRuleTesterRun(state, testerConfig, runArguments);
+    },
+    resetDefaultConfig: () => {
+      defaultRuleTesterConfig = { rules: {} };
+    },
+    setDefaultConfig: (config: unknown) => {
+      const parsed = defaultConfigInputSchema.safeParse(config);
+      if (!parsed.success) {
+        throw new TypeError(DEFAULT_CONFIG_TYPE_ERROR);
+      }
+      defaultRuleTesterConfig = parsed.data;
+      const { rules } = defaultRuleTesterConfig;
+      defaultRuleTesterConfig["rules"] = Boolean(rules) ? rules : {};
     },
   };
   Reflect.set(globalThis, Symbol.for(COLLECTOR_SYMBOL_KEY), collectorApi);

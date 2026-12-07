@@ -67,6 +67,19 @@ const NO_REDECLARE_PARSER_ONLY_2018_ARCHIVE = {
   "tests/lib/rules/no-redeclare.js":
     'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors: [{ messageId: "redeclared" }] }] });',
 };
+const NO_REDECLARE_DEFAULT_CONFIG_ARCHIVE = {
+  "tests/lib/rules/no-redeclare.js": `
+    const { RuleTester } = require("eslint");
+    RuleTester.setDefaultConfig({ languageOptions: { ecmaVersion: 2017 } });
+    const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
+    RuleTester.resetDefaultConfig();
+    tester.run("no-redeclare", {}, {
+      valid: [
+        { code: "var globalThis = foo", options: [{ builtinGlobals: true }] },
+      ],
+      invalid: [],
+    });`,
+};
 const MAX_DEPTH_LOSSY_OPTIONS_ARCHIVE = {
   "tests/lib/rules/max-depth.js": `
     const { RuleTester } = require("eslint");
@@ -291,6 +304,44 @@ describe("oxlint-parity CLI replay", () => {
           caseCount: 1,
           reason:
             "ESLint verdict differs from latest under ecmaVersion latest (parser 2018)",
+          rule: "no-redeclare",
+          scope: "ecmaVersion",
+        },
+      ],
+    });
+  });
+
+  it("reports an edition skip instead of a generic verdict mismatch when RuleTester inherits an ES2017 default", async () => {
+    const workspace = await createParityWorkspace(
+      { "no-redeclare": ["error", { builtinGlobals: true }] },
+      { onCleanup: onTestFinished },
+    );
+    await writeCachedUpstreamArchive(
+      workspace,
+      "eslint",
+      NO_REDECLARE_DEFAULT_CONFIG_ARCHIVE,
+    );
+
+    const reportPath = path.join(workspace, "default-config.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments("no-redeclare", reportPath),
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("Unsupported-scope skips: 1");
+    expect(result.stdout).toContain(
+      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2017",
+    );
+    const report = await readCliReport(reportPath);
+    expect(report.ruleResults[0]).toMatchObject({
+      agreeCount: 0,
+      findings: [],
+      skippedCount: 1,
+      unsupportedScopeSkips: [
+        {
+          caseCount: 1,
+          reason: "ESLint verdict differs from latest under ecmaVersion 2017",
           rule: "no-redeclare",
           scope: "ecmaVersion",
         },
