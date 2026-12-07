@@ -228,6 +228,8 @@ func reviewReport(results report, sourceRoot string) error {
 			var reviews *mutationReviews
 			switch item.Status {
 			case "KILLED":
+				// Gremlins v0.7.0 discards go test output and maps exit 1 to KILLED.
+				// The report has no separate build result, so failed builds count as completed tests.
 				killed++
 				continue
 			case "LIVED":
