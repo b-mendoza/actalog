@@ -142,6 +142,7 @@ const prepareTypeAwareFiles = async (
     JSON.stringify({
       compilerOptions: {
         ...baseCompilerOptions,
+        allowJs: true,
         moduleDetection: "force",
       },
       include: TYPE_AWARE_PROJECT_INCLUDE,

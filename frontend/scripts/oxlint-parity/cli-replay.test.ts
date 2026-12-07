@@ -31,6 +31,7 @@ const TYPED_MODULE_ARCHIVE = {
       invalid: [
         { filename: "fixture.mts", code: 'export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
         { filename: "fixture.cts", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
+        { filename: "fixture.js", code: "async function run() { await 1; }", errors: [{ messageId: "await" }] },
       ],
     });`,
 };
@@ -438,7 +439,7 @@ describe("oxlint-parity CLI replay", () => {
     },
   );
 
-  it("compares type-aware diagnostics in both .mts and .cts fixtures", async () => {
+  it("compares type-aware diagnostics in .mts, .cts, and .js fixtures", async () => {
     const workspace = await createParityWorkspace(TYPED_MODULE_CONFIG, {
       onCleanup: onTestFinished,
     });
@@ -457,13 +458,13 @@ describe("oxlint-parity CLI replay", () => {
     expect(result.exitCode).toBe(0);
     const report = await readCliReport(reportPath);
     expect(report.pluginCoverage).toEqual([
-      { captured: 2, compared: 2, plugin: "typescript-eslint" },
+      { captured: 3, compared: 3, plugin: "typescript-eslint" },
     ]);
     expect(report.ruleResults).toEqual([
       {
-        agreeCount: 2,
+        agreeCount: 3,
         findings: [],
-        matchingOptionComparedCount: 2,
+        matchingOptionComparedCount: 3,
         oxlintRuleId: TYPED_MODULE_RULE,
         skippedCount: 0,
         unsupportedOptionGroups: [],
