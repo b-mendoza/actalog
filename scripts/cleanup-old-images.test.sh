@@ -6,14 +6,29 @@ fail() {
   exit 1
 }
 
-: "${VERCEL_TOKEN:?Set VERCEL_TOKEN before you run this test.}"
-docker info >/dev/null || fail 'Start Docker before you run this test.'
 script=$(dirname -- "${BASH_SOURCE[0]}")/cleanup-old-images.sh
 [[ $script = /* ]] || script=$PWD/$script
 [[ -r $script ]] || fail "Cannot read $script."
 if grep -Fq 'back''end' "$script"; then
   fail 'The cleanup script must not name the production repository.'
 fi
+
+missing_argument() {
+  local empty output status=0
+  empty=$(mktemp -d)
+  output=$(env -i PATH=/usr/bin:/bin HOME="$empty" /bin/bash "$script" 2>&1) || status=$?
+  rm -rf -- "$empty"
+  if (( status == 0 )) || ! grep -Fq 'Usage: cleanup-old-images.sh <repository>' <<<"$output"; then
+    printf '%s\n' "$output" >&2
+    fail 'Expected a usage error without a repository.'
+  fi
+}
+
+printf 'RUN missing_argument\n'
+missing_argument
+
+: "${VERCEL_TOKEN:?Set VERCEL_TOKEN before you run this test.}"
+docker info >/dev/null || fail 'Start Docker before you run this test.'
 
 export NO_UPDATE_NOTIFIER=1
 vcr=(pnpm dlx --allow-build=esbuild vercel@64.0.1 vcr)
