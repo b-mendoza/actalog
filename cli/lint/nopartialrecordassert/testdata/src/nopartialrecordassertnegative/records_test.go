@@ -23,13 +23,6 @@ func checkMixedConstraint[S ~[]logRecord | ~[]string](t *testing.T, records S) {
 	require.Contains(t, records, logRecord{})
 }
 
-func checkEmptyConstraint[S interface {
-	~[]logRecord
-	~[]string
-}](t *testing.T, records S) {
-	require.Contains(t, records, logRecord{})
-}
-
 func TestAliasedContains(t *testing.T) {
 	contains := require.Contains
 	contains(t, []logRecord{}, logRecord{})

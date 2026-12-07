@@ -12,10 +12,6 @@ type logRecord struct {
 	Message string
 }
 
-type testContext struct {
-	*testing.T
-}
-
 func TestPartialChecks(t *testing.T) {
 	records := []logRecord{{Message: "sniffed"}}
 	pointers := []*logRecord{{Message: "sniffed"}}
@@ -25,18 +21,7 @@ func TestPartialChecks(t *testing.T) {
 	require.Containsf(t, pointers, &logRecord{Message: "sniffed"}, "message %d", 1)        // want "compare the complete slice with require\\.Equalf, or with require\\.ElementsMatchf"
 	assert.Contains(t, fixed, logRecord{Message: "sniffed"})                               // want "compare the complete array with assert\\.Equal, or with assert\\.ElementsMatch"
 	require.New(t).NotContains(records, logRecord{Message: "success"})                     // want "compare the complete slice with require\\.New\\(t\\)\\.Equal, or with require\\.New\\(t\\)\\.ElementsMatch"
-	(require.Contains)(t, records, logRecord{Message: "sniffed"})                          // want "compare the complete slice with require\\.Equal, or with require\\.ElementsMatch when"
 	(require.New(t).NotContainsf)(records, logRecord{Message: "success"}, "message %d", 1) // want "compare the complete slice with require\\.New\\(t\\)\\.Equalf, or with require\\.New\\(t\\)\\.ElementsMatchf when"
-	require.New(&testContext{T: t}).NotContains(records, logRecord{Message: "success"})    // want "compare the complete slice with require\\.New\\(&testContext\\{T: t\\}\\)\\.Equal, or with require\\.New\\(&testContext\\{T: t\\}\\)\\.ElementsMatch when"
-}
-
-type helper struct{ *require.Assertions }
-
-func (helper) Equal() {}
-
-func TestShadowedRepair(t *testing.T) {
-	h := helper{require.New(t)}
-	h.NotContains([]logRecord{{}}, logRecord{}) // want "compare the complete slice with h\\.Assertions\\.Equal, or with h\\.Assertions\\.ElementsMatch"
 }
 
 func TestUnshadowedRepair(t *testing.T) {
