@@ -420,6 +420,9 @@ export const fixtureCases: readonly FixtureCase[] = [
       '`createServer()` creates an unnamed MSW server. Assign it with `const server = createServer();`. Call `server.listen({ onUnhandledFrame: "error" })`, `server.resetHandlers()` inside an `afterEach` callback, and `server.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`bridged` is missing strict MSW lifecycle calls. Call `bridged.listen({ onUnhandledFrame: "error" })`, `bridged.resetHandlers()` inside an `afterEach` callback, and `bridged.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
       '`bridged.listen` does not set `onUnhandledFrame` to `"error"`. Call `bridged.listen({ onUnhandledFrame: "error" })`, `bridged.resetHandlers()` inside an `afterEach` callback, and `bridged.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
+      '`dotServer` is missing strict MSW lifecycle calls. Call `dotServer.listen({ onUnhandledFrame: "error" })`, `dotServer.resetHandlers()` inside an `afterEach` callback, and `dotServer.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
+      '`bracketServer` is missing strict MSW lifecycle calls. Call `bracketServer.listen({ onUnhandledFrame: "error" })`, `bracketServer.resetHandlers()` inside an `afterEach` callback, and `bracketServer.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
+      '`computedServer` is missing strict MSW lifecycle calls. Call `computedServer.listen({ onUnhandledFrame: "error" })`, `computedServer.resetHandlers()` inside an `afterEach` callback, and `computedServer.close()` inside an `afterAll` callback. Import the hooks from `vitest`.',
     ],
   ],
   [

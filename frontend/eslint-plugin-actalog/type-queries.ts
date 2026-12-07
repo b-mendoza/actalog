@@ -270,6 +270,18 @@ export const matchMemberFromModule = (
       });
 };
 
+// The checker does not resolve a symbol for the whole bracket access.
+const getComputedMemberSymbol = (
+  member: TSESTree.MemberExpression,
+  context: RuleContext,
+  services: ParserServicesWithTypeInformation,
+): ts.Symbol | undefined => {
+  const name = getMemberName(member, context);
+  return name == null
+    ? undefined
+    : services.getTypeAtLocation(member.object).getProperty(name);
+};
+
 const getNodeSymbol = (
   node: TSESTree.Node,
   services: ParserServicesWithTypeInformation,
@@ -295,7 +307,10 @@ export const isModuleExport = (
   const services = getTypeServices(context);
   if (services == null) return false;
   const exported = getExportSymbol(context, services.program, moduleExport);
-  const symbol = getNodeSymbol(node, services);
+  const symbol =
+    node.type === AST_NODE_TYPES.MemberExpression && node.computed
+      ? getComputedMemberSymbol(node, context, services)
+      : getNodeSymbol(node, services);
   return (
     exported != null &&
     symbol != null &&

@@ -1,5 +1,6 @@
 import { setupServer as createServer } from "msw/node";
 import { afterAll, afterEach as reset } from "vitest";
+import * as bridge from "../support/reexports.ts";
 import { setupServer as bridgedSetupServer } from "../support/reexports.ts";
 
 const missing = createServer();
@@ -44,3 +45,8 @@ const warnPolicy = "warn";
 bridged.listen({ onUnhandledFrame: warnPolicy });
 reset(() => bridged.resetHandlers());
 afterAll(() => bridged.close());
+
+export const dotServer = bridge.setupServer();
+export const bracketServer = bridge["setupServer"]();
+const setupKey = "setupServer";
+export const computedServer = bridge[setupKey]();
