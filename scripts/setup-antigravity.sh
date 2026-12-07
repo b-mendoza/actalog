@@ -15,13 +15,15 @@ mkdir -p -- "$config"
 
 configure_plugin() {
   local name=$1 source=$2
-  if [[ ! -d "$plugins/$name" ]]; then
+  if [[ -d "$plugins/$name" ]]; then
+    agy plugin validate "$plugins/$name"
+  else
     agy --gemini_dir "$agy_tmp" plugin install "$source"
     # Drop Git metadata from a fresh clone so the repo can track its files.
     rm -rf -- "$config/plugins/$name/.git"
+    agy plugin validate "$config/plugins/$name"
     mv -- "$config/plugins/$name" "$plugins/"
   fi
-  agy plugin validate "$plugins/$name"
 }
 
 configure_plugin chrome-devtools-plugin chrome-devtools-plugin@antigravity-plugins-official
