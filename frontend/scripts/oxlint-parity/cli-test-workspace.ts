@@ -1,5 +1,7 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
+import { existsSync } from "node:fs";
 import {
   chmod,
   cp,
@@ -18,12 +20,14 @@ import process from "node:process";
 
 import * as z from "zod";
 
-import { loadSourcesConfig } from "./sources.ts";
-import type { PluginAdapterId } from "./types.ts";
+import type { PluginAdapterId, SourceEntry } from "./types.ts";
+import { sourcesConfigSchema } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const CLI_TIMEOUT_MS = 60_000;
 const EXECUTABLE_MODE = 0o755;
+const JSON_INDENT = 2;
+const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
 const EXCLUDED_NODE_MODULE_ENTRIES = new Set([".bin", ".cache"]);
 const EXCLUDED_OXLINT_BIN = new Set(["oxlint"]);
 const NO_EXCLUDED_ENTRIES = new Set<string>();
@@ -155,33 +159,114 @@ export const createParityWorkspace = async (
   return workspaceDirectory;
 };
 
-export const writeCachedUpstreamRuleFile = async (
+export const createRunTemporaryDirectory = async (
+  onCleanup: (cleanup: () => Promise<void>) => void,
+): Promise<string> => {
+  const prefix = path.join(os.tmpdir(), "oxlint-parity-cli-tmp-");
+  const created = await mkdtemp(prefix);
+  const directory = await realpath(created);
+  onCleanup(async () => rm(directory, { force: true, recursive: true }));
+  return directory;
+};
+
+export const writeCachedUpstreamArchive = async (
   workspaceDirectory: string,
   pluginId: PluginAdapterId,
-  fileSpec: readonly [string, string],
-): Promise<{ readonly filePath: string; readonly sourceRoot: string }> => {
-  const [relativeFilePath, content] = fileSpec;
-  const sourceEntry = loadSourcesConfig().find(
-    (entry) => entry.id === pluginId,
+  files: Readonly<Record<string, string>>,
+): Promise<{
+  readonly sha256: string;
+  readonly sourceEntry: SourceEntry;
+  readonly tarballPath: string;
+}> => {
+  const buildDirectory = await mkdtemp(
+    path.join(os.tmpdir(), "oxlint-parity-archive-"),
   );
-  if (sourceEntry == null) {
-    throw new Error(`Missing sources.json entry for plugin ${pluginId}`);
+  try {
+    const archiveRoot = path.join(buildDirectory, pluginId);
+    await mkdir(archiveRoot, { recursive: true });
+    await Promise.all(
+      Object.entries(files).map(async ([relativeFilePath, content]) => {
+        const fullPath = path.join(archiveRoot, relativeFilePath);
+        await mkdir(path.dirname(fullPath), { recursive: true });
+        await writeFile(fullPath, content, "utf-8");
+      }),
+    );
+
+    const stagedTarballPath = path.join(buildDirectory, `${pluginId}.tar.gz`);
+    execFileSync(TAR_BINARY, [
+      "-czf",
+      stagedTarballPath,
+      "-C",
+      buildDirectory,
+      pluginId,
+    ]);
+    const bytes = await readFile(stagedTarballPath);
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+
+    const sourcesPath = path.join(
+      workspaceDirectory,
+      "scripts/oxlint-parity/sources.json",
+    );
+    const sources = sourcesConfigSchema.parse(
+      JSON.parse(await readFile(sourcesPath, "utf-8")),
+    );
+    const existing = sources.find((entry) => entry.id === pluginId);
+    if (existing == null) {
+      throw new Error(`Missing sources.json entry for plugin ${pluginId}`);
+    }
+    const sourceEntry: SourceEntry = { ...existing, sha256 };
+    const updatedSources = sources.map((entry) =>
+      entry.id === pluginId ? sourceEntry : entry,
+    );
+    await writeFile(
+      sourcesPath,
+      `${JSON.stringify(updatedSources, null, JSON_INDENT)}\n`,
+      "utf-8",
+    );
+
+    const tarballPath = path.join(
+      workspaceDirectory,
+      "node_modules/.cache/oxlint-parity/tarballs",
+      `${pluginId}-${sha256}.tar.gz`,
+    );
+    await mkdir(path.dirname(tarballPath), { recursive: true });
+    await writeFile(tarballPath, bytes);
+    return { sha256, sourceEntry, tarballPath };
+  } finally {
+    await rm(buildDirectory, { force: true, recursive: true });
   }
+};
+
+export const writeLegacyExtractedTree = async (
+  workspaceDirectory: string,
+  sourceEntry: SourceEntry,
+  files: Readonly<Record<string, string>>,
+): Promise<string> => {
   const sourceRoot = path.join(
     workspaceDirectory,
     "node_modules/.cache/oxlint-parity/sources",
     `${sourceEntry.id}-${sourceEntry.sha256}`,
   );
-  const filePath = path.join(sourceRoot, relativeFilePath);
-  await mkdir(path.dirname(filePath), { recursive: true });
+  await mkdir(sourceRoot, { recursive: true });
   await writeFile(
     path.join(sourceRoot, ".parity-sha256"),
     `${sourceEntry.sha256}\n`,
     "utf-8",
   );
-  await writeFile(filePath, content, "utf-8");
-  return { filePath, sourceRoot };
+  await Promise.all(
+    Object.entries(files).map(async ([relativeFilePath, content]) => {
+      const fullPath = path.join(sourceRoot, relativeFilePath);
+      await mkdir(path.dirname(fullPath), { recursive: true });
+      await writeFile(fullPath, content, "utf-8");
+    }),
+  );
+  return sourceRoot;
 };
+
+export const offlineRuleArguments = (
+  rule: string,
+  reportPath: string,
+): string[] => ["--offline", "--rule", rule, "--json", reportPath];
 
 export const readCliReport = async (reportPath: string): Promise<CliReport> =>
   cliReportSchema.parse(JSON.parse(await readFile(reportPath, "utf-8")));
@@ -189,6 +274,7 @@ export const readCliReport = async (reportPath: string): Promise<CliReport> =>
 export const runParityProcess = async (
   workspaceDirectory: string,
   cliArguments: readonly string[],
+  options: { readonly temporaryDirectory?: string } = {},
 ): Promise<{
   readonly exitCode: unknown;
   readonly stderr: string;
@@ -202,6 +288,9 @@ export const runParityProcess = async (
     ],
     {
       cwd: workspaceDirectory,
+      ...(options.temporaryDirectory != null && {
+        env: { ...process.env, TMPDIR: options.temporaryDirectory },
+      }),
       signal: AbortSignal.timeout(CLI_TIMEOUT_MS),
       stdio: ["ignore", "pipe", "pipe"],
     },

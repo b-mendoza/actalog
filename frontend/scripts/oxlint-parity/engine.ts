@@ -9,7 +9,7 @@ import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import type { CaptureFileTarget } from "./recorder.ts";
 import { captureFromFiles } from "./recorder.ts";
-import { ensureUpstreamSource, loadSourcesConfig } from "./sources.ts";
+import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
 import type {
   CapturedCase,
   ParityEvaluation,
@@ -179,54 +179,59 @@ const runPluginAdapter = async ({
   }
 
   options.onProgress?.(`[${pluginId}] ensuring upstream source...`);
-  const sourceRoot = await ensureUpstreamSource(
+  const preparedSource = await prepareUpstreamSource(
     sourceEntry,
     options.offline === true,
   );
-  const targets = collectPluginFileTargets(
-    rules,
-    adapter.findTestFiles,
-    sourceRoot,
-  );
+  try {
+    const { sourceRoot } = preparedSource;
+    const targets = collectPluginFileTargets(
+      rules,
+      adapter.findTestFiles,
+      sourceRoot,
+    );
 
-  options.onProgress?.(
-    `[${pluginId}] capturing ${String(targets.fileTargets.length)} test files for ${String(rules.length)} rules...`,
-  );
-  const fixturesRootDirectory = adapter.getFixturesRootDir?.(sourceRoot);
-  const captured = await captureFromFiles({
-    adapter: pluginId,
-    files: targets.fileTargets,
-    ...(fixturesRootDirectory != null && {
-      fixturesRootDir: fixturesRootDirectory,
-    }),
-    sourceRoot,
-  });
+    options.onProgress?.(
+      `[${pluginId}] capturing ${String(targets.fileTargets.length)} test files for ${String(rules.length)} rules...`,
+    );
+    const fixturesRootDirectory = adapter.getFixturesRootDir?.(sourceRoot);
+    const captured = await captureFromFiles({
+      adapter: pluginId,
+      files: targets.fileTargets,
+      ...(fixturesRootDirectory != null && {
+        fixturesRootDir: fixturesRootDirectory,
+      }),
+      sourceRoot,
+    });
 
-  const evaluated = await evaluatePluginRules({
-    casesByRule: bucketCapturedCases(captured.cases),
-    failureCountByRule: countFailuresByRule(
-      captured.failures,
-      targets.fileToOxlintRule,
-    ),
-    ...(adapter.shouldSkipCase != null && {
-      getSkipReason: adapter.shouldSkipCase,
-    }),
-    pluginId,
-    rules,
-    rulesWithoutTests: targets.rulesWithoutTests,
-    sourceRoot,
-  });
+    const evaluated = await evaluatePluginRules({
+      casesByRule: bucketCapturedCases(captured.cases),
+      failureCountByRule: countFailuresByRule(
+        captured.failures,
+        targets.fileToOxlintRule,
+      ),
+      ...(adapter.shouldSkipCase != null && {
+        getSkipReason: adapter.shouldSkipCase,
+      }),
+      pluginId,
+      rules,
+      rulesWithoutTests: targets.rulesWithoutTests,
+      sourceRoot,
+    });
 
-  return {
-    coverage: {
-      captured: captured.cases.length,
-      compared: evaluated.totalCompared,
-      failures: captured.failures.length,
-      plugin: pluginId,
-      skipped: evaluated.totalSkipped,
-    },
-    ruleResults: evaluated.ruleResults,
-  };
+    return {
+      coverage: {
+        captured: captured.cases.length,
+        compared: evaluated.totalCompared,
+        failures: captured.failures.length,
+        plugin: pluginId,
+        skipped: evaluated.totalSkipped,
+      },
+      ruleResults: evaluated.ruleResults,
+    };
+  } finally {
+    await preparedSource.cleanup();
+  }
 };
 
 const createNativeOnlyResults = (

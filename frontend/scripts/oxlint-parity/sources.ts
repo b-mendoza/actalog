@@ -6,10 +6,12 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  realpath,
   rename,
   rm,
   writeFile,
 } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
 import type { SourceEntry } from "./types.ts";
@@ -21,8 +23,20 @@ const CACHE_ROOT = path.join(
   FRONTEND_DIRECTORY,
   "node_modules/.cache/oxlint-parity",
 );
-const COMPLETION_MARKER = ".parity-sha256";
+const PRIVATE_STAGING_PREFIX = "oxlint-parity-source-";
+const PRIVATE_FILE_MODE = 0o600;
 const EXTRACT_TIMEOUT_MS = 120_000;
+const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
+
+export interface PreparedUpstreamSource {
+  readonly cleanup: () => Promise<void>;
+  readonly sourceRoot: string;
+}
+
+export interface UpstreamSourceOptions {
+  readonly cacheRoot?: string;
+  readonly stagingRoot?: string;
+}
 
 export const loadSourcesConfig = (): readonly SourceEntry[] => {
   const raw = readFileSync(SOURCES_JSON_PATH, "utf-8");
@@ -44,26 +58,56 @@ const verifyTarballHash = (entry: SourceEntry, buffer: Buffer): void => {
   }
 };
 
-interface TarballPaths {
-  readonly published: string;
-  readonly staged: string;
+const isMissingFileError = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error != null &&
+  "code" in error &&
+  error.code === "ENOENT";
+
+interface VerifiedTarball {
+  readonly buffer: Buffer;
+  readonly fromCache: boolean;
 }
 
-const ensureVerifiedTarball = async (
+const readCachedTarball = async (
   entry: SourceEntry,
-  { published: tarballPath, staged: stagedTarballPath }: TarballPaths,
+  tarballPath: string,
   isOffline: boolean,
-): Promise<void> => {
-  if (existsSync(tarballPath)) {
+): Promise<Buffer | null> => {
+  try {
     const existing = await readFile(tarballPath);
-    if (computeSha256(existing) === entry.sha256) {
-      return;
+    const actual = computeSha256(existing);
+    if (actual === entry.sha256) {
+      return existing;
     }
+    if (isOffline) {
+      throw new Error(
+        `Corrupt cached tarball for ${entry.id} in offline mode: expected SHA-256 ${entry.sha256}, got ${actual} (${tarballPath})`,
+      );
+    }
+    return null;
+  } catch (error: unknown) {
+    if (isMissingFileError(error)) {
+      if (isOffline) {
+        throw new Error(
+          `Missing verified cached tarball for ${entry.id} in offline mode: ${tarballPath}`,
+          { cause: error },
+        );
+      }
+      return null;
+    }
+    throw error;
   }
-  if (isOffline) {
-    throw new Error(
-      `Missing verified cached tarball for ${entry.id} in offline mode: ${tarballPath}`,
-    );
+};
+
+const loadVerifiedTarball = async (
+  entry: SourceEntry,
+  tarballPath: string,
+  isOffline: boolean,
+): Promise<VerifiedTarball> => {
+  const cached = await readCachedTarball(entry, tarballPath, isOffline);
+  if (cached != null) {
+    return { buffer: cached, fromCache: true };
   }
   const url = buildCodeloadUrl(entry);
   const response = await fetch(url);
@@ -74,12 +118,26 @@ const ensureVerifiedTarball = async (
   }
   const buffer = Buffer.from(await response.arrayBuffer());
   verifyTarballHash(entry, buffer);
-  await writeFile(stagedTarballPath, buffer);
-  await mkdir(path.dirname(tarballPath), { recursive: true });
-  await rename(stagedTarballPath, tarballPath);
+  return { buffer, fromCache: false };
 };
 
-const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
+const publishVerifiedTarball = async (
+  tarballPath: string,
+  buffer: Buffer,
+): Promise<void> => {
+  const tarballsDirectory = path.dirname(tarballPath);
+  await mkdir(tarballsDirectory, { recursive: true });
+  const publishDirectory = await mkdtemp(
+    path.join(tarballsDirectory, ".publish-"),
+  );
+  try {
+    const stagedTarballPath = path.join(publishDirectory, "archive.tar.gz");
+    await writeFile(stagedTarballPath, buffer);
+    await rename(stagedTarballPath, tarballPath);
+  } finally {
+    await rm(publishDirectory, { force: true, recursive: true });
+  }
+};
 
 const extractTarball = async (
   tarballPath: string,
@@ -106,70 +164,48 @@ const extractTarball = async (
   throw new Error(`tar extraction failed (${String(exitCode)}): ${detail}`);
 };
 
-const isSourceCacheFresh = async (
-  markerPath: string,
-  expectedSha256: string,
-): Promise<boolean> => {
-  if (!existsSync(markerPath)) {
-    return false;
-  }
-  const rawMarker = await readFile(markerPath, "utf-8");
-  return rawMarker.trim() === expectedSha256;
-};
-
-const isPublishConflict = (error: unknown): boolean =>
-  typeof error === "object" &&
-  error != null &&
-  "code" in error &&
-  (error.code === "ENOTEMPTY" || error.code === "EEXIST");
-
-export const ensureUpstreamSource = async (
+export const prepareUpstreamSource = async (
   entry: SourceEntry,
   isOffline: boolean,
-  cacheRoot = CACHE_ROOT,
-): Promise<string> => {
+  options: UpstreamSourceOptions = {},
+): Promise<PreparedUpstreamSource> => {
+  const cacheRoot = options.cacheRoot ?? CACHE_ROOT;
+  const stagingRoot = options.stagingRoot ?? os.tmpdir();
   const cacheKey = `${entry.id}-${entry.sha256}`;
-  const extractedDirectory = path.join(cacheRoot, "sources");
-  const targetDirectory = path.join(extractedDirectory, cacheKey);
-  const markerPath = path.join(targetDirectory, COMPLETION_MARKER);
-  if (await isSourceCacheFresh(markerPath, entry.sha256)) {
-    return targetDirectory;
-  }
+  const tarballPath = path.join(cacheRoot, "tarballs", `${cacheKey}.tar.gz`);
 
-  await mkdir(cacheRoot, { recursive: true });
-  const stagingDirectory = await mkdtemp(path.join(cacheRoot, ".staging-"));
+  const { buffer, fromCache } = await loadVerifiedTarball(
+    entry,
+    tarballPath,
+    isOffline,
+  );
+
+  await mkdir(stagingRoot, { recursive: true });
+  const rawPrivateDirectory = await mkdtemp(
+    path.join(stagingRoot, PRIVATE_STAGING_PREFIX),
+  );
+  let cleanupPath = rawPrivateDirectory;
+  const cleanup = async (): Promise<void> => {
+    await rm(cleanupPath, { force: true, recursive: true });
+  };
+  let didHandOff = false;
   try {
-    const tarballPath = path.join(cacheRoot, "tarballs", `${cacheKey}.tar.gz`);
-    await ensureVerifiedTarball(
-      entry,
-      {
-        published: tarballPath,
-        staged: path.join(stagingDirectory, "archive.tar.gz"),
-      },
-      isOffline,
-    );
-    const stagedSource = path.join(stagingDirectory, "source");
-    await mkdir(stagedSource);
-    await extractTarball(tarballPath, stagedSource);
-    await writeFile(
-      path.join(stagedSource, COMPLETION_MARKER),
-      `${entry.sha256}\n`,
-      "utf-8",
-    );
-
-    await mkdir(extractedDirectory, { recursive: true });
-    try {
-      await rename(stagedSource, targetDirectory);
-    } catch (error: unknown) {
-      if (
-        !isPublishConflict(error) ||
-        !(await isSourceCacheFresh(markerPath, entry.sha256))
-      ) {
-        throw error;
-      }
+    const privateDirectory = await realpath(rawPrivateDirectory);
+    cleanupPath = privateDirectory;
+    const privateArchivePath = path.join(privateDirectory, "archive.tar.gz");
+    const sourceRoot = path.join(privateDirectory, "source");
+    await writeFile(privateArchivePath, buffer, { mode: PRIVATE_FILE_MODE });
+    await mkdir(sourceRoot);
+    await extractTarball(privateArchivePath, sourceRoot);
+    await rm(privateArchivePath, { force: true });
+    if (!fromCache) {
+      await publishVerifiedTarball(tarballPath, buffer);
     }
-    return targetDirectory;
+    didHandOff = true;
+    return { cleanup, sourceRoot };
   } finally {
-    await rm(stagingDirectory, { force: true, recursive: true });
+    if (!didHandOff) {
+      await cleanup();
+    }
   }
 };
