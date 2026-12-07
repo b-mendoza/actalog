@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -294,7 +293,7 @@ func survivorKey(file string, lines []string, item mutation) string {
 			occurrence++
 		}
 	}
-	return fmt.Sprintf("%s:%s:%s:%d:%d:%s", item.Status, file, item.Type, item.Column, occurrence, strconv.Quote(line))
+	return fmt.Sprintf("%s:%s:%s:%d:%d:%q", item.Status, file, item.Type, item.Column, occurrence, line)
 }
 
 var survivorHashPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
