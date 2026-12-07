@@ -8,6 +8,7 @@ import process from "node:process";
 import * as z from "zod";
 
 import type { CapturedCase } from "./types.ts";
+import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const BIN_DIRECTORY = path.join(FRONTEND_DIRECTORY, "node_modules/.bin");
@@ -211,7 +212,7 @@ const writeTypeAwareTsconfig = async (
         ...baseCompilerOptions,
         moduleDetection: "force",
       },
-      include: ["case-*/**/*.ts", "case-*/**/*.tsx"],
+      include: TYPE_AWARE_PROJECT_INCLUDE,
     }),
     "utf-8",
   );

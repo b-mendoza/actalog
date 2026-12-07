@@ -6,6 +6,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   createParityWorkspace,
   offlineRuleArguments,
+  readCliReport,
   runParityProcess,
   writeCachedUpstreamArchive,
 } from "./cli-test-workspace.ts";
@@ -19,6 +20,19 @@ const VALID_NO_VAR_ARCHIVE = {
     'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: ["const ok = 1;"], invalid: [] });',
 };
 const NO_VAR_CONFIG = { "no-var": "error" };
+const TYPED_MODULE_RULE = "typescript/await-thenable";
+const TYPED_MODULE_CONFIG = { [TYPED_MODULE_RULE]: "error" };
+const TYPED_MODULE_ARCHIVE = {
+  "packages/eslint-plugin/tests/rules/await-thenable.test.ts": `
+    import { RuleTester } from "@typescript-eslint/rule-tester";
+    new RuleTester().run("await-thenable", {}, {
+      valid: [],
+      invalid: [
+        { filename: "fixture.mts", code: 'export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
+        { filename: "fixture.cts", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
+      ],
+    });`,
+};
 const FAILED_OXLINT_PROCESSES = [
   {
     command: "exit 2",
@@ -57,4 +71,38 @@ describe("oxlint-parity CLI replay", () => {
       expect(existsSync(reportPath)).toBe(false);
     },
   );
+
+  it("compares type-aware diagnostics in both .mts and .cts fixtures", async () => {
+    const workspace = await createParityWorkspace(TYPED_MODULE_CONFIG, {
+      onCleanup: onTestFinished,
+    });
+    await writeCachedUpstreamArchive(
+      workspace,
+      "typescript-eslint",
+      TYPED_MODULE_ARCHIVE,
+    );
+
+    const reportPath = path.join(workspace, "module-extensions.json");
+    const result = await runParityProcess(
+      workspace,
+      offlineRuleArguments(TYPED_MODULE_RULE, reportPath),
+    );
+
+    expect(result.exitCode).toBe(0);
+    const report = await readCliReport(reportPath);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 2, compared: 2, plugin: "typescript-eslint" },
+    ]);
+    expect(report.ruleResults).toEqual([
+      {
+        agreeCount: 2,
+        findings: [],
+        matchingOptionComparedCount: 2,
+        oxlintRuleId: TYPED_MODULE_RULE,
+        skippedCount: 0,
+        unsupportedOptionGroups: [],
+        unsupportedScopeSkips: [],
+      },
+    ]);
+  });
 });

@@ -58,6 +58,7 @@ const ruleResultSchema = z.object({
   findings: z.array(z.json()),
   matchingOptionComparedCount: z.int(),
   oxlintRuleId: z.string().trim(),
+  skippedCount: z.int(),
   unsupportedOptionGroups: z.array(unsupportedGroupSchema),
   unsupportedScopeSkips: z.array(unsupportedScopeSkipSchema).optional(),
 });

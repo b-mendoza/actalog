@@ -10,6 +10,7 @@ import tseslint from "typescript-eslint";
 import * as z from "zod";
 
 import type { CapturedCase } from "./types.ts";
+import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
 const KNOWN_EXTENSIONS = new Set([
   ".js",
@@ -143,7 +144,7 @@ const prepareTypeAwareFiles = async (
         ...baseCompilerOptions,
         moduleDetection: "force",
       },
-      include: ["case-*/**/*.ts", "case-*/**/*.tsx"],
+      include: TYPE_AWARE_PROJECT_INCLUDE,
     }),
     "utf-8",
   );

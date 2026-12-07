@@ -1,5 +1,12 @@
 import * as z from "zod";
 
+export const TYPE_AWARE_PROJECT_INCLUDE: readonly string[] = [
+  "case-*/**/*.ts",
+  "case-*/**/*.tsx",
+  "case-*/**/*.mts",
+  "case-*/**/*.cts",
+];
+
 const PLUGIN_ADAPTER_IDS = [
   "eslint",
   "promise",
