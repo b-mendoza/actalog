@@ -48,10 +48,6 @@ func comparesLoggerWithNil(typeInfo *types.Info, operand ast.Expr, other ast.Exp
 	if !typeInfo.Types[ast.Unparen(other)].IsNil() {
 		return false
 	}
-	valueType := typeInfo.TypeOf(operand)
-	if valueType == nil {
-		return false
-	}
-	pointer, ok := valueType.Underlying().(*types.Pointer)
+	pointer, ok := typeInfo.TypeOf(operand).Underlying().(*types.Pointer)
 	return ok && linttype.IsNamed(pointer.Elem(), "log/slog", "Logger")
 }
