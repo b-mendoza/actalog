@@ -74,11 +74,13 @@ export const toProjectPath = (filename: string, cwd: string): string => {
     : normalizedFilename;
 };
 
+export const isHttpExpressionWrapper = (node: TSESTree.Node) =>
+  isTransparentExpression(node) && node.type !== AST_NODE_TYPES.TSTypeAssertion;
+
 export const unwrapHttpExpression = (node: TSESTree.Node): TSESTree.Node => {
-  return isTransparentExpression(node) &&
-    node.type !== AST_NODE_TYPES.TSTypeAssertion
-    ? unwrapHttpExpression(node.expression)
-    : node;
+  let expression = node;
+  while (isHttpExpressionWrapper(expression)) ({ expression } = expression);
+  return expression;
 };
 
 const EMPTY_ITEM_COUNT = 0;
