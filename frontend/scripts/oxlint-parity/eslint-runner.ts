@@ -202,79 +202,20 @@ const classifyVerdict = (
   return result.reported ? "report" : "clean";
 };
 
-const formatEditionSkipKey = (
-  ecmaVersion: number | undefined,
-  parserEcmaVersion: CapturedCase["parserEcmaVersion"],
-): string => {
-  if (parserEcmaVersion == null) {
-    return String(ecmaVersion);
-  }
-  const languageLabel = ecmaVersion == null ? "latest" : String(ecmaVersion);
-  return `${languageLabel} (parser ${String(parserEcmaVersion)})`;
-};
-
-const asLatestEditionIfEquivalent = (
+export const doesMatchLatestEslintEdition = (
   eslintRuleId: string,
   recorded: CapturedCase,
-): CapturedCase | null => {
+): boolean => {
   const scope = { eslintRuleId, typeAware: false };
-  const latest: CapturedCase = {
+  const latest = {
     ...recorded,
     ecmaVersion: undefined,
     parserEcmaVersion: undefined,
   };
-  const recordedResult = verifyCaseSync({ ...scope, testCase: recorded });
-  const latestResult = verifyCaseSync({ ...scope, testCase: latest });
-  return classifyVerdict(recordedResult) === classifyVerdict(latestResult)
-    ? latest
-    : null;
-};
-
-const shouldReconcileEdition = (
-  item: CapturedCase,
-  shouldSkipEditionCheck: (testCase: CapturedCase) => boolean,
-): boolean =>
-  (item.ecmaVersion != null || item.parserEcmaVersion != null) &&
-  !shouldSkipEditionCheck(item);
-
-export const reconcileCaseEditions = (
-  cases: readonly CapturedCase[],
-  options: {
-    readonly eslintRuleId: string;
-    readonly isTypeAware: boolean;
-    readonly shouldSkipEditionCheck: (testCase: CapturedCase) => boolean;
-  },
-): {
-  readonly candidates: readonly CapturedCase[];
-  readonly editionSkipCounts: ReadonlyMap<string, number>;
-  readonly skippedCount: number;
-} => {
-  const candidates: CapturedCase[] = [];
-  const editionSkipCounts = new Map<string, number>();
-  let skippedCount = 0;
-  for (const item of cases) {
-    if (!shouldReconcileEdition(item, options.shouldSkipEditionCheck)) {
-      candidates.push(item);
-      continue;
-    }
-    const latest = options.isTypeAware
-      ? null
-      : asLatestEditionIfEquivalent(options.eslintRuleId, item);
-    if (latest == null) {
-      const editionKey = formatEditionSkipKey(
-        item.ecmaVersion,
-        item.parserEcmaVersion,
-      );
-      editionSkipCounts.set(
-        editionKey,
-        (editionSkipCounts.get(editionKey) ?? 0) + 1,
-      );
-      skippedCount += 1;
-    } else {
-      candidates.push(latest);
-    }
-  }
-  return { candidates, editionSkipCounts, skippedCount };
+  return (
+    classifyVerdict(verifyCaseSync({ ...scope, testCase: recorded })) ===
+    classifyVerdict(verifyCaseSync({ ...scope, testCase: latest }))
+  );
 };
 
 export interface EslintGroupInput {

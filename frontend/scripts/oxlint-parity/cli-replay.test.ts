@@ -18,6 +18,19 @@ const VALID_NO_VAR_FILES = {
   },
 };
 const NO_VAR_CONFIG = { "no-var": "error" };
+const FINAL_DEDUP_CUSTOM_PARSER_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js": `
+      const { RuleTester } = require("eslint");
+      new RuleTester().run("no-var", {}, {
+        valid: [
+          { code: "const ok = 1;", languageOptions: { parser: { parse() { return {}; } } } },
+          { code: "const ok = 1;", languageOptions: { ecmaVersion: 2015 } },
+        ],
+        invalid: [],
+      });`,
+  },
+};
 const NO_REDECLARE_FILES = {
   eslint: {
     "tests/lib/rules/no-redeclare.js": `
@@ -322,5 +335,30 @@ describe("oxlint-parity replay behavior", () => {
           `  STALE ENTRY: ${rule} [${caseHash}] ${reason}`,
       ),
     );
+  });
+
+  it("prefers a non-custom edition twin over an earlier custom-parser case at final hash dedup", async () => {
+    const report = await runInProcessParity({
+      filesByPlugin: FINAL_DEDUP_CUSTOM_PARSER_FILES,
+      rules: NO_VAR_CONFIG,
+    });
+
+    expect(report.evaluation.shouldFail).toBe(false);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 2, compared: 1, plugin: "eslint", skipped: 0 },
+    ]);
+    expect(report.ruleResults).toEqual([
+      {
+        comparedCount: 1,
+        eslintRuleId: "no-var",
+        findings: [],
+        matchingOptionComparedCount: 1,
+        oxlintRuleId: "no-var",
+        plugin: "eslint",
+        skippedCount: 0,
+        unsupportedOptionGroups: [],
+        unsupportedScopeSkips: [],
+      },
+    ]);
   });
 });

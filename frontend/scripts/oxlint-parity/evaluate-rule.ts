@@ -1,11 +1,7 @@
 import path from "node:path";
 
 import type { EslintGroupResult } from "./eslint-runner.ts";
-import {
-  isTypeAwareEslintRule,
-  reconcileCaseEditions,
-  runEslintOnGroup,
-} from "./eslint-runner.ts";
+import { isTypeAwareEslintRule, runEslintOnGroup } from "./eslint-runner.ts";
 import { buildFocusedCasesForRule } from "./focused-cases.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import {
@@ -14,25 +10,21 @@ import {
 } from "./oxlint-config.ts";
 import type { OxlintGroupResult } from "./oxlint-runner.ts";
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
+import type { SkipReasonLookup } from "./preflight-cases.ts";
 import {
-  appendSourceTypeScopeSkip,
-  deduplicateRuleCases,
-  filterReplayScopeCases,
-  getReplayScopeSkip,
-  summarizeUnsupportedScopeSkips,
-} from "./replay-scope.ts";
+  deduplicateByPreference,
+  filterComparableCases,
+} from "./preflight-cases.ts";
+import { appendSourceTypeScopeSkip } from "./replay-scope.ts";
 import type {
   CapturedCase,
   NonEmptyCapturedCases,
   ParityFinding,
   RuleParityResult,
   UnsupportedOptionGroup,
-  UnsupportedScopeSkip,
 } from "./types.ts";
 
 const GROUP_CONCURRENCY = 6;
-const UNSUPPORTED_GLOBAL_RETURN_REASON =
-  "Oxlint does not support ecmaFeatures.globalReturn";
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const DEFAULT_TYPE_ROOTS = [
   path.join(FRONTEND_DIRECTORY, "node_modules/@types"),
@@ -303,95 +295,12 @@ const evaluateCaseGroup = async (
   });
 };
 
-interface CaseReplayOptions {
-  readonly eslintRuleId: string;
-  readonly getSkipReason?: (
-    testCase: CapturedCase,
-    sourceRoot: string,
-  ) => string | null;
-  readonly isTypeAware: boolean;
-  readonly ruleId: string;
-  readonly sourceRoot: string;
-  readonly unsupportedOptionsCaptureFailures: number;
-}
-
-const getOtherSkip = (
-  testCase: CapturedCase,
-  options: CaseReplayOptions,
-): "globalReturn" | "other" | null => {
-  if (
-    testCase.hasCustomParser ||
-    options.getSkipReason?.(testCase, options.sourceRoot) != null
-  ) {
-    return "other";
-  }
-  return testCase.globalReturn === true ? "globalReturn" : null;
-};
-
-const filterComparableCases = (
-  rawCases: readonly CapturedCase[],
-  options: CaseReplayOptions,
-): {
-  readonly comparableCases: readonly CapturedCase[];
-  readonly skippedCount: number;
-  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
-} => {
-  // Keep distinct editions until each verdict is known. Findings keep the stable approval hash.
-  const editionCases = deduplicateRuleCases(
-    rawCases,
-    (item) =>
-      `${item.caseHash}:${String(item.ecmaVersion)}:${String(item.parserEcmaVersion)}`,
-  );
-  const editions = reconcileCaseEditions(editionCases, {
-    eslintRuleId: options.eslintRuleId,
-    isTypeAware: options.isTypeAware,
-    shouldSkipEditionCheck: (item) =>
-      getOtherSkip(item, options) != null || getReplayScopeSkip(item) != null,
-  });
-  const cases = deduplicateRuleCases(editions.candidates);
-  const eligible: CapturedCase[] = [];
-  let globalReturnSkipCount = 0;
-  for (const item of cases) {
-    const skip = getOtherSkip(item, options);
-    if (skip === "globalReturn") {
-      globalReturnSkipCount += 1;
-    } else if (skip == null) {
-      eligible.push(item);
-    }
-  }
-  const { comparableCases, skips } = filterReplayScopeCases(
-    eligible,
-    options.ruleId,
-  );
-  const preEditionSkips: UnsupportedScopeSkip[] = [...skips];
-  if (globalReturnSkipCount > 0) {
-    preEditionSkips.unshift({
-      caseCount: globalReturnSkipCount,
-      reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
-      rule: options.ruleId,
-      scope: "globalReturn",
-    });
-  }
-  return {
-    comparableCases,
-    skippedCount: editions.skippedCount + cases.length - comparableCases.length,
-    unsupportedScopeSkips: summarizeUnsupportedScopeSkips(
-      options,
-      editions.editionSkipCounts,
-      preEditionSkips,
-    ),
-  };
-};
-
 export const evaluateRuleCases = async (
   rule: EnabledNativeRule,
   rawCases: readonly CapturedCase[],
   meta: {
+    readonly getSkipReason?: SkipReasonLookup;
     readonly oxlintBin?: string;
-    readonly getSkipReason?: (
-      testCase: CapturedCase,
-      sourceRoot: string,
-    ) => string | null;
     readonly sourceRoot: string;
     readonly unsupportedOptionsCaptureFailures: number;
   },
@@ -406,15 +315,17 @@ export const evaluateRuleCases = async (
   const { eslintRuleId } = rule;
   const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
   const filtered = filterComparableCases(rawCases, {
-    eslintRuleId,
-    ...(meta.getSkipReason != null && { getSkipReason: meta.getSkipReason }),
+    ...meta,
+    eslintRuleId: rule.eslintRuleId,
     isTypeAware,
     ruleId: rule.oxlintRuleId,
-    sourceRoot: meta.sourceRoot,
-    unsupportedOptionsCaptureFailures: meta.unsupportedOptionsCaptureFailures,
   });
   const groups = groupCases(
-    deduplicateRuleCases([...filtered.comparableCases, ...focusedCases]),
+    deduplicateByPreference(
+      [...filtered.comparableCases, ...focusedCases],
+      (item) => item.caseHash,
+      (item) => item.hasCustomParser,
+    ),
   );
   const groupResults = await runWithConcurrency(
     groups,
