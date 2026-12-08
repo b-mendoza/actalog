@@ -48,6 +48,13 @@ const EXPECTED_SOURCE_IDS = [
   "import-x",
   "react-hooks",
 ];
+const NESTED_TS_FIXTURE_FILES = ["b.test.ts", "a.test.ts", "helper.ts"];
+const REACT_HOOKS_MAPPING_ENTRIES = [
+  ["exhaustive-deps", "ESLintRuleExhaustiveDeps-test.js"],
+  ["immutability", "ReactCompilerRuleTypescript-test.ts"],
+  ["rules-of-hooks", "ESLintRulesOfHooks-test.js"],
+] as const;
+
 const requireRuleResult = (report: ParityRunOutput, ruleId: string) => {
   const result = report.ruleResults.find(
     (item) => item.oxlintRuleId === ruleId,
@@ -113,6 +120,74 @@ describe("oxlint-parity engine and configuration", () => {
     expect(loadSourcesConfig().map((entry) => entry.id)).toEqual(
       EXPECTED_SOURCE_IDS,
     );
+  });
+
+  it("discovers nested-only TypeScript tests in sorted order, captures them in parity, and maps React Hooks rule files", async () => {
+    const tsAdapter = getAdapterById("typescript-eslint");
+    const reactHooksAdapter = getAdapterById("react-hooks");
+    expect.assert(tsAdapter != null && reactHooksAdapter != null);
+
+    const fixtureRoot = await createTemporaryDirectory(
+      "oxlint-parity-adapters-",
+      onTestFinished,
+    );
+    const nestedDirectory = path.join(
+      fixtureRoot,
+      "packages/eslint-plugin/tests/rules/no-explicit-any",
+    );
+    const reactHooksRoot = path.join(
+      fixtureRoot,
+      "packages/eslint-plugin-react-hooks/__tests__",
+    );
+    await Promise.all([
+      mkdir(nestedDirectory, { recursive: true }),
+      mkdir(reactHooksRoot, { recursive: true }),
+    ]);
+    await Promise.all([
+      ...NESTED_TS_FIXTURE_FILES.map(async (name) =>
+        writeFile(path.join(nestedDirectory, name), ""),
+      ),
+      ...REACT_HOOKS_MAPPING_ENTRIES.map(async ([, file]) =>
+        writeFile(path.join(reactHooksRoot, file), ""),
+      ),
+    ]);
+    expect(tsAdapter.findTestFiles(fixtureRoot, "no-explicit-any")).toEqual([
+      path.join(nestedDirectory, "a.test.ts"),
+      path.join(nestedDirectory, "b.test.ts"),
+    ]);
+    expect([
+      ...REACT_HOOKS_MAPPING_ENTRIES.map(([rule]) =>
+        reactHooksAdapter.findTestFiles(fixtureRoot, rule),
+      ),
+      reactHooksAdapter.findTestFiles(fixtureRoot, "unknown-rule"),
+    ]).toEqual([
+      ...REACT_HOOKS_MAPPING_ENTRIES.map(([, file]) => [
+        path.join(reactHooksRoot, file),
+      ]),
+      [],
+    ]);
+
+    const report = await runInProcessParity({
+      filesByPlugin: {
+        "typescript-eslint": {
+          "packages/eslint-plugin/tests/rules/no-explicit-any/nested.test.ts":
+            'import { RuleTester } from "@typescript-eslint/rule-tester"; new RuleTester().run("no-explicit-any", {}, { valid: ["const x: number = 1;"], invalid: [{ code: "const x: any = 1;", errors: [{ messageId: "unexpectedAny" }] }] });',
+        },
+      },
+      rules: { "typescript/no-explicit-any": "error" },
+    });
+    expect(report.evaluation.shouldFail).toBe(false);
+    expect(report.pluginCoverage).toEqual([
+      {
+        captured: EXPECTED_PAIR_COUNT,
+        compared: EXPECTED_PAIR_COUNT,
+        plugin: "typescript-eslint",
+        skipped: 0,
+      },
+    ]);
+    expect(
+      requireRuleResult(report, "typescript/no-explicit-any").findings,
+    ).toEqual([]);
   });
 
   it("fails a full run with actual 0 when a pinned plugin has no enabled rules", async () => {
