@@ -110,44 +110,34 @@ describe("fixture workspace and runner helpers", () => {
       runEslintOnCase({
         eslintRuleId: "no-undef",
         testCase: RECOGNIZED_GLOBAL_ALIAS_CASE,
+      }),
+    ).toBe("clean");
+    expect(
+      await runOxlintOnGroup({
+        cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
+        oxlintRuleId: "no-undef",
         typeAware: false,
       }),
-    ).toEqual({ parseError: false, reported: false });
-    const cleanResult = await runOxlintOnGroup({
-      cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
-      oxlintRuleId: "no-undef",
-      typeAware: false,
+    ).toEqual({
+      outcomes: [{ observedSourceMode: "script", verdict: "clean" }],
+      status: "ok",
     });
-    expect(cleanResult.status).toBe("ok");
-    expect(
-      cleanResult.observedSourceModes.get(
-        RECOGNIZED_GLOBAL_ALIAS_CASE.caseHash,
-      ),
-    ).toBe("script");
-    expect(cleanResult.parseErrorHashes.size).toBe(0);
-    expect(
-      cleanResult.reportedHashes.has(RECOGNIZED_GLOBAL_ALIAS_CASE.caseHash),
-    ).toBe(false);
 
     expect(
       runEslintOnCase({
         eslintRuleId: "no-undef",
         testCase: DISABLED_GLOBAL_CASE,
+      }),
+    ).toBe("report");
+    expect(
+      await runOxlintOnGroup({
+        cases: [DISABLED_GLOBAL_CASE],
+        oxlintRuleId: "no-undef",
         typeAware: false,
       }),
-    ).toEqual({ parseError: false, reported: true });
-    const reportResult = await runOxlintOnGroup({
-      cases: [DISABLED_GLOBAL_CASE],
-      oxlintRuleId: "no-undef",
-      typeAware: false,
+    ).toEqual({
+      outcomes: [{ observedSourceMode: "script", verdict: "report" }],
+      status: "ok",
     });
-    expect(reportResult.status).toBe("ok");
-    expect(
-      reportResult.observedSourceModes.get(DISABLED_GLOBAL_CASE.caseHash),
-    ).toBe("script");
-    expect(reportResult.parseErrorHashes.size).toBe(0);
-    expect(reportResult.reportedHashes.has(DISABLED_GLOBAL_CASE.caseHash)).toBe(
-      true,
-    );
   });
 });

@@ -73,6 +73,23 @@ const capturedCaseSchema = z.object({
 export type CapturedCase = z.output<typeof capturedCaseSchema>;
 export type NonEmptyCapturedCases = readonly [CapturedCase, ...CapturedCase[]];
 export type PlainJsSourceType = z.output<typeof sourceTypeSchema>;
+export type EslintCaseVerdict =
+  | "clean"
+  | "report"
+  | "parse-error"
+  | "config-error";
+export type EslintGroupCaseVerdict = EslintCaseVerdict | "source-type-skip";
+export type OxlintCaseVerdict = "clean" | "report" | "parse-error";
+export type ObservedPlainJsSourceMode = PlainJsSourceType | "missing";
+
+export interface OxlintCaseOutcome {
+  readonly observedSourceMode?: ObservedPlainJsSourceMode;
+  readonly verdict: OxlintCaseVerdict;
+}
+
+export const isUsableVerdict = (
+  verdict: EslintGroupCaseVerdict | OxlintCaseVerdict | undefined,
+): verdict is "clean" | "report" => verdict === "clean" || verdict === "report";
 
 const roundTripJson = (value: unknown): unknown => {
   try {

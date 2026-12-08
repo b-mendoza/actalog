@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { CapturedCase, UnsupportedScopeSkip } from "./types.ts";
+import type { CapturedCase } from "./types.ts";
 
 const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js",
@@ -15,9 +15,6 @@ const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
 
 const TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 const JSX_EXTENSIONS = new Set([".jsx", ".tsx"]);
-
-const UNSUPPORTED_SOURCE_TYPE_REASON =
-  "Oxlint did not confirm a plain-JavaScript sourceType with the same ESLint verdict";
 
 export const shouldUseTsParser = (
   eslintRuleId: string,
@@ -103,20 +100,3 @@ export const hasMixedCaseKnownExtension = (
   const lower = extension.toLowerCase();
   return KNOWN_FIXTURE_EXTENSIONS.has(lower) && extension !== lower;
 };
-
-export const appendSourceTypeScopeSkip = (
-  skips: readonly UnsupportedScopeSkip[],
-  ruleId: string,
-  caseCount: number,
-): readonly UnsupportedScopeSkip[] =>
-  caseCount > 0
-    ? [
-        ...skips,
-        {
-          caseCount,
-          reason: UNSUPPORTED_SOURCE_TYPE_REASON,
-          rule: ruleId,
-          scope: "sourceType",
-        },
-      ]
-    : skips;

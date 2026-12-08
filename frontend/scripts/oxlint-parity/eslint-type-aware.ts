@@ -2,6 +2,7 @@ import { realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+import type { Linter } from "eslint";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 
@@ -11,7 +12,11 @@ import {
   createFixtureWorkspace,
 } from "./fixture-workspace.ts";
 import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
-import type { CapturedCase, NonEmptyCapturedCases } from "./types.ts";
+import type {
+  CapturedCase,
+  EslintCaseVerdict,
+  NonEmptyCapturedCases,
+} from "./types.ts";
 
 const isClearCachesFunction = (value: unknown): value is () => void =>
   typeof value === "function";
@@ -50,44 +55,33 @@ const safeRealpath = async (targetPath: string): Promise<string> => {
   }
 };
 
+export const classifyEslintMessages = (
+  messages: readonly Linter.LintMessage[],
+  eslintRuleId: string,
+): "clean" | "report" | "parse-error" => {
+  if (messages.some((message) => message.fatal === true)) {
+    return "parse-error";
+  }
+  return messages.some((message) => message.ruleId === eslintRuleId)
+    ? "report"
+    : "clean";
+};
+
 interface TypeAwareGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly eslintRuleId: string;
   readonly plugins: Record<string, ESLint.Plugin>;
 }
 
-export interface TypeAwareGroupResult {
-  readonly configErrorHashes: ReadonlySet<string>;
-  readonly parseErrorHashes: ReadonlySet<string>;
-  readonly reportedHashes: ReadonlySet<string>;
-}
-
-const recordFileMessages = (
-  result: ESLint.LintResult,
-  hash: string,
-  options: {
-    readonly eslintRuleId: string;
-    readonly parseErrorHashes: Set<string>;
-    readonly reportedHashes: Set<string>;
-  },
-): void => {
-  if (result.messages.some((message) => message.fatal === true)) {
-    options.parseErrorHashes.add(hash);
-  }
-  if (
-    result.messages.some((message) => message.ruleId === options.eslintRuleId)
-  ) {
-    options.reportedHashes.add(hash);
-  }
-};
-
-const collectLintResults = async (
+const collectTypeAwareVerdicts = async (
   results: readonly ESLint.LintResult[],
   workspace: FixtureWorkspace,
   eslintRuleId: string,
-) => {
-  const reportedHashes = new Set<string>();
-  const parseErrorHashes = new Set<string>();
+): Promise<readonly EslintCaseVerdict[]> => {
+  const verdicts: EslintCaseVerdict[] = Array.from(
+    { length: workspace.rows.length },
+    () => "clean",
+  );
   const resolvedPaths = await Promise.all(
     results.map(async (result) => safeRealpath(result.filePath)),
   );
@@ -95,19 +89,18 @@ const collectLintResults = async (
     const resolved = resolvedPaths[index];
     const row = resolved == null ? undefined : workspace.resolveRow(resolved);
     if (row != null) {
-      recordFileMessages(result, row.testCase.caseHash, {
+      verdicts[row.index] = classifyEslintMessages(
+        result.messages,
         eslintRuleId,
-        parseErrorHashes,
-        reportedHashes,
-      });
+      );
     }
   }
-  return { parseErrorHashes, reportedHashes };
+  return verdicts;
 };
 
 export const runTypeAwareEslintGroup = async (
   input: TypeAwareGroupInput,
-): Promise<TypeAwareGroupResult> => {
+): Promise<readonly EslintCaseVerdict[]> => {
   const [firstCase] = input.cases;
   let workspace: FixtureWorkspace | null = null;
 
@@ -145,18 +138,13 @@ export const runTypeAwareEslintGroup = async (
     const results = await eslint.lintFiles(
       workspace.rows.map((row) => row.fullPath),
     );
-    const collected = await collectLintResults(
+    return await collectTypeAwareVerdicts(
       results,
       workspace,
       input.eslintRuleId,
     );
-    return { ...collected, configErrorHashes: new Set() };
   } catch {
-    return {
-      configErrorHashes: new Set(input.cases.map((item) => item.caseHash)),
-      parseErrorHashes: new Set(),
-      reportedHashes: new Set(),
-    };
+    return input.cases.map(() => "config-error");
   } finally {
     clearTsParserCaches?.();
     await workspace?.cleanup();

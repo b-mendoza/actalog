@@ -6,7 +6,8 @@ import process from "node:process";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
-import type { NonEmptyCapturedCases } from "./types.ts";
+import { createOxlintLauncher } from "./parity-test-helpers.ts";
+import type { CapturedCase } from "./types.ts";
 
 const sourceModePlugin = vi.hoisted(() => ({ path: null as string | null }));
 
@@ -14,8 +15,8 @@ vi.mock(import("./oxlint-source-mode.ts"), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    buildSourceModeOxlintConfig: (tracker) => {
-      const config = original.buildSourceModeOxlintConfig(tracker);
+    buildSourceModeOxlintConfig: (rows) => {
+      const config = original.buildSourceModeOxlintConfig(rows);
       return sourceModePlugin.path == null || !("jsPlugins" in config)
         ? config
         : { ...config, jsPlugins: [sourceModePlugin.path] };
@@ -23,8 +24,26 @@ vi.mock(import("./oxlint-source-mode.ts"), async (importOriginal) => {
   };
 });
 
+const PARSE_AND_REPORT_LAUNCHER = `#!/bin/sh
+printf '%s\\n' '{"diagnostics":[{"filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-1/case.mjs"},{"filename":"case-1/case.mjs"}],"number_of_files":2}'
+`;
+
+const makeCase = (
+  caseHash: string,
+  code: string,
+  extra: Partial<CapturedCase> = {},
+): CapturedCase => ({
+  caseHash,
+  code,
+  hasCustomParser: false,
+  kind: "valid",
+  options: [],
+  rule: "no-var",
+  ...extra,
+});
+
 describe("oxlint runner", () => {
-  it("reports a marker plugin load failure as a runner error", async () => {
+  it("throws a runner error when the marker plugin fails to load", async () => {
     const directory = await mkdtemp(
       path.join(os.tmpdir(), "oxlint-parity-missing-plugin-"),
     );
@@ -34,256 +53,212 @@ describe("oxlint runner", () => {
       await rm(directory, { force: true, recursive: true });
     });
 
-    const result = await runOxlintOnGroup({
-      cases: [
-        {
-          caseHash: "module-export",
-          code: "export const ok = 1;\n",
-          filename: "fixture.js",
-          hasCustomParser: false,
-          kind: "valid" as const,
-          options: [],
-          rule: "no-var",
-        },
-      ],
-      eslintRuleId: "no-var",
-      oxlintRuleId: "no-var",
-      typeAware: false,
-    });
-
-    expect(result.status).toBe("error");
-    expect(result.errorMessage).toContain("Failed to load JS plugin");
+    await expect(
+      runOxlintOnGroup({
+        cases: [
+          makeCase("module-export", "export const ok = 1;\n", {
+            filename: "fixture.js",
+          }),
+        ],
+        eslintRuleId: "no-var",
+        oxlintRuleId: "no-var",
+        typeAware: false,
+      }),
+    ).rejects.toThrow("Failed to load JS plugin");
   });
 
   it("finds the type-aware linter without pnpm's PATH", async () => {
     vi.stubEnv("PATH", path.dirname(process.execPath));
-    const testCase = {
-      caseHash: "await-string",
-      code: 'await "not a promise";',
-      hasCustomParser: false,
-      kind: "invalid" as const,
-      options: [],
-      rule: "typescript/await-thenable",
-    };
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
 
     const result = await runOxlintOnGroup({
-      cases: [testCase],
-      oxlintRuleId: testCase.rule,
+      cases: [
+        makeCase("await-string", 'await "not a promise";', {
+          kind: "invalid",
+          rule: "typescript/await-thenable",
+        }),
+      ],
+      oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });
 
-    expect(result.status).toBe("ok");
-    expect(result.reportedHashes.has(testCase.caseHash)).toBe(true);
+    expect(result).toEqual({
+      outcomes: [{ verdict: "report" }],
+      status: "ok",
+    });
   });
 
   it("isolates an unsupported rule option as a reported status instead of crashing", async () => {
-    const testCase = {
-      caseHash: "unsupported-opt-case",
-      code: "var x = 1;\n",
-      hasCustomParser: false,
-      kind: "invalid" as const,
-      options: [{ nonexistentParityOption: true }],
-      rule: "no-var",
-    };
-
     const result = await runOxlintOnGroup({
-      cases: [testCase],
+      cases: [
+        makeCase("unsupported-opt-case", "var x = 1;\n", {
+          kind: "invalid",
+          options: [{ nonexistentParityOption: true }],
+        }),
+      ],
       oxlintRuleId: "no-var",
       typeAware: false,
     });
 
     expect(result.status).toBe("unsupported-option");
-    expect(result.errorMessage ?? "").toContain("no-var");
-    expect(result.reportedHashes.size).toBe(0);
+    expect.assert(result.status === "unsupported-option");
+    expect(result.errorMessage).toContain("no-var");
   });
 
   it("reports rule diagnostics when options are valid", async () => {
-    const validCase = {
-      caseHash: "valid-const",
-      code: "const x = 1;\n",
-      hasCustomParser: false,
-      kind: "valid" as const,
-      options: [],
-      rule: "no-var",
-    };
-    const invalidCase = {
-      caseHash: "invalid-var",
-      code: "var x = 1;\n",
-      hasCustomParser: false,
-      kind: "invalid" as const,
-      options: [],
-      rule: "no-var",
-    };
-
     const result = await runOxlintOnGroup({
-      cases: [validCase, invalidCase],
+      cases: [
+        makeCase("valid-const", "const x = 1;\n"),
+        makeCase("invalid-var", "var x = 1;\n", { kind: "invalid" }),
+      ],
       oxlintRuleId: "no-var",
       typeAware: false,
     });
 
-    expect(result.status).toBe("ok");
-    expect(result.reportedHashes.has("valid-const")).toBe(false);
-    expect(result.reportedHashes.has("invalid-var")).toBe(true);
+    expect(result).toEqual({
+      outcomes: [
+        { observedSourceMode: "module", verdict: "clean" },
+        { observedSourceMode: "module", verdict: "report" },
+      ],
+      status: "ok",
+    });
+  });
+
+  it("keeps parse-error above report regardless of diagnostic order", async () => {
+    const oxlintBin = await createOxlintLauncher(
+      PARSE_AND_REPORT_LAUNCHER,
+      onTestFinished,
+    );
+
+    const result = await runOxlintOnGroup({
+      cases: [
+        makeCase("parse-then-report", "var a = 1;\n", { kind: "invalid" }),
+        makeCase("report-then-parse", "var b = 1;\n", { kind: "invalid" }),
+      ],
+      oxlintBin,
+      oxlintRuleId: "no-var",
+      typeAware: false,
+    });
+
+    expect(result).toEqual({
+      outcomes: [
+        { observedSourceMode: "module", verdict: "parse-error" },
+        { observedSourceMode: "module", verdict: "parse-error" },
+      ],
+      status: "ok",
+    });
   });
 
   it("stages unnamed plain JavaScript using the resolved module, commonjs, or script extension", async () => {
-    const cases: NonEmptyCapturedCases = [
-      {
-        caseHash: "default-module",
-        code: "var defaultMod = 1;\n",
-        hasCustomParser: false,
-        kind: "valid" as const,
-        options: [],
-        rule: "no-implicit-globals",
-      },
-      {
-        caseHash: "explicit-module",
-        code: "var explicitMod = 1;\n",
-        hasCustomParser: false,
-        kind: "valid" as const,
-        options: [],
-        rule: "no-implicit-globals",
-        sourceType: "module" as const,
-      },
-      {
-        caseHash: "explicit-commonjs",
-        code: "var cjsVar = 1;\n",
-        hasCustomParser: false,
-        kind: "valid" as const,
-        options: [],
-        rule: "no-implicit-globals",
-        sourceType: "commonjs" as const,
-      },
-      {
-        caseHash: "explicit-script",
-        code: "var scriptVar = 1;\n",
-        hasCustomParser: false,
-        kind: "invalid" as const,
-        options: [],
-        rule: "no-implicit-globals",
-        sourceType: "script" as const,
-      },
-    ];
-
-    const result = await runOxlintOnGroup({
-      cases,
-      oxlintRuleId: "no-implicit-globals",
-      typeAware: false,
-    });
-
-    expect(result.status).toBe("ok");
-    expect(result.reportedHashes.has("default-module")).toBe(false);
-    expect(result.reportedHashes.has("explicit-module")).toBe(false);
-    expect(result.reportedHashes.has("explicit-commonjs")).toBe(false);
-    expect(result.reportedHashes.has("explicit-script")).toBe(true);
-  });
-
-  it("returns an error when Oxlint omits a staged fixture from its linted file count", async () => {
+    const rule = "no-implicit-globals";
     const result = await runOxlintOnGroup({
       cases: [
-        {
-          caseHash: "mixed-case",
-          code: "",
-          filename: "FILE.TS",
-          hasCustomParser: false,
-          kind: "invalid" as const,
-          options: [],
-          rule: "unicorn/no-empty-file",
-        },
-        {
-          caseHash: "lowercase-ok",
-          code: "export const ok = 1;\n",
-          filename: "ok.ts",
-          hasCustomParser: false,
-          kind: "valid" as const,
-          options: [],
-          rule: "unicorn/no-empty-file",
-        },
+        makeCase("default-module", "var defaultMod = 1;\n", { rule }),
+        makeCase("explicit-module", "var explicitMod = 1;\n", {
+          rule,
+          sourceType: "module",
+        }),
+        makeCase("explicit-commonjs", "var cjsVar = 1;\n", {
+          rule,
+          sourceType: "commonjs",
+        }),
+        makeCase("explicit-script", "var scriptVar = 1;\n", {
+          kind: "invalid",
+          rule,
+          sourceType: "script",
+        }),
       ],
-      oxlintRuleId: "unicorn/no-empty-file",
+      oxlintRuleId: rule,
       typeAware: false,
     });
 
-    expect(result.status).toBe("error");
-    expect(result.errorMessage).toContain(
-      "Oxlint linted 1 of 2 staged fixture files",
-    );
+    expect(result).toEqual({
+      outcomes: [
+        { observedSourceMode: "module", verdict: "clean" },
+        { observedSourceMode: "module", verdict: "clean" },
+        { observedSourceMode: "commonjs", verdict: "clean" },
+        { observedSourceMode: "script", verdict: "report" },
+      ],
+      status: "ok",
+    });
+  });
+
+  it("throws when Oxlint omits a staged fixture from its linted file count", async () => {
+    const rule = "unicorn/no-empty-file";
+    await expect(
+      runOxlintOnGroup({
+        cases: [
+          makeCase("mixed-case", "", {
+            filename: "FILE.TS",
+            kind: "invalid",
+            rule,
+          }),
+          makeCase("lowercase-ok", "export const ok = 1;\n", {
+            filename: "ok.ts",
+            rule,
+          }),
+        ],
+        oxlintRuleId: rule,
+        typeAware: false,
+      }),
+    ).rejects.toThrow("Oxlint linted 1 of 2 staged fixture files");
   });
 
   it("preserves HEAD staging suffixes for nonempty explicit filenames like fixture.vue", async () => {
+    const rule = "no-implicit-globals";
     const result = await runOxlintOnGroup({
       cases: [
-        {
-          caseHash: "vue-no-mode",
-          code: "var v = 1;\n",
+        makeCase("vue-no-mode", "var v = 1;\n", {
           filename: "fixture.vue",
-          hasCustomParser: false,
-          kind: "invalid" as const,
-          options: [],
-          rule: "no-implicit-globals",
-        },
-        {
-          caseHash: "vue-module",
-          code: "var v = 1;\n",
+          kind: "invalid",
+          rule,
+        }),
+        makeCase("vue-module", "var v = 1;\n", {
           filename: "fixture.vue",
-          hasCustomParser: false,
-          kind: "valid" as const,
-          options: [],
-          rule: "no-implicit-globals",
-          sourceType: "module" as const,
-        },
+          rule,
+          sourceType: "module",
+        }),
       ],
-      oxlintRuleId: "no-implicit-globals",
+      oxlintRuleId: rule,
       typeAware: false,
     });
 
-    expect(result.status).toBe("ok");
-    expect(result.reportedHashes.has("vue-no-mode")).toBe(true);
-    expect(result.reportedHashes.has("vue-module")).toBe(false);
-    expect(result.observedSourceModes.get("vue-no-mode")).toBe("script");
-    expect(result.observedSourceModes.get("vue-module")).toBe("module");
+    expect(result).toEqual({
+      outcomes: [
+        { observedSourceMode: "script", verdict: "report" },
+        { observedSourceMode: "module", verdict: "clean" },
+      ],
+      status: "ok",
+    });
   });
 
   it("distinguishes missing plain-JS markers from ineligible fixtures without counting markers as rule reports", async () => {
     const result = await runOxlintOnGroup({
       cases: [
-        {
-          caseHash: "suppressed-js",
-          code: "/* oxlint-disable */\nexport const ok = 1;\n",
-          filename: "suppressed.js",
-          hasCustomParser: false,
-          kind: "valid" as const,
-          options: [],
-          rule: "no-var",
-        },
-        {
-          caseHash: "plain-module-js",
-          code: "export const ok = 1;\n",
+        makeCase(
+          "suppressed-js",
+          "/* oxlint-disable */\nexport const ok = 1;\n",
+          { filename: "suppressed.js" },
+        ),
+        makeCase("plain-module-js", "export const ok = 1;\n", {
           filename: "plain.js",
-          hasCustomParser: false,
-          kind: "valid" as const,
-          options: [],
-          rule: "no-var",
-        },
-        {
-          caseHash: "ineligible-ts",
-          code: "const ok = 1;\n",
-          filename: "typed.ts",
-          hasCustomParser: false,
-          kind: "valid" as const,
-          options: [],
-          rule: "no-var",
-        },
+        }),
+        makeCase("ineligible-ts", "const ok = 1;\n", { filename: "typed.ts" }),
       ],
       oxlintRuleId: "no-var",
       typeAware: false,
     });
 
-    expect(result.status).toBe("ok");
-    expect(result.reportedHashes.size).toBe(0);
-    expect(result.observedSourceModes.get("suppressed-js")).toBe("missing");
-    expect(result.observedSourceModes.get("plain-module-js")).toBe("module");
-    expect(result.observedSourceModes.has("ineligible-ts")).toBe(false);
+    expect(result).toEqual({
+      outcomes: [
+        { observedSourceMode: "missing", verdict: "clean" },
+        { observedSourceMode: "module", verdict: "clean" },
+        { verdict: "clean" },
+      ],
+      status: "ok",
+    });
   });
 
   it("reports typed diagnostics for a staged .js fixture resolved through tsconfig paths", async () => {
@@ -299,20 +274,19 @@ describe("oxlint runner", () => {
       "export declare const value: number;\n",
       "utf-8",
     );
-    const testCase = {
-      caseHash: "typed-js-paths",
-      code: 'import { value } from "parity-non-thenable";\nexport async function run() {\n  await value;\n}\n',
-      filename: "fixture.js",
-      hasCustomParser: false,
-      kind: "invalid" as const,
-      options: [],
-      rule: "typescript/await-thenable",
-    };
 
     const result = await runOxlintOnGroup({
-      cases: [testCase],
-      defaultTs: true,
-      eslintRuleId: "@typescript-eslint/await-thenable",
+      cases: [
+        makeCase(
+          "typed-js-paths",
+          'import { value } from "parity-non-thenable";\nexport async function run() {\n  await value;\n}\n',
+          {
+            filename: "fixture.js",
+            kind: "invalid",
+            rule: "typescript/await-thenable",
+          },
+        ),
+      ],
       compilerOptions: {
         module: "esnext",
         moduleResolution: "bundler",
@@ -320,13 +294,15 @@ describe("oxlint runner", () => {
           "parity-non-thenable": [declarationPath],
         },
       },
+      defaultTs: true,
+      eslintRuleId: "@typescript-eslint/await-thenable",
       oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });
 
-    expect(result.status).toBe("ok");
-    expect(result.parseErrorHashes.size).toBe(0);
-    expect(result.reportedHashes.has("typed-js-paths")).toBe(true);
-    expect(result.reportedHashes.size).toBe(1);
+    expect(result).toEqual({
+      outcomes: [{ verdict: "report" }],
+      status: "ok",
+    });
   });
 });

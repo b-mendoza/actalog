@@ -32,6 +32,14 @@ const TWO_VALID_NO_VAR_FILES = {
       'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: ["const first = 1;", "const second = 2;"], invalid: [] });',
   },
 };
+const PARSE_ERROR_WITHOUT_MARKER_LAUNCHER = `#!/bin/sh\nprintf '%s\\n' '{"diagnostics":[{"filename":"case-0/fixture.js"}],"number_of_files":1}'\n`;
+const PLAIN_JS_MODULE_NO_VAR_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ filename: "fixture.js", code: "export const ok = 1;", languageOptions: { sourceType: "module" } }], invalid: [] });',
+  },
+};
+
 const REPLAY_SCOPE_SCENARIOS = [
   {
     captured: 6,
@@ -284,5 +292,36 @@ describe("oxlint-parity replay scope", () => {
     await expect(runPromise).rejects.toThrow(
       "Oxlint linted 1 of 2 staged fixture files",
     );
+  });
+
+  it("keeps a plain-JS fixture with a missing marker and Oxlint parse error as a generic skip", async () => {
+    const oxlintBin = await createOxlintLauncher(
+      PARSE_ERROR_WITHOUT_MARKER_LAUNCHER,
+      onTestFinished,
+    );
+
+    const report = await runInProcessParity({
+      filesByPlugin: PLAIN_JS_MODULE_NO_VAR_FILES,
+      oxlintBin,
+      rules: { "no-var": "error" },
+    });
+
+    expect(report.evaluation.shouldFail).toBe(false);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 1, compared: 0, plugin: "eslint", skipped: 1 },
+    ]);
+    expect(report.ruleResults).toEqual([
+      {
+        comparedCount: 0,
+        eslintRuleId: "no-var",
+        findings: [],
+        matchingOptionComparedCount: 0,
+        oxlintRuleId: "no-var",
+        plugin: "eslint",
+        skippedCount: 1,
+        unsupportedOptionGroups: [],
+        unsupportedScopeSkips: [],
+      },
+    ]);
   });
 });

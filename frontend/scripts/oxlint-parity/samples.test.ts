@@ -107,16 +107,15 @@ describe("known Oxlint parity samples", () => {
         rule: sample.oxlintRule,
       };
 
-      const eslintResult = runEslintOnCase({
+      const eslintVerdict = runEslintOnCase({
         eslintRuleId: sample.eslintRule,
         testCase,
-        typeAware: false,
       });
 
       expect(
-        eslintResult,
+        eslintVerdict,
         `Expected a clean ESLint run with a ${sample.eslintRule} diagnostic`,
-      ).toEqual({ parseError: false, reported: true });
+      ).toBe("report");
 
       const oxlintGroup = await runOxlintOnGroup({
         cases: [testCase],
@@ -124,21 +123,15 @@ describe("known Oxlint parity samples", () => {
         typeAware: false,
       });
 
-      const expectedStatus =
-        sample.expectedOxlint === "miss" ? "ok" : "unsupported-option";
-      expect(
-        oxlintGroup.status,
-        `Unexpected Oxlint status for ${sample.id}: ${oxlintGroup.errorMessage ?? ""}`,
-      ).toBe(expectedStatus);
+      const expectedOutcome =
+        sample.expectedOxlint === "unsupported-option"
+          ? { status: "unsupported-option" }
+          : { outcomes: [{ verdict: "clean" }], status: "ok" };
 
       expect(
-        oxlintGroup.parseErrorHashes.has(sample.id),
-        `Oxlint could not parse sample ${sample.id}`,
-      ).toBe(false);
-      expect(
-        oxlintGroup.reportedHashes.has(sample.id),
-        `Oxlint now reports ${sample.oxlintRule} on sample ${sample.id}; ownership could move back from ${sample.eslintRule} to Oxlint`,
-      ).toBe(false);
+        oxlintGroup,
+        `Unexpected Oxlint outcome for ${sample.oxlintRule} on sample ${sample.id}`,
+      ).toMatchObject(expectedOutcome);
     },
   );
 });
