@@ -47,11 +47,6 @@ for (const block of [config, ...(config.overrides ?? [])]) {
       ([rule]) => !Object.hasOwn(ESLINT_ONLY_RULES, rule),
     ),
   );
-  // The native rule takes no options. The ESLint rule sets fixable: false.
-  const noFocusedTests = block.rules["vitest/no-focused-tests"];
-  if (Array.isArray(noFocusedTests)) {
-    block.rules["vitest/no-focused-tests"] = noFocusedTests[0];
-  }
 }
 if (config.overrides != null) {
   // An override without rules can still set env or globals. Keep it.
