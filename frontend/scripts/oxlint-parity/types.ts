@@ -41,20 +41,6 @@ export type SourceEntry = z.output<typeof sourceEntrySchema>;
 
 export const sourcesConfigSchema = z.array(sourceEntrySchema);
 
-const knownMissSampleSchema = z.object({
-  // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Code snippets preserve leading and trailing whitespace.
-  code: z.string(),
-  description: z.string().trim().min(1),
-  eslintRule: z.string().trim().min(1),
-  expectedOxlint: z.enum(["miss", "unsupported-option"]),
-  filename: z.string().trim().min(1),
-  id: z.string().trim().min(1),
-  options: z.array(z.json()),
-  oxlintRule: z.string().trim().min(1),
-});
-
-export const knownMissSamplesSchema = z.array(knownMissSampleSchema);
-
 const acceptedDifferenceEntrySchema = z.object({
   caseHash: z.string().trim().min(1),
   reason: z.string().trim().min(1),
