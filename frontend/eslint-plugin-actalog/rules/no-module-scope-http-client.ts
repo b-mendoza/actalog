@@ -182,8 +182,7 @@ export default defineRule({
   create(context) {
     if (isTestFile(context.filename)) return {};
     const moduleCalls: TSESTree.CallExpression[] = [];
-    const unconditionalCreators = new Set<TSESTree.Node>();
-    const factoryDefaults = new Map<TSESTree.Node, FactoryDefault[]>();
+    const factorySites = new Map<TSESTree.Node, Array<FactoryDefault | null>>();
     return {
       CallExpression(node) {
         const owner = functionOwner(node);
@@ -195,31 +194,22 @@ export default defineRule({
         if (owner.generator && isWithin(node, owner.body)) return;
         if (!isClientFactory(node.callee, context)) return;
 
-        const factoryDefault = getFactoryDefault(node, owner.params);
-        if (factoryDefault == null) {
-          unconditionalCreators.add(owner);
-        } else {
-          const defaults = factoryDefaults.get(owner) ?? [];
-          defaults.push(factoryDefault);
-          factoryDefaults.set(owner, defaults);
-        }
+        const sites = factorySites.get(owner) ?? [];
+        sites.push(getFactoryDefault(node, owner.params));
+        factorySites.set(owner, sites);
       },
       "Program:exit"() {
         for (const node of moduleCalls) {
           const wrapper = getLocalFunction(node.callee, context);
           const doesCallFactoryThroughWrapper =
             wrapper != null &&
-            (unconditionalCreators.has(wrapper) ||
-              factoryDefaults
-                .get(wrapper)
-                ?.some(
-                  (factoryDefault) =>
-                    !canSkipParameterDefault(
-                      node.arguments,
-                      factoryDefault,
-                      context,
-                    ),
-                ) === true);
+            factorySites
+              .get(wrapper)
+              ?.some(
+                (site) =>
+                  site == null ||
+                  !canSkipParameterDefault(node.arguments, site, context),
+              ) === true;
           if (
             !doesCallFactoryThroughWrapper &&
             !isClientFactory(node.callee, context)
