@@ -1,6 +1,6 @@
 /**
  * Oxlint owns native rules, including ESLint rules registered under aliases.
- * ESLint owns JS-plugin rules and the exceptions in ESLINT_ONLY_RULES.
+ * ESLint owns JS-plugin rules and the exceptions in eslint-config/eslint-only-rules.json.
  */
 import path from "node:path";
 
