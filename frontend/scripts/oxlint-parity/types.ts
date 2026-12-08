@@ -318,6 +318,20 @@ export const parseCaseJsonOptions = (
   }
 };
 
+const captureFileTargetSchema = z.object({
+  filePath: z.string().trim().min(1),
+  ruleName: z.string().trim().min(1),
+});
+export type CaptureFileTarget = z.output<typeof captureFileTargetSchema>;
+
+export const captureRequestSchema = z.object({
+  adapter: z.string().trim().min(1),
+  files: z.array(captureFileTargetSchema).readonly(),
+  fixturesRootDir: z.string().trim().optional(),
+  sourceRoot: z.string().trim().min(1),
+});
+export type CaptureRequest = z.output<typeof captureRequestSchema>;
+
 const captureFailureKindSchema = z.enum(["load-error", "unsupported-options"]);
 
 const captureFailureSchema = z.object({

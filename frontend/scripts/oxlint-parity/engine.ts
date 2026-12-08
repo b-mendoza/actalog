@@ -8,7 +8,6 @@ import {
 import { evaluateRuleCases } from "./evaluate-rule.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
-import type { CaptureFileTarget } from "./recorder.ts";
 import { captureFromFiles } from "./recorder.ts";
 import type { PreparedUpstreamSource } from "./sources.ts";
 import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
@@ -16,6 +15,7 @@ import type {
   AcceptedDifferences,
   CapturedCase,
   CaptureFailure,
+  CaptureFileTarget,
   ParityEvaluation,
   PluginCoverage,
   RuleParityResult,
