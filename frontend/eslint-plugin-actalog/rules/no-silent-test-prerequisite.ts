@@ -147,19 +147,16 @@ export default defineRule({
   create(context) {
     if (!isTestFile(context.filename)) return {};
     return {
-      ReturnStatement(node) {
+      "IfStatement > ReturnStatement.consequent, IfStatement > BlockStatement.consequent > ReturnStatement"(
+        node: TSESTree.ReturnStatement,
+      ) {
         if (node.argument != null) return;
-        const consequent =
-          node.parent.type === AST_NODE_TYPES.BlockStatement
-            ? node.parent
-            : node;
-        const ifStatement = consequent.parent;
-        if (
-          ifStatement.type !== AST_NODE_TYPES.IfStatement ||
-          ifStatement.consequent !== consequent
-        ) {
-          return;
-        }
+        const { parent } = node;
+        const ifStatement =
+          parent.type === AST_NODE_TYPES.BlockStatement
+            ? parent.parent
+            : parent;
+        if (ifStatement.type !== AST_NODE_TYPES.IfStatement) return;
         const testApi = getEnclosingTestApi(node, context);
         if (testApi == null) return;
         context.report({
