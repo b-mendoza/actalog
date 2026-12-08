@@ -1,6 +1,10 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import {
+  getDirectBindingProperty,
+  resolveBinding,
+} from "./binding-resolution.ts";
 import type { RuleContext } from "./type-queries.ts";
 import { getMemberName, isModuleExport } from "./type-queries.ts";
 import {
@@ -8,7 +12,6 @@ import {
   getConstDeclaratorInitializer,
   getHttpPropertyName,
   getRawPropertyName,
-  getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
   isTestFile,
@@ -115,19 +118,6 @@ const getHttpImportModuleKind = (source: string): HttpBindingKind | null => {
   return source.startsWith("#/shared/libs/ky/") ? "factory-module" : null;
 };
 
-const getDirectBindingProperty = (
-  binding: TSESTree.Node,
-  pattern: TSESTree.BindingName,
-) => {
-  const property = binding.parent;
-  return pattern.type === AST_NODE_TYPES.ObjectPattern &&
-    property?.type === AST_NODE_TYPES.Property &&
-    property.value === binding &&
-    property.parent === pattern
-    ? property
-    : null;
-};
-
 const getDestructuredHttpKind = (
   definition: TSESLint.Scope.Definition,
   context: RuleContext,
@@ -139,24 +129,6 @@ const getDestructuredHttpKind = (
   if (property == null) return null;
   const objectKind = getHttpBindingKind(declaration.init, context, seen);
   return readHttpProperty(objectKind, property, context);
-};
-
-const getHttpVariableKind = (
-  variable: TSESLint.Scope.Variable,
-  context: RuleContext,
-  seen: Set<TSESLint.Scope.Variable>,
-): HttpBindingKind | null => {
-  for (const definition of variable.defs) {
-    const imported = getHttpImportKind(definition, context);
-    if (imported != null) return imported;
-    const initializer = getConstDeclaratorInitializer(definition);
-    if (initializer != null) {
-      return getHttpBindingKind(initializer, context, seen);
-    }
-    const destructured = getDestructuredHttpKind(definition, context, seen);
-    if (destructured != null) return destructured;
-  }
-  return null;
 };
 
 const readHttpProperty = (
@@ -194,10 +166,18 @@ export const getHttpBindingKind = (
     return readHttpProperty(objectKind, node, context);
   }
   if (node.type !== AST_NODE_TYPES.Identifier) return null;
-  const variable = getReferencedVariable(node, context.sourceCode);
-  if (variable == null || seen.has(variable)) return null;
-  seen.add(variable);
-  return getHttpVariableKind(variable, context, seen);
+  return resolveBinding(
+    node,
+    { sourceCode: context.sourceCode, seen },
+    (definition) => {
+      const imported = getHttpImportKind(definition, context);
+      if (imported != null) return imported;
+      const initializer = getConstDeclaratorInitializer(definition);
+      return initializer == null
+        ? (getDestructuredHttpKind(definition, context, seen) ?? undefined)
+        : getHttpBindingKind(initializer, context, seen);
+    },
+  );
 };
 
 export const getHttpRequestKind = (

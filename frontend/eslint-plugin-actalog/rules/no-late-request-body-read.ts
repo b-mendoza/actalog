@@ -2,6 +2,10 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import ts from "typescript";
 
+import {
+  getDirectBindingProperty,
+  resolveBinding,
+} from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
 import type { RuleContext } from "../type-queries.ts";
 import {
@@ -129,31 +133,18 @@ const isRuntimeNamespaceImport = (
   );
 };
 
-const getDirectBindingKey = (
-  pattern: TSESTree.BindingName,
-  binding: TSESTree.Node,
-): TSESTree.Node | null => {
-  const property = binding.parent;
-  return pattern.type === AST_NODE_TYPES.ObjectPattern &&
-    property?.type === AST_NODE_TYPES.Property &&
-    property.value === binding &&
-    property.parent === pattern &&
-    !property.computed
-    ? property.key
-    : null;
-};
-
 const isDestructuredViExport = (
   declaration: TSESTree.VariableDeclarator,
   binding: TSESTree.Node,
   context: RuleContext,
 ): boolean => {
-  const key = getDirectBindingKey(declaration.id, binding);
+  const property = getDirectBindingProperty(binding, declaration.id);
   return (
-    key != null &&
+    property != null &&
+    !property.computed &&
     declaration.init != null &&
     isRuntimeNamespaceImport(declaration.init, context.sourceCode) &&
-    isModuleExport(key, context, VITEST_VI)
+    isModuleExport(property.key, context, VITEST_VI)
   );
 };
 
@@ -162,23 +153,23 @@ const getRecordReferenceKind = (
   context: RuleContext,
   seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
-  const variable = getReferencedVariable(node, context.sourceCode);
-  if (variable == null || seen.has(variable)) return null;
-  seen.add(variable);
-  for (const definition of variable.defs) {
-    const imported = getImportKind(definition);
-    if (imported != null) return imported;
-    const declaration = getConstDeclarator(definition);
-    if (declaration?.init == null) continue;
-    return isDestructuredViExport(declaration, definition.name, context)
-      ? "vi"
-      : getPatternKind(
-          declaration.id,
-          definition.name,
-          getRecordKind(declaration.init, context, seen),
-        );
-  }
-  return null;
+  return resolveBinding(
+    node,
+    { sourceCode: context.sourceCode, seen },
+    (definition) => {
+      const imported = getImportKind(definition);
+      if (imported != null) return imported;
+      const declaration = getConstDeclarator(definition);
+      if (declaration?.init == null) return;
+      return isDestructuredViExport(declaration, definition.name, context)
+        ? "vi"
+        : getPatternKind(
+            declaration.id,
+            definition.name,
+            getRecordKind(declaration.init, context, seen),
+          );
+    },
+  );
 };
 
 const isRecordWrapper = (node: TSESTree.Node) =>

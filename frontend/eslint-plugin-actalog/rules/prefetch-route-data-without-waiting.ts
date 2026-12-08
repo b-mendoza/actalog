@@ -1,6 +1,7 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils, TSESLint } from "@typescript-eslint/utils";
 
+import { resolveBinding } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
 import type { RuleContext } from "../type-queries.ts";
@@ -10,7 +11,6 @@ import {
   getConstDeclarator,
   getHttpPropertyName,
   getPatternPath,
-  getReferencedVariable,
   getStaticPropertyName,
   isGlobal,
   isTransparentExpression,
@@ -101,15 +101,13 @@ const getContextPath = (
     const key = getStaticPropertyName(node);
     return key == null ? null : appendPath(source, [key]);
   }
-  if (node.type !== AST_NODE_TYPES.Identifier) return null;
-  const variable = getReferencedVariable(node, options.sourceCode);
-  if (variable == null || options.seen.has(variable)) return null;
-  options.seen.add(variable);
-  for (const definition of variable.defs) {
-    const path = getDefinitionPath(definition, options);
-    if (path != null) return path;
-  }
-  return null;
+  return node.type === AST_NODE_TYPES.Identifier
+    ? resolveBinding(
+        node,
+        options,
+        (definition) => getDefinitionPath(definition, options) ?? undefined,
+      )
+    : null;
 };
 
 const getDefinitionPath = (
