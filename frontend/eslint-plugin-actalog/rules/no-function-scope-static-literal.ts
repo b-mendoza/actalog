@@ -153,14 +153,8 @@ export default defineRule({
       ArrayExpression: enter,
       Identifier: checkReference,
       JSXIdentifier: checkJsxIdentifier,
-      ThisExpression: blockOpen,
-      Super: blockOpen,
-      YieldExpression: blockOpen,
-      MetaProperty(node) {
-        if (node.meta.name === "new" && node.property.name === "target") {
-          blockOpen();
-        }
-      },
+      "ThisExpression, Super, YieldExpression, MetaProperty[meta.name='new'][property.name='target']":
+        blockOpen,
       "ObjectExpression:exit": exit,
       "ArrayExpression:exit": exit,
       "Program:exit"() {
