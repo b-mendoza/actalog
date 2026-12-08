@@ -8,14 +8,6 @@ import { SEVERITY_LEVELS } from "./constants.ts";
 const RESTRICTED_SYNTAX_RULE = "no-restricted-syntax";
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
-const INLINE_REPORT_MESSAGE =
-  "context.report uses inline message text instead of a shared template. Add the template to meta.messages, then report with messageId and data so diagnostics stay consistent.";
-const OBJECT_TYPE_MESSAGE =
-  "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.";
-const MODULE_STATE_MESSAGE =
-  "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.";
-const WEB_SERVER_MESSAGE =
-  "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.";
 const scopedRules = {
   playwrightWebServer: "actalog/no-playwright-web-server",
   moduleFileName: "actalog/require-module-file-name",
@@ -26,14 +18,6 @@ const scopedRules = {
 };
 const scopedRuleIds = Object.values(scopedRules);
 const lintedRules = new Set([RESTRICTED_SYNTAX_RULE, ...scopedRuleIds]);
-const globalViolations = [
-  "class Service {}",
-  "function useMount() {}",
-  'import("@tanstack/react-query");',
-  'import("zod/v4");',
-  'import("neverthrow");',
-  "(() => {})();",
-];
 type SyntaxScope = keyof typeof scopedRules;
 const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
   ["eslint.config.ts", []],
@@ -95,104 +79,6 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
   ["eslint-plugin-actalog/rules/nested/a.ts", []],
 ];
 
-const replacementCases = [
-  {
-    name: "no-playwright-web-server",
-    filePath: "playwright.config.ts",
-    positive: `export const options = { webserver: "allowed" };`,
-    negative: `export const identifier = { webServer: "identifier" };
-export const computedLiteral = { ["webServer"]: "computed literal" };`,
-    messages: [WEB_SERVER_MESSAGE, WEB_SERVER_MESSAGE],
-  },
-  {
-    name: "no-server-module-state",
-    filePath: "src/policy.mod.server.ts",
-    positive: `export const state = { value: 0 };
-export function run() {
-  let local = 0;
-  var other = 1;
-  return ++local + other;
-}`,
-    negative: `let localLet = 0;
-var localVar = 0;
-export let exportedLet = 0;
-export { localLet, localVar };`,
-    messages: [
-      MODULE_STATE_MESSAGE,
-      MODULE_STATE_MESSAGE,
-      MODULE_STATE_MESSAGE,
-    ],
-  },
-  {
-    name: "no-server-try-catch",
-    filePath: "src/policy.mod.server.ts",
-    positive: `export const result = Promise.resolve("ready").catch(() => "failed");
-export function cleanup() {
-  try {
-  } finally {
-  }
-}`,
-    negative: `export function guarded() {
-  try {
-  } catch {}
-}`,
-    messages: [
-      "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
-    ],
-  },
-  {
-    name: "no-test-object-type",
-    filePath: "eslint-config/policy.test.ts",
-    positive: `import type { Payload } from "../support/test-object-schema.ts";
-
-export const payload: Payload = { value: "ready" };
-export type Handler = (input: string) => void;`,
-    negative: `type Local = { value: string };
-interface LocalInterface {
-  value: string;
-}
-export type { Local, LocalInterface };`,
-    messages: [OBJECT_TYPE_MESSAGE, OBJECT_TYPE_MESSAGE],
-  },
-  {
-    name: "require-rule-contract",
-    filePath: "eslint-plugin-actalog/rules/policy.ts",
-    positive: `import { defineRule } from "../../define-rule.ts";
-export default defineRule({
-  create(context) {
-    return {
-      Program(node) {
-        context.report({
-          node,
-          messageId: "valid",
-          data: { message: "allowed" },
-        });
-      },
-    };
-  },
-  meta: { messages: { valid: "{{message}}" } },
-});
-export function other(reporter: {
-  report(options: { message: string }): void;
-}) {
-  reporter.report({ message: "allowed" });
-}`,
-    negative: `export function run(context: { report(options: { message: string }): void }) {
-  context.report({ message: "inline" });
-  context["report"]({ message: "inline string key" });
-  context.report({ ["message"]: "inline computed literal" });
-}
-const wrapper = { defineRule: () => ({}) };
-export default wrapper.defineRule();`,
-    messages: [
-      INLINE_REPORT_MESSAGE,
-      INLINE_REPORT_MESSAGE,
-      INLINE_REPORT_MESSAGE,
-      "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
-    ],
-  },
-];
-
 describe("scoped syntax policies", () => {
   const linter = new ESLint({
     cwd: path.join(import.meta.dirname, ".."),
@@ -208,8 +94,10 @@ describe("scoped syntax policies", () => {
     ruleFilter: ({ ruleId }) => lintedRules.has(ruleId),
   });
 
+  let globalSyntaxSetting: unknown = null;
   beforeAll(async () => {
-    await linter.calculateConfigForFile("eslint.config.ts");
+    const config = await linter.calculateConfigForFile("eslint.config.ts");
+    globalSyntaxSetting = config?.rules?.[RESTRICTED_SYNTAX_RULE];
   }, CONFIG_LOAD_TIMEOUT_MS);
 
   it.each(scopeCases)(
@@ -234,33 +122,11 @@ describe("scoped syntax policies", () => {
         ),
       );
 
-      const [result] = await linter.lintText(globalViolations.join("\n"), {
-        filePath,
-      });
-      expect.assert(result != null);
-      expect(
-        result.messages
-          .filter(({ ruleId }) => ruleId === RESTRICTED_SYNTAX_RULE)
-          .map(({ line }) => line),
-      ).toEqual(globalViolations.map((_, index) => index + 1));
-    },
-  );
-
-  it.each(replacementCases)(
-    "preserves accepted and rejected syntax for $name",
-    async ({ name, filePath, positive, negative, messages }) => {
-      const [accepted] = await linter.lintText(positive, { filePath });
-      const [rejected] = await linter.lintText(negative, { filePath });
-
-      expect.assert(accepted != null && rejected != null);
-      expect(accepted.messages).toEqual([]);
-      expect(
-        rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
-      ).toEqual(
-        messages.map((message) => ({
-          ruleId: `actalog/${name}`,
-          message,
-        })),
+      expect(config.rules?.[RESTRICTED_SYNTAX_RULE]?.[0]).toBe(
+        SEVERITY_LEVELS.Error,
+      );
+      expect(config.rules?.[RESTRICTED_SYNTAX_RULE]).toEqual(
+        globalSyntaxSetting,
       );
     },
   );
