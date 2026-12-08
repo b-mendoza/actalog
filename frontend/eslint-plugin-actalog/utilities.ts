@@ -109,6 +109,20 @@ export const getHttpPropertyName = (
   return null;
 };
 
+export const getLastDecisiveProperty = (
+  object: TSESTree.ObjectExpression,
+  name: string,
+  readKey: (property: TSESTree.Property) => string | null,
+): TSESTree.Property | null => {
+  for (const property of object.properties.toReversed()) {
+    if (property.type === AST_NODE_TYPES.SpreadElement) return null;
+    const key = readKey(property);
+    if (key == null) return null;
+    if (key === name) return property;
+  }
+  return null;
+};
+
 export const getRuntimeImportDeclaration = (
   definition: TSESLint.Scope.Definition,
 ): TSESTree.ImportDeclaration | null => {

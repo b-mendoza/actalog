@@ -8,6 +8,7 @@ import {
   constValue,
   functionOwner,
   getConstDeclaratorInitializer,
+  getLastDecisiveProperty,
   getRawPropertyName,
   getReferencedVariable,
   getStaticPropertyName,
@@ -25,18 +26,12 @@ const isStrictListen = (
   const [options] = node.arguments;
   if (options?.type !== AST_NODE_TYPES.ObjectExpression) return false;
   // A later spread or dynamic key can override the strict option.
-  const lastOption = options.properties.findLast((property) => {
-    if (property.type === AST_NODE_TYPES.SpreadElement) return true;
-    const key = getRawPropertyName(property.key, property.computed);
-    return key == null || key === "onUnhandledFrame";
-  });
-  if (
-    lastOption?.type !== AST_NODE_TYPES.Property ||
-    getRawPropertyName(lastOption.key, lastOption.computed) !==
-      "onUnhandledFrame"
-  ) {
-    return false;
-  }
+  const lastOption = getLastDecisiveProperty(
+    options,
+    "onUnhandledFrame",
+    ({ key, computed }) => getRawPropertyName(key, computed),
+  );
+  if (lastOption == null) return false;
   const value = constValue(lastOption.value, sourceCode);
   return value.type === AST_NODE_TYPES.Literal && value.value === "error";
 };

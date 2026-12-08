@@ -13,6 +13,7 @@ import {
   constValue,
   functionOwner,
   getHttpPropertyName,
+  getLastDecisiveProperty,
   getReferencedVariable,
   isTestFile,
   isWithin,
@@ -79,19 +80,6 @@ const isDefinedValue = (node: TSESTree.Node, context: RuleContext): boolean => {
   );
 };
 
-const getLastProperty = (
-  object: TSESTree.ObjectExpression,
-  name: string,
-): TSESTree.Property | null => {
-  for (const property of object.properties.toReversed()) {
-    if (property.type === AST_NODE_TYPES.SpreadElement) return null;
-    const key = getHttpPropertyName(property);
-    if (key == null) return null;
-    if (key === name) return property;
-  }
-  return null;
-};
-
 const hasDefinedProperty = (
   argument: TSESTree.Node,
   name: string,
@@ -99,7 +87,7 @@ const hasDefinedProperty = (
 ): boolean => {
   const object = unwrapHttpExpression(argument);
   if (object.type !== AST_NODE_TYPES.ObjectExpression) return false;
-  const property = getLastProperty(object, name);
+  const property = getLastDecisiveProperty(object, name, getHttpPropertyName);
   // A literal prototype setter does not define an own property.
   return (
     property?.kind === "init" &&
