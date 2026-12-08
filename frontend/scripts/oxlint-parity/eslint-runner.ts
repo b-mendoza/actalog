@@ -12,20 +12,13 @@ import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 
 import { runTypeAwareEslintGroup } from "./eslint-type-aware.ts";
+import {
+  buildErrorRuleEntry,
+  normalizeRuleGlobals,
+} from "./fixture-workspace.ts";
 import type { ObservedPlainJsSourceMode } from "./oxlint-source-mode.ts";
 import { shouldEnableJsx, shouldUseTsParser } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
-
-const WRITABLE_GLOBAL_VALUES = new Set<unknown>([
-  true,
-  "writable",
-  "writeable",
-]);
-const READONLY_GLOBAL_VALUES = new Set<unknown>([
-  false,
-  "readonly",
-  "readable",
-]);
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 
@@ -103,25 +96,6 @@ const getRulePluginMap = (
   return plugin == null ? {} : { [pluginName]: plugin };
 };
 
-const normalizeEslintGlobals = (
-  globals?: Readonly<Record<string, unknown>>,
-): Linter.Globals | undefined => {
-  if (globals == null) {
-    return undefined;
-  }
-  const normalized: Linter.Globals = {};
-  for (const [name, value] of Object.entries(globals)) {
-    if (WRITABLE_GLOBAL_VALUES.has(value)) {
-      normalized[name] = "writable";
-    } else if (READONLY_GLOBAL_VALUES.has(value)) {
-      normalized[name] = "readonly";
-    } else if (value === "off") {
-      normalized[name] = "off";
-    }
-  }
-  return Object.keys(normalized).length > 0 ? normalized : undefined;
-};
-
 export interface EslintCaseInput {
   readonly eslintRuleId: string;
   readonly testCase: CapturedCase;
@@ -133,9 +107,6 @@ export interface EslintCaseResult {
   readonly parseError: boolean;
   readonly reported: boolean;
 }
-
-const buildRuleEntry = (options: readonly unknown[]): Linter.RuleEntry =>
-  options.length > 0 ? ["error", ...options] : "error";
 
 const resolveCaseFilename = (
   filename: string | undefined,
@@ -154,7 +125,7 @@ const buildCaseLanguageOptions = (
   testCase: CapturedCase,
   flags: { readonly isJsx: boolean; readonly isTs: boolean },
 ): NonNullable<Linter.Config["languageOptions"]> => {
-  const globals = normalizeEslintGlobals(testCase.globals);
+  const globals = normalizeRuleGlobals(testCase.globals);
   return {
     ecmaVersion: testCase.ecmaVersion ?? "latest",
     ...(globals != null && { globals }),
@@ -190,7 +161,7 @@ const verifyCaseSync = ({
     },
     plugins: getRulePluginMap(eslintRuleId),
     rules: {
-      [eslintRuleId]: buildRuleEntry(testCase.options),
+      [eslintRuleId]: buildErrorRuleEntry(testCase.options),
     },
     ...(testCase.settings != null && { settings: testCase.settings }),
   };
