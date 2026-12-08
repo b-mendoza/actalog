@@ -12,6 +12,7 @@ import {
   parseJsonSettings,
   readRecordProperty,
   sortKeysDeep,
+  UNSUPPORTED_OPTIONS_CAPTURE_REASON,
 } from "./types.ts";
 
 export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
@@ -353,9 +354,9 @@ const buildNormalizedCase = (
   caseObject: UnknownRecord,
   meta: CaseMeta,
 ): NormalizedCaseResult => {
-  const normalizedOptions = parseCaseJsonOptions(caseObject);
-  if (!normalizedOptions.ok) {
-    return { reason: normalizedOptions.reason, status: "rejected" };
+  const options = parseCaseJsonOptions(caseObject);
+  if (options == null) {
+    return { reason: UNSUPPORTED_OPTIONS_CAPTURE_REASON, status: "rejected" };
   }
   const code = typeof caseObject["code"] === "string" ? caseObject["code"] : "";
   const layers = [...meta.testerConfigs, caseObject];
@@ -369,7 +370,6 @@ const buildNormalizedCase = (
     ...extractEditionAndSyntaxMetadata(layers, parserKind),
     ...extractContextMetadata(layers),
   };
-  const { options } = normalizedOptions;
   return {
     capturedCase: {
       ...metadata,

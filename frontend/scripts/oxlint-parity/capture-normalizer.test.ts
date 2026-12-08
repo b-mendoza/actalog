@@ -225,6 +225,29 @@ describe("RuleTester capture normalization and defaults", () => {
     );
   });
 
+  it("rejects proxy-prototype options before toJSON lookup so the next accepted case sees zero trap calls", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    const testFile = path.join(fixtureDirectory, "proxy-proto.test.mjs");
+    await writeFile(
+      testFile,
+      `import { RuleTester } from "eslint";
+let traps = 0;
+const proxyProto = new Proxy({}, { has(t, k) { traps += 1; return Reflect.has(t, k); }, get(t, k, r) { traps += 1; return Reflect.get(t, k, r); } });
+const tester = new RuleTester();
+tester.run("demo-rule", {}, { valid: [{ code: "x;", options: [Object.create(proxyProto)] }, { code: "z;", options: [Object.setPrototypeOf([1], proxyProto)] }], invalid: [] });
+tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid: [] });`,
+    );
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [{ filePath: testFile, ruleName: "demo-rule" }],
+      sourceRoot: fixtureDirectory,
+    });
+    expect([
+      captured.failures.map((item) => item.kind),
+      captured.cases.map((item) => [item.code, item.options]),
+    ]).toEqual([["unsupported-options", "unsupported-options"], [["y;", [0]]]]);
+  });
+
   it("keeps earlier globals and settings on undefined, overrides with off/false/null, and deep-merges nested settings", async () => {
     const fixtureDirectory = await createFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "nested-settings.test.mjs");
