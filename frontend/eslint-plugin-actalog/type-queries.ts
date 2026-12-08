@@ -3,15 +3,14 @@ import type {
   TSESLint,
   TSESTree,
 } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES, ESLintUtils } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import ts from "typescript";
 
+import { getImportChain, importedName } from "./binding-resolution.ts";
 import {
   constValue,
-  getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
-  importedName,
 } from "./utilities.ts";
 
 export type RuleContext = Readonly<TSESLint.RuleContext<string, []>>;
@@ -44,15 +43,18 @@ const getSymbolCache = (
   return cache;
 };
 
+const hasTypeServices = (
+  services: TSESLint.SourceCode["parserServices"],
+): services is ParserServicesWithTypeInformation =>
+  services?.esTreeNodeToTSNodeMap != null &&
+  services.tsNodeToESTreeNodeMap != null &&
+  services.program != null;
+
 export const getTypeServices = (
   context: RuleContext,
 ): ParserServicesWithTypeInformation | null => {
   const { parserServices } = context.sourceCode;
-  return parserServices?.esTreeNodeToTSNodeMap == null ||
-    parserServices.tsNodeToESTreeNodeMap == null ||
-    parserServices.program == null
-    ? null
-    : ESLintUtils.getParserServices(context, false);
+  return hasTypeServices(parserServices) ? parserServices : null;
 };
 
 const resolveModuleSymbol = (
@@ -318,32 +320,6 @@ export const isModuleExport = (
   );
 };
 
-const getRootBinding = (
-  expression: TSESTree.Node,
-  sourceCode: TSESLint.SourceCode,
-  seen = new Set<TSESLint.Scope.Variable>(),
-): TSESLint.Scope.Variable | null => {
-  const node = constValue(expression, sourceCode, seen);
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return getRootBinding(node.object, sourceCode, seen);
-  }
-  return node.type === AST_NODE_TYPES.Identifier
-    ? getReferencedVariable(node, sourceCode)
-    : null;
-};
-
-const hasImportRoot = (
-  node: TSESTree.Node,
-  sourceCode: TSESLint.SourceCode,
-): boolean => {
-  const root = getRootBinding(node, sourceCode);
-  return (
-    root?.defs.some(
-      (definition) => getRuntimeImportDeclaration(definition) != null,
-    ) === true
-  );
-};
-
 export const doesReferToModuleExport = (
   node: TSESTree.Node,
   context: RuleContext,
@@ -358,7 +334,8 @@ export const doesReferToModuleExport = (
   }
   const resolved = constValue(node, sourceCode);
   return (
-    hasImportRoot(resolved, sourceCode) &&
-    isModuleExport(resolved, context, moduleExport)
+    getImportChain(resolved, sourceCode).definitions.some(
+      (definition) => getRuntimeImportDeclaration(definition) != null,
+    ) && isModuleExport(resolved, context, moduleExport)
   );
 };

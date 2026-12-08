@@ -1,7 +1,12 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
-import { getReferencedVariable } from "./utilities.ts";
+import {
+  constValue,
+  getImportName,
+  getReferencedVariable,
+  getStaticPropertyName,
+} from "./utilities.ts";
 
 type Reference = TSESTree.Identifier | TSESTree.JSXIdentifier;
 
@@ -38,4 +43,39 @@ export const getDirectBindingProperty = (
     property.parent === pattern
     ? property
     : null;
+};
+
+export const getImportChain = (
+  expression: TSESTree.Node,
+  sourceCode: TSESLint.SourceCode,
+) => {
+  const seen = new Set<TSESLint.Scope.Variable>();
+  const keys: Array<string | null> = [];
+  let node = constValue(expression, sourceCode, seen);
+  while (node.type === AST_NODE_TYPES.MemberExpression) {
+    keys.push(getStaticPropertyName(node));
+    node = constValue(node.object, sourceCode, seen);
+  }
+  const definitions =
+    node.type === AST_NODE_TYPES.Identifier
+      ? (getReferencedVariable(node, sourceCode)?.defs ?? [])
+      : [];
+  return { definitions, keys: keys.toReversed() };
+};
+
+export const importedName = (
+  expression: TSESTree.Node,
+  source: string,
+  sourceCode: TSESLint.SourceCode,
+): string | null => {
+  const { definitions, keys } = getImportChain(expression, sourceCode);
+  for (const definition of definitions) {
+    let name = getImportName(definition, source);
+    if (name == null) continue;
+    for (const key of keys) {
+      name = name === "*" ? key : null;
+    }
+    return name;
+  }
+  return null;
 };

@@ -224,37 +224,6 @@ export const constValue = (
   return node;
 };
 
-const directImportName = (
-  identifier: TSESTree.Identifier,
-  source: string,
-  sourceCode: TSESLint.SourceCode,
-): string | null => {
-  const definitions = getReferencedVariable(identifier, sourceCode)?.defs ?? [];
-  for (const definition of definitions) {
-    const name = getImportName(definition, source);
-    if (name != null) return name;
-  }
-  return null;
-};
-
-export const importedName = (
-  expression: TSESTree.Node,
-  source: string,
-  sourceCode: TSESLint.SourceCode,
-): string | null => {
-  const seen = new Set<TSESLint.Scope.Variable>();
-  const resolve = (current: TSESTree.Node): string | null => {
-    const node = constValue(current, sourceCode, seen);
-    if (node.type === AST_NODE_TYPES.MemberExpression) {
-      return resolve(node.object) === "*" ? getStaticPropertyName(node) : null;
-    }
-    return node.type === AST_NODE_TYPES.Identifier
-      ? directImportName(node, source, sourceCode)
-      : null;
-  };
-  return resolve(expression);
-};
-
 export const isWithin = (
   node: TSESTree.Node,
   container: TSESTree.Node,
