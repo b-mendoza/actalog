@@ -13,15 +13,12 @@ import {
   createFixtureWorkspace,
   normalizeRuleGlobals,
 } from "./fixture-workspace.ts";
-import type {
-  ObservedPlainJsSourceMode,
-  PlainJsSourceModeTracker,
-} from "./oxlint-source-mode.ts";
+import type { ObservedPlainJsSourceMode } from "./oxlint-source-mode.ts";
 import {
   buildSourceModeOxlintConfig,
-  createPlainJsSourceModeTracker,
-  extractSourceModeDiagnostics,
-  recordStagedPlainJsSourceMode,
+  isSourceModeDiagnostic,
+  parseSourceModeMessage,
+  planPlainJsSourceMode,
   sanitizeOxlintRelativeFilename,
 } from "./oxlint-source-mode.ts";
 import { isPlainJsSourceModeCase } from "./replay-scope.ts";
@@ -98,59 +95,79 @@ const normalizeOxlintSettings = (
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 };
 
+interface OxlintRowState {
+  readonly caseDirectoryName: string;
+  readonly needsMarker: boolean;
+  readonly observedSourceMode: ObservedPlainJsSourceMode | undefined;
+  readonly relativePath: string;
+}
+
 interface DiagnosticLookupContext {
-  readonly sourceModeTracker: PlainJsSourceModeTracker;
+  readonly rowStates: readonly OxlintRowState[];
   readonly workspace: FixtureWorkspace;
 }
 
-const lookupDiagnosticHash = (
-  filename: string,
-  context: DiagnosticLookupContext,
-): string | undefined =>
-  context.workspace.resolveRow(filename)?.testCase.caseHash;
+type OxlintDiagnostic = z.output<typeof oxlintDiagnosticSchema>;
 
-interface OxlintDiagnosticItem {
-  readonly code?: string | undefined;
-  readonly filename?: string | undefined;
+interface DiagnosticHashes {
+  readonly observedSourceModes: Map<string, ObservedPlainJsSourceMode>;
+  readonly parseErrorHashes: Set<string>;
+  readonly reportedHashes: Set<string>;
 }
 
-const recordDiagnosticHash = (
-  diagnostic: OxlintDiagnosticItem,
-  context: DiagnosticLookupContext,
-  sets: {
-    readonly parseErrorHashes: Set<string>;
-    readonly reportedHashes: Set<string>;
-  },
+const recordRowDiagnostic = (
+  diagnostic: OxlintDiagnostic,
+  row: { readonly caseHash: string; readonly needsMarker: boolean },
+  hashes: DiagnosticHashes,
 ): void => {
-  if (diagnostic.filename == null) {
+  if (isSourceModeDiagnostic(diagnostic.code)) {
+    const mode = row.needsMarker
+      ? parseSourceModeMessage(diagnostic.message)
+      : null;
+    if (mode != null) {
+      hashes.observedSourceModes.set(row.caseHash, mode);
+    }
     return;
   }
-  const hash = lookupDiagnosticHash(diagnostic.filename, context);
-  if (hash == null) {
-    return;
-  }
-  if (diagnostic.code != null && diagnostic.code.length > 0) {
-    sets.reportedHashes.add(hash);
-  } else {
-    sets.parseErrorHashes.add(hash);
-  }
+  const target =
+    diagnostic.code == null || diagnostic.code.length === 0
+      ? hashes.parseErrorHashes
+      : hashes.reportedHashes;
+  target.add(row.caseHash);
 };
 
 const collectDiagnosticHashes = (
-  diagnostics: readonly OxlintDiagnosticItem[],
-  context: DiagnosticLookupContext,
-): {
-  readonly parseErrorHashes: ReadonlySet<string>;
-  readonly reportedHashes: ReadonlySet<string>;
-} => {
-  const sets = {
-    parseErrorHashes: new Set<string>(),
-    reportedHashes: new Set<string>(),
+  diagnostics: readonly OxlintDiagnostic[],
+  { rowStates, workspace }: DiagnosticLookupContext,
+): DiagnosticHashes => {
+  const hashes: DiagnosticHashes = {
+    observedSourceModes: new Map(),
+    parseErrorHashes: new Set(),
+    reportedHashes: new Set(),
   };
-  for (const diagnostic of diagnostics) {
-    recordDiagnosticHash(diagnostic, context, sets);
+  for (const row of workspace.rows) {
+    const mode = rowStates[row.index]?.observedSourceMode;
+    if (mode != null) {
+      hashes.observedSourceModes.set(row.testCase.caseHash, mode);
+    }
   }
-  return sets;
+  for (const diagnostic of diagnostics) {
+    const row =
+      diagnostic.filename == null
+        ? undefined
+        : workspace.resolveRow(diagnostic.filename);
+    if (row != null) {
+      recordRowDiagnostic(
+        diagnostic,
+        {
+          caseHash: row.testCase.caseHash,
+          needsMarker: rowStates[row.index]?.needsMarker === true,
+        },
+        hashes,
+      );
+    }
+  }
+  return hashes;
 };
 
 interface OxlintExecution {
@@ -210,16 +227,8 @@ const parseOxlintExecution = (
       status: "error",
     };
   }
-  const { observedSourceModes, ruleDiagnostics } = extractSourceModeDiagnostics(
-    parsed.diagnostics,
-    (filename) => lookupDiagnosticHash(filename, context),
-    context.sourceModeTracker,
-  );
-  const hashes = collectDiagnosticHashes(ruleDiagnostics, context);
   return {
-    observedSourceModes,
-    parseErrorHashes: hashes.parseErrorHashes,
-    reportedHashes: hashes.reportedHashes,
+    ...collectDiagnosticHashes(parsed.diagnostics, context),
     status: "ok",
   };
 };
@@ -281,11 +290,8 @@ export const runOxlintOnGroup = async (
   });
 
   try {
-    const sourceModeTracker = createPlainJsSourceModeTracker();
-    for (const row of workspace.rows) {
-      recordStagedPlainJsSourceMode(sourceModeTracker, {
-        caseHash: row.testCase.caseHash,
-        caseIndex: row.index,
+    const rowStates: OxlintRowState[] = workspace.rows.map((row) => {
+      const plan = planPlainJsSourceMode({
         isPlainJsEligible:
           !isDefaultTs &&
           isPlainJsSourceModeCase(row.testCase, {
@@ -294,7 +300,14 @@ export const runOxlintOnGroup = async (
           }),
         relativePath: row.relativePath,
       });
-    }
+      return {
+        caseDirectoryName: row.caseDirectoryName,
+        needsMarker: plan.needsMarker,
+        observedSourceMode: plan.initialMode,
+        relativePath: row.relativePath,
+      };
+    });
+
     const normalizedGlobals = normalizeRuleGlobals(firstCase.globals);
     const normalizedSettings = normalizeOxlintSettings(firstCase.settings);
     const ruleEntry = buildErrorRuleEntry(firstCase.options);
@@ -305,7 +318,7 @@ export const runOxlintOnGroup = async (
       plugins: getOxlintPlugins(input.oxlintRuleId),
       rules: { [input.oxlintRuleId]: ruleEntry },
       ...(normalizedSettings != null && { settings: normalizedSettings }),
-      ...buildSourceModeOxlintConfig(sourceModeTracker),
+      ...buildSourceModeOxlintConfig(rowStates),
     };
 
     const configPath = path.join(workspace.directory, ".oxlintrc.json");
@@ -317,7 +330,7 @@ export const runOxlintOnGroup = async (
       input,
     );
     return parseOxlintExecution(execution, {
-      sourceModeTracker,
+      rowStates,
       workspace,
     });
   } finally {
