@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import type { EslintGroupResult } from "./eslint-runner.ts";
 import { isTypeAwareEslintRule, runEslintOnGroup } from "./eslint-runner.ts";
 import { buildFocusedCasesForRule } from "./focused-cases.ts";
@@ -25,26 +23,6 @@ import type {
 } from "./types.ts";
 
 const GROUP_CONCURRENCY = 6;
-const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
-const DEFAULT_TYPE_ROOTS = [
-  path.join(FRONTEND_DIRECTORY, "node_modules/@types"),
-];
-
-const DEFAULT_TSCONFIG_BASE = JSON.stringify({
-  compilerOptions: {
-    esModuleInterop: true,
-    experimentalDecorators: true,
-    jsx: "preserve",
-    lib: ["es2015", "es2017", "esnext", "dom"],
-    module: "commonjs",
-    noEmit: true,
-    skipLibCheck: true,
-    strict: true,
-    target: "es2022",
-    typeRoots: DEFAULT_TYPE_ROOTS,
-  },
-});
-
 interface EvaluatedGroup {
   readonly agreeCount: number;
   readonly findings: readonly ParityFinding[];
@@ -264,7 +242,6 @@ const evaluateCaseGroup = async (
     cases: group,
     defaultTs: rule.plugin === "typescript-eslint",
     eslintRuleId,
-    ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
     ...(oxlintBin != null && { oxlintBin }),
     oxlintRuleId: rule.oxlintRuleId,
     typeAware: isTypeAware,
@@ -281,7 +258,6 @@ const evaluateCaseGroup = async (
   const eslintResult = await runEslintOnGroup({
     cases: group,
     eslintRuleId,
-    ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
     observedSourceModes: oxlintResult.observedSourceModes,
     oxlintParseErrorHashes: oxlintResult.parseErrorHashes,
     typeAware: isTypeAware,

@@ -1,43 +1,17 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
-import os from "node:os";
 import path from "node:path";
 
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
-import * as z from "zod";
 
-import { buildErrorRuleEntry } from "./fixture-workspace.ts";
+import type { FixtureWorkspace } from "./fixture-workspace.ts";
+import {
+  buildErrorRuleEntry,
+  createFixtureWorkspace,
+} from "./fixture-workspace.ts";
+import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
 import type { CapturedCase, NonEmptyCapturedCases } from "./types.ts";
-import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
-
-const KNOWN_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".cjs",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".cts",
-]);
-
-const DEFAULT_COMPILER_OPTIONS: Readonly<Record<string, unknown>> = {
-  esModuleInterop: true,
-  experimentalDecorators: true,
-  jsx: "preserve",
-  lib: ["es2015", "es2017", "esnext", "dom"],
-  module: "commonjs",
-  moduleDetection: "force",
-  noEmit: true,
-  skipLibCheck: true,
-  strict: true,
-  target: "es2022",
-};
-
-const tsconfigBaseSchema = z.object({
-  compilerOptions: z.record(z.string().min(1), z.json()).optional(),
-});
 
 const isClearCachesFunction = (value: unknown): value is () => void =>
   typeof value === "function";
@@ -61,28 +35,12 @@ const loadTsParserClearCaches = (): (() => void) | undefined => {
 
 const clearTsParserCaches = loadTsParserClearCaches();
 
-const sanitizeRelativeTsPath = (testCase: CapturedCase): string => {
-  const fallback = testCase.jsx === true ? "case.tsx" : "case.ts";
-  if (testCase.filename == null || testCase.filename.length === 0) {
-    return fallback;
-  }
-  const segments = testCase.filename
-    .replaceAll("\\", "/")
-    .split("/")
-    .filter(
-      (part) =>
-        part.length > 0 && part !== "." && part !== ".." && !part.includes(":"),
-    );
-  const last = segments.at(-1);
-  if (last == null) {
-    return fallback;
-  }
-  const extension = path.extname(last).toLowerCase();
-  if (!KNOWN_EXTENSIONS.has(extension)) {
-    segments[segments.length - 1] = `${last}.ts`;
-  }
-  return segments.join("/");
-};
+const sanitizeRelativeTsPath = (testCase: CapturedCase): string =>
+  sanitizeRelativeFixturePath(
+    testCase.filename,
+    testCase.jsx === true ? "case.tsx" : "case.ts",
+    ".ts",
+  );
 
 const safeRealpath = async (targetPath: string): Promise<string> => {
   try {
@@ -92,10 +50,9 @@ const safeRealpath = async (targetPath: string): Promise<string> => {
   }
 };
 
-export interface TypeAwareGroupInput {
+interface TypeAwareGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly eslintRuleId: string;
-  readonly fixtureTsconfigBase?: string;
   readonly plugins: Record<string, ESLint.Plugin>;
 }
 
@@ -104,59 +61,6 @@ export interface TypeAwareGroupResult {
   readonly parseErrorHashes: ReadonlySet<string>;
   readonly reportedHashes: ReadonlySet<string>;
 }
-
-const prepareTypeAwareFiles = async (
-  temporaryDirectory: string,
-  input: TypeAwareGroupInput,
-): Promise<{
-  readonly filePaths: readonly string[];
-  readonly fileToHash: ReadonlyMap<string, string>;
-  readonly tsconfigPath: string;
-}> => {
-  const realTemporaryDirectory = await realpath(temporaryDirectory);
-  const tsconfigPath = path.join(temporaryDirectory, "tsconfig.json");
-  const baseCompilerOptions =
-    input.fixtureTsconfigBase == null
-      ? DEFAULT_COMPILER_OPTIONS
-      : (tsconfigBaseSchema.parse(JSON.parse(input.fixtureTsconfigBase))
-          .compilerOptions ?? DEFAULT_COMPILER_OPTIONS);
-
-  await writeFile(
-    tsconfigPath,
-    JSON.stringify({
-      compilerOptions: {
-        ...baseCompilerOptions,
-        allowJs: true,
-        moduleDetection: "force",
-      },
-      include: TYPE_AWARE_PROJECT_INCLUDE,
-    }),
-    "utf-8",
-  );
-
-  const filePaths: string[] = [];
-  const fileToHash = new Map<string, string>();
-  await Promise.all(
-    input.cases.map(async (testCase, index) => {
-      const caseDirectoryName = `case-${String(index)}`;
-      const relativePath = sanitizeRelativeTsPath(testCase);
-      const fullPath = path.join(
-        temporaryDirectory,
-        caseDirectoryName,
-        relativePath,
-      );
-      await mkdir(path.dirname(fullPath), { recursive: true });
-      await writeFile(fullPath, testCase.code, "utf-8");
-      filePaths.push(fullPath);
-      fileToHash.set(
-        path.join(realTemporaryDirectory, caseDirectoryName, relativePath),
-        testCase.caseHash,
-      );
-    }),
-  );
-
-  return { filePaths, fileToHash, tsconfigPath };
-};
 
 const recordFileMessages = (
   result: ESLint.LintResult,
@@ -179,12 +83,9 @@ const recordFileMessages = (
 
 const collectLintResults = async (
   results: readonly ESLint.LintResult[],
-  fileToHash: ReadonlyMap<string, string>,
+  workspace: FixtureWorkspace,
   eslintRuleId: string,
-): Promise<{
-  readonly parseErrorHashes: ReadonlySet<string>;
-  readonly reportedHashes: ReadonlySet<string>;
-}> => {
+) => {
   const reportedHashes = new Set<string>();
   const parseErrorHashes = new Set<string>();
   const resolvedPaths = await Promise.all(
@@ -192,9 +93,9 @@ const collectLintResults = async (
   );
   for (const [index, result] of results.entries()) {
     const resolved = resolvedPaths[index];
-    const hash = resolved == null ? undefined : fileToHash.get(resolved);
-    if (hash != null) {
-      recordFileMessages(result, hash, {
+    const row = resolved == null ? undefined : workspace.resolveRow(resolved);
+    if (row != null) {
+      recordFileMessages(result, row.testCase.caseHash, {
         eslintRuleId,
         parseErrorHashes,
         reportedHashes,
@@ -207,26 +108,26 @@ const collectLintResults = async (
 export const runTypeAwareEslintGroup = async (
   input: TypeAwareGroupInput,
 ): Promise<TypeAwareGroupResult> => {
-  const temporaryDirectory = await mkdtemp(
-    path.join(os.tmpdir(), "eslint-parity-ta-"),
-  );
-  const ruleEntry = buildErrorRuleEntry(input.cases[0].options);
+  const [firstCase] = input.cases;
+  let workspace: FixtureWorkspace | null = null;
 
   try {
-    const { filePaths, fileToHash, tsconfigPath } = await prepareTypeAwareFiles(
-      temporaryDirectory,
-      input,
-    );
+    workspace = await createFixtureWorkspace({
+      cases: input.cases,
+      prefix: "eslint-parity-ta-",
+      resolveRelativePath: sanitizeRelativeTsPath,
+      typeAware: true,
+    });
     const eslint = new ESLint({
-      cwd: temporaryDirectory,
+      cwd: workspace.directory,
       overrideConfig: [
         {
           files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
           languageOptions: {
             parser: tseslint.parser,
             parserOptions: {
-              project: tsconfigPath,
-              tsconfigRootDir: temporaryDirectory,
+              project: workspace.tsconfigPath,
+              tsconfigRootDir: workspace.directory,
             },
           },
           linterOptions: {
@@ -234,24 +135,22 @@ export const runTypeAwareEslintGroup = async (
           },
           plugins: input.plugins,
           rules: {
-            [input.eslintRuleId]: ruleEntry,
+            [input.eslintRuleId]: buildErrorRuleEntry(firstCase.options),
           },
         },
       ],
       overrideConfigFile: true,
     });
 
-    const results = await eslint.lintFiles([...filePaths]);
+    const results = await eslint.lintFiles(
+      workspace.rows.map((row) => row.fullPath),
+    );
     const collected = await collectLintResults(
       results,
-      fileToHash,
+      workspace,
       input.eslintRuleId,
     );
-    return {
-      configErrorHashes: new Set(),
-      parseErrorHashes: collected.parseErrorHashes,
-      reportedHashes: collected.reportedHashes,
-    };
+    return { ...collected, configErrorHashes: new Set() };
   } catch {
     return {
       configErrorHashes: new Set(input.cases.map((item) => item.caseHash)),
@@ -260,6 +159,6 @@ export const runTypeAwareEslintGroup = async (
     };
   } finally {
     clearTsParserCaches?.();
-    await rm(temporaryDirectory, { force: true, recursive: true });
+    await workspace?.cleanup();
   }
 };

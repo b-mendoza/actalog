@@ -221,7 +221,6 @@ export const doesMatchLatestEslintEdition = (
 export interface EslintGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly eslintRuleId: string;
-  readonly fixtureTsconfigBase?: string;
   readonly observedSourceModes?: ReadonlyMap<string, ObservedPlainJsSourceMode>;
   readonly oxlintParseErrorHashes?: ReadonlySet<string>;
   readonly typeAware: boolean;
@@ -310,9 +309,6 @@ export const runEslintOnGroup = async (
     const result = await runTypeAwareEslintGroup({
       cases: input.cases,
       eslintRuleId: input.eslintRuleId,
-      ...(input.fixtureTsconfigBase != null && {
-        fixtureTsconfigBase: input.fixtureTsconfigBase,
-      }),
       plugins: getRulePluginMap(input.eslintRuleId),
     });
     return { ...result, sourceTypeSkipHashes: new Set() };

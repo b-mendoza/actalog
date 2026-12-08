@@ -1,15 +1,16 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { buffer } from "node:stream/consumers";
 
 import * as z from "zod";
 
+import type { FixtureWorkspace } from "./fixture-workspace.ts";
 import {
   buildErrorRuleEntry,
+  createFixtureWorkspace,
   normalizeRuleGlobals,
 } from "./fixture-workspace.ts";
 import type {
@@ -23,12 +24,8 @@ import {
   recordStagedPlainJsSourceMode,
   sanitizeOxlintRelativeFilename,
 } from "./oxlint-source-mode.ts";
-import {
-  isPlainJsSourceModeCase,
-  KNOWN_FIXTURE_EXTENSIONS,
-} from "./replay-scope.ts";
+import { isPlainJsSourceModeCase } from "./replay-scope.ts";
 import type { NonEmptyCapturedCases } from "./types.ts";
-import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const BIN_DIRECTORY = path.join(FRONTEND_DIRECTORY, "node_modules/.bin");
@@ -48,23 +45,6 @@ const oxlintOutputSchema = z.object({
   number_of_files: z.int().nonnegative(),
 });
 
-const tsconfigBaseSchema = z.object({
-  compilerOptions: z.record(z.string().min(1), z.json()).optional(),
-});
-
-const DEFAULT_COMPILER_OPTIONS: Readonly<Record<string, unknown>> = {
-  esModuleInterop: true,
-  experimentalDecorators: true,
-  jsx: "preserve",
-  lib: ["es2015", "es2017", "esnext", "dom"],
-  module: "commonjs",
-  moduleDetection: "force",
-  noEmit: true,
-  skipLibCheck: true,
-  strict: true,
-  target: "es2022",
-};
-
 const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
   import: "import",
   "jsx-a11y": "jsx-a11y",
@@ -80,7 +60,7 @@ export interface OxlintGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly defaultTs?: boolean;
   readonly eslintRuleId?: string;
-  readonly fixtureTsconfigBase?: string;
+  readonly compilerOptions?: Readonly<Record<string, unknown>>;
   readonly oxlintBin?: string;
   readonly oxlintRuleId: string;
   readonly typeAware: boolean;
@@ -118,108 +98,16 @@ const normalizeOxlintSettings = (
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 };
 
-const writeTypeAwareTsconfig = async (
-  temporaryDirectory: string,
-  fixtureTsconfigBase?: string,
-): Promise<void> => {
-  const baseCompilerOptions =
-    fixtureTsconfigBase == null
-      ? DEFAULT_COMPILER_OPTIONS
-      : (tsconfigBaseSchema.parse(JSON.parse(fixtureTsconfigBase))
-          .compilerOptions ?? DEFAULT_COMPILER_OPTIONS);
-
-  await writeFile(
-    path.join(temporaryDirectory, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        ...baseCompilerOptions,
-        allowJs: true,
-        moduleDetection: "force",
-      },
-      include: TYPE_AWARE_PROJECT_INCLUDE,
-    }),
-    "utf-8",
-  );
-};
-
-const writeCaseFiles = async (
-  temporaryDirectory: string,
-  input: OxlintGroupInput,
-): Promise<{
-  readonly fileToHash: Map<string, string>;
-  readonly sourceModeTracker: PlainJsSourceModeTracker;
-  readonly stagedFileCount: number;
-}> => {
-  const fileToHash = new Map<string, string>();
-  const sourceModeTracker = createPlainJsSourceModeTracker();
-  const realTemporaryDirectory = await realpath(temporaryDirectory);
-
-  if (input.typeAware) {
-    await writeTypeAwareTsconfig(temporaryDirectory, input.fixtureTsconfigBase);
-  }
-
-  const flags = {
-    isDefaultTs: input.defaultTs === true,
-    isTypeAware: input.typeAware,
-    knownExtensions: KNOWN_FIXTURE_EXTENSIONS,
-  };
-  const eslintRuleId = input.eslintRuleId ?? input.oxlintRuleId;
-  await Promise.all(
-    input.cases.map(async (testCase, index) => {
-      const caseDirectoryName = `case-${String(index)}`;
-      const relativePath = sanitizeOxlintRelativeFilename(testCase, flags);
-      recordStagedPlainJsSourceMode(sourceModeTracker, {
-        caseHash: testCase.caseHash,
-        caseIndex: index,
-        isPlainJsEligible:
-          !flags.isDefaultTs &&
-          isPlainJsSourceModeCase(testCase, {
-            eslintRuleId,
-            isTypeAware: input.typeAware,
-          }),
-        relativePath,
-      });
-      const fullPath = path.join(
-        temporaryDirectory,
-        caseDirectoryName,
-        relativePath,
-      );
-      await mkdir(path.dirname(fullPath), { recursive: true });
-      await writeFile(fullPath, testCase.code, "utf-8");
-
-      fileToHash.set(
-        path.join(realTemporaryDirectory, caseDirectoryName, relativePath),
-        testCase.caseHash,
-      );
-      fileToHash.set(fullPath, testCase.caseHash);
-      fileToHash.set(
-        path.posix.join(caseDirectoryName, relativePath),
-        testCase.caseHash,
-      );
-    }),
-  );
-
-  return {
-    fileToHash,
-    sourceModeTracker,
-    stagedFileCount: input.cases.length,
-  };
-};
-
 interface DiagnosticLookupContext {
-  readonly fileToHash: ReadonlyMap<string, string>;
   readonly sourceModeTracker: PlainJsSourceModeTracker;
-  readonly stagedFileCount: number;
-  readonly temporaryDirectory: string;
+  readonly workspace: FixtureWorkspace;
 }
 
 const lookupDiagnosticHash = (
   filename: string,
   context: DiagnosticLookupContext,
 ): string | undefined =>
-  context.fileToHash.get(filename) ??
-  context.fileToHash.get(filename.replaceAll("\\", "/")) ??
-  context.fileToHash.get(path.resolve(context.temporaryDirectory, filename));
+  context.workspace.resolveRow(filename)?.testCase.caseHash;
 
 interface OxlintDiagnosticItem {
   readonly code?: string | undefined;
@@ -313,9 +201,9 @@ const parseOxlintExecution = (
   }
 
   const parsed = oxlintOutputSchema.parse(JSON.parse(trimmed));
-  if (parsed.number_of_files !== context.stagedFileCount) {
+  if (parsed.number_of_files !== context.workspace.rows.length) {
     return {
-      errorMessage: `Oxlint linted ${String(parsed.number_of_files)} of ${String(context.stagedFileCount)} staged fixture files`,
+      errorMessage: `Oxlint linted ${String(parsed.number_of_files)} of ${String(context.workspace.rows.length)} staged fixture files`,
       observedSourceModes: new Map(),
       parseErrorHashes: new Set(),
       reportedHashes: new Set(),
@@ -376,12 +264,37 @@ export const runOxlintOnGroup = async (
   input: OxlintGroupInput,
 ): Promise<OxlintGroupResult> => {
   const [firstCase] = input.cases;
-  const temporaryDirectory = await mkdtemp(
-    path.join(os.tmpdir(), "oxlint-parity-run-"),
-  );
+  const isDefaultTs = input.defaultTs === true;
+  const eslintRuleId = input.eslintRuleId ?? input.oxlintRuleId;
+  const workspace = await createFixtureWorkspace({
+    cases: input.cases,
+    ...(input.compilerOptions != null && {
+      compilerOptions: input.compilerOptions,
+    }),
+    prefix: "oxlint-parity-run-",
+    resolveRelativePath: (testCase) =>
+      sanitizeOxlintRelativeFilename(testCase, {
+        isDefaultTs,
+        isTypeAware: input.typeAware,
+      }),
+    typeAware: input.typeAware,
+  });
+
   try {
-    const { fileToHash, sourceModeTracker, stagedFileCount } =
-      await writeCaseFiles(temporaryDirectory, input);
+    const sourceModeTracker = createPlainJsSourceModeTracker();
+    for (const row of workspace.rows) {
+      recordStagedPlainJsSourceMode(sourceModeTracker, {
+        caseHash: row.testCase.caseHash,
+        caseIndex: row.index,
+        isPlainJsEligible:
+          !isDefaultTs &&
+          isPlainJsSourceModeCase(row.testCase, {
+            eslintRuleId,
+            isTypeAware: input.typeAware,
+          }),
+        relativePath: row.relativePath,
+      });
+    }
     const normalizedGlobals = normalizeRuleGlobals(firstCase.globals);
     const normalizedSettings = normalizeOxlintSettings(firstCase.settings);
     const ruleEntry = buildErrorRuleEntry(firstCase.options);
@@ -395,21 +308,19 @@ export const runOxlintOnGroup = async (
       ...buildSourceModeOxlintConfig(sourceModeTracker),
     };
 
-    const configPath = path.join(temporaryDirectory, ".oxlintrc.json");
+    const configPath = path.join(workspace.directory, ".oxlintrc.json");
     await writeFile(configPath, JSON.stringify(configObject), "utf-8");
 
     const execution = await runOxlintProcess(
       configPath,
-      temporaryDirectory,
+      workspace.directory,
       input,
     );
     return parseOxlintExecution(execution, {
-      fileToHash,
       sourceModeTracker,
-      stagedFileCount,
-      temporaryDirectory,
+      workspace,
     });
   } finally {
-    await rm(temporaryDirectory, { force: true, recursive: true });
+    await workspace.cleanup();
   }
 };
