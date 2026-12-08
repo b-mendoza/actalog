@@ -1,5 +1,7 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
+import toolingTestFiles from "./eslint-config/tooling-test-files.json" with { type: "json" };
+
 export default defineConfig({
   test: {
     coverage: {
@@ -10,11 +12,7 @@ export default defineConfig({
       {
         test: {
           environment: "node",
-          include: [
-            "./eslint-config/**/*.test.ts",
-            "./eslint-plugin-actalog/*.test.ts",
-            "./scripts/**/*.test.ts",
-          ],
+          include: toolingTestFiles.map((glob) => `./${glob}`),
           name: "tooling",
         },
       },

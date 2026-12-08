@@ -3,17 +3,13 @@ import { defineConfig } from "eslint/config";
 import testingLibrary from "eslint-plugin-testing-library";
 
 import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
+import toolingTestFiles from "./tooling-test-files.json" with { type: "json" };
 
 export const testRules = defineConfig(
   {
     files: testFiles,
     rules: {
       [`${PLUGIN_NAMES.Actalog}/no-test-object-type`]: SEVERITY_LEVELS.Error,
-    },
-  },
-  {
-    files: testFiles,
-    rules: {
       // actalog/no-test-object-type rejects object type aliases and interfaces in tests.
       // The consistent-type-definitions repair changes one form to the other, so it cannot pass.
       [`${PLUGIN_NAMES.TypescriptESLint}/consistent-type-definitions`]:
@@ -40,13 +36,7 @@ export const testRules = defineConfig(
     },
   },
   {
-    files: [
-      "src/**/*.test.ts",
-      "src/**/*.test.tsx",
-      "eslint-config/**/*.test.ts",
-      "eslint-plugin-actalog/*.test.ts",
-      "scripts/**/*.test.ts",
-    ],
+    files: ["src/**/*.test.ts", "src/**/*.test.tsx", ...toolingTestFiles],
     ...vitest.configs.recommended,
     rules: {
       ...vitest.configs.recommended.rules,

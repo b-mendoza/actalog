@@ -424,7 +424,8 @@ Keep React Doctor checks on the full frontend with the configured ignored paths.
 
 ### Lint exceptions
 
-Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-exceptions). Use the directive for the tool that runs the rule. For Oxlint, copy the rule ID from `.oxlintrc.json`. For ESLint, use the ESLint rule ID. After `--`, explain why the exception is necessary.
+Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-exceptions).
+Use the rule ID from the tool that reports the error.
 
 ```ts
 // oxlint-disable-next-line prefer-arrow-callback -- The browser uses new to call this replacement.
