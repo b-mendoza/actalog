@@ -8,7 +8,7 @@ import tseslint from "typescript-eslint";
 import * as z from "zod";
 
 import { buildErrorRuleEntry } from "./fixture-workspace.ts";
-import type { CapturedCase } from "./types.ts";
+import type { CapturedCase, NonEmptyCapturedCases } from "./types.ts";
 import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
 const KNOWN_EXTENSIONS = new Set([
@@ -93,10 +93,9 @@ const safeRealpath = async (targetPath: string): Promise<string> => {
 };
 
 export interface TypeAwareGroupInput {
-  readonly cases: readonly CapturedCase[];
+  readonly cases: NonEmptyCapturedCases;
   readonly eslintRuleId: string;
   readonly fixtureTsconfigBase?: string;
-  readonly options: readonly unknown[];
   readonly plugins: Record<string, ESLint.Plugin>;
 }
 
@@ -211,7 +210,7 @@ export const runTypeAwareEslintGroup = async (
   const temporaryDirectory = await mkdtemp(
     path.join(os.tmpdir(), "eslint-parity-ta-"),
   );
-  const ruleEntry = buildErrorRuleEntry(input.options);
+  const ruleEntry = buildErrorRuleEntry(input.cases[0].options);
 
   try {
     const { filePaths, fileToHash, tsconfigPath } = await prepareTypeAwareFiles(

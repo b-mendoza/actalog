@@ -18,7 +18,7 @@ import {
 } from "./fixture-workspace.ts";
 import type { ObservedPlainJsSourceMode } from "./oxlint-source-mode.ts";
 import { shouldEnableJsx, shouldUseTsParser } from "./replay-scope.ts";
-import type { CapturedCase } from "./types.ts";
+import type { CapturedCase, NonEmptyCapturedCases } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 
@@ -278,11 +278,10 @@ export const reconcileCaseEditions = (
 };
 
 export interface EslintGroupInput {
-  readonly cases: readonly CapturedCase[];
+  readonly cases: NonEmptyCapturedCases;
   readonly eslintRuleId: string;
   readonly fixtureTsconfigBase?: string;
   readonly observedSourceModes?: ReadonlyMap<string, ObservedPlainJsSourceMode>;
-  readonly options: readonly unknown[];
   readonly oxlintParseErrorHashes?: ReadonlySet<string>;
   readonly typeAware: boolean;
 }
@@ -366,14 +365,6 @@ const recordSyncCaseResult = (
 export const runEslintOnGroup = async (
   input: EslintGroupInput,
 ): Promise<EslintGroupResult> => {
-  if (input.cases.length === 0) {
-    return {
-      configErrorHashes: new Set(),
-      parseErrorHashes: new Set(),
-      reportedHashes: new Set(),
-      sourceTypeSkipHashes: new Set(),
-    };
-  }
   if (input.typeAware) {
     const result = await runTypeAwareEslintGroup({
       cases: input.cases,
@@ -381,7 +372,6 @@ export const runEslintOnGroup = async (
       ...(input.fixtureTsconfigBase != null && {
         fixtureTsconfigBase: input.fixtureTsconfigBase,
       }),
-      options: input.options,
       plugins: getRulePluginMap(input.eslintRuleId),
     });
     return { ...result, sourceTypeSkipHashes: new Set() };

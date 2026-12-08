@@ -6,6 +6,7 @@ import process from "node:process";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
+import type { NonEmptyCapturedCases } from "./types.ts";
 
 const sourceModePlugin = vi.hoisted(() => ({ path: null as string | null }));
 
@@ -46,7 +47,6 @@ describe("oxlint runner", () => {
         },
       ],
       eslintRuleId: "no-var",
-      options: [],
       oxlintRuleId: "no-var",
       typeAware: false,
     });
@@ -68,7 +68,6 @@ describe("oxlint runner", () => {
 
     const result = await runOxlintOnGroup({
       cases: [testCase],
-      options: testCase.options,
       oxlintRuleId: testCase.rule,
       typeAware: true,
     });
@@ -89,7 +88,6 @@ describe("oxlint runner", () => {
 
     const result = await runOxlintOnGroup({
       cases: [testCase],
-      options: testCase.options,
       oxlintRuleId: "no-var",
       typeAware: false,
     });
@@ -119,7 +117,6 @@ describe("oxlint runner", () => {
 
     const result = await runOxlintOnGroup({
       cases: [validCase, invalidCase],
-      options: [],
       oxlintRuleId: "no-var",
       typeAware: false,
     });
@@ -130,7 +127,7 @@ describe("oxlint runner", () => {
   });
 
   it("stages unnamed plain JavaScript using the resolved module, commonjs, or script extension", async () => {
-    const cases = [
+    const cases: NonEmptyCapturedCases = [
       {
         caseHash: "default-module",
         code: "var defaultMod = 1;\n",
@@ -170,7 +167,6 @@ describe("oxlint runner", () => {
 
     const result = await runOxlintOnGroup({
       cases,
-      options: [],
       oxlintRuleId: "no-implicit-globals",
       typeAware: false,
     });
@@ -204,7 +200,6 @@ describe("oxlint runner", () => {
           rule: "unicorn/no-empty-file",
         },
       ],
-      options: [],
       oxlintRuleId: "unicorn/no-empty-file",
       typeAware: false,
     });
@@ -238,7 +233,6 @@ describe("oxlint runner", () => {
           sourceType: "module" as const,
         },
       ],
-      options: [],
       oxlintRuleId: "no-implicit-globals",
       typeAware: false,
     });
@@ -281,7 +275,6 @@ describe("oxlint runner", () => {
           rule: "no-var",
         },
       ],
-      options: [],
       oxlintRuleId: "no-var",
       typeAware: false,
     });
@@ -335,7 +328,6 @@ describe("oxlint runner", () => {
       defaultTs: true,
       eslintRuleId: "@typescript-eslint/await-thenable",
       fixtureTsconfigBase,
-      options: [],
       oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });

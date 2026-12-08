@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runTypeAwareEslintGroup } from "./eslint-type-aware.ts";
 import { runInProcessParity } from "./parity-test-helpers.ts";
-import type { CapturedCase } from "./types.ts";
+import type { NonEmptyCapturedCases } from "./types.ts";
 
 // This test runs both type-aware linters as child processes.
 const TYPE_AWARE_TIMEOUT_MS = 30_000;
@@ -33,7 +33,7 @@ const ENVIRONMENTS = [
   { ciValue: "true", label: "CI=true" },
 ] as const;
 
-const TYPED_CASE_GLOBALS_CASES: readonly CapturedCase[] = [
+const TYPED_CASE_GLOBALS_CASES: NonEmptyCapturedCases = [
   {
     caseHash: "typed-case-globals",
     code: "void parityTypedGlobal;\n",
@@ -51,7 +51,6 @@ describe("oxlint-parity typed JavaScript replay", () => {
     const result = await runTypeAwareEslintGroup({
       cases: TYPED_CASE_GLOBALS_CASES,
       eslintRuleId: "no-undef",
-      options: [],
       plugins: {},
     });
 
