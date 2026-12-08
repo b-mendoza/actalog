@@ -56,24 +56,12 @@ jobs:
             "react-hooks" => "eslint-plugin-react-hooks"
           }
 
-          def resolved_versions(lockfile, packages)
-            # The first document locks pnpm itself. Use the dependency document.
-            lock = YAML.safe_load(lockfile.split(/^---[ \t]*$/).last)
-            direct = lock.fetch("importers").fetch(".").fetch("devDependencies")
-            love = direct.fetch("eslint-config-love").fetch("version")
-            love_dependencies = lock.fetch("snapshots").fetch("eslint-config-love@#{love}").fetch("dependencies")
+          # The first document locks pnpm itself. Use the dependency document.
+          lock = YAML.safe_load(File.read("pnpm-lock.yaml").split(/^---[ \t]*$/).last)
+          direct = lock.fetch("importers").fetch(".").fetch("devDependencies")
+          love = direct.fetch("eslint-config-love").fetch("version")
+          love_dependencies = lock.fetch("snapshots").fetch("eslint-config-love@#{love}").fetch("dependencies")
 
-            packages.to_h do |name|
-              # The parity runner gets these plugins from eslint-config-love.
-              resolution = case name
-                           when "eslint-plugin-n", "eslint-plugin-promise" then love_dependencies.fetch(name)
-                           else direct.fetch(name).fetch("version")
-                           end
-              [name, resolution.split("(", 2).first]
-            end
-          end
-
-          locked_versions = resolved_versions(File.read("pnpm-lock.yaml"), source_packages.values)
           sources = JSON.parse(File.read("scripts/oxlint-parity/sources.json"))
           abort "Update the parity package map to match sources.json." unless sources.map { |source| source.fetch("id") }.sort == source_packages.keys.sort
 
@@ -84,12 +72,16 @@ jobs:
             digest = source.fetch("sha256", "")
             abort "#{package} requires a valid SHA-256 in sources.json." unless digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)
 
+            # The parity runner gets eslint-plugin-n and eslint-plugin-promise from eslint-config-love.
+            resolution = %w[eslint-plugin-n eslint-plugin-promise].include?(package) ? love_dependencies.fetch(package) : direct.fetch(package).fetch("version")
+            locked = resolution.split("(", 2).first
+
             ref = source.fetch("ref")
             pin = ref[/\Arefs\/tags\/v(.+)\z/, 1]
             pin ||= react_hooks_refs[ref] if package == "eslint-plugin-react-hooks"
-            next if pin == locked_versions.fetch(package)
+            next if pin == locked
 
-            message = "#{package} is locked at #{locked_versions.fetch(package)}, but sources.json pins #{ref}. " \
+            message = "#{package} is locked at #{locked}, but sources.json pins #{ref}. " \
                       "Update the source ref and SHA-256 to match the locked release."
             message += " For a React Hooks commit, also update its release mapping here." if package == "eslint-plugin-react-hooks"
             abort message
