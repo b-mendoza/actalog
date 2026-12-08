@@ -38,6 +38,7 @@ const NESTED_SOURCE = "nested source\n";
 const FIRST_SOURCE_FILES = [FIRST_SOURCE, NESTED_SOURCE];
 const SECOND_SOURCE_FILES = [SECOND_SOURCE, NESTED_SOURCE];
 const OVERLAPPING_REQUEST_COUNT = 2;
+const INVALID_ARCHIVE_REPEAT_COUNT = 16_384;
 const TARBALLS_ONLY_ENTRIES = ["tarballs"];
 const BAD_DIGEST =
   "0000000000000000000000000000000000000000000000000000000000000000";
@@ -390,7 +391,9 @@ describe("upstream source cache", () => {
     const stagingRoot = path.join(fixtureDirectory, "staging");
     await mkdir(cacheRoot);
     await mkdir(stagingRoot);
-    const invalidArchiveBytes = Buffer.from("not a valid gzip tarball");
+    const invalidArchiveBytes = Buffer.from(
+      "not a valid gzip tarball\n".repeat(INVALID_ARCHIVE_REPEAT_COUNT),
+    );
     const entry: SourceEntry = {
       id: "eslint",
       ref: "broken",
