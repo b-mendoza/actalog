@@ -13,7 +13,7 @@ import {
   getPatternPath,
   getStaticPropertyName,
   isGlobal,
-  isTransparentExpression,
+  isHttpExpressionWrapper,
   isWithin,
   unwrapHttpExpression,
 } from "../utilities.ts";
@@ -134,11 +134,7 @@ const getOuterExpression = (
 ): TSESTree.Expression => {
   let expression: TSESTree.Expression = node;
   let { parent } = expression;
-  // Keep angle-bracket assertions opaque, as unwrapHttpExpression does.
-  while (
-    isTransparentExpression(parent) &&
-    parent.type !== AST_NODE_TYPES.TSTypeAssertion
-  ) {
+  while (isHttpExpressionWrapper(parent)) {
     expression = parent;
     ({ parent } = expression);
   }
@@ -159,23 +155,12 @@ const hasRejectionHandler = (
   );
 };
 
-const isWaitedExpression = (
-  expression: TSESTree.Expression,
-  loader: Loader,
-): boolean =>
-  expression.parent.type === AST_NODE_TYPES.AwaitExpression ||
-  expression.parent.type === AST_NODE_TYPES.ReturnStatement ||
-  (loader.type === AST_NODE_TYPES.ArrowFunctionExpression &&
-    loader.body === expression);
-
 const isNeededByLaterQuery = (
-  expression: TSESTree.Expression,
+  awaited: TSESTree.AwaitExpression,
   loader: Loader,
   context: RuleContext,
 ): boolean => {
   const { sourceCode } = context;
-  const awaited = expression.parent;
-  if (awaited.type !== AST_NODE_TYPES.AwaitExpression) return false;
   const declaration = awaited.parent;
   if (
     declaration.type !== AST_NODE_TYPES.VariableDeclarator ||
@@ -185,7 +170,7 @@ const isNeededByLaterQuery = (
     return false;
   }
   const [variable] = sourceCode.getDeclaredVariables(declaration);
-  const [, queryEnd] = expression.range;
+  const [, queryEnd] = awaited.argument.range;
   return (
     variable?.references.some(
       (reference) =>
@@ -205,44 +190,53 @@ const isNeededByLaterQuery = (
   );
 };
 
-const getPromiseChain = (
-  call: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
-) => {
-  let expression = getOuterExpression(call);
-  let hasCatch = false;
-  while (
-    expression.parent.type === AST_NODE_TYPES.MemberExpression &&
-    expression.parent.object === expression
+const getNextPromiseCall = (expression: TSESTree.Expression) => {
+  const { parent: member } = expression;
+  if (
+    member.type !== AST_NODE_TYPES.MemberExpression ||
+    member.object !== expression
   ) {
-    const member = expression.parent;
-    const chained = member.parent;
-    if (
-      chained.type !== AST_NODE_TYPES.CallExpression ||
-      chained.callee !== member
-    ) {
-      break;
-    }
-    hasCatch ||= hasRejectionHandler(chained, sourceCode);
-    expression = getOuterExpression(chained);
+    return null;
   }
-  return { expression, hasCatch };
+  const { parent: call } = member;
+  return call.type === AST_NODE_TYPES.CallExpression && call.callee === member
+    ? call
+    : null;
 };
+
+const isReturned = (expression: TSESTree.Expression, loader: Loader): boolean =>
+  expression.parent.type === AST_NODE_TYPES.ReturnStatement ||
+  (loader.type === AST_NODE_TYPES.ArrowFunctionExpression &&
+    loader.body === expression);
 
 const getPromiseUse = (
   call: TSESTree.CallExpression,
   loader: Loader,
   context: RuleContext,
 ): "wait" | "uncaught" | null => {
-  const { expression, hasCatch } = getPromiseChain(call, context.sourceCode);
+  let expression = getOuterExpression(call);
+  let hasCatch = false;
+  for (
+    let next = getNextPromiseCall(expression);
+    next != null;
+    next = getNextPromiseCall(expression)
+  ) {
+    hasCatch ||= hasRejectionHandler(next, context.sourceCode);
+    expression = getOuterExpression(next);
+  }
+  if (isReturned(expression, loader)) return "wait";
   const { parent } = expression;
-  if (isNeededByLaterQuery(expression, loader, context)) return null;
-  if (isWaitedExpression(expression, loader)) return "wait";
-  return !hasCatch &&
-    parent.type === AST_NODE_TYPES.UnaryExpression &&
-    parent.operator === "void"
-    ? "uncaught"
-    : null;
+  switch (parent.type) {
+    case AST_NODE_TYPES.AwaitExpression: {
+      return isNeededByLaterQuery(parent, loader, context) ? null : "wait";
+    }
+    case AST_NODE_TYPES.UnaryExpression: {
+      return !hasCatch && parent.operator === "void" ? "uncaught" : null;
+    }
+    default: {
+      return null;
+    }
+  }
 };
 
 export default defineRule({
