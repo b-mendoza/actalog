@@ -22,9 +22,9 @@ const TYPED_JS_ARCHIVE = {
     new RuleTester().run("await-thenable", {}, {
       valid: [],
       invalid: [
-        { filename: "fixture.mts", code: 'export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
+        { filename: "fixture.mts", code: 'declare global { var parityNonThenable: number; } export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
         { filename: "fixture.cts", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
-        { filename: "fixture.js", code: "async function run() { await 1; }", errors: [{ messageId: "await" }] },
+        { filename: "fixture.js", code: "async function run() { await parityNonThenable; }", errors: [{ messageId: "await" }] },
         { filename: "fixture.jsx", code: "async function run() { await 1; return <div />; }", errors: [{ messageId: "await" }] },
         { filename: "fixture.mjs", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
         { filename: "fixture.cjs", code: "async function run() { await 1; } module.exports = { run };", errors: [{ messageId: "await" }] },
@@ -33,41 +33,47 @@ const TYPED_JS_ARCHIVE = {
 };
 
 describe("oxlint-parity typed JavaScript replay", () => {
-  it("compares type-aware diagnostics for .js, .jsx, .mjs, .cjs, .mts, and .cts under CI=true", async () => {
-    vi.stubEnv("CI", "true");
-    onTestFinished(() => {
-      vi.unstubAllEnvs();
-    });
-    const workspace = await createParityWorkspace(TYPED_JS_CONFIG, {
-      onCleanup: onTestFinished,
-    });
-    await writeCachedUpstreamArchive(
-      workspace,
-      "typescript-eslint",
-      TYPED_JS_ARCHIVE,
-    );
+  it.each([
+    { ciValue: undefined, label: "local inference" },
+    { ciValue: "true", label: "CI=true" },
+  ])(
+    "compares type-aware diagnostics for .js, .jsx, .mjs, .cjs, .mts, and .cts under $label",
+    async ({ ciValue }) => {
+      vi.stubEnv("CI", ciValue);
+      onTestFinished(() => {
+        vi.unstubAllEnvs();
+      });
+      const workspace = await createParityWorkspace(TYPED_JS_CONFIG, {
+        onCleanup: onTestFinished,
+      });
+      await writeCachedUpstreamArchive(
+        workspace,
+        "typescript-eslint",
+        TYPED_JS_ARCHIVE,
+      );
 
-    const reportPath = path.join(workspace, "typed-js-ci.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments(TYPED_JS_RULE, reportPath),
-    );
+      const reportPath = path.join(workspace, "typed-js-ci.json");
+      const result = await runParityProcess(
+        workspace,
+        offlineRuleArguments(TYPED_JS_RULE, reportPath),
+      );
 
-    expect(result.exitCode).toBe(0);
-    const report = await readCliReport(reportPath);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 6, compared: 6, plugin: "typescript-eslint" },
-    ]);
-    expect(report.ruleResults).toEqual([
-      {
-        agreeCount: 6,
-        findings: [],
-        matchingOptionComparedCount: 6,
-        oxlintRuleId: TYPED_JS_RULE,
-        skippedCount: 0,
-        unsupportedOptionGroups: [],
-        unsupportedScopeSkips: [],
-      },
-    ]);
-  });
+      expect(result.exitCode).toBe(0);
+      const report = await readCliReport(reportPath);
+      expect(report.pluginCoverage).toEqual([
+        { captured: 6, compared: 6, plugin: "typescript-eslint" },
+      ]);
+      expect(report.ruleResults).toEqual([
+        {
+          agreeCount: 6,
+          findings: [],
+          matchingOptionComparedCount: 6,
+          oxlintRuleId: TYPED_JS_RULE,
+          skippedCount: 0,
+          unsupportedOptionGroups: [],
+          unsupportedScopeSkips: [],
+        },
+      ]);
+    },
+  );
 });

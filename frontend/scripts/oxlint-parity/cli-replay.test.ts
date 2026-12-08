@@ -22,19 +22,6 @@ const VALID_NO_VAR_ARCHIVE = {
 };
 const NO_VAR_CONFIG = { "no-var": "error" };
 const TYPED_MODULE_RULE = "typescript/await-thenable";
-const TYPED_MODULE_CONFIG = { [TYPED_MODULE_RULE]: "error" };
-const TYPED_MODULE_ARCHIVE = {
-  "packages/eslint-plugin/tests/rules/await-thenable.test.ts": `
-    import { RuleTester } from "@typescript-eslint/rule-tester";
-    new RuleTester().run("await-thenable", {}, {
-      valid: [],
-      invalid: [
-        { filename: "fixture.mts", code: 'export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
-        { filename: "fixture.cts", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
-        { filename: "fixture.js", code: "async function run() { await 1; }", errors: [{ messageId: "await" }] },
-      ],
-    });`,
-};
 const NO_REDECLARE_ARCHIVE = {
   "tests/lib/rules/no-redeclare.js": `
     const { RuleTester } = require("eslint");
@@ -438,38 +425,4 @@ describe("oxlint-parity CLI replay", () => {
       expect(report.evaluation.shouldFail).toBe(false);
     },
   );
-
-  it("compares type-aware diagnostics in .mts, .cts, and .js fixtures", async () => {
-    const workspace = await createParityWorkspace(TYPED_MODULE_CONFIG, {
-      onCleanup: onTestFinished,
-    });
-    await writeCachedUpstreamArchive(
-      workspace,
-      "typescript-eslint",
-      TYPED_MODULE_ARCHIVE,
-    );
-
-    const reportPath = path.join(workspace, "module-extensions.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments(TYPED_MODULE_RULE, reportPath),
-    );
-
-    expect(result.exitCode).toBe(0);
-    const report = await readCliReport(reportPath);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 3, compared: 3, plugin: "typescript-eslint" },
-    ]);
-    expect(report.ruleResults).toEqual([
-      {
-        agreeCount: 3,
-        findings: [],
-        matchingOptionComparedCount: 3,
-        oxlintRuleId: TYPED_MODULE_RULE,
-        skippedCount: 0,
-        unsupportedOptionGroups: [],
-        unsupportedScopeSkips: [],
-      },
-    ]);
-  });
 });
