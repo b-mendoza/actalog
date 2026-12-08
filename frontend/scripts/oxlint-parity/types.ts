@@ -41,15 +41,19 @@ export type SourceEntry = z.output<typeof sourceEntrySchema>;
 
 export const sourcesConfigSchema = z.array(sourceEntrySchema);
 
-const acceptedDifferenceEntrySchema = z.object({
-  caseHash: z.string().trim().min(1),
+const acceptedDifferenceGroupSchema = z.object({
+  caseHashes: z.tuple([z.string().trim().min(1)], z.string().trim().min(1)),
   reason: z.string().trim().min(1),
   rule: z.string().trim().min(1),
 });
-type AcceptedDifferenceEntry = z.output<typeof acceptedDifferenceEntrySchema>;
+export interface AcceptedDifferenceEntry {
+  readonly caseHash: string;
+  readonly reason: string;
+  readonly rule: string;
+}
 
 export const acceptedDifferencesSchema = z.object({
-  entries: z.array(acceptedDifferenceEntrySchema),
+  entries: z.array(acceptedDifferenceGroupSchema),
   pinnedCounts: z.record(z.string().min(1), z.int().nonnegative()),
 });
 export type AcceptedDifferences = z.output<typeof acceptedDifferencesSchema>;

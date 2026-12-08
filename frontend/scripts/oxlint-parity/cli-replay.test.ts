@@ -88,7 +88,24 @@ const MAX_DEPTH_LOSSY_OPTIONS_FILES = {
       });`,
   },
 };
-const EXPECTED_STALE_ENTRIES: AcceptedDifferences["entries"] = [
+const STALE_GROUPS: AcceptedDifferences["entries"] = [
+  {
+    caseHashes: ["old-no-var", "old-no-var-2"],
+    reason: "Accepted no-var difference",
+    rule: "no-var",
+  },
+  {
+    caseHashes: ["old-no-redeclare"],
+    reason: "Accepted no-redeclare difference",
+    rule: "no-redeclare",
+  },
+  {
+    caseHashes: ["old-await-thenable"],
+    reason: "Accepted difference for another plugin",
+    rule: "typescript/await-thenable",
+  },
+];
+const EXPECTED_STALE_ENTRIES = [
   {
     caseHash: "old-no-var",
     reason: "Accepted no-var difference",
@@ -286,10 +303,7 @@ describe("oxlint-parity replay behavior", () => {
 
   it("reports stale accepted-difference entries without failing", async () => {
     const report = await runInProcessParity({
-      acceptedDifferences: {
-        entries: EXPECTED_STALE_ENTRIES,
-        pinnedCounts: {},
-      },
+      acceptedDifferences: { entries: STALE_GROUPS, pinnedCounts: {} },
       filesByPlugin: VALID_NO_VAR_FILES,
       rules: { ...NO_VAR_CONFIG, "no-redeclare": "error" },
     });
