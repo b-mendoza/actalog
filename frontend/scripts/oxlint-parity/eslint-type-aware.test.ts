@@ -1,74 +1,62 @@
-import path from "node:path";
-
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import {
-  createParityWorkspace,
-  offlineRuleArguments,
-  readCliReport,
-  runParityProcess,
-  writeCachedUpstreamArchive,
-} from "./cli-test-workspace.ts";
+import { runInProcessParity } from "./parity-test-helpers.ts";
 
-// This test starts the parity CLI and both type-aware linters as child processes.
-const CLI_PROCESS_TIMEOUT_MS = 30_000;
-vi.setConfig({ testTimeout: CLI_PROCESS_TIMEOUT_MS });
+// This test runs both type-aware linters as child processes.
+const TYPE_AWARE_TIMEOUT_MS = 30_000;
+vi.setConfig({ testTimeout: TYPE_AWARE_TIMEOUT_MS });
 
 const TYPED_JS_RULE = "typescript/await-thenable";
 const TYPED_JS_CONFIG = { [TYPED_JS_RULE]: "error" };
-const TYPED_JS_ARCHIVE = {
-  "packages/eslint-plugin/tests/rules/await-thenable.test.ts": `
-    import { RuleTester } from "@typescript-eslint/rule-tester";
-    new RuleTester().run("await-thenable", {}, {
-      valid: [],
-      invalid: [
-        { filename: "fixture.mts", code: 'declare global { var parityNonThenable: number; } export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
-        { filename: "fixture.cts", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
-        { filename: "fixture.js", code: "async function run() { await parityNonThenable; }", errors: [{ messageId: "await" }] },
-        { filename: "fixture.jsx", code: "async function run() { await 1; return <div />; }", errors: [{ messageId: "await" }] },
-        { filename: "fixture.mjs", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
-        { filename: "fixture.cjs", code: "async function run() { await 1; } module.exports = { run };", errors: [{ messageId: "await" }] },
-      ],
-    });`,
+const TYPED_JS_FILES = {
+  "typescript-eslint": {
+    "packages/eslint-plugin/tests/rules/await-thenable.test.ts": `
+      import { RuleTester } from "@typescript-eslint/rule-tester";
+      new RuleTester().run("await-thenable", {}, {
+        valid: [],
+        invalid: [
+          { filename: "fixture.mts", code: 'declare global { var parityNonThenable: number; } export async function run() { await "not a promise"; }', errors: [{ messageId: "await" }] },
+          { filename: "fixture.cts", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
+          { filename: "fixture.js", code: "async function run() { await parityNonThenable; }", errors: [{ messageId: "await" }] },
+          { filename: "fixture.jsx", code: "async function run() { await 1; return <div />; }", errors: [{ messageId: "await" }] },
+          { filename: "fixture.mjs", code: "export async function run() { await 1; }", errors: [{ messageId: "await" }] },
+          { filename: "fixture.cjs", code: "async function run() { await 1; } module.exports = { run };", errors: [{ messageId: "await" }] },
+        ],
+      });`,
+  },
 };
 
+const ENVIRONMENTS = [
+  { ciValue: undefined, label: "local inference" },
+  { ciValue: "true", label: "CI=true" },
+] as const;
+
 describe("oxlint-parity typed JavaScript replay", () => {
-  it.each([
-    { ciValue: undefined, label: "local inference" },
-    { ciValue: "true", label: "CI=true" },
-  ])(
+  it.each(ENVIRONMENTS)(
     "compares type-aware diagnostics for .js, .jsx, .mjs, .cjs, .mts, and .cts under $label",
     async ({ ciValue }) => {
       vi.stubEnv("CI", ciValue);
       onTestFinished(() => {
         vi.unstubAllEnvs();
       });
-      const workspace = await createParityWorkspace(TYPED_JS_CONFIG, {
-        onCleanup: onTestFinished,
+
+      const report = await runInProcessParity({
+        filesByPlugin: TYPED_JS_FILES,
+        rules: TYPED_JS_CONFIG,
       });
-      await writeCachedUpstreamArchive(
-        workspace,
-        "typescript-eslint",
-        TYPED_JS_ARCHIVE,
-      );
 
-      const reportPath = path.join(workspace, "typed-js-ci.json");
-      const result = await runParityProcess(
-        workspace,
-        offlineRuleArguments(TYPED_JS_RULE, reportPath),
-      );
-
-      expect(result.exitCode).toBe(0);
-      const report = await readCliReport(reportPath);
+      expect(report.evaluation.shouldFail).toBe(false);
       expect(report.pluginCoverage).toEqual([
-        { captured: 6, compared: 6, plugin: "typescript-eslint" },
+        { captured: 6, compared: 6, plugin: "typescript-eslint", skipped: 0 },
       ]);
       expect(report.ruleResults).toEqual([
         {
-          agreeCount: 6,
+          comparedCount: 6,
+          eslintRuleId: "@typescript-eslint/await-thenable",
           findings: [],
           matchingOptionComparedCount: 6,
           oxlintRuleId: TYPED_JS_RULE,
+          plugin: "typescript-eslint",
           skippedCount: 0,
           unsupportedOptionGroups: [],
           unsupportedScopeSkips: [],

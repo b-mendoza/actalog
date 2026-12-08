@@ -16,6 +16,7 @@ import type { OxlintGroupResult } from "./oxlint-runner.ts";
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
 import {
   appendSourceTypeScopeSkip,
+  deduplicateRuleCases,
   filterReplayScopeCases,
   getReplayScopeSkip,
   summarizeUnsupportedScopeSkips,
@@ -267,13 +268,17 @@ const handleNonOkOxlintResult = (
 const evaluateCaseGroup = async (
   rule: EnabledNativeRule,
   group: CaseGroup,
-  isTypeAware: boolean,
+  context: {
+    readonly isTypeAware: boolean;
+    readonly oxlintBin: string | undefined;
+  },
 ): Promise<EvaluatedGroup> => {
   const doesMatchConfig = doesMatchConfiguredOptions(
     rule.configuredOptions,
     group.options,
   );
-  const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
+  const { isTypeAware, oxlintBin } = context;
+  const { eslintRuleId } = rule;
 
   const oxlintResult = await runOxlintOnGroup({
     cases: group.cases,
@@ -282,6 +287,7 @@ const evaluateCaseGroup = async (
     ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
     ...(group.globals != null && { globals: group.globals }),
     options: group.options,
+    ...(oxlintBin != null && { oxlintBin }),
     oxlintRuleId: rule.oxlintRuleId,
     ...(group.settings != null && { settings: group.settings }),
     typeAware: isTypeAware,
@@ -311,24 +317,6 @@ const evaluateCaseGroup = async (
     oxlintResult,
     ruleId: rule.oxlintRuleId,
   });
-};
-
-const deduplicateRuleCases = (
-  rawCases: readonly CapturedCase[],
-  getKey: (testCase: CapturedCase) => string = (testCase) => testCase.caseHash,
-): readonly CapturedCase[] => {
-  const deduped = new Map<string, CapturedCase>();
-  for (const item of rawCases) {
-    const key = getKey(item);
-    const existing = deduped.get(key);
-    if (
-      existing == null ||
-      (existing.hasCustomParser && !item.hasCustomParser)
-    ) {
-      deduped.set(key, item);
-    }
-  }
-  return Array.from(deduped, ([, testCase]) => testCase);
 };
 
 interface CaseReplayOptions {
@@ -415,16 +403,23 @@ export const evaluateRuleCases = async (
   rule: EnabledNativeRule,
   rawCases: readonly CapturedCase[],
   meta: {
-    readonly captureFailures: number;
+    readonly oxlintBin?: string;
     readonly getSkipReason?: (
       testCase: CapturedCase,
       sourceRoot: string,
     ) => string | null;
     readonly sourceRoot: string;
-    readonly unsupportedOptionsCaptureFailures?: number;
+    readonly unsupportedOptionsCaptureFailures: number;
   },
-): Promise<RuleParityResult> => {
-  const eslintRuleId = rule.eslintRuleId ?? rule.oxlintRuleId;
+): Promise<RuleParityResult | null> => {
+  const focusedCases = buildFocusedCasesForRule(rule);
+  if (
+    meta.unsupportedOptionsCaptureFailures === 0 &&
+    rawCases.length + focusedCases.length === 0
+  ) {
+    return null;
+  }
+  const { eslintRuleId } = rule;
   const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
   const filtered = filterComparableCases(rawCases, {
     eslintRuleId,
@@ -432,19 +427,19 @@ export const evaluateRuleCases = async (
     isTypeAware,
     ruleId: rule.oxlintRuleId,
     sourceRoot: meta.sourceRoot,
-    unsupportedOptionsCaptureFailures:
-      meta.unsupportedOptionsCaptureFailures ?? 0,
+    unsupportedOptionsCaptureFailures: meta.unsupportedOptionsCaptureFailures,
   });
   const groups = groupCases(
-    deduplicateRuleCases([
-      ...filtered.comparableCases,
-      ...buildFocusedCasesForRule(rule),
-    ]),
+    deduplicateRuleCases([...filtered.comparableCases, ...focusedCases]),
   );
   const groupResults = await runWithConcurrency(
     groups,
     isTypeAware ? 1 : GROUP_CONCURRENCY,
-    async (group) => evaluateCaseGroup(rule, group, isTypeAware),
+    async (group) =>
+      evaluateCaseGroup(rule, group, {
+        isTypeAware,
+        oxlintBin: meta.oxlintBin,
+      }),
   );
   let agreeCount = 0;
   let matchingOptionComparedCount = 0;
@@ -463,12 +458,10 @@ export const evaluateRuleCases = async (
     }
   }
   return {
-    agreeCount,
-    captureFailures: meta.captureFailures,
+    comparedCount: agreeCount + findings.length,
     eslintRuleId: rule.eslintRuleId,
     findings,
     matchingOptionComparedCount,
-    nativeOnly: false,
     oxlintRuleId: rule.oxlintRuleId,
     plugin: rule.plugin,
     skippedCount,

@@ -25,7 +25,7 @@ const PLUGIN_ADAPTER_IDS = [
   "react-hooks",
 ] as const;
 
-export const pluginAdapterIdSchema = z.enum(PLUGIN_ADAPTER_IDS);
+const pluginAdapterIdSchema = z.enum(PLUGIN_ADAPTER_IDS);
 export type PluginAdapterId = z.output<typeof pluginAdapterIdSchema>;
 
 const sourceEntrySchema = z.object({
@@ -46,9 +46,7 @@ const acceptedDifferenceEntrySchema = z.object({
   reason: z.string().trim().min(1),
   rule: z.string().trim().min(1),
 });
-export type AcceptedDifferenceEntry = z.output<
-  typeof acceptedDifferenceEntrySchema
->;
+type AcceptedDifferenceEntry = z.output<typeof acceptedDifferenceEntrySchema>;
 
 export const acceptedDifferencesSchema = z.object({
   entries: z.array(acceptedDifferenceEntrySchema),
@@ -356,24 +354,20 @@ export interface UnsupportedScopeSkip {
 }
 
 export interface RuleParityResult {
-  readonly agreeCount: number;
-  readonly captureFailures: number;
-  readonly eslintRuleId: string | null;
+  readonly comparedCount: number;
+  readonly eslintRuleId: string;
   readonly findings: readonly ParityFinding[];
   readonly matchingOptionComparedCount: number;
-  readonly nativeOnly: boolean;
-  readonly notComparedReason?: string;
   readonly oxlintRuleId: string;
-  readonly plugin: PluginAdapterId | "native-only";
+  readonly plugin: PluginAdapterId;
   readonly skippedCount: number;
   readonly unsupportedOptionGroups: readonly UnsupportedOptionGroup[];
-  readonly unsupportedScopeSkips?: readonly UnsupportedScopeSkip[];
+  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
 }
 
 export interface PluginCoverage {
   readonly captured: number;
   readonly compared: number;
-  readonly failures: number;
   readonly plugin: PluginAdapterId;
   readonly skipped: number;
 }
@@ -386,10 +380,7 @@ export interface PinnedCountDrop {
 
 export interface ParityEvaluation {
   readonly acceptedCount: number;
-  readonly countedFalsePositiveCount: number;
   readonly countedFindings: readonly ParityFinding[];
-  readonly countedMissCount: number;
-  readonly informationalCount: number;
   readonly pinnedCountDrops: readonly PinnedCountDrop[];
   readonly shouldFail: boolean;
   readonly staleEntries: readonly AcceptedDifferenceEntry[];
