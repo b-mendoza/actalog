@@ -391,13 +391,13 @@ Regenerate `src/routeTree.gen.ts` after route changes. Do not edit that file.
 
 ## Lint rules and checks
 
-Keep lint policy in `eslint-config/policy.ts` and its topic modules. Put global ignores in the policy, not in the Oxlint bridge. Regenerate the Oxlint configuration after a policy change. Do not edit the generated file.
+Put global ignores in the ESLint policy. Regenerate the Oxlint configuration after a policy change:
 
 ```sh
 pnpm run generate:oxlintrc
 ```
 
-Give each rule one owner. Oxlint owns the native rules that it runs, even if ESLint registers them under a different name. Keep JS plugin rules and exceptions in `ESLINT_ONLY_RULES` in ESLint. Do not enable the same rule in both tools.
+Give each rule one owner. Use the parity tool for native Oxlint rules. If the tool confirms a miss or a false positive with the frontend options, add the native rule ID and the reason to `eslint-config/eslint-only-rules.json`. For example:
 
 ```json
 {
@@ -411,14 +411,23 @@ Keep fixtures out of main lint and its fixes. Fixture tests need the exact code 
 globalIgnores(["eslint-plugin-actalog/fixtures/"]);
 ```
 
-Test the policy at its source when a generated copy could hide the loss of a rule. Test the final ESLint configuration when the check needs the bridge:
+Test a waiver with the final ESLint configuration. Check that the waiver suppresses only the specified report.
 
 ```ts
-const config = await linter.calculateConfigForFile("src/example.mod.test.tsx");
-expect(config?.rules?.["import-x/first"]).toEqual([0]);
+const [result] = await linter.lintText(
+  `// eslint-disable-next-line actalog/no-server-try-catch -- Test a policy waiver.
+try { class Service {} } catch {}`,
+  { filePath: "src/policy.mod.server.ts" },
+);
+expect.assert(result != null);
+expect(result.suppressedMessages).toMatchObject([
+  { ruleId: "actalog/no-server-try-catch" },
+]);
+expect(result.messages).toMatchObject([{ ruleId: "no-restricted-syntax" }]);
 ```
 
-When you add a Vitest discovery pattern, check that the ESLint test patterns cover it. Add a pattern only when the existing patterns do not cover it.
+Add tooling globs such as `scripts/**/*.test.ts` to `eslint-config/tooling-test-files.json`. Vitest and ESLint both read that file.
+For other Vitest projects, check that the ESLint test patterns cover each new discovery pattern. Add an ESLint pattern only if the existing patterns do not cover it.
 
 Keep React Doctor checks on the full frontend with the configured ignored paths. A changed-file scan can miss relationships between files.
 
@@ -428,11 +437,6 @@ Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-
 Use the rule ID from the tool that reports the error.
 
 ```ts
-// oxlint-disable-next-line prefer-arrow-callback -- The browser uses new to call this replacement.
-vi.fn(function () {
-  return observer;
-});
-
 // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Spaces are part of the external ID.
 const externalIdSchema = z.string();
 ```
