@@ -13,6 +13,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { text } from "node:stream/consumers";
 
 import type { SourceEntry } from "./types.ts";
 import { sourcesConfigSchema } from "./types.ts";
@@ -24,7 +25,6 @@ const CACHE_ROOT = path.join(
   "node_modules/.cache/oxlint-parity",
 );
 const PRIVATE_STAGING_PREFIX = "oxlint-parity-source-";
-const PRIVATE_FILE_MODE = 0o600;
 const EXTRACT_TIMEOUT_MS = 120_000;
 const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
 
@@ -140,28 +140,37 @@ const publishVerifiedTarball = async (
 };
 
 const extractTarball = async (
-  tarballPath: string,
+  buffer: Buffer,
   targetDirectory: string,
 ): Promise<void> => {
   const child = spawn(
     TAR_BINARY,
-    ["-xzf", tarballPath, "-C", targetDirectory, "--strip-components=1"],
+    ["-xzf", "-", "-C", targetDirectory, "--strip-components=1"],
     {
       signal: AbortSignal.timeout(EXTRACT_TIMEOUT_MS),
-      stdio: ["ignore", "ignore", "pipe"],
+      stdio: ["pipe", "ignore", "pipe"],
     },
   );
-  const stderrChunks: Buffer[] = [];
-  child.stderr.on("data", (chunk: Buffer) => {
-    stderrChunks.push(chunk);
+  const stdinErrors: Error[] = [];
+  child.stdin.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code !== "EPIPE" && error.code !== "ERR_STREAM_DESTROYED") {
+      stdinErrors.push(error);
+    }
   });
-  const closeEvents: unknown[] = await once(child, "close");
+  const stderrPromise = text(child.stderr);
+  const waitClose = async (): Promise<unknown[]> => once(child, "close");
+  child.stdin.end(buffer);
+  const [stderr, closeEvents] = await Promise.all([stderrPromise, waitClose()]);
   const [exitCode] = closeEvents;
-  if (exitCode === 0) {
-    return;
+  if (exitCode !== 0) {
+    throw new Error(
+      `tar extraction failed (${String(exitCode)}): ${stderr.trim()}`,
+    );
   }
-  const detail = Buffer.concat(stderrChunks).toString("utf-8").trim();
-  throw new Error(`tar extraction failed (${String(exitCode)}): ${detail}`);
+  const [firstStdinError] = stdinErrors;
+  if (firstStdinError != null) {
+    throw firstStdinError;
+  }
 };
 
 export const prepareUpstreamSource = async (
@@ -192,12 +201,9 @@ export const prepareUpstreamSource = async (
   try {
     const privateDirectory = await realpath(rawPrivateDirectory);
     cleanupPath = privateDirectory;
-    const privateArchivePath = path.join(privateDirectory, "archive.tar.gz");
     const sourceRoot = path.join(privateDirectory, "source");
-    await writeFile(privateArchivePath, buffer, { mode: PRIVATE_FILE_MODE });
     await mkdir(sourceRoot);
-    await extractTarball(privateArchivePath, sourceRoot);
-    await rm(privateArchivePath, { force: true });
+    await extractTarball(buffer, sourceRoot);
     if (!fromCache) {
       await publishVerifiedTarball(tarballPath, buffer);
     }
