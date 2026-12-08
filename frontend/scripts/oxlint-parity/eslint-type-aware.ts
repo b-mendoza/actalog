@@ -1,4 +1,3 @@
-import { realpathSync } from "node:fs";
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
@@ -40,37 +39,23 @@ const tsconfigBaseSchema = z.object({
   compilerOptions: z.record(z.string().min(1), z.json()).optional(),
 });
 
-const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
+const isClearCachesFunction = (value: unknown): value is () => void =>
+  typeof value === "function";
 
-const skipClearCaches = (): void => {
-  // The parser does not provide a cache-clearing function.
-};
-
-const loadTsParserClearCaches = (): (() => void) => {
+const loadTsParserClearCaches = (): (() => void) | undefined => {
   try {
     const requireFromTsEslint = createRequire(
-      realpathSync(
-        path.join(
-          FRONTEND_DIRECTORY,
-          "node_modules/typescript-eslint/package.json",
-        ),
-      ),
+      import.meta.resolve("typescript-eslint"),
     );
     const loaded: unknown = requireFromTsEslint("@typescript-eslint/parser");
-    if (
-      typeof loaded === "object" &&
+    return typeof loaded === "object" &&
       loaded != null &&
       "clearCaches" in loaded &&
-      typeof loaded.clearCaches === "function"
-    ) {
-      const clearFunction = loaded.clearCaches;
-      return () => {
-        Reflect.apply(clearFunction, undefined, []);
-      };
-    }
-    return skipClearCaches;
+      isClearCachesFunction(loaded.clearCaches)
+      ? loaded.clearCaches
+      : undefined;
   } catch {
-    return skipClearCaches;
+    return undefined;
   }
 };
 
@@ -276,7 +261,7 @@ export const runTypeAwareEslintGroup = async (
       reportedHashes: new Set(),
     };
   } finally {
-    clearTsParserCaches();
+    clearTsParserCaches?.();
     await rm(temporaryDirectory, { force: true, recursive: true });
   }
 };
