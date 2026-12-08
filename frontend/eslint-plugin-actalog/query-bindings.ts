@@ -1,11 +1,11 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { resolveBinding } from "./binding-resolution.ts";
 import {
   getConstDeclarator,
   getPatternPath,
   getRawPropertyName,
-  getReferencedVariable,
   getRuntimeImportDeclaration,
   getStaticPropertyName,
   unwrapHttpExpression,
@@ -102,23 +102,6 @@ const QUERY_CALL_KINDS: Partial<Record<QueryBindingKind, QueryBindingKind>> = {
   "route-context": "route-context",
 };
 
-const getQueryReferenceKind = (
-  node: Extract<TSESTree.Node, { type: "Identifier" | "JSXIdentifier" }>,
-  sourceCode: TSESLint.SourceCode,
-  seen: Set<TSESLint.Scope.Variable>,
-): QueryBindingKind | null => {
-  const variable = getReferencedVariable(node, sourceCode);
-  if (variable == null || seen.has(variable)) return null;
-  seen.add(variable);
-  for (const definition of variable.defs) {
-    const kind =
-      getQueryImportKind(definition) ??
-      getQueryVariableKind(definition, sourceCode, seen);
-    if (kind != null) return kind;
-  }
-  return null;
-};
-
 export const getQueryBindingKind = (
   expression: TSESTree.Node,
   sourceCode: TSESLint.SourceCode,
@@ -141,7 +124,14 @@ export const getQueryBindingKind = (
     }
     case AST_NODE_TYPES.Identifier:
     case AST_NODE_TYPES.JSXIdentifier: {
-      return getQueryReferenceKind(node, sourceCode, seen);
+      return resolveBinding(
+        node,
+        { sourceCode, seen },
+        (definition) =>
+          getQueryImportKind(definition) ??
+          getQueryVariableKind(definition, sourceCode, seen) ??
+          undefined,
+      );
     }
     default: {
       return null;
