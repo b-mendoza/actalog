@@ -5,6 +5,7 @@ import * as z from "zod";
 
 import { hasInstalledEslintRule } from "./eslint-runner.ts";
 import type { PluginAdapterId } from "./types.ts";
+import { sortKeysDeep } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const OXLINTRC_PATH = path.join(FRONTEND_DIRECTORY, ".oxlintrc.json");
@@ -64,27 +65,12 @@ export interface EnabledNativeRule {
   readonly shortName: string;
 }
 
-const sortKeysDeep = (value: unknown): unknown => {
-  if (Array.isArray(value)) {
-    return value.map((item) => sortKeysDeep(item));
-  }
-  if (typeof value === "object" && value != null) {
-    const sorted: Record<string, unknown> = {};
-    const entries = Object.entries(value).toSorted(([left], [right]) =>
-      STRING_COLLATOR.compare(left, right),
-    );
-    for (const [key, item] of entries) {
-      if (item !== undefined) {
-        sorted[key] = sortKeysDeep(item);
-      }
-    }
-    return sorted;
-  }
-  return value;
-};
-
 export const canonicalizeOptions = (options: readonly unknown[]): string =>
-  JSON.stringify(sortKeysDeep(options));
+  JSON.stringify(
+    sortKeysDeep(options, (left, right) =>
+      STRING_COLLATOR.compare(left, right),
+    ),
+  );
 
 export const doesMatchConfiguredOptions = (
   configuredOptions: ReadonlyArray<readonly unknown[]>,

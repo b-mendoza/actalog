@@ -11,6 +11,7 @@ import {
   parseJsonRecord,
   parseJsonSettings,
   readRecordProperty,
+  sortKeysDeep,
 } from "./types.ts";
 
 export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
@@ -173,25 +174,6 @@ const compareObjectKeys = (left: string, right: string): number => {
   return left > right ? 1 : 0;
 };
 
-const sortKeysDeep = (value: unknown): unknown => {
-  if (Array.isArray(value)) {
-    return value.map((item) => sortKeysDeep(item));
-  }
-  if (isRecord(value)) {
-    const sorted: Record<string, unknown> = {};
-    const entries = Object.entries(value).toSorted(([left], [right]) =>
-      compareObjectKeys(left, right),
-    );
-    for (const [key, item] of entries) {
-      if (item !== undefined) {
-        sorted[key] = sortKeysDeep(item);
-      }
-    }
-    return sorted;
-  }
-  return value;
-};
-
 const hasEntries = (
   record: Readonly<UnknownRecord> | undefined,
 ): record is Readonly<UnknownRecord> =>
@@ -352,13 +334,13 @@ const computeNormalizedCaseHash = (input: {
     code,
     ...(metadata.globalReturn === true && { globalReturn: true }),
     ...(hasEntries(metadata.globals) && {
-      globals: sortKeysDeep(metadata.globals),
+      globals: sortKeysDeep(metadata.globals, compareObjectKeys),
     }),
     kind: meta.kind,
     options,
     rule: meta.ruleName,
     ...(hasEntries(metadata.settings) && {
-      settings: sortKeysDeep(metadata.settings),
+      settings: sortKeysDeep(metadata.settings, compareObjectKeys),
     }),
   };
   return createHash("sha256")

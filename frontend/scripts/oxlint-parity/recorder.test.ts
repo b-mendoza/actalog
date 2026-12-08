@@ -6,19 +6,19 @@ import { ESLint } from "eslint";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { runEslintOnCase } from "./eslint-runner.ts";
+import { doesMatchConfiguredOptions } from "./oxlint-config.ts";
 import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import { captureFromFiles } from "./recorder.ts";
 
 const CASE_HASH_HEX_LENGTH = 16;
 const EXPECTED_VALID_COUNT = 2;
 const EXPECTED_INVALID_COUNT = 2;
-const EXPECTED_IDENTITY_CASE_COUNT = 10;
+const EXPECTED_IDENTITY_CASE_COUNT = 14;
 const ECMA_VERSION_YEAR_OFFSET = 2009;
 const ES_2015 = 2015;
 const ES_2017 = 2017;
 const ES_2018 = 2018;
 const ES_2020 = 2020;
-
 const LARGE_OUTPUT_REPEAT_COUNT = 1_500_000;
 const SHORT_WORKER_TIMEOUT_MS = 200;
 const WORKER_TIMEOUT_ERROR_PATTERN = /abort|timeout/iv;
@@ -226,7 +226,7 @@ new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare"
     ).toEqual(["report", "report", "parse-error"]);
   });
 
-  it("hashes globals, order-independent nested settings and active globalReturn while preserving legacy hashes", async () => {
+  it("hashes globals, order-independent nested settings, equal-collation keys, and active globalReturn while preserving legacy hashes", async () => {
     const captured = await captureSingleTestFile({
       ruleName: "identity-rule",
       source: `import { RuleTester } from "eslint";
@@ -241,6 +241,10 @@ new RuleTester().run("identity-rule", rule, {
     { code: "const plain = 1;", settings: { list: [{ z: 3, w: 4 }, { x: 1, y: 2 }], nested: { a: 1, b: 2 } } },
     { code: "const plain = 1;", languageOptions: { parserOptions: { ecmaFeatures: { globalReturn: true } } } },
     { code: "const plain = 1;", parserOptions: { ecmaFeatures: { globalReturn: true } } },
+    { code: "const plain = 1;", settings: { "\\u00e9": 1, "e\\u0301": 2 } },
+    { code: "const plain = 1;", settings: { "e\\u0301": 2, "\\u00e9": 1 } },
+    { code: "const plain = 1;", options: [{ a: 1, b: 2 }] },
+    { code: "const plain = 1;", options: [{ b: 2, a: 1 }] },
   ],
   invalid: [],
 });
@@ -265,6 +269,10 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       settingsCHash,
       flatGlobalReturnHash,
       legacyGlobalReturnHash,
+      collationAHash,
+      collationBHash,
+      optionsABHash,
+      optionsBAHash,
       flatFalseHash,
       legacyFalseHash,
     ] = captured.cases.map((item) => item.caseHash);
@@ -282,6 +290,18 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     expect(settingsAHash).not.toBe(plainHash);
     expect(settingsBHash).toBe(settingsAHash);
     expect(settingsCHash).not.toBe(settingsAHash);
+    expect(collationAHash).toBe(collationBHash);
+    expect([optionsABHash, optionsBAHash]).toEqual([
+      "e38611e5c5515bd3",
+      "71c870bce727985b",
+    ]);
+    expect(
+      captured.cases
+        .filter((item) => item.options.length > 0)
+        .map((item) =>
+          doesMatchConfiguredOptions([[{ a: 1, b: 2 }]], item.options),
+        ),
+    ).toEqual([true, true]);
     expect(flatGlobalReturnHash).toBe(legacyGlobalReturnHash);
     expect(flatGlobalReturnHash).not.toBe(plainHash);
     expect([flatFalseHash, legacyFalseHash]).toEqual([plainHash, plainHash]);
