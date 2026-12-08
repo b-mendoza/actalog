@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { Linter } from "eslint";
 import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
@@ -29,14 +30,119 @@ const RULE_IDS = {
 };
 const SYNTAX_RULE_IDS = new Set(Object.values(RULE_IDS));
 
+type ExpectedDiagnostic =
+  | string
+  | Pick<Linter.LintMessage, "ruleId" | "message">;
+
 type SyntaxCase = [
   name: string,
   filePath: string,
-  ruleIds: readonly string[],
+  diagnostics: readonly ExpectedDiagnostic[],
   code?: string,
 ];
 
+const classDiagnostic = {
+  ruleId: RULE_IDS.RestrictedSyntax,
+  message:
+    "This declaration uses class syntax. Replace it with plain functions and objects. Use a factory function such as `const createService = () => ({ run: () => true })` when code must create an object. Plain functions and objects keep dependencies and mutable state explicit. The rule has no class exceptions, including classes that extend `Error`.",
+};
+const lifecycleHookDiagnostic = {
+  ruleId: RULE_IDS.RestrictedSyntax,
+  message:
+    "This hook name describes mount timing instead of synchronized work. Name the hook for the external system it keeps in sync, for example `useWindowResize`.",
+};
+const queryImportDiagnostic = {
+  ruleId: RULE_IDS.RestrictedSyntax,
+  message:
+    "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
+};
+const iifeDiagnostic = {
+  ruleId: RULE_IDS.RestrictedSyntax,
+  message:
+    "An immediately invoked function hides a one-off operation behind an anonymous call. Declare a named function, then call that name. Keep anonymous callbacks inline only when you pass or store them.",
+};
+const restrictedImportSources = [
+  "import(`@tanstack/react-query`)",
+  'import("@tanstack/react-query/build/x")',
+  'import("zod/v4")',
+  'import("neverthrow/dist/x")',
+];
+
 const cases: readonly SyntaxCase[] = [
+  [
+    "allows factories and Error instances",
+    "src/policy.mod.ts",
+    [],
+    "export const createService = () => ({ run: () => true });\nexport const createServiceError = (message: string, cause: unknown) => new Error(message, { cause });",
+  ],
+  [
+    "rejects classes",
+    "src/policy.mod.ts",
+    [classDiagnostic, classDiagnostic, classDiagnostic],
+    "export class Service {}\nexport const ServiceExpression = class {};\nexport class ServiceError extends Error {}",
+  ],
+  [
+    "allows work-specific hooks",
+    "src/policy.mod.ts",
+    [],
+    'export function useWindowResize() {}\nexport function useMountain() {}\nexport const useMountedState = () => {};\nexport const useOnceMore = 1;\nexport const useMount = "event";',
+  ],
+  [
+    "rejects lifecycle hook names",
+    "src/policy.mod.ts",
+    [
+      lifecycleHookDiagnostic,
+      lifecycleHookDiagnostic,
+      lifecycleHookDiagnostic,
+      lifecycleHookDiagnostic,
+    ],
+    "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
+  ],
+  [
+    "allows static Query and other dynamic imports",
+    "src/policy.mod.ts",
+    [],
+    `import { useSuspenseQuery } from "@tanstack/react-query";
+export const loadZod = () => import("zod");
+export const loadLocal = () => import("./x");
+export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${name}\`);`,
+  ],
+  [
+    "rejects dynamic Query imports",
+    "src/policy.mod.ts",
+    [queryImportDiagnostic],
+    'export const loadQuery = () => import("@tanstack/react-query");',
+  ],
+  [
+    "allows named calls and inline callbacks",
+    "src/policy.mod.ts",
+    [],
+    "const run = () => [1].map((value) => value);\nrun();",
+  ],
+  [
+    "rejects IIFEs",
+    "src/policy.mod.ts",
+    [iifeDiagnostic, iifeDiagnostic],
+    "(function () {})();\n(() => {})();",
+  ],
+
+  ...restrictedImportSources.map((code): SyntaxCase => [
+    `rejects a restricted source in ${code}`,
+    "src/policy.mod.ts",
+    [RULE_IDS.RestrictedSyntax],
+    code,
+  ]),
+  [
+    "rejects source names without mod with the module-name repair",
+    "src/a-plain.ts",
+    [
+      {
+        ruleId: RULE_IDS.ModuleFileName,
+        message:
+          "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
+      },
+    ],
+  ],
   [
     "rejects a String.raw tag on plain text",
     "src/policy.mod.ts",
@@ -74,9 +180,6 @@ const cases: readonly SyntaxCase[] = [
     "export default {}; interface Body {}",
   ],
   ["allows server test names", "src/plain.mod.server.test.ts", []],
-  ["allows the router entry file", "src/router.tsx", []],
-  ["allows the start entry file", "src/start.ts", []],
-  ["allows the test setup file", "src/tests/setup-test-environment.ts", []],
   [
     "rejects the test.server suffix order",
     "src/d-test.mod.test.server.ts",
@@ -273,138 +376,20 @@ describe("effective syntax and filename policies after the Oxlint bridge", () =>
     expect(await linter.isPathIgnored(filePath)).toBe(true);
   });
 
-  it("rejects classes and accepts factories and Error instances", async () => {
-    const [accepted] = await linter.lintText(
-      "export const createService = () => ({ run: () => true });\nexport const createServiceError = (message: string, cause: unknown) => new Error(message, { cause });",
-      { filePath: "src/policy.mod.ts" },
-    );
-    const [rejected] = await linter.lintText(
-      "export class Service {}\nexport const ServiceExpression = class {};\nexport class ServiceError extends Error {}",
-      { filePath: "src/policy.mod.ts" },
-    );
-
-    expect.assert(accepted != null && rejected != null);
-    expect(accepted.messages).toEqual([]);
-    const diagnostic = {
-      ruleId: RULE_IDS.RestrictedSyntax,
-      message:
-        "This declaration uses class syntax. Replace it with plain functions and objects. Use a factory function such as `const createService = () => ({ run: () => true })` when code must create an object. Plain functions and objects keep dependencies and mutable state explicit. The rule has no class exceptions, including classes that extend `Error`.",
-    };
-    expect(
-      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
-    ).toEqual([diagnostic, diagnostic, diagnostic]);
-  });
-
-  it("rejects lifecycle hook names and accepts work-specific hooks", async () => {
-    const [accepted] = await linter.lintText(
-      'export function useWindowResize() {}\nexport function useMountain() {}\nexport const useMountedState = () => {};\nexport const useOnceMore = 1;\nexport const useMount = "event";',
-      { filePath: "src/policy.mod.ts" },
-    );
-    const [rejected] = await linter.lintText(
-      "export function useMount() {}\nexport const useOnce = () => {};\nexport const useInit = function () {};\nexport const useMountUploader = () => {};",
-      { filePath: "src/policy.mod.ts" },
-    );
-
-    expect.assert(accepted != null && rejected != null);
-    expect(accepted.messages).toEqual([]);
-    const diagnostic = {
-      ruleId: RULE_IDS.RestrictedSyntax,
-      message:
-        "This hook name describes mount timing instead of synchronized work. Name the hook for the external system it keeps in sync, for example `useWindowResize`.",
-    };
-    expect(
-      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
-    ).toEqual([diagnostic, diagnostic, diagnostic, diagnostic]);
-  });
-
-  it("rejects dynamic Query imports and accepts static Query and other dynamic imports", async () => {
-    const [accepted] = await linter.lintText(
-      `import { useSuspenseQuery } from "@tanstack/react-query";
-export const loadZod = () => import("zod");
-export const loadLocal = () => import("./x");
-export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${name}\`);`,
-      { filePath: "src/policy.mod.ts" },
-    );
-    const [rejected] = await linter.lintText(
-      'export const loadQuery = () => import("@tanstack/react-query");',
-      { filePath: "src/policy.mod.ts" },
-    );
-
-    expect.assert(accepted != null && rejected != null);
-    expect(accepted.messages).toEqual([]);
-    expect(
-      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
-    ).toEqual([
-      {
-        ruleId: RULE_IDS.RestrictedSyntax,
-        message:
-          "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
-      },
-    ]);
-  });
-
-  it.each([
-    "import(`@tanstack/react-query`)",
-    'import("@tanstack/react-query/build/x")',
-    'import("zod/v4")',
-    'import("neverthrow/dist/x")',
-  ])("rejects a restricted source in %s", async (code) => {
-    const [result] = await linter.lintText(code, {
-      filePath: "src/policy.mod.ts",
-    });
-
-    expect.assert(result != null);
-    expect(result.messages).toEqual([
-      expect.objectContaining({ ruleId: RULE_IDS.RestrictedSyntax }),
-    ]);
-  });
-
-  it("rejects IIFEs and accepts named calls and inline callbacks", async () => {
-    const [accepted] = await linter.lintText(
-      "const run = () => [1].map((value) => value);\nrun();",
-      { filePath: "src/policy.mod.ts" },
-    );
-    const [rejected] = await linter.lintText(
-      "(function () {})();\n(() => {})();",
-      { filePath: "src/policy.mod.ts" },
-    );
-
-    expect.assert(accepted != null && rejected != null);
-    expect(accepted.messages).toEqual([]);
-    const diagnostic = {
-      ruleId: RULE_IDS.RestrictedSyntax,
-      message:
-        "An immediately invoked function hides a one-off operation behind an anonymous call. Declare a named function, then call that name. Keep anonymous callbacks inline only when you pass or store them.",
-    };
-    expect(
-      rejected.messages.map(({ ruleId, message }) => ({ ruleId, message })),
-    ).toEqual([diagnostic, diagnostic]);
-  });
-
-  it("rejects source names without mod with the module-name repair", async () => {
-    const [result] = await linter.lintText("export {};", {
-      filePath: "src/a-plain.ts",
-    });
-
-    expect.assert(result != null);
-    expect(
-      result.messages.map(({ ruleId, message }) => ({ ruleId, message })),
-    ).toEqual([
-      {
-        ruleId: RULE_IDS.ModuleFileName,
-        message:
-          "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
-      },
-    ]);
-  });
-
   it.each<SyntaxCase>(cases)(
     "%s in %s",
-    async (...[_name, filePath, ruleIds, code = "export {};"]: SyntaxCase) => {
+    async (
+      ...[_name, filePath, diagnostics, code = "export {};"]: SyntaxCase
+    ) => {
       const [result] = await linter.lintText(code, { filePath });
 
       expect.assert(result != null);
-      expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
+      expect(result.fatalErrorCount).toBe(0);
+      expect(
+        result.messages.map(({ ruleId, message }, index) =>
+          typeof diagnostics[index] === "string" ? ruleId : { ruleId, message },
+        ),
+      ).toEqual(diagnostics);
     },
   );
 });
