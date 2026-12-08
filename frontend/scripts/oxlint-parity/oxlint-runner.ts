@@ -27,7 +27,7 @@ import {
   isPlainJsSourceModeCase,
   KNOWN_FIXTURE_EXTENSIONS,
 } from "./replay-scope.ts";
-import type { CapturedCase } from "./types.ts";
+import type { NonEmptyCapturedCases } from "./types.ts";
 import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
@@ -77,15 +77,12 @@ const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
 };
 
 export interface OxlintGroupInput {
-  readonly cases: readonly CapturedCase[];
+  readonly cases: NonEmptyCapturedCases;
   readonly defaultTs?: boolean;
   readonly eslintRuleId?: string;
   readonly fixtureTsconfigBase?: string;
-  readonly globals?: Readonly<Record<string, unknown>>;
-  readonly options: readonly unknown[];
   readonly oxlintBin?: string;
   readonly oxlintRuleId: string;
-  readonly settings?: Readonly<Record<string, unknown>>;
   readonly typeAware: boolean;
 }
 
@@ -378,24 +375,16 @@ const runOxlintProcess = async (
 export const runOxlintOnGroup = async (
   input: OxlintGroupInput,
 ): Promise<OxlintGroupResult> => {
-  if (input.cases.length === 0) {
-    return {
-      observedSourceModes: new Map(),
-      parseErrorHashes: new Set(),
-      reportedHashes: new Set(),
-      status: "ok",
-    };
-  }
-
+  const [firstCase] = input.cases;
   const temporaryDirectory = await mkdtemp(
     path.join(os.tmpdir(), "oxlint-parity-run-"),
   );
   try {
     const { fileToHash, sourceModeTracker, stagedFileCount } =
       await writeCaseFiles(temporaryDirectory, input);
-    const normalizedGlobals = normalizeRuleGlobals(input.globals);
-    const normalizedSettings = normalizeOxlintSettings(input.settings);
-    const ruleEntry = buildErrorRuleEntry(input.options);
+    const normalizedGlobals = normalizeRuleGlobals(firstCase.globals);
+    const normalizedSettings = normalizeOxlintSettings(firstCase.settings);
+    const ruleEntry = buildErrorRuleEntry(firstCase.options);
     const configObject = {
       categories: { correctness: "off" },
       env: { builtin: true, es2026: true },

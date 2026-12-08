@@ -52,8 +52,6 @@ describe("fixture workspace and runner helpers", () => {
     ).toEqual({ parseError: false, reported: false });
     const cleanResult = await runOxlintOnGroup({
       cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
-      globals: RECOGNIZED_GLOBAL_ALIAS_CASE.globals ?? {},
-      options: [],
       oxlintRuleId: "no-undef",
       typeAware: false,
     });
@@ -77,8 +75,6 @@ describe("fixture workspace and runner helpers", () => {
     ).toEqual({ parseError: false, reported: true });
     const reportResult = await runOxlintOnGroup({
       cases: [DISABLED_GLOBAL_CASE],
-      globals: DISABLED_GLOBAL_CASE.globals ?? {},
-      options: [],
       oxlintRuleId: "no-undef",
       typeAware: false,
     });

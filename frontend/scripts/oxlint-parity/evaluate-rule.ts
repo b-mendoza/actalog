@@ -23,6 +23,7 @@ import {
 } from "./replay-scope.ts";
 import type {
   CapturedCase,
+  NonEmptyCapturedCases,
   ParityFinding,
   RuleParityResult,
   UnsupportedOptionGroup,
@@ -52,13 +53,6 @@ const DEFAULT_TSCONFIG_BASE = JSON.stringify({
   },
 });
 
-interface CaseGroup {
-  readonly cases: CapturedCase[];
-  readonly globals?: Record<string, unknown>;
-  readonly options: readonly unknown[];
-  readonly settings?: Record<string, unknown>;
-}
-
 interface EvaluatedGroup {
   readonly agreeCount: number;
   readonly findings: readonly ParityFinding[];
@@ -75,23 +69,17 @@ const buildGroupKey = (testCase: CapturedCase): string =>
     testCase.settings ?? null,
   ]);
 
-const groupCases = (cases: readonly CapturedCase[]): readonly CaseGroup[] => {
-  const groups = new Map<string, CaseGroup>();
-  for (const testCase of cases) {
-    const key = buildGroupKey(testCase);
-    let group = groups.get(key);
-    if (group == null) {
-      group = {
-        cases: [],
-        ...(testCase.globals != null && { globals: testCase.globals }),
-        options: testCase.options,
-        ...(testCase.settings != null && { settings: testCase.settings }),
-      };
-      groups.set(key, group);
+const groupCases = (
+  cases: readonly CapturedCase[],
+): readonly NonEmptyCapturedCases[] => {
+  const groups: NonEmptyCapturedCases[] = [];
+  for (const items of Map.groupBy(cases, buildGroupKey).values()) {
+    const [first, ...rest] = items;
+    if (first != null) {
+      groups.push([first, ...rest]);
     }
-    group.cases.push(testCase);
   }
-  return Array.from(groups, ([, group]) => group);
+  return groups;
 };
 
 const runWithConcurrency = async <
@@ -238,7 +226,7 @@ const handleNonOkOxlintResult = (
   oxlintResult: OxlintGroupResult,
   meta: {
     readonly doesMatchConfig: boolean;
-    readonly group: CaseGroup;
+    readonly group: NonEmptyCapturedCases;
     readonly ruleId: string;
   },
 ): EvaluatedGroup => {
@@ -256,10 +244,10 @@ const handleNonOkOxlintResult = (
     skippedCount: 0,
     sourceTypeSkipCount: 0,
     unsupportedGroup: {
-      caseCount: meta.group.cases.length,
+      caseCount: meta.group.length,
       errorMessage: oxlintResult.errorMessage ?? "Oxlint config error",
       matchesConfigOptions: meta.doesMatchConfig,
-      options: meta.group.options,
+      options: meta.group[0].options,
       rule: meta.ruleId,
     },
   };
@@ -267,7 +255,7 @@ const handleNonOkOxlintResult = (
 
 const evaluateCaseGroup = async (
   rule: EnabledNativeRule,
-  group: CaseGroup,
+  group: NonEmptyCapturedCases,
   context: {
     readonly isTypeAware: boolean;
     readonly oxlintBin: string | undefined;
@@ -275,21 +263,18 @@ const evaluateCaseGroup = async (
 ): Promise<EvaluatedGroup> => {
   const doesMatchConfig = doesMatchConfiguredOptions(
     rule.configuredOptions,
-    group.options,
+    group[0].options,
   );
   const { isTypeAware, oxlintBin } = context;
   const { eslintRuleId } = rule;
 
   const oxlintResult = await runOxlintOnGroup({
-    cases: group.cases,
+    cases: group,
     defaultTs: rule.plugin === "typescript-eslint",
     eslintRuleId,
     ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
-    ...(group.globals != null && { globals: group.globals }),
-    options: group.options,
     ...(oxlintBin != null && { oxlintBin }),
     oxlintRuleId: rule.oxlintRuleId,
-    ...(group.settings != null && { settings: group.settings }),
     typeAware: isTypeAware,
   });
 
@@ -302,16 +287,15 @@ const evaluateCaseGroup = async (
   }
 
   const eslintResult = await runEslintOnGroup({
-    cases: group.cases,
+    cases: group,
     eslintRuleId,
     ...(isTypeAware && { fixtureTsconfigBase: DEFAULT_TSCONFIG_BASE }),
     observedSourceModes: oxlintResult.observedSourceModes,
-    options: group.options,
     oxlintParseErrorHashes: oxlintResult.parseErrorHashes,
     typeAware: isTypeAware,
   });
 
-  return tallyGroupCases(group.cases, {
+  return tallyGroupCases(group, {
     doesMatchConfig,
     eslintResult,
     oxlintResult,
