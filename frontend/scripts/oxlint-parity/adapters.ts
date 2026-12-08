@@ -6,9 +6,9 @@ import type { CapturedCase, PluginAdapterId } from "./types.ts";
 const STRING_COLLATOR = new Intl.Collator("en");
 
 interface PluginAdapterSpec {
-  readonly id: PluginAdapterId;
   readonly findTestFiles: (sourceRoot: string, shortName: string) => string[];
-  readonly getFixturesRootDir?: (sourceRoot: string) => string;
+  readonly fixturesSubpath?: string;
+  readonly id: PluginAdapterId;
   readonly shouldSkipCase?: (
     testCase: CapturedCase,
     sourceRoot: string,
@@ -17,6 +17,19 @@ interface PluginAdapterSpec {
 
 const existingSingleFile = (candidate: string): string[] =>
   existsSync(candidate) ? [candidate] : [];
+
+const singleFileAdapter = (
+  id: PluginAdapterId,
+  pathParts: readonly [prefix: string, suffix: string],
+  extra: Pick<PluginAdapterSpec, "fixturesSubpath" | "shouldSkipCase"> = {},
+): PluginAdapterSpec => ({
+  ...extra,
+  findTestFiles: (sourceRoot, shortName) =>
+    existingSingleFile(
+      path.join(sourceRoot, `${pathParts[0]}${shortName}${pathParts[1]}`),
+    ),
+  id,
+});
 
 const findTypescriptEslintTestFiles = (
   sourceRoot: string,
@@ -45,10 +58,7 @@ const REACT_HOOKS_TEST_FILES: Readonly<Record<string, string>> = {
     "packages/eslint-plugin-react-hooks/__tests__/ESLintRulesOfHooks-test.js",
 };
 
-const getImportXFixtureSkipReason = (
-  testCase: CapturedCase,
-  sourceRoot: string,
-): string | null => {
+const getImportXFixtureSkipReason = (testCase: CapturedCase): string | null => {
   // Duplicate import cases depend on resolvers that Oxlint cannot use.
   const settings = testCase.settings ?? {};
   if (
@@ -58,72 +68,31 @@ const getImportXFixtureSkipReason = (
   ) {
     return "case configures an upstream import-x resolver";
   }
-  const fixturesRoot = path.join(sourceRoot, "test/fixtures");
-  if (testCase.filename != null) {
-    const normalized = testCase.filename.replaceAll("\\", "/");
-    if (
-      normalized.includes("test/fixtures") ||
-      normalized.startsWith(fixturesRoot.replaceAll("\\", "/"))
-    ) {
-      return "filename points into upstream import-x test fixtures";
-    }
+  if (
+    testCase.filename?.replaceAll("\\", "/").includes("test/fixtures") === true
+  ) {
+    return "filename points into upstream import-x test fixtures";
   }
   return null;
 };
 
 // Adapter order matches the approved design.
 export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(
-        path.join(sourceRoot, `tests/lib/rules/${shortName}.js`),
-      ),
-    id: "eslint",
-  },
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(path.join(sourceRoot, `__tests__/${shortName}.js`)),
-    id: "promise",
-  },
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(
-        path.join(sourceRoot, `tests/lib/rules/${shortName}.js`),
-      ),
-    id: "n",
-  },
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(path.join(sourceRoot, `tests/${shortName}.test.ts`)),
-    id: "vitest",
-  },
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(
-        path.join(sourceRoot, `__tests__/src/rules/${shortName}.spec.js`),
-      ),
-    id: "jsx-a11y-x",
-  },
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(path.join(sourceRoot, `test/${shortName}.js`)),
-    id: "unicorn",
-  },
+  singleFileAdapter("eslint", ["tests/lib/rules/", ".js"]),
+  singleFileAdapter("promise", ["__tests__/", ".js"]),
+  singleFileAdapter("n", ["tests/lib/rules/", ".js"]),
+  singleFileAdapter("vitest", ["tests/", ".test.ts"]),
+  singleFileAdapter("jsx-a11y-x", ["__tests__/src/rules/", ".spec.js"]),
+  singleFileAdapter("unicorn", ["test/", ".js"]),
   {
     findTestFiles: findTypescriptEslintTestFiles,
-    getFixturesRootDir: (sourceRoot) =>
-      path.join(sourceRoot, "packages/eslint-plugin/tests/fixtures"),
+    fixturesSubpath: "packages/eslint-plugin/tests/fixtures",
     id: "typescript-eslint",
   },
-  {
-    findTestFiles: (sourceRoot, shortName) =>
-      existingSingleFile(
-        path.join(sourceRoot, `test/rules/${shortName}.spec.ts`),
-      ),
-    getFixturesRootDir: (sourceRoot) => path.join(sourceRoot, "test/fixtures"),
-    id: "import-x",
+  singleFileAdapter("import-x", ["test/rules/", ".spec.ts"], {
+    fixturesSubpath: "test/fixtures",
     shouldSkipCase: getImportXFixtureSkipReason,
-  },
+  }),
   {
     findTestFiles: (sourceRoot, shortName) => {
       const relativePath = REACT_HOOKS_TEST_FILES[shortName];

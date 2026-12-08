@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import {
   evaluateParityResults,
@@ -139,7 +141,10 @@ const runPluginAdapter = async (input: {
     options.onProgress?.(
       `[${adapter.id}] capturing ${String(targets.fileTargets.length)} test files for ${String(rules.length)} rules...`,
     );
-    const fixturesRootDirectory = adapter.getFixturesRootDir?.(sourceRoot);
+    const fixturesRootDirectory =
+      adapter.fixturesSubpath == null
+        ? undefined
+        : path.join(sourceRoot, adapter.fixturesSubpath);
     const captured = await captureFromFiles({
       adapter: adapter.id,
       files: targets.fileTargets,
