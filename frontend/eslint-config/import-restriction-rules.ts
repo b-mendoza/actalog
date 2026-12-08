@@ -1,4 +1,6 @@
+import type { Linter } from "eslint";
 import { defineConfig } from "eslint/config";
+import type { ESLintRules } from "eslint/rules";
 
 import { SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
@@ -103,126 +105,95 @@ const e2eRestrictedImportPatterns = [
 ];
 const scriptTestIgnores = ["**/*.test.ts", "**/*.test.tsx"];
 
+type RestrictedImportOptions = Extract<
+  Extract<ESLintRules["no-restricted-imports"], unknown[]>[1],
+  { paths?: unknown }
+>;
+
+const restrictedImports = (
+  paths: NonNullable<RestrictedImportOptions["paths"]>,
+  patterns: NonNullable<RestrictedImportOptions["patterns"]>,
+) =>
+  ({
+    "no-restricted-imports": [SEVERITY_LEVELS.Error, { paths, patterns }],
+  }) satisfies Linter.RulesRecord;
+
 export const importRestrictionRules = defineConfig(
   {
-    rules: {
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: restrictedQueryImports,
-          patterns: globalRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      restrictedQueryImports,
+      globalRestrictedImportPatterns,
+    ),
   },
   {
+    // Source imports keep the global bans and use the stable #/ alias.
     files: ["src/**/*.ts", "src/**/*.tsx"],
-    rules: {
-      // Source imports keep the global bans and use the stable #/ alias.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: restrictedQueryImports,
-          patterns: nonServerSourceRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      restrictedQueryImports,
+      nonServerSourceRestrictedImportPatterns,
+    ),
   },
   {
+    // Server boundaries use ResultAsync and the source alias.
     files: ["src/**/*.server.ts"],
-    rules: {
-      // Server boundaries use ResultAsync; source paths still use the alias.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: restrictedQueryImports,
-          patterns: sourceRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      restrictedQueryImports,
+      sourceRestrictedImportPatterns,
+    ),
   },
   {
+    // Route tests do not read route data. Route components use their context.
     files: ["src/routes/**/*.ts", "src/routes/**/*.tsx"],
     ignores: ["src/**/*.test.ts", "src/**/*.test.tsx"],
-    rules: {
-      // Route tests do not read route data; route components use their context.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: [...restrictedQueryImports, ...restrictedRouteContextImports],
-          patterns: nonServerSourceRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      [...restrictedQueryImports, ...restrictedRouteContextImports],
+      nonServerSourceRestrictedImportPatterns,
+    ),
   },
   {
+    // Route server boundaries use ResultAsync and keep route context bans.
     files: ["src/routes/**/*.server.ts"],
-    rules: {
-      // Route server boundaries use ResultAsync and keep route context bans.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: [...restrictedQueryImports, ...restrictedRouteContextImports],
-          patterns: sourceRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      [...restrictedQueryImports, ...restrictedRouteContextImports],
+      sourceRestrictedImportPatterns,
+    ),
   },
   {
+    // Scripts can use ResultAsync without adding it to browser or test code.
     files: ["scripts/**"],
     ignores: scriptTestIgnores,
-    rules: {
-      // Scripts can use ResultAsync without adding it to browser or test code.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        { paths: restrictedQueryImports, patterns: restrictedImportPatterns },
-      ],
-    },
+    rules: restrictedImports(restrictedQueryImports, restrictedImportPatterns),
   },
   {
+    // Clean scripts must run after node_modules has been removed.
     files: ["scripts/hard-clean.ts", "scripts/soft-clean.ts"],
-    rules: {
-      // Clean scripts must run after node_modules has been removed.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: restrictedQueryImports,
-          patterns: [
-            ...restrictedImportPatterns,
-            restrictedNeverthrowImport,
-            {
-              group: ["**", "!node:*", "!node:*/**"],
-              message:
-                "This clean script must run without installed dependencies. Replace this import with a Node built-in whose source starts with node:.",
-            },
-          ],
-        },
-      ],
-    },
+    rules: restrictedImports(restrictedQueryImports, [
+      ...globalRestrictedImportPatterns,
+      {
+        group: ["**", "!node:*", "!node:*/**"],
+        message:
+          "This clean script must run without installed dependencies. Replace this import with a Node built-in whose source starts with node:.",
+      },
+    ]),
   },
   {
+    // End-to-end tests exercise the running services, not mocked responses.
     files: ["e2e/**"],
-    rules: {
-      // End-to-end tests exercise the running services, not mocked responses.
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: restrictedQueryImports,
-          patterns: e2eRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      restrictedQueryImports,
+      e2eRestrictedImportPatterns,
+    ),
+  },
+  {
+    files: testFiles,
+    rules: restrictedImports(
+      testRestrictedImports,
+      globalRestrictedImportPatterns,
+    ),
   },
   {
     files: testFiles,
     rules: {
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: testRestrictedImports,
-          patterns: globalRestrictedImportPatterns,
-        },
-      ],
       "no-restricted-globals": [
         SEVERITY_LEVELS.Error,
         { name: "expectTypeOf", message: staticTypeAssertionMessage },
@@ -232,34 +203,22 @@ export const importRestrictionRules = defineConfig(
   {
     // Rule options replace the base test array. Keep both sets of restrictions.
     files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
-    rules: {
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        {
-          paths: testRestrictedImports,
-          patterns: nonServerSourceRestrictedImportPatterns,
-        },
-      ],
-    },
+    rules: restrictedImports(
+      testRestrictedImports,
+      nonServerSourceRestrictedImportPatterns,
+    ),
   },
   {
     files: testFiles.map((glob) => ["e2e/**", glob]),
-    rules: {
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        { paths: testRestrictedImports, patterns: e2eRestrictedImportPatterns },
-      ],
-    },
+    rules: restrictedImports(
+      testRestrictedImports,
+      e2eRestrictedImportPatterns,
+    ),
   },
   {
     // The existing script exception includes test extensions other than .ts and .tsx.
     files: testFiles.map((glob) => ["scripts/**", glob]),
     ignores: scriptTestIgnores,
-    rules: {
-      "no-restricted-imports": [
-        SEVERITY_LEVELS.Error,
-        { paths: testRestrictedImports, patterns: restrictedImportPatterns },
-      ],
-    },
+    rules: restrictedImports(testRestrictedImports, restrictedImportPatterns),
   },
 );
