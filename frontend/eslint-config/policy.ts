@@ -14,9 +14,13 @@ import pluginRouter from "@tanstack/eslint-plugin-router";
 import pluginStart from "@tanstack/eslint-plugin-start";
 import { defineConfig, globalIgnores } from "eslint/config";
 import love from "eslint-config-love";
+import betterTailwindcss from "eslint-plugin-better-tailwindcss";
+import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactYouMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import regexp from "eslint-plugin-regexp";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import eslintPluginZod from "eslint-plugin-zod";
@@ -27,14 +31,10 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 import { directiveCommentRules } from "./directive-comment-rules.ts";
 import { importRestrictionRules } from "./import-restriction-rules.ts";
 import { importXRules } from "./import-x-rules.ts";
-import { jsxA11yRules } from "./jsx-a11y-rules.ts";
 import { reactRules } from "./react-rules.ts";
-import { regexpRules } from "./regexp-rules.ts";
 import { duplicateAndConflictRules } from "./rule-exceptions.ts";
-import { simpleImportSortRules } from "./simple-import-sort-rules.ts";
 import { sourceRules } from "./source-rules.ts";
 import { syntaxRules } from "./syntax-rules.ts";
-import { tailwindcssRules } from "./tailwindcss-rules.ts";
 import { testRules } from "./test-rules.ts";
 import { toolingRules } from "./tooling-rules.ts";
 import { typescriptRules } from "./typescript-rules.ts";
@@ -51,7 +51,15 @@ export const policyConfigs = defineConfig(
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   ...tseslint.configs.stylisticTypeChecked,
-  ...simpleImportSortRules,
+  {
+    plugins: {
+      [PLUGIN_NAMES.SimpleImportSort]: simpleImportSort,
+    },
+    rules: {
+      [`${PLUGIN_NAMES.SimpleImportSort}/exports`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.SimpleImportSort}/imports`]: SEVERITY_LEVELS.Error,
+    },
+  },
   ...loveConfigs,
   ...importXRules,
   unicorn.configs.recommended,
@@ -61,13 +69,37 @@ export const policyConfigs = defineConfig(
   eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
   reactYouMightNotNeedAnEffect.configs.strict,
-  ...jsxA11yRules,
+  {
+    plugins: {
+      [PLUGIN_NAMES.JSXA11yX]: jsxA11yX,
+    },
+    rules: {
+      ...jsxA11yX.configs.strict.rules,
+      [`${PLUGIN_NAMES.JSXA11yX}/anchor-has-content`]: [
+        SEVERITY_LEVELS.Error,
+        {
+          components: ["Link", "NavLink"],
+        },
+      ],
+    },
+  },
   pluginRouter.configs["flat/recommended"],
   pluginStart.configs["flat/recommended"],
   pluginQuery.configs["flat/recommended-strict"],
   eslintPluginZod.configs.strict,
   eslintPluginZod.configs.stylistic,
-  ...regexpRules,
+  {
+    plugins: {
+      [PLUGIN_NAMES.Regexp]: regexp,
+    },
+    rules: {
+      // These checks prevent misleading captures and ineffective regex operations.
+      [`${PLUGIN_NAMES.Regexp}/no-misleading-capturing-group`]:
+        SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Regexp}/no-useless-assertions`]: SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.Regexp}/no-missing-g-flag`]: SEVERITY_LEVELS.Error,
+    },
+  },
   {
     // @ts-expect-error TS2322: eslint-plugin-no-unsanitized configs use @types/eslint 9 LanguageOptions without a string index signature.
     plugins: {
@@ -79,7 +111,26 @@ export const policyConfigs = defineConfig(
       [`${PLUGIN_NAMES.NoUnsanitized}/property`]: SEVERITY_LEVELS.Error,
     },
   },
-  ...tailwindcssRules,
+  {
+    plugins: {
+      [PLUGIN_NAMES.BetterTailwindcss]: betterTailwindcss,
+    },
+    settings: {
+      [PLUGIN_NAMES.BetterTailwindcss]: {
+        // Tailwind v4 reads the theme and plugins from the CSS entry point.
+        entryPoint: "src/app.css",
+      },
+    },
+    rules: {
+      // Invalid, conflicting, or partial classes can leave the UI without its styles.
+      [`${PLUGIN_NAMES.BetterTailwindcss}/no-unknown-classes`]:
+        SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.BetterTailwindcss}/no-conflicting-classes`]:
+        SEVERITY_LEVELS.Error,
+      [`${PLUGIN_NAMES.BetterTailwindcss}/no-concatenated-classes`]:
+        SEVERITY_LEVELS.Error,
+    },
+  },
   ...reactRules,
   {
     linterOptions: {
