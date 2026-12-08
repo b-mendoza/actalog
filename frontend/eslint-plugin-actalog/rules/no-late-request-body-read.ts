@@ -63,10 +63,15 @@ const MEMBER_KINDS: Partial<
 const getMemberKind = (
   kind: RecordKind | null,
   property: string | null,
+  isComputed?: boolean,
 ): RecordKind | null => {
-  if (kind == null || property == null) return null;
-  if (kind === "calls" && INDEX_PATTERN.test(property)) return "call";
-  return MEMBER_KINDS[kind]?.[property] ?? null;
+  if (kind == null) return null;
+  if (kind === "calls") {
+    const isIndex =
+      property == null ? isComputed === true : INDEX_PATTERN.test(property);
+    return isIndex ? "call" : null;
+  }
+  return property == null ? null : (MEMBER_KINDS[kind]?.[property] ?? null);
 };
 
 const getPropertyKey = (
@@ -148,30 +153,6 @@ const isDestructuredViExport = (
   );
 };
 
-const getRecordReferenceKind = (
-  node: Extract<TSESTree.Node, { type: "Identifier" }>,
-  context: RuleContext,
-  seen: Set<TSESLint.Scope.Variable>,
-): RecordKind | null => {
-  return resolveBinding(
-    node,
-    { sourceCode: context.sourceCode, seen },
-    (definition) => {
-      const imported = getImportKind(definition);
-      if (imported != null) return imported;
-      const declaration = getConstDeclarator(definition);
-      if (declaration?.init == null) return;
-      return isDestructuredViExport(declaration, definition.name, context)
-        ? "vi"
-        : getPatternKind(
-            declaration.id,
-            definition.name,
-            getRecordKind(declaration.init, context, seen),
-          );
-    },
-  );
-};
-
 const isRecordWrapper = (node: TSESTree.Node) =>
   node.type === AST_NODE_TYPES.ChainExpression ||
   node.type === AST_NODE_TYPES.TSAsExpression ||
@@ -183,20 +164,16 @@ const isViExport = (node: TSESTree.Node, context: RuleContext): boolean =>
     node.type === AST_NODE_TYPES.MemberExpression) &&
   doesReferToModuleExport(node, context, VITEST_VI);
 
-const getCallRecordKind = (
-  node: TSESTree.Node,
+const getCalledMemberKind = (
+  callee: TSESTree.MemberExpression,
   context: RuleContext,
   seen: Set<TSESLint.Scope.Variable>,
 ): RecordKind | null => {
-  const isCall = node.type === AST_NODE_TYPES.CallExpression;
-  const member = isCall ? node.callee : node;
-  if (member.type !== AST_NODE_TYPES.MemberExpression) {
-    return isCall && getRecordKind(member, context, seen) === "factory"
-      ? "mock"
-      : null;
-  }
-  const kind = getRecordKind(member.object, context, seen);
-  return getMemberResult(kind, member, isCall);
+  const kind = getRecordKind(callee.object, context, seen);
+  const key = getPropertyKey(callee.property, callee.computed);
+  if (getMemberKind(kind, key) === "factory") return "mock";
+  if (kind === "calls" && key === "at") return "call";
+  return kind === "mock" && key?.startsWith("mock") === true ? "mock" : null;
 };
 
 const getRecordKind = (
@@ -208,32 +185,44 @@ const getRecordKind = (
     return getRecordKind(node.expression, context, seen);
   }
   if (isViExport(node, context)) return "vi";
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    return getRecordReferenceKind(node, context, seen);
+  switch (node.type) {
+    case AST_NODE_TYPES.Identifier: {
+      return resolveBinding(
+        node,
+        { sourceCode: context.sourceCode, seen },
+        (definition) => {
+          const imported = getImportKind(definition);
+          if (imported != null) return imported;
+          const declaration = getConstDeclarator(definition);
+          if (declaration?.init == null) return;
+          return isDestructuredViExport(declaration, definition.name, context)
+            ? "vi"
+            : getPatternKind(
+                declaration.id,
+                definition.name,
+                getRecordKind(declaration.init, context, seen),
+              );
+        },
+      );
+    }
+    case AST_NODE_TYPES.MemberExpression: {
+      return getMemberKind(
+        getRecordKind(node.object, context, seen),
+        getPropertyKey(node.property, node.computed),
+        node.computed,
+      );
+    }
+    case AST_NODE_TYPES.CallExpression: {
+      const { callee } = node;
+      if (callee.type === AST_NODE_TYPES.MemberExpression) {
+        return getCalledMemberKind(callee, context, seen);
+      }
+      return getRecordKind(callee, context, seen) === "factory" ? "mock" : null;
+    }
+    default: {
+      return null;
+    }
   }
-  return getCallRecordKind(node, context, seen);
-};
-
-const getMemberResult = (
-  kind: RecordKind | null,
-  member: TSESTree.MemberExpression,
-  isCall: boolean,
-): RecordKind | null => {
-  const property = getPropertyKey(member.property, member.computed);
-  if (isCall) return getMethodResult(kind, property);
-  if (property == null && kind === "calls" && member.computed) return "call";
-  return getMemberKind(kind, property);
-};
-
-const getMethodResult = (
-  kind: RecordKind | null,
-  property: string | null,
-): RecordKind | null => {
-  if (getMemberKind(kind, property) === "factory") return "mock";
-  if (kind === "calls" && property === "at") return "call";
-  return kind === "mock" && property?.startsWith("mock") === true
-    ? "mock"
-    : null;
 };
 
 const canBeRequest = (node: TSESTree.Node, context: RuleContext): boolean => {
