@@ -15,10 +15,7 @@ import ts from "typescript";
 import * as z from "zod";
 
 import type { CaptureState } from "./capture-normalizer.ts";
-import {
-  COLLECTOR_SYMBOL_KEY,
-  recordRuleTesterRun,
-} from "./capture-normalizer.ts";
+import { recordRuleTesterRun } from "./capture-normalizer.ts";
 import {
   loadVirtualStub,
   resolveRelativeTsCandidate,
@@ -26,11 +23,21 @@ import {
   resolveViaFallbackAnchors,
   STUB_PREFIX,
 } from "./capture-resolve.ts";
+import { COLLECTOR_SYMBOL_KEY } from "./capture-stubs.ts";
 import { captureRequestSchema } from "./types.ts";
 
 const packageTypeSchema = z.object({
   type: z.string().trim().optional(),
 });
+
+const DEFAULT_CONFIG_TYPE_ERROR =
+  "RuleTester.setDefaultConfig: config must be an object";
+
+const defaultConfigInputSchema = z.custom<Record<string, unknown>>(
+  (value): value is Record<string, unknown> =>
+    typeof value === "object" && value != null,
+  DEFAULT_CONFIG_TYPE_ERROR,
+);
 
 const REQUIRE_CALL_PATTERN = /\brequire\s*\(/v;
 const REQUIRE_DECLARATION_PATTERN =
@@ -141,15 +148,10 @@ const transpileUpstreamTs = (filePath: string): string => {
     : transpiled;
 };
 
-const isUpstreamTsFileUrl = (url: string, sourceRoot: string): boolean => {
-  if (!url.startsWith("file:")) {
-    return false;
-  }
-  if (!url.endsWith(".ts") && !url.endsWith(".tsx")) {
-    return false;
-  }
-  return fileURLToPath(url).startsWith(sourceRoot);
-};
+const isUpstreamTsFileUrl = (url: string, sourceRoot: string): boolean =>
+  url.startsWith("file:") &&
+  (url.endsWith(".ts") || url.endsWith(".tsx")) &&
+  fileURLToPath(url).startsWith(sourceRoot);
 
 const handleLoadHook = (
   url: string,
@@ -210,15 +212,6 @@ const handleResolveError = (
   }
 };
 
-const DEFAULT_CONFIG_TYPE_ERROR =
-  "RuleTester.setDefaultConfig: config must be an object";
-
-const defaultConfigInputSchema = z.custom<Record<string, unknown>>(
-  (value): value is Record<string, unknown> =>
-    typeof value === "object" && value != null,
-  DEFAULT_CONFIG_TYPE_ERROR,
-);
-
 const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
   try {
     return realpathSync(sourceRoot);
@@ -227,30 +220,17 @@ const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
   }
 };
 
-const runCaptureWorker = async (): Promise<void> => {
-  const input = captureRequestSchema.parse(
-    JSON.parse(await text(process.stdin)),
-  );
-  const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
-  const state: CaptureState = {
-    cases: [],
-    currentFilePath: "",
-    currentRuleName: "",
-    failures: [],
-    ...(realSourceRoot != null && { realSourceRoot }),
-    sourceRoot: input.sourceRoot,
-  };
+const createCollector = (
+  state: CaptureState,
+  fixturesRootDirectory: string,
+) => {
   let defaultRuleTesterConfig: Record<string, unknown> = { rules: {} };
-
-  const collectorApi = {
-    fixturesRootDir: input.fixturesRootDir ?? "",
-    getCurrentRuleName: () => state.currentRuleName,
+  return {
+    fixturesRootDir: fixturesRootDirectory,
+    getCurrentRuleName: () => state.activeTarget?.ruleName ?? "",
     getDefaultConfig: () => defaultRuleTesterConfig,
-    recordRun: (
-      testerConfig: unknown,
-      runArguments: { readonly ruleName: string; readonly tests: unknown },
-    ) => {
-      recordRuleTesterRun(state, testerConfig, runArguments);
+    recordRun: (testerConfig: unknown, tests: unknown) => {
+      recordRuleTesterRun(state, testerConfig, tests);
     },
     resetDefaultConfig: () => {
       defaultRuleTesterConfig = { rules: {} };
@@ -265,8 +245,25 @@ const runCaptureWorker = async (): Promise<void> => {
       defaultRuleTesterConfig["rules"] = Boolean(rules) ? rules : {};
     },
   };
-  Reflect.set(globalThis, Symbol.for(COLLECTOR_SYMBOL_KEY), collectorApi);
+};
+
+const runCaptureWorker = async (): Promise<void> => {
+  const input = captureRequestSchema.parse(
+    JSON.parse(await text(process.stdin)),
+  );
+  const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
+  const state: CaptureState = {
+    cases: [],
+    failures: [],
+    ...(realSourceRoot != null && { realSourceRoot }),
+    sourceRoot: input.sourceRoot,
+  };
   installTestGlobals();
+  Reflect.set(
+    globalThis,
+    Symbol.for(COLLECTOR_SYMBOL_KEY),
+    createCollector(state, input.fixturesRootDir ?? ""),
+  );
 
   const activeFallbacks = new Set<string>();
   const hooks = registerHooks({
@@ -279,7 +276,7 @@ const runCaptureWorker = async (): Promise<void> => {
     resolve(specifier, context, nextResolve) {
       const stubUrl = resolveStubUrl(specifier, {
         adapter: input.adapter,
-        currentRuleName: state.currentRuleName,
+        currentRuleName: state.activeTarget?.ruleName ?? "",
         isCjs: context.conditions.includes("require"),
       });
       if (stubUrl != null) {
@@ -302,10 +299,9 @@ const runCaptureWorker = async (): Promise<void> => {
 
   try {
     for (const file of input.files) {
-      state.currentRuleName = file.ruleName;
-      state.currentFilePath = file.filePath;
+      state.activeTarget = file;
       try {
-        // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.currentRuleName tracks the active rule.
+        // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.activeTarget tracks the active rule.
         await loadSingleTestFile(file.filePath, input.sourceRoot);
       } catch (error: unknown) {
         state.failures.push({

@@ -1,7 +1,6 @@
-import {
-  COLLECTOR_SYMBOL_KEY,
-  PARSER_MARKER_KEY,
-} from "./capture-normalizer.ts";
+import { PARSER_MARKER_KEY } from "./capture-normalizer.ts";
+
+export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
 
 export const createEsmRuleTesterSource = (): string => `
 const collector = globalThis[Symbol.for(${JSON.stringify(COLLECTOR_SYMBOL_KEY)})];
@@ -14,11 +13,8 @@ export function RuleTester(config) {
   const testerConfig = config ?? {};
   return {
     defineRule() {},
-    run(name, _rule, tests) {
-      collector.recordRun([defaultConfig, testerConfig], {
-        ruleName: typeof name === "string" ? name : "",
-        tests,
-      });
+    run(_name, _rule, tests) {
+      collector.recordRun([defaultConfig, testerConfig], tests);
     },
   };
 }
@@ -70,11 +66,8 @@ function RuleTester(config) {
   const testerConfig = config ?? {};
   return {
     defineRule() {},
-    run(name, _rule, tests) {
-      collector.recordRun([defaultConfig, testerConfig], {
-        ruleName: typeof name === "string" ? name : "",
-        tests,
-      });
+    run(_name, _rule, tests) {
+      collector.recordRun([defaultConfig, testerConfig], tests);
     },
   };
 }
@@ -144,10 +137,7 @@ export const normalizeTestCase = (testCase) =>
 
 const normalizeRun = (testerConfig, tests) => {
   if (tests == null) return;
-  collector.recordRun(testerConfig, {
-    ruleName: collector.getCurrentRuleName(),
-    tests,
-  });
+  collector.recordRun(testerConfig, tests);
 };
 
 export const getTester = () => {
