@@ -66,26 +66,6 @@ const fetchKind = (
   return isWrappedFetch(call, sourceCode) ? "wrapped" : null;
 };
 
-const hasExitCleanup = (
-  node: TSESTree.Node,
-  binding: ResponseBinding,
-): boolean => {
-  let ancestor = node.parent;
-  while (ancestor != null && ancestor !== binding.owner) {
-    if (ancestor.type === AST_NODE_TYPES.TryStatement) {
-      const { finalizer } = ancestor;
-      if (
-        finalizer != null &&
-        binding.handled.some((handled) => isWithin(handled, finalizer))
-      ) {
-        return true;
-      }
-    }
-    ancestor = ancestor.parent;
-  }
-  return false;
-};
-
 export default defineRule({
   meta: {
     docs: { description: "Check fetch status and release response bodies." },
@@ -102,7 +82,6 @@ export default defineRule({
     const statusMembers: TSESTree.MemberExpression[] = [];
     const calls: TSESTree.CallExpression[] = [];
     const returns: TSESTree.ReturnStatement[] = [];
-    const guards: TSESTree.IfStatement[] = [];
     const responseBinding = (
       expression: TSESTree.Node,
     ): ResponseBinding | null => {
@@ -170,22 +149,41 @@ export default defineRule({
         ? responseBinding(condition.object)
         : null;
     };
-    const reportGuardExits = (guard: TSESTree.IfStatement) => {
+    const reportGuardExit = (
+      guard: TSESTree.IfStatement,
+      statement: TSESTree.ReturnStatement,
+      finalizers: readonly TSESTree.BlockStatement[],
+    ) => {
       const binding = failedResponse(guard);
       if (
-        binding == null ||
-        binding.handled.length === EMPTY_COUNT ||
-        binding.handled.some((handled) => isWithin(handled, guard.consequent))
+        binding != null &&
+        binding.handled.length > EMPTY_COUNT &&
+        binding.handled.every(
+          (handled) =>
+            !isWithin(handled, guard.consequent) &&
+            finalizers.every((finalizer) => !isWithin(handled, finalizer)),
+        )
       ) {
-        return;
+        context.report({ node: statement, messageId: "unhandled" });
       }
-      for (const statement of returns) {
+    };
+    const reportGuardExits = (statement: TSESTree.ReturnStatement) => {
+      const ancestors = sourceCode.getAncestors(statement);
+      const scope = ancestors.slice(
+        ancestors.indexOf(functionOwner(statement)) + 1,
+      );
+      const finalizers = scope.flatMap((ancestor) =>
+        ancestor.type === AST_NODE_TYPES.TryStatement &&
+        ancestor.finalizer != null
+          ? [ancestor.finalizer]
+          : [],
+      );
+      for (const guard of scope) {
         if (
-          isWithin(statement, guard.consequent) &&
-          functionOwner(statement) === binding.owner &&
-          !hasExitCleanup(statement, binding)
+          guard.type === AST_NODE_TYPES.IfStatement &&
+          isWithin(statement, guard.consequent)
         ) {
-          context.report({ node: statement, messageId: "unhandled" });
+          reportGuardExit(guard, statement, finalizers);
         }
       }
     };
@@ -228,9 +226,6 @@ export default defineRule({
       ReturnStatement(node) {
         returns.push(node);
       },
-      IfStatement(node) {
-        guards.push(node);
-      },
       "Program:exit"() {
         recordFirstStatuses();
         trackCalls();
@@ -244,7 +239,7 @@ export default defineRule({
             context.report({ node: binding.node, messageId: "unhandled" });
           }
         }
-        for (const guard of guards) reportGuardExits(guard);
+        for (const statement of returns) reportGuardExits(statement);
       },
     };
   },
