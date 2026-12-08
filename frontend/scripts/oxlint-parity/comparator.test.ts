@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { evaluateParityResults, formatParityOutput } from "./comparator.ts";
-import type { ParityFinding } from "./types.ts";
+import type { AcceptedDifferences, ParityFinding } from "./types.ts";
 
 const PIN_TEN = 10;
 const PIN_ELEVEN = 11;
@@ -68,7 +68,7 @@ const GATE_CASES = [
     acceptedDifferences: {
       entries: [
         {
-          caseHash: "hash-approved",
+          caseHashes: ["hash-approved"] as [string, ...string[]],
           reason: "Proven harness artifact",
           rule: "no-var",
         },
@@ -87,7 +87,7 @@ const GATE_CASES = [
     acceptedDifferences: {
       entries: [
         {
-          caseHash: "shared-hash",
+          caseHashes: ["shared-hash"] as [string, ...string[]],
           reason: "Approved only for eqeqeq",
           rule: "eqeqeq",
         },
@@ -139,6 +139,17 @@ const GATE_CASES = [
   },
 ];
 
+const GROUPED_ALLOWLIST: AcceptedDifferences = {
+  entries: [
+    {
+      caseHashes: ["hash-accepted-miss", "hash-stale-entry"],
+      reason: "Grouped allowlist rationale",
+      rule: "no-var",
+    },
+  ],
+  pinnedCounts: { eslint: PIN_TWO },
+};
+
 describe("parity comparator and accepted differences", () => {
   it.each(GATE_CASES)(
     "$label",
@@ -177,6 +188,31 @@ describe("parity comparator and accepted differences", () => {
     },
   );
 
+  it("expands grouped allowlist entries to flag only unmatched hashes as stale", () => {
+    const evaluation = evaluateParityResults({
+      acceptedDifferences: GROUPED_ALLOWLIST,
+      comparableRuleIds: ["no-var"],
+      pluginCoverage: [{ captured: PIN_TWO, plugin: "eslint" }],
+      ruleResults: [
+        {
+          findings: [makeFinding({ caseHash: "hash-accepted-miss" })],
+          matchingOptionComparedCount: 1,
+          oxlintRuleId: "no-var",
+        },
+      ],
+    });
+
+    expect(evaluation.shouldFail).toBe(false);
+    expect(evaluation.acceptedCount).toBe(1);
+    expect(evaluation.staleEntries).toEqual([
+      {
+        caseHash: "hash-stale-entry",
+        reason: "Grouped allowlist rationale",
+        rule: "no-var",
+      },
+    ]);
+  });
+
   it("reports comparable rules with zero matching-option coverage without failing", () => {
     const evaluation = evaluateParityResults({
       acceptedDifferences: { entries: [], pinnedCounts: {} },
@@ -212,7 +248,7 @@ describe("parity comparator and accepted differences", () => {
       acceptedDifferences: {
         entries: [
           {
-            caseHash: "stale-1",
+            caseHashes: ["stale-1"],
             reason: "No longer reproduces",
             rule: "no-var",
           },

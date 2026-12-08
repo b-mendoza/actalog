@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type {
+  AcceptedDifferenceEntry,
   AcceptedDifferences,
   ParityEvaluation,
   ParityFinding,
@@ -22,6 +23,17 @@ export const loadAcceptedDifferences = (): AcceptedDifferences => {
 };
 
 const entryKey = (rule: string, caseHash: string) => `${rule}::${caseHash}`;
+
+const expandAcceptedEntries = (
+  acceptedDifferences: AcceptedDifferences,
+): AcceptedDifferenceEntry[] =>
+  acceptedDifferences.entries.flatMap((group) =>
+    group.caseHashes.map((caseHash) => ({
+      caseHash,
+      reason: group.reason,
+      rule: group.rule,
+    })),
+  );
 
 interface PluginCapturedCount {
   readonly captured: number;
@@ -64,7 +76,7 @@ export const evaluateParityResults = ({
   pluginCoverage,
   ruleResults,
 }: EvaluateParityInput): ParityEvaluation => {
-  const flatEntries = acceptedDifferences.entries;
+  const flatEntries = expandAcceptedEntries(acceptedDifferences);
   const acceptedKeys = new Set(
     flatEntries.map((entry) => entryKey(entry.rule, entry.caseHash)),
   );
