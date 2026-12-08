@@ -2,17 +2,6 @@ import { types } from "node:util";
 
 import * as z from "zod";
 
-export const TYPE_AWARE_PROJECT_INCLUDE: readonly string[] = [
-  "case-*/**/*.ts",
-  "case-*/**/*.tsx",
-  "case-*/**/*.mts",
-  "case-*/**/*.cts",
-  "case-*/**/*.js",
-  "case-*/**/*.jsx",
-  "case-*/**/*.mjs",
-  "case-*/**/*.cjs",
-];
-
 const PLUGIN_ADAPTER_IDS = [
   "eslint",
   "promise",

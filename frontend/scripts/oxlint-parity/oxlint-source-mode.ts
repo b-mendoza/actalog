@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
 import type { CapturedCase, PlainJsSourceType } from "./types.ts";
 
 export type ObservedPlainJsSourceMode = PlainJsSourceType | "missing";
@@ -241,11 +242,9 @@ export const sanitizeOxlintRelativeFilename = (
   flags: {
     readonly isDefaultTs: boolean;
     readonly isTypeAware: boolean;
-    readonly knownExtensions: ReadonlySet<string>;
   },
 ): string => {
-  const filename = testCase.filename ?? "";
-  const isUnnamed = filename.length === 0;
+  const isUnnamed = testCase.filename == null || testCase.filename.length === 0;
   const defaultExtension = inferOxlintExtension(testCase, {
     ...flags,
     isUnnamed,
@@ -253,23 +252,9 @@ export const sanitizeOxlintRelativeFilename = (
   const fallbackName = testCase.rule.startsWith("vitest/")
     ? `case.test${defaultExtension}`
     : `case${defaultExtension}`;
-  if (isUnnamed) {
-    return fallbackName;
-  }
-  const segments = filename
-    .replaceAll("\\", "/")
-    .split("/")
-    .filter(
-      (part) =>
-        part.length > 0 && part !== "." && part !== ".." && !part.includes(":"),
-    );
-  const last = segments.at(-1);
-  if (last == null) {
-    return fallbackName;
-  }
-  const extension = path.extname(last).toLowerCase();
-  if (!flags.knownExtensions.has(extension)) {
-    segments[segments.length - 1] = `${last}${defaultExtension}`;
-  }
-  return segments.join("/");
+  return sanitizeRelativeFixturePath(
+    testCase.filename,
+    fallbackName,
+    defaultExtension,
+  );
 };

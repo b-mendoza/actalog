@@ -2,7 +2,7 @@ import path from "node:path";
 
 import type { CapturedCase, UnsupportedScopeSkip } from "./types.ts";
 
-export const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
+const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js",
   ".jsx",
   ".mjs",
@@ -61,9 +61,7 @@ export const isPlainJsSourceModeCase = (
   !shouldUseTsParser(options.eslintRuleId, testCase.filename) &&
   !shouldEnableJsx(options.eslintRuleId, testCase);
 
-const getSanitizedFilenameSegments = (
-  filename: string | undefined,
-): readonly string[] =>
+const getSanitizedFilenameSegments = (filename: string | undefined): string[] =>
   filename == null || filename.length === 0
     ? []
     : filename
@@ -77,15 +75,28 @@ const getSanitizedFilenameSegments = (
             !part.includes(":"),
         );
 
-const getFixtureExtension = (filename: string | undefined): string => {
-  const last = getSanitizedFilenameSegments(filename).at(-1);
-  return last == null ? "" : path.extname(last);
+export const sanitizeRelativeFixturePath = (
+  filename: string | undefined,
+  fallbackName: string,
+  unknownExtensionSuffix: string,
+): string => {
+  const segments = getSanitizedFilenameSegments(filename);
+  const last = segments.at(-1);
+  if (last == null) {
+    return fallbackName;
+  }
+  const extension = path.extname(last).toLowerCase();
+  if (!KNOWN_FIXTURE_EXTENSIONS.has(extension)) {
+    segments[segments.length - 1] = `${last}${unknownExtensionSuffix}`;
+  }
+  return segments.join("/");
 };
 
 export const hasMixedCaseKnownExtension = (
   filename: string | undefined,
 ): boolean => {
-  const extension = getFixtureExtension(filename);
+  const last = getSanitizedFilenameSegments(filename).at(-1);
+  const extension = last == null ? "" : path.extname(last);
   if (extension.length === 0) {
     return false;
   }

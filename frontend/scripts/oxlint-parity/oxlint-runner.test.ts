@@ -299,20 +299,6 @@ describe("oxlint runner", () => {
       "export declare const value: number;\n",
       "utf-8",
     );
-    const fixtureTsconfigBase = JSON.stringify({
-      compilerOptions: {
-        esModuleInterop: true,
-        module: "esnext",
-        moduleResolution: "bundler",
-        noEmit: true,
-        paths: {
-          "parity-non-thenable": [declarationPath],
-        },
-        skipLibCheck: true,
-        strict: true,
-        target: "es2022",
-      },
-    });
     const testCase = {
       caseHash: "typed-js-paths",
       code: 'import { value } from "parity-non-thenable";\nexport async function run() {\n  await value;\n}\n',
@@ -327,7 +313,13 @@ describe("oxlint runner", () => {
       cases: [testCase],
       defaultTs: true,
       eslintRuleId: "@typescript-eslint/await-thenable",
-      fixtureTsconfigBase,
+      compilerOptions: {
+        module: "esnext",
+        moduleResolution: "bundler",
+        paths: {
+          "parity-non-thenable": [declarationPath],
+        },
+      },
       oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });
