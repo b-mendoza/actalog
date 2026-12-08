@@ -209,79 +209,6 @@ export const sortKeysDeep = (
 export const UNSUPPORTED_OPTIONS_CAPTURE_REASON =
   "RuleTester case options cannot be represented losslessly in JSON";
 
-const isPlainJsonObject = (
-  value: unknown,
-): value is Readonly<Record<string, unknown>> => {
-  if (!isRecord(value)) {
-    return false;
-  }
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype == null;
-};
-
-const isPlainDataProperty = (
-  target: object,
-  key: string,
-  ancestors: Set<object>,
-): boolean => {
-  const descriptor = Object.getOwnPropertyDescriptor(target, key);
-  return (
-    descriptor?.enumerable === true &&
-    "value" in descriptor &&
-    isPlainJsonValue(descriptor.value, ancestors)
-  );
-};
-
-const isPlainJsonArray = (
-  value: readonly unknown[],
-  ancestors: Set<object>,
-): boolean => {
-  if (
-    Object.getPrototypeOf(value) !== Array.prototype ||
-    "toJSON" in value ||
-    ancestors.has(value) ||
-    Reflect.ownKeys(value).length !== value.length + 1
-  ) {
-    return false;
-  }
-  ancestors.add(value);
-  try {
-    for (let index = 0; index < value.length; index += 1) {
-      if (!isPlainDataProperty(value, String(index), ancestors)) {
-        return false;
-      }
-    }
-    return true;
-  } finally {
-    ancestors.delete(value);
-  }
-};
-
-const isPlainJsonRecord = (
-  value: Readonly<Record<string, unknown>>,
-  ancestors: Set<object>,
-): boolean => {
-  if ("toJSON" in value || ancestors.has(value)) {
-    return false;
-  }
-  ancestors.add(value);
-  try {
-    for (const key of Reflect.ownKeys(value)) {
-      if (
-        typeof key !== "string" ||
-        key === "toJSON" ||
-        key === "__proto__" ||
-        !isPlainDataProperty(value, key, ancestors)
-      ) {
-        return false;
-      }
-    }
-    return true;
-  } finally {
-    ancestors.delete(value);
-  }
-};
-
 const isPlainJsonPrimitive = (value: unknown): boolean =>
   (value !== undefined && value == null) ||
   typeof value === "boolean" ||
@@ -290,6 +217,37 @@ const isPlainJsonPrimitive = (value: unknown): boolean =>
     Number.isFinite(value) &&
     !Object.is(value, -0));
 
+const getPlainContainerKeys = (
+  value: object,
+): ReadonlyArray<string | symbol> | null => {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  if (Array.isArray(value)) {
+    return prototype === Array.prototype &&
+      Reflect.ownKeys(value).length === value.length + 1
+      ? Array.from({ length: value.length }, (_, index) => String(index))
+      : null;
+  }
+  return prototype == null || prototype === Object.prototype
+    ? Reflect.ownKeys(value)
+    : null;
+};
+
+const isPlainProperty = (
+  target: object,
+  key: string | symbol,
+  ancestors: Set<object>,
+): boolean => {
+  if (typeof key !== "string" || key === "__proto__") {
+    return false;
+  }
+  const descriptor = Object.getOwnPropertyDescriptor(target, key);
+  return (
+    descriptor?.enumerable === true &&
+    "value" in descriptor &&
+    isPlainJsonValue(descriptor.value, ancestors)
+  );
+};
+
 const isPlainJsonValue = (value: unknown, ancestors: Set<object>): boolean => {
   if (types.isProxy(value)) {
     return false;
@@ -297,46 +255,44 @@ const isPlainJsonValue = (value: unknown, ancestors: Set<object>): boolean => {
   if (isPlainJsonPrimitive(value)) {
     return true;
   }
-  if (Array.isArray(value)) {
-    return isPlainJsonArray(value, ancestors);
+  if (value == null || typeof value !== "object" || ancestors.has(value)) {
+    return false;
   }
-  return isPlainJsonObject(value) && isPlainJsonRecord(value, ancestors);
+  const keys = getPlainContainerKeys(value);
+  if (keys == null || "toJSON" in value) {
+    return false;
+  }
+  ancestors.add(value);
+  try {
+    return keys.every((key) => isPlainProperty(value, key, ancestors));
+  } finally {
+    ancestors.delete(value);
+  }
 };
-
-export type NormalizedOptionsResult =
-  | { readonly ok: true; readonly options: CapturedCase["options"] }
-  | { readonly ok: false; readonly reason: string };
-
-const unsupportedOptions = {
-  ok: false,
-  reason: UNSUPPORTED_OPTIONS_CAPTURE_REASON,
-} as const;
 
 export const parseCaseJsonOptions = (
   caseObject: Readonly<Record<string, unknown>>,
-): NormalizedOptionsResult => {
+): CapturedCase["options"] | undefined => {
   try {
     const descriptor = Object.getOwnPropertyDescriptor(caseObject, "options");
     if (descriptor == null) {
-      return { ok: true, options: [] };
+      return [];
     }
     if (!Object.hasOwn(descriptor, "value")) {
-      return unsupportedOptions;
+      return undefined;
     }
     const value: unknown = descriptor.value;
     if (
       types.isProxy(value) ||
       !Array.isArray(value) ||
-      !isPlainJsonArray(value, new Set())
+      !isPlainJsonValue(value, new Set())
     ) {
-      return unsupportedOptions;
+      return undefined;
     }
     const parsed = jsonArraySchema.safeParse(roundTripJson(value));
-    return parsed.success
-      ? { ok: true, options: parsed.data }
-      : unsupportedOptions;
+    return parsed.success ? parsed.data : undefined;
   } catch {
-    return unsupportedOptions;
+    return undefined;
   }
 };
 
