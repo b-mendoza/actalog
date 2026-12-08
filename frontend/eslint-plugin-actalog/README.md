@@ -6,7 +6,11 @@ The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.Ru
 
 `selector-rules.ts` uses `defineSelectorRule` to report selector matches through `defineRule`. Each scoped syntax policy has its own rule ID. A disable directive can waive that policy alone. Core `no-restricted-syntax` holds only global bans.
 
-`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. It uses an inline configuration, not the main ESLint configuration. It enables all registered rules except `require-module-file-name` and checks that each enabled rule has positive and negative fixtures. The file-name rule reports every file in its scope. The configuration tests check that rule against accepted and rejected file names. Positive fixtures expect no messages from the rule under test. Negative fixtures expect exact messages in source-position order within each file. The check fails on parser or project-service errors and on empty lint results. Separate checks compare static-literal report ranges and verify that the default JavaScript parser can run the plugin without fatal errors. These checks run in `pnpm test`.
+`fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. Its inline configuration enables all registered rules except `require-module-file-name`. The configuration tests check that rule against accepted and rejected file names.
+
+Name each fixture with its rule ID. Use a period or hyphen after the ID. The test uses the longest matching ID and requires a file or directory with the same name in both fixture folders. `backend-request-scope.server.test.ts` is a positive-only fixture for three HTTP rules.
+
+Positive fixtures expect no reports from the rule under test. The text snapshots record only negative fixture reports from the rule under test. Each line has one report with the fixture path, a tab, and a JSON tuple with the rule ID, message, start line and column, and end line and column. The check fails on parser or project-service errors and on empty lint results. Separate checks cover the default JavaScript parser and the TypeScript parser without a program. These checks run in `pnpm test`.
 
 Directory fixtures run from their own root, so their `src/` paths match real source paths. Single-file fixtures run from the frontend root. The check sorts file results by file path with the English locale. It keeps ESLint's message order within each file.
 

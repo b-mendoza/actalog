@@ -1,16 +1,23 @@
-import { existsSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { beforeAll, expect, it } from "vitest";
 
-import { fixtureCases } from "./fixture-cases.ts";
 import actalog from "./index.ts";
 
 const TYPED_LINT_SETUP_TIMEOUT_MS = 30_000;
 const FILE_ORDER = new Intl.Collator("en");
 const frontendDirectory = path.join(import.meta.dirname, "..");
+const fixtureRoot = path.join(import.meta.dirname, "fixtures");
+const BACKEND_SCOPE_FIXTURE = "backend-request-scope.server.test.ts";
+const BACKEND_SCOPE_RULES = [
+  "no-module-scope-http-client",
+  "require-backend-request-signal",
+  "require-relative-backend-path",
+] as const;
+const DIAGNOSTIC_SNAPSHOTS = ["diagnostics-1.txt", "diagnostics-2.txt"];
 
 // The file-name rule reports every file in scope. Test it with the real config.
 const fixtureRuleIds = Object.keys(actalog.rules).filter(
@@ -41,108 +48,91 @@ const lintOptions: ESLint.Options = {
   ],
 };
 
-const placementLocations: Record<
-  string,
-  ReadonlyArray<{
-    line: number;
-    column: number;
-    endLine?: number;
-    endColumn: number;
-  }>
-> = {
-  "no-function-scope-static-literal.ts": [
-    { line: 8, column: 16, endColumn: 19 },
-    { line: 12, column: 10, endColumn: 20 },
-    { line: 14, column: 30, endColumn: 33 },
-    { line: 15, column: 56, endColumn: 69 },
-    { line: 16, column: 43, endColumn: 54 },
-    { line: 17, column: 42, endColumn: 45 },
-    { line: 18, column: 44, endColumn: 47 },
-    { line: 19, column: 33, endColumn: 38 },
-    { line: 20, column: 35, endColumn: 49 },
-    { line: 21, column: 32, endColumn: 63 },
-    { line: 22, column: 29, endColumn: 48 },
-    { line: 23, column: 36, endColumn: 44 },
-    { line: 25, column: 16, endColumn: 19 },
-    { line: 31, column: 12, endColumn: 15 },
-    { line: 34, column: 29, endColumn: 45 },
-    { line: 36, column: 9, endColumn: 12 },
-    { line: 39, column: 10, endColumn: 58 },
-    { line: 42, column: 32, endLine: 44, endColumn: 2 },
-  ],
-  "no-function-scope-static-literal-jsx.tsx": [
-    { line: 1, column: 42, endColumn: 58 },
-    { line: 2, column: 31, endColumn: 41 },
-  ],
-  "no-function-scope-static-literal-defaults.ts": [
-    { line: 3, column: 34, endColumn: 37 },
-    { line: 4, column: 37, endColumn: 53 },
-    { line: 5, column: 45, endColumn: 61 },
-  ],
-  "no-function-scope-static-literal-nesting.ts": [
-    { line: 1, column: 51, endColumn: 57 },
-    { line: 2, column: 29, endColumn: 46 },
-  ],
+const discoverFixturePairs = () => {
+  const positive = new Set(readdirSync(path.join(fixtureRoot, "positive")));
+  if (!positive.delete(BACKEND_SCOPE_FIXTURE)) {
+    throw new Error(`Missing positive fixture: ${BACKEND_SCOPE_FIXTURE}`);
+  }
+  const ruleIds = fixtureRuleIds.toSorted(
+    (left, right) => right.length - left.length,
+  );
+  const uncovered = new Set(ruleIds);
+  const pairs = readdirSync(path.join(fixtureRoot, "negative")).map((file) => {
+    if (!positive.delete(file)) {
+      throw new Error(`Missing positive fixture: ${file}`);
+    }
+    const ruleId = ruleIds.find(
+      (id) =>
+        file === id || file.startsWith(`${id}.`) || file.startsWith(`${id}-`),
+    );
+    if (ruleId == null) {
+      throw new Error(`No registered rule for fixture: ${file}`);
+    }
+    uncovered.delete(ruleId);
+    return [ruleId, file] as const;
+  });
+  if (positive.size > 0) {
+    throw new Error(`Missing negative fixtures: ${[...positive].join(", ")}`);
+  }
+  if (uncovered.size > 0) {
+    throw new Error(
+      `Missing fixture pairs for rules: ${[...uncovered].join(", ")}`,
+    );
+  }
+  return pairs;
 };
 
-it.each(Object.entries(placementLocations))(
-  "reports the static literal ranges in %s",
-  async (fixtureFile, expectedLocations) => {
-    const linter = new ESLint({ ...lintOptions, cwd: frontendDirectory });
-    const results = await linter.lintFiles(
-      path.join(import.meta.dirname, "fixtures", "negative", fixtureFile),
-    );
-    const locations = results
-      .flatMap((result) => result.messages)
-      .filter(
-        (message) =>
-          message.ruleId === "actalog/no-function-scope-static-literal",
-      )
-      .map(({ line, column, endLine, endColumn }) => [
-        line,
-        column,
-        endLine,
-        endColumn,
-      ]);
-    expect(locations).toEqual(
-      expectedLocations.map(({ line, column, endLine = line, endColumn }) => [
-        line,
-        column,
-        endLine,
-        endColumn,
-      ]),
-    );
-  },
+const fixturePairs = discoverFixturePairs();
+const snapshots = Map.groupBy(
+  DIAGNOSTIC_SNAPSHOTS.flatMap((file) =>
+    readFileSync(path.join(import.meta.dirname, file), "utf-8")
+      .trimEnd()
+      .split("\n"),
+  ),
+  (line) => line.split("\t", 1)[0]?.split("/", 1)[0],
 );
+for (const fixture of snapshots.keys()) {
+  if (fixturePairs.every(([, file]) => file !== fixture)) {
+    throw new Error(`No negative fixture for diagnostic snapshot: ${fixture}`);
+  }
+}
+
+const lintFixture = async (
+  kind: "positive" | "negative",
+  file: string,
+  rule: string,
+) => {
+  const root = path.join(fixtureRoot, kind);
+  const fixture = path.join(root, file);
+  const isDirectory = statSync(fixture).isDirectory();
+  const linter = new ESLint({
+    ...lintOptions,
+    cwd: isDirectory ? fixture : frontendDirectory,
+  });
+  const results = await linter.lintFiles(isDirectory ? "." : fixture);
+
+  expect(results.length).toBeGreaterThan(0);
+  return results
+    .toSorted((left, right) =>
+      FILE_ORDER.compare(left.filePath, right.filePath),
+    )
+    .flatMap(({ filePath, messages }) => {
+      expect(messages.filter((message) => message.ruleId == null)).toEqual([]);
+      const relative = path.relative(root, filePath).split(path.sep).join("/");
+      return messages
+        .filter((message) => message.ruleId === `actalog/${rule}`)
+        .map(
+          ({ ruleId, message, line, column, endLine, endColumn }) =>
+            `${relative}\t${JSON.stringify([ruleId, message, line, column, endLine, endColumn])}`,
+        );
+    });
+};
 
 beforeAll(async () => {
   const linter = new ESLint({ ...lintOptions, cwd: frontendDirectory });
   // Build the TypeScript program before the first test starts.
   await linter.lintFiles(import.meta.filename);
 }, TYPED_LINT_SETUP_TIMEOUT_MS);
-
-it("covers every rule except the file-name policy with positive and negative fixtures", () => {
-  const registeredRules = fixtureRuleIds.toSorted((left, right) =>
-    FILE_ORDER.compare(left, right),
-  );
-  const coveredRules = [
-    ...new Set(
-      fixtureCases
-        .filter(([, fixtureFile, expectedMessages]) => {
-          const positivePath = path.join(
-            import.meta.dirname,
-            "fixtures",
-            "positive",
-            fixtureFile,
-          );
-          return expectedMessages.length > 0 && existsSync(positivePath);
-        })
-        .map(([ruleId]) => ruleId),
-    ),
-  ].toSorted((left, right) => FILE_ORDER.compare(left, right));
-
-  expect(coveredRules).toEqual(registeredRules);
-});
 
 it("lints JavaScript files with the default parser without fatal errors", async () => {
   const linter = new ESLint({
@@ -217,48 +207,18 @@ it("reports network mocking with the TypeScript parser and no program", async ()
   ]);
 });
 
-it.each(fixtureCases)(
-  "checks %s %s",
-  async (ruleId, fixtureFile, expectedNegativeMessages) => {
-    const fixtures =
-      expectedNegativeMessages.length === 0
-        ? [["positive", []] as const]
-        : [
-            ["positive", []] as const,
-            ["negative", expectedNegativeMessages] as const,
-          ];
+it.each(fixturePairs)("checks %s %s", async (ruleId, file) => {
+  expect(await lintFixture("positive", file, ruleId)).toEqual([]);
+  expect(await lintFixture("negative", file, ruleId)).toEqual(
+    snapshots.get(file),
+  );
+});
 
-    await Promise.all(
-      fixtures.map(async ([kind, expectedMessages]) => {
-        const fixturePath = path.join(
-          import.meta.dirname,
-          "fixtures",
-          kind,
-          fixtureFile,
-        );
-        const isDirectory = statSync(fixturePath).isDirectory();
-        const linter = new ESLint({
-          ...lintOptions,
-          cwd: isDirectory ? fixturePath : frontendDirectory,
-        });
-        const results = await linter.lintFiles(isDirectory ? "." : fixturePath);
-
-        expect(results.length).toBeGreaterThan(0);
-        const messages = results
-          .toSorted((left, right) =>
-            FILE_ORDER.compare(left.filePath, right.filePath),
-          )
-          .flatMap((result) => result.messages);
-
-        expect(messages.filter((message) => message.ruleId == null)).toEqual(
-          [],
-        );
-        expect(
-          messages
-            .filter((message) => message.ruleId === `actalog/${ruleId}`)
-            .map((message) => message.message),
-        ).toEqual(expectedMessages);
-      }),
-    );
+it.each(BACKEND_SCOPE_RULES)(
+  `checks %s ${BACKEND_SCOPE_FIXTURE}`,
+  async (ruleId) => {
+    expect(
+      await lintFixture("positive", BACKEND_SCOPE_FIXTURE, ruleId),
+    ).toEqual([]);
   },
 );
