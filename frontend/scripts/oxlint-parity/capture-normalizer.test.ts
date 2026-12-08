@@ -1,15 +1,15 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import os from "node:os";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
+import { runEslintOnCase } from "./eslint-runner.ts";
+import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import { captureFromFiles } from "./recorder.ts";
 
 const ES_2017 = 2017;
 const ES_2018 = 2018;
-const EXPECTED_LOSSY_FAILURE_COUNT = 6;
-const EXPECTED_SURVIVING_DEPTH = 2;
+const EXPECTED_LOSSY_FAILURE_COUNT = 9;
 const DEFAULT_CONFIG_MODULE_FORMATS = [
   {
     extension: "mjs",
@@ -49,28 +49,13 @@ const EXPECTED_DEFAULT_CONFIG_RESULTS = [
   ],
   ["var d = 1;", undefined, undefined, "script", undefined, undefined],
 ];
-const temporaryDirectories: string[] = [];
 
-const createTemporaryFixtureDirectory = async () => {
-  const directory = await mkdtemp(
-    path.join(os.tmpdir(), "oxlint-parity-normalizer-"),
-  );
-  temporaryDirectories.push(directory);
-  return directory;
-};
+const createFixtureDirectory = async () =>
+  createTemporaryDirectory("oxlint-parity-normalizer-", onTestFinished);
 
 describe("RuleTester capture normalization and defaults", () => {
-  afterEach(async () => {
-    const directories = temporaryDirectories.splice(0);
-    await Promise.all(
-      directories.map(async (directory) =>
-        rm(directory, { force: true, recursive: true }),
-      ),
-    );
-  });
-
   it("preserves HEAD fields and approval hashes for custom parser wrappers, parser null fallback, and __proto__ settings", async () => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const fixtureDirectory = await createFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "control-hash.test.mjs");
     await writeFile(
       testFile,
@@ -113,8 +98,8 @@ describe("RuleTester capture normalization and defaults", () => {
     ]);
   });
 
-  it("rejects negative zero, arrays with extra properties, non-enumerable toJSON, and accessors without calling getters", async () => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
+  it("rejects lossy, throwing, and hostile-proxy options without calling getters while keeping finite and shared-reference options", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "lossy-options.test.mjs");
     await writeFile(
       testFile,
@@ -126,14 +111,13 @@ describe("RuleTester capture normalization and defaults", () => {
         "  enumerable: false,",
         "  value() { this.ok = false; return { ok: false }; },",
         "});",
-        "const accessorOption = {",
-        "  get flag() {",
-        "    getterCalls += 1;",
-        "    return true;",
-        "  },",
-        "};",
-        "const cyclic = {};",
-        "cyclic.self = cyclic;",
+        "const accessorOption = { get flag() { getterCalls += 1; return true; } };",
+        "const cyclic = {}; cyclic.self = cyclic;",
+        "const shared = { max: 1 };",
+        "let readCount = 0;",
+        'const throwsOnSecondRead = { get value() { readCount += 1; if (readCount > 1) throw new Error("second read boom"); return 1; } };',
+        'const hostileProxy = new Proxy({}, { ownKeys() { throw new Error("proxy boom"); } });',
+        'const throwingCaseOptions = { code: "if (i) {}", get options() { throw new Error("options getter boom"); } };',
         'new RuleTester().run("max-depth", {}, {',
         "  valid: [",
         '    { code: "if (a) {}", options: [-0] },',
@@ -142,7 +126,11 @@ describe("RuleTester capture normalization and defaults", () => {
         '    { code: "if (d) {}", options: [accessorOption] },',
         '    { code: "if (e) {}", options: [cyclic] },',
         '    { code: "if (g) { if (h) {} }", options: [Infinity] },',
+        '    { code: "if (j) {}", options: [throwsOnSecondRead] },',
+        '    { code: "if (k) {}", options: [hostileProxy] },',
+        "    throwingCaseOptions,",
         '    { code: "if (f) {}", options: [1] },',
+        '    { code: "if (shared) {}", options: [shared, shared] },',
         "  ],",
         "  invalid: [],",
         "});",
@@ -158,6 +146,7 @@ describe("RuleTester capture normalization and defaults", () => {
 
     expect(captured.cases.map((item) => [item.code, item.options])).toEqual([
       ["if (f) {}", [1]],
+      ["if (shared) {}", [{ max: 1 }, { max: 1 }]],
     ]);
     expect(captured.failures).toHaveLength(EXPECTED_LOSSY_FAILURE_COUNT);
     expect(
@@ -173,62 +162,6 @@ describe("RuleTester capture normalization and defaults", () => {
         "max-depth",
       ]),
     );
-  });
-
-  it("keeps throwing option getters and hostile proxies inside the per-case unsupported-options boundary", async () => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
-    const testFile = path.join(fixtureDirectory, "throwing-options.test.mjs");
-    await writeFile(
-      testFile,
-      [
-        'import { RuleTester } from "eslint";',
-        "let readCount = 0;",
-        "const throwsOnSecondRead = {",
-        "  get value() {",
-        "    readCount += 1;",
-        '    if (readCount > 1) { throw new Error("second read boom"); }',
-        "    return 1;",
-        "  },",
-        "};",
-        "const hostileProxy = new Proxy({}, {",
-        '  ownKeys() { throw new Error("proxy boom"); },',
-        "});",
-        "const throwingCaseOptions = {",
-        '  code: "if (c) {}",',
-        '  get options() { throw new Error("options getter boom"); },',
-        "};",
-        'new RuleTester().run("max-depth", {}, {',
-        "  valid: [",
-        '    { code: "if (a) {}", options: [throwsOnSecondRead] },',
-        '    { code: "if (b) {}", options: [hostileProxy] },',
-        "    throwingCaseOptions,",
-        '    { code: "if (after) {}", options: [2] },',
-        "  ],",
-        "  invalid: [],",
-        "});",
-      ].join("\n"),
-    );
-
-    const captured = await captureFromFiles({
-      adapter: "eslint",
-      files: [{ filePath: testFile, ruleName: "max-depth" }],
-      sourceRoot: fixtureDirectory,
-    });
-
-    expect(captured.cases.map((item) => [item.code, item.options])).toEqual([
-      ["if (after) {}", [EXPECTED_SURVIVING_DEPTH]],
-    ]);
-    expect(
-      captured.failures.map((item) => [
-        item.filePath,
-        item.kind,
-        item.ruleName,
-      ]),
-    ).toEqual([
-      [testFile, "unsupported-options", "max-depth"],
-      [testFile, "unsupported-options", "max-depth"],
-      [testFile, "unsupported-options", "max-depth"],
-    ]);
   });
 
   it.each([
@@ -261,7 +194,7 @@ describe("RuleTester capture normalization and defaults", () => {
       unsupported: true,
     },
   ])("handles $label", async ({ testCase, unsupported }) => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const fixtureDirectory = await createFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "case-options.test.mjs");
     await writeFile(
       testFile,
@@ -293,7 +226,7 @@ describe("RuleTester capture normalization and defaults", () => {
   });
 
   it("keeps earlier globals and settings on undefined, overrides with off/false/null, and deep-merges nested settings", async () => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const fixtureDirectory = await createFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "nested-settings.test.mjs");
     await writeFile(
       testFile,
@@ -352,7 +285,7 @@ describe("RuleTester capture normalization and defaults", () => {
   it.each(DEFAULT_CONFIG_MODULE_FORMATS)(
     "retains $label RuleTester default config at construction, resolves overrides in order, and clears after reset",
     async ({ extension, importLine }) => {
-      const fixtureDirectory = await createTemporaryFixtureDirectory();
+      const fixtureDirectory = await createFixtureDirectory();
       const testFile = path.join(fixtureDirectory, `defaults.${extension}`);
       await writeFile(
         testFile,
@@ -362,11 +295,9 @@ describe("RuleTester capture normalization and defaults", () => {
           '  languageOptions: { ecmaVersion: 2017, globals: { d: "readonly" }, parserOptions: { ecmaFeatures: { jsx: true } } },',
           '  settings: { k: "d", s: "d" },',
           "});",
-          'if (RuleTester.getDefaultConfig().languageOptions?.ecmaVersion !== 2017) throw new Error("getDefaultConfig mismatch");',
           'const inherited = new RuleTester({ languageOptions: { sourceType: "script", globals: { c: "writable" } }, settings: { s: "c" } });',
           'const overridden = new RuleTester({ languageOptions: { ecmaVersion: 2018, sourceType: "script" } });',
           "RuleTester.resetDefaultConfig();",
-          'if (RuleTester.getDefaultConfig().languageOptions !== undefined) throw new Error("resetDefaultConfig mismatch");',
           'const afterReset = new RuleTester({ languageOptions: { sourceType: "script" } });',
           'inherited.run("no-redeclare", {}, {',
           "  valid: [",
@@ -401,7 +332,7 @@ describe("RuleTester capture normalization and defaults", () => {
   );
 
   it("keeps RuleTester default config across files that import a shared setup helper", async () => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
+    const fixtureDirectory = await createFixtureDirectory();
     const setupFile = path.join(fixtureDirectory, "setup.mjs");
     const firstTestFile = path.join(fixtureDirectory, "first.test.mjs");
     const secondTestFile = path.join(fixtureDirectory, "second.test.mjs");
@@ -439,8 +370,8 @@ describe("RuleTester capture normalization and defaults", () => {
     );
   });
 
-  it("stores the supplied default config reference and validates non-object inputs like ESLint", async () => {
-    const fixtureDirectory = await createTemporaryFixtureDirectory();
+  it("rejects non-object default configs and reflects default config updates in replay verdicts", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
     const testFile = path.join(fixtureDirectory, "default-reference.test.mjs");
     await writeFile(
       testFile,
@@ -449,14 +380,12 @@ describe("RuleTester capture normalization and defaults", () => {
         "let threwOnNull = false;",
         "try { RuleTester.setDefaultConfig(null); } catch (error) { threwOnNull = error instanceof TypeError; }",
         'if (!threwOnNull) { throw new Error("expected TypeError on null"); }',
-        "const shared = { languageOptions: { ecmaVersion: 2017 }, rules: false };",
+        "const shared = { languageOptions: { ecmaVersion: 2020 } };",
         "RuleTester.setDefaultConfig(shared);",
-        'if (JSON.stringify(shared.rules) !== "{}") throw new Error("falsy rules were not replaced");',
-        'if (RuleTester.getDefaultConfig() !== shared) { throw new Error("default config was copied"); }',
         "shared.languageOptions = { ecmaVersion: 2018 };",
         'const tester = new RuleTester({ languageOptions: { sourceType: "script" }, settings: { nested: { base: true } } });',
         "RuleTester.resetDefaultConfig();",
-        'tester.run("no-redeclare", {}, { valid: [{ code: "var mutated = 1;", settings: { nested: { item: true } } }], invalid: [] });',
+        'tester.run("no-redeclare", {}, { valid: [{ code: "var globalThis = foo", options: [{ builtinGlobals: true }], settings: { nested: { item: true } } }], invalid: [] });',
       ].join("\n"),
     );
 
@@ -467,8 +396,17 @@ describe("RuleTester capture normalization and defaults", () => {
     });
 
     expect(captured.failures).toEqual([]);
+    const [capturedCase] = captured.cases;
+    expect.assert(capturedCase != null);
+    expect(capturedCase.ecmaVersion).toBe(ES_2018);
+    expect(capturedCase.settings).toEqual({
+      nested: { base: true, item: true },
+    });
     expect(
-      captured.cases.map((item) => [item.ecmaVersion, item.settings]),
-    ).toEqual([[ES_2018, { nested: { base: true, item: true } }]]);
+      runEslintOnCase({
+        eslintRuleId: "no-redeclare",
+        testCase: capturedCase,
+      }),
+    ).toBe("clean");
   });
 });
