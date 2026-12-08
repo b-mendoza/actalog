@@ -64,58 +64,49 @@ const oxlintSourceModePlugin = {
 */
 export default oxlintSourceModePlugin;
 
-export interface PlainJsSourceModeTracker {
-  readonly allJsCaseIndices: number[];
-  readonly observeJsCaseIndices: number[];
-  readonly observeJsHashes: Set<string>;
-  readonly staticSourceModes: Map<string, PlainJsSourceType>;
+interface SourceModeObservationRow {
+  readonly caseDirectoryName: string;
+  readonly needsMarker: boolean;
+  readonly relativePath: string;
 }
 
-export const createPlainJsSourceModeTracker = (): PlainJsSourceModeTracker => ({
-  allJsCaseIndices: [],
-  observeJsCaseIndices: [],
-  observeJsHashes: new Set(),
-  staticSourceModes: new Map(),
-});
-
-export const recordStagedPlainJsSourceMode = (
-  tracker: PlainJsSourceModeTracker,
-  entry: {
-    readonly caseHash: string;
-    readonly caseIndex: number;
-    readonly isPlainJsEligible: boolean;
-    readonly relativePath: string;
-  },
-): void => {
-  const stagedExtension = path.extname(entry.relativePath);
-  if (stagedExtension === ".js") {
-    tracker.allJsCaseIndices.push(entry.caseIndex);
-  }
+export const planPlainJsSourceMode = (entry: {
+  readonly isPlainJsEligible: boolean;
+  readonly relativePath: string;
+}): {
+  readonly initialMode: ObservedPlainJsSourceMode | undefined;
+  readonly needsMarker: boolean;
+} => {
   if (!entry.isPlainJsEligible) {
-    return;
+    return { initialMode: undefined, needsMarker: false };
   }
+  const stagedExtension = path.extname(entry.relativePath);
   if (stagedExtension === ".mjs") {
-    tracker.staticSourceModes.set(entry.caseHash, "module");
-  } else if (stagedExtension === ".cjs") {
-    tracker.staticSourceModes.set(entry.caseHash, "commonjs");
-  } else if (stagedExtension === ".js") {
-    tracker.observeJsHashes.add(entry.caseHash);
-    tracker.observeJsCaseIndices.push(entry.caseIndex);
+    return { initialMode: "module", needsMarker: false };
   }
+  if (stagedExtension === ".cjs") {
+    return { initialMode: "commonjs", needsMarker: false };
+  }
+  if (stagedExtension === ".js") {
+    return { initialMode: "missing", needsMarker: true };
+  }
+  return { initialMode: undefined, needsMarker: false };
 };
 
 export const buildSourceModeOxlintConfig = (
-  tracker: PlainJsSourceModeTracker,
+  rows: readonly SourceModeObservationRow[],
 ): Readonly<Record<string, unknown>> => {
-  if (tracker.observeJsCaseIndices.length === 0) {
+  const markerRows = rows.filter((row) => row.needsMarker);
+  if (markerRows.length === 0) {
     return {};
   }
+  const allJsCount = rows.filter(
+    (row) => path.extname(row.relativePath) === ".js",
+  ).length;
   const files =
-    tracker.observeJsCaseIndices.length === tracker.allJsCaseIndices.length
+    markerRows.length === allJsCount
       ? ALL_JS_FILES_GLOB
-      : tracker.observeJsCaseIndices.map(
-          (index) => `case-${String(index)}/**/*.js`,
-        );
+      : markerRows.map((row) => `${row.caseDirectoryName}/**/*.js`);
   return {
     jsPlugins: [OXLINT_SOURCE_MODE_PLUGIN_PATH],
     overrides: [
@@ -127,7 +118,10 @@ export const buildSourceModeOxlintConfig = (
   };
 };
 
-const parseSourceModeMessage = (
+export const isSourceModeDiagnostic = (code: string | undefined): boolean =>
+  code === SOURCE_MODE_DIAGNOSTIC_CODE;
+
+export const parseSourceModeMessage = (
   message: string | undefined,
 ): PlainJsSourceType | null => {
   if (message?.startsWith(SOURCE_MODE_MESSAGE_PREFIX) !== true) {
@@ -135,66 +129,6 @@ const parseSourceModeMessage = (
   }
   const mode = message.slice(SOURCE_MODE_MESSAGE_PREFIX.length);
   return VALID_SOURCE_MODES[mode] ?? null;
-};
-
-export interface SourceModeDiagnosticItem {
-  readonly code?: string | undefined;
-  readonly filename?: string | undefined;
-  readonly message?: string | undefined;
-}
-
-const recordObservedMarker = (
-  diagnostic: SourceModeDiagnosticItem,
-  resolveHash: (filename: string) => string | undefined,
-  state: {
-    readonly observedSourceModes: Map<string, ObservedPlainJsSourceMode>;
-    readonly observeJsHashes: ReadonlySet<string>;
-  },
-): void => {
-  if (diagnostic.filename == null) {
-    return;
-  }
-  const hash = resolveHash(diagnostic.filename);
-  const mode = parseSourceModeMessage(diagnostic.message);
-  if (hash != null && mode != null && state.observeJsHashes.has(hash)) {
-    state.observedSourceModes.set(hash, mode);
-  }
-};
-
-export const extractSourceModeDiagnostics = <
-  TDiagnostic extends SourceModeDiagnosticItem,
->(
-  diagnostics: readonly TDiagnostic[],
-  resolveHash: (filename: string) => string | undefined,
-  tracker: PlainJsSourceModeTracker,
-): {
-  readonly observedSourceModes: ReadonlyMap<string, ObservedPlainJsSourceMode>;
-  readonly ruleDiagnostics: readonly TDiagnostic[];
-} => {
-  const observedSourceModes = new Map<string, ObservedPlainJsSourceMode>(
-    tracker.staticSourceModes,
-  );
-  const ruleDiagnostics: TDiagnostic[] = [];
-  const state = {
-    observedSourceModes,
-    observeJsHashes: tracker.observeJsHashes,
-  };
-
-  for (const diagnostic of diagnostics) {
-    if (diagnostic.code === SOURCE_MODE_DIAGNOSTIC_CODE) {
-      recordObservedMarker(diagnostic, resolveHash, state);
-      continue;
-    }
-    ruleDiagnostics.push(diagnostic);
-  }
-
-  for (const hash of tracker.observeJsHashes) {
-    if (!observedSourceModes.has(hash)) {
-      observedSourceModes.set(hash, "missing");
-    }
-  }
-
-  return { observedSourceModes, ruleDiagnostics };
 };
 
 const isTsStagingRule = (rule: string): boolean =>
