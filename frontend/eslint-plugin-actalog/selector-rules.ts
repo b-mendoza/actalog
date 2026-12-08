@@ -7,7 +7,7 @@ interface SyntaxRestriction {
   message: string;
 }
 
-export const defineSelectorRule = (
+const defineSelectorRule = (
   description: string,
   restrictions: readonly SyntaxRestriction[],
 ) => {
@@ -40,8 +40,8 @@ export const defineSelectorRule = (
   });
 };
 
-export const selectorRuleDefinitions = {
-  "no-playwright-web-server": [
+export const selectorRules = {
+  "no-playwright-web-server": defineSelectorRule(
     "Require Playwright to use services that are already running.",
     [
       {
@@ -51,8 +51,8 @@ export const selectorRuleDefinitions = {
           "A webServer property makes Playwright start services. Remove webServer from defineConfig and start the frontend and backend before running the suite.",
       },
     ],
-  ],
-  "no-server-module-state": [
+  ),
+  "no-server-module-state": defineSelectorRule(
     "Disallow mutable variable declarations at server module scope.",
     [
       {
@@ -62,8 +62,8 @@ export const selectorRuleDefinitions = {
           "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.",
       },
     ],
-  ],
-  "no-server-try-catch": [
+  ),
+  "no-server-try-catch": defineSelectorRule(
     "Disallow catch clauses in server files.",
     [
       {
@@ -72,8 +72,8 @@ export const selectorRuleDefinitions = {
           "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
       },
     ],
-  ],
-  "no-test-object-type": [
+  ),
+  "no-test-object-type": defineSelectorRule(
     "Disallow test-local object type declarations.",
     [
       {
@@ -83,8 +83,8 @@ export const selectorRuleDefinitions = {
           "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
       },
     ],
-  ],
-  "require-module-file-name": [
+  ),
+  "require-module-file-name": defineSelectorRule(
     "Require module file names for source files.",
     [
       {
@@ -93,8 +93,8 @@ export const selectorRuleDefinitions = {
           "This source file does not use a module file name. Rename it to use .mod.ts, .mod.tsx, .mod.server.ts, .mod.test.ts, .mod.test.tsx, or .mod.server.test.ts and update its imports.",
       },
     ],
-  ],
-  "require-rule-contract": [
+  ),
+  "require-rule-contract": defineSelectorRule(
     "Require defineRule exports and shared report messages.",
     [
       {
@@ -110,5 +110,5 @@ export const selectorRuleDefinitions = {
           "This default export does not show the defineRule call that checks the rule contract. Use export default defineRule({ meta, create }) so the export states that contract.",
       },
     ],
-  ],
-} satisfies Record<string, Parameters<typeof defineSelectorRule>>;
+  ),
+};
