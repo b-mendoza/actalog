@@ -114,12 +114,6 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    files: ["src/**/*.server.ts"],
-    rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-server-try-catch`]: SEVERITY_LEVELS.Error,
-    },
-  },
-  {
     files: ["src/**/*.{ts,tsx,mts,cts}"],
     ignores: [
       "src/routes/**",
@@ -212,6 +206,7 @@ export const sourceRules = defineConfig(
   {
     files: ["src/**/*.server.ts"],
     rules: {
+      [`${PLUGIN_NAMES.Actalog}/no-server-try-catch`]: SEVERITY_LEVELS.Error,
       // actalog/no-server-try-catch rejects every catch clause in these files.
       // The repairs of these two rules keep the catch clause, so they cannot pass.
       "preserve-caught-error": SEVERITY_LEVELS.Off,
