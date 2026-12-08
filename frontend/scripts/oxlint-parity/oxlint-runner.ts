@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { buffer } from "node:stream/consumers";
 
 import * as z from "zod";
 
@@ -385,21 +386,17 @@ const runOxlintProcess = async (
     signal: AbortSignal.timeout(OXLINT_TIMEOUT_MS),
     stdio: ["ignore", "pipe", "pipe"],
   });
-  const stdoutChunks: Buffer[] = [];
-  const stderrChunks: Buffer[] = [];
-  child.stdout.on("data", (chunk: Buffer) => {
-    stdoutChunks.push(chunk);
-  });
-  child.stderr.on("data", (chunk: Buffer) => {
-    stderrChunks.push(chunk);
-  });
-  await once(child, "close");
+  const [stdoutBuffer, stderrBuffer] = await Promise.all([
+    buffer(child.stdout),
+    buffer(child.stderr),
+    once(child, "close"),
+  ]);
 
   return {
     exitCode: child.exitCode,
     signal: child.signalCode,
-    stderr: Buffer.concat(stderrChunks).toString("utf-8"),
-    stdout: Buffer.concat(stdoutChunks).toString("utf-8"),
+    stderr: stderrBuffer.toString("utf-8"),
+    stdout: stdoutBuffer.toString("utf-8"),
   };
 };
 
