@@ -175,3 +175,21 @@ export const appendSourceTypeScopeSkip = (
         },
       ]
     : skips;
+
+export const deduplicateRuleCases = (
+  rawCases: readonly CapturedCase[],
+  getKey: (testCase: CapturedCase) => string = (testCase) => testCase.caseHash,
+): readonly CapturedCase[] => {
+  const deduped = new Map<string, CapturedCase>();
+  for (const item of rawCases) {
+    const key = getKey(item);
+    const existing = deduped.get(key);
+    if (
+      existing == null ||
+      (existing.hasCustomParser && !item.hasCustomParser)
+    ) {
+      deduped.set(key, item);
+    }
+  }
+  return Array.from(deduped, ([, testCase]) => testCase);
+};

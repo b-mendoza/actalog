@@ -45,31 +45,22 @@ const TS_EXTENSION_CORE_RULES: ReadonlySet<string> = new Set([
   "no-useless-constructor",
 ]);
 
-const PLUGIN_PREFIX_MAP: Readonly<
-  Record<
-    string,
-    { readonly eslintPrefix: string; readonly plugin: PluginAdapterId }
-  >
-> = {
-  import: { eslintPrefix: "import-x", plugin: "import-x" },
-  "jsx-a11y": { eslintPrefix: "jsx-a11y-x", plugin: "jsx-a11y-x" },
-  node: { eslintPrefix: "n", plugin: "n" },
-  promise: { eslintPrefix: "promise", plugin: "promise" },
-  react: { eslintPrefix: "react-hooks", plugin: "react-hooks" },
-  typescript: {
-    eslintPrefix: "@typescript-eslint",
-    plugin: "typescript-eslint",
-  },
-  unicorn: { eslintPrefix: "unicorn", plugin: "unicorn" },
-  vitest: { eslintPrefix: "vitest", plugin: "vitest" },
+const PLUGIN_PREFIX_MAP: Readonly<Record<string, PluginAdapterId>> = {
+  import: "import-x",
+  "jsx-a11y": "jsx-a11y-x",
+  node: "n",
+  promise: "promise",
+  react: "react-hooks",
+  typescript: "typescript-eslint",
+  unicorn: "unicorn",
+  vitest: "vitest",
 };
 
 export interface EnabledNativeRule {
   readonly configuredOptions: ReadonlyArray<readonly unknown[]>;
-  readonly eslintRuleId: string | null;
-  readonly nativeOnly: boolean;
+  readonly eslintRuleId: string;
   readonly oxlintRuleId: string;
-  readonly plugin: PluginAdapterId | "native-only";
+  readonly plugin: PluginAdapterId;
   readonly shortName: string;
 }
 
@@ -106,13 +97,12 @@ export const doesMatchConfiguredOptions = (
 };
 
 interface RuleMapping {
-  readonly eslintRuleId: string | null;
-  readonly nativeOnly: boolean;
-  readonly plugin: PluginAdapterId | "native-only";
+  readonly eslintRuleId: string;
+  readonly plugin: PluginAdapterId;
   readonly shortName: string;
 }
 
-const mapOxlintRuleToPlugin = (oxlintRuleId: string): RuleMapping => {
+const mapOxlintRuleToPlugin = (oxlintRuleId: string): RuleMapping | null => {
   const slashIndex = oxlintRuleId.indexOf("/");
   if (slashIndex === -1) {
     const isTsExtension = TS_EXTENSION_CORE_RULES.has(oxlintRuleId);
@@ -120,7 +110,6 @@ const mapOxlintRuleToPlugin = (oxlintRuleId: string): RuleMapping => {
       eslintRuleId: isTsExtension
         ? `@typescript-eslint/${oxlintRuleId}`
         : oxlintRuleId,
-      nativeOnly: false,
       plugin: isTsExtension ? "typescript-eslint" : "eslint",
       shortName: oxlintRuleId,
     };
@@ -128,32 +117,17 @@ const mapOxlintRuleToPlugin = (oxlintRuleId: string): RuleMapping => {
 
   const prefix = oxlintRuleId.slice(0, slashIndex);
   const shortName = oxlintRuleId.slice(slashIndex + 1);
-  const mapped = PLUGIN_PREFIX_MAP[prefix];
-  if (mapped == null) {
-    return {
-      eslintRuleId: null,
-      nativeOnly: true,
-      plugin: "native-only",
-      shortName,
-    };
+  const plugin = PLUGIN_PREFIX_MAP[prefix];
+  if (plugin == null) {
+    return null;
   }
 
-  const eslintRuleId = `${mapped.eslintPrefix}/${shortName}`;
-  if (!hasInstalledEslintRule(eslintRuleId)) {
-    return {
-      eslintRuleId: null,
-      nativeOnly: true,
-      plugin: "native-only",
-      shortName,
-    };
-  }
-
-  return {
-    eslintRuleId,
-    nativeOnly: false,
-    plugin: mapped.plugin,
-    shortName,
-  };
+  const eslintPrefix =
+    plugin === "typescript-eslint" ? "@typescript-eslint" : plugin;
+  const eslintRuleId = `${eslintPrefix}/${shortName}`;
+  return hasInstalledEslintRule(eslintRuleId)
+    ? { eslintRuleId, plugin, shortName }
+    : null;
 };
 
 const extractRuleOptions = (entry: unknown): readonly unknown[] | null => {
@@ -198,20 +172,21 @@ const collectOptionSets = (
   return optionSets;
 };
 
-export const loadEnabledNativeRules = (
-  configPath = OXLINTRC_PATH,
+export const parseEnabledNativeRules = (
+  rawConfig: unknown,
 ): readonly EnabledNativeRule[] => {
-  const raw = readFileSync(configPath, "utf-8");
-  const parsed = oxlintrcSchema.parse(JSON.parse(raw));
+  const parsed = oxlintrcSchema.parse(rawConfig);
   const optionSets = collectOptionSets([parsed, ...(parsed.overrides ?? [])]);
 
   const results: EnabledNativeRule[] = [];
   for (const [oxlintRuleId, optionsMap] of optionSets) {
     const mapped = mapOxlintRuleToPlugin(oxlintRuleId);
+    if (mapped == null) {
+      continue;
+    }
     results.push({
       configuredOptions: Array.from(optionsMap, ([, options]) => options),
       eslintRuleId: mapped.eslintRuleId,
-      nativeOnly: mapped.nativeOnly,
       oxlintRuleId,
       plugin: mapped.plugin,
       shortName: mapped.shortName,
@@ -222,3 +197,6 @@ export const loadEnabledNativeRules = (
     STRING_COLLATOR.compare(left.oxlintRuleId, right.oxlintRuleId),
   );
 };
+
+export const loadEnabledNativeRules = (): readonly EnabledNativeRule[] =>
+  parseEnabledNativeRules(JSON.parse(readFileSync(OXLINTRC_PATH, "utf-8")));

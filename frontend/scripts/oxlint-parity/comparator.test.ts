@@ -1,320 +1,201 @@
 import { describe, expect, it } from "vitest";
 
-import { evaluateParityResults } from "./comparator.ts";
+import { evaluateParityResults, formatParityOutput } from "./comparator.ts";
+import type { ParityFinding } from "./types.ts";
 
-const PINNED_COUNT_TEN = 10;
-const PINNED_COUNT_ELEVEN = 11;
-const PINNED_COUNT_TWO = 2;
-const CAPTURED_COUNT_NINE = 9;
-const MATCHED_OPTION_COUNT_FOUR = 4;
+const PIN_TEN = 10;
+const PIN_ELEVEN = 11;
+const PIN_TWO = 2;
+const CAPTURED_NINE = 9;
+const MATCHED_FOUR = 4;
+
+const makeFinding = (
+  overrides: Partial<ParityFinding> = {},
+): ParityFinding => ({
+  caseHash: "hash-1",
+  code: "var x = 1;",
+  kind: "miss",
+  matchesConfigOptions: true,
+  options: [],
+  rule: "no-var",
+  ...overrides,
+});
+
+const GATE_CASES = [
+  {
+    acceptedDifferences: { entries: [], pinnedCounts: {} },
+    expectedAccepted: 0,
+    expectedCountedHashes: ["hash-miss"],
+    expectedDrops: [],
+    expectedFail: true,
+    findings: [makeFinding({ caseHash: "hash-miss", kind: "miss" })],
+    label: "unaccepted matching-option miss fails",
+    pluginCoverage: [],
+  },
+  {
+    acceptedDifferences: { entries: [], pinnedCounts: {} },
+    expectedAccepted: 0,
+    expectedCountedHashes: ["hash-fp"],
+    expectedDrops: [],
+    expectedFail: true,
+    findings: [
+      makeFinding({
+        caseHash: "hash-fp",
+        code: "const x = 1;",
+        kind: "false-positive",
+      }),
+    ],
+    label: "unaccepted matching-option false positive fails",
+    pluginCoverage: [],
+  },
+  {
+    acceptedDifferences: { entries: [], pinnedCounts: {} },
+    expectedAccepted: 0,
+    expectedCountedHashes: [],
+    expectedDrops: [],
+    expectedFail: false,
+    findings: [
+      makeFinding({
+        caseHash: "hash-non-matching",
+        matchesConfigOptions: false,
+        options: [{ someOtherOpt: true }],
+      }),
+    ],
+    label: "non-matching option finding does not fail",
+    pluginCoverage: [],
+  },
+  {
+    acceptedDifferences: {
+      entries: [
+        {
+          caseHash: "hash-approved",
+          reason: "Proven harness artifact",
+          rule: "no-var",
+        },
+      ],
+      pinnedCounts: {},
+    },
+    expectedAccepted: 1,
+    expectedCountedHashes: [],
+    expectedDrops: [],
+    expectedFail: false,
+    findings: [makeFinding({ caseHash: "hash-approved" })],
+    label: "approved rule and hash pair passes",
+    pluginCoverage: [],
+  },
+  {
+    acceptedDifferences: {
+      entries: [
+        {
+          caseHash: "shared-hash",
+          reason: "Approved only for eqeqeq",
+          rule: "eqeqeq",
+        },
+      ],
+      pinnedCounts: {},
+    },
+    expectedAccepted: 0,
+    expectedCountedHashes: ["shared-hash"],
+    expectedDrops: [],
+    expectedFail: true,
+    findings: [makeFinding({ caseHash: "shared-hash", rule: "no-var" })],
+    label: "approval for another rule with the same hash still fails",
+    pluginCoverage: [],
+  },
+  {
+    acceptedDifferences: { entries: [], pinnedCounts: { eslint: PIN_TEN } },
+    expectedAccepted: 0,
+    expectedCountedHashes: [],
+    expectedDrops: [
+      { actual: CAPTURED_NINE, expected: PIN_TEN, plugin: "eslint" },
+    ],
+    expectedFail: true,
+    findings: [],
+    label: "capture count below pin fails",
+    pluginCoverage: [{ captured: CAPTURED_NINE, plugin: "eslint" }],
+  },
+  {
+    acceptedDifferences: { entries: [], pinnedCounts: { eslint: PIN_TWO } },
+    expectedAccepted: 0,
+    expectedCountedHashes: [],
+    expectedDrops: [],
+    expectedFail: false,
+    findings: [],
+    label: "capture count matching pin passes",
+    pluginCoverage: [{ captured: PIN_TWO, plugin: "eslint" }],
+  },
+  {
+    acceptedDifferences: {
+      entries: [],
+      pinnedCounts: { eslint: PIN_TWO, "react-hooks": PIN_ELEVEN },
+    },
+    expectedAccepted: 0,
+    expectedCountedHashes: [],
+    expectedDrops: [{ actual: 0, expected: PIN_ELEVEN, plugin: "react-hooks" }],
+    expectedFail: true,
+    findings: [],
+    label: "missing coverage row for a pinned plugin fails with actual 0",
+    pluginCoverage: [{ captured: PIN_TWO, plugin: "eslint" }],
+  },
+];
 
 describe("parity comparator and accepted differences", () => {
-  it("excludes accepted difference hashes from counted failures and flags stale entries", () => {
+  it.each(GATE_CASES)(
+    "$label",
+    ({
+      acceptedDifferences,
+      expectedAccepted,
+      expectedCountedHashes,
+      expectedDrops,
+      expectedFail,
+      findings,
+      pluginCoverage,
+    }) => {
+      const [firstFinding] = findings;
+      const evaluation = evaluateParityResults({
+        acceptedDifferences,
+        comparableRuleIds: firstFinding == null ? [] : [firstFinding.rule],
+        pluginCoverage,
+        ruleResults:
+          firstFinding == null
+            ? []
+            : [
+                {
+                  findings,
+                  matchingOptionComparedCount: 1,
+                  oxlintRuleId: firstFinding.rule,
+                },
+              ],
+      });
+
+      expect(evaluation.shouldFail).toBe(expectedFail);
+      expect(evaluation.acceptedCount).toBe(expectedAccepted);
+      expect(evaluation.countedFindings.map((item) => item.caseHash)).toEqual(
+        expectedCountedHashes,
+      );
+      expect(evaluation.pinnedCountDrops).toEqual(expectedDrops);
+    },
+  );
+
+  it("reports comparable rules with zero matching-option coverage without failing", () => {
     const evaluation = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [
-          {
-            caseHash: "hash-accepted-miss",
-            reason: "Proven harness artifact",
-            rule: "no-var",
-          },
-          {
-            caseHash: "hash-stale-entry",
-            reason: "No longer reproduces",
-            rule: "no-var",
-          },
-        ],
-        pinnedCounts: {
-          eslint: PINNED_COUNT_TWO,
-        },
-      },
-      pluginCoverage: [
-        {
-          captured: PINNED_COUNT_TWO,
-          compared: PINNED_COUNT_TWO,
-          failures: 0,
-          plugin: "eslint",
-          skipped: 0,
-        },
+      acceptedDifferences: { entries: [], pinnedCounts: {} },
+      comparableRuleIds: [
+        "jsx-a11y/anchor-has-content",
+        "eqeqeq",
+        "react/purity",
       ],
-      ruleResults: [
-        {
-          agreeCount: 0,
-          captureFailures: 0,
-          eslintRuleId: "no-var",
-          findings: [
-            {
-              caseHash: "hash-accepted-miss",
-              code: "var x = 1;",
-              kind: "miss",
-              matchesConfigOptions: true,
-              options: [],
-              rule: "no-var",
-            },
-            {
-              caseHash: "hash-informational-fp",
-              code: "const x = 1;",
-              kind: "false-positive",
-              matchesConfigOptions: false,
-              options: [{ someOtherOpt: true }],
-              rule: "no-var",
-            },
-          ],
-          matchingOptionComparedCount: 1,
-          nativeOnly: false,
-          oxlintRuleId: "no-var",
-          plugin: "eslint",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
-        },
-      ],
-    });
-
-    expect(evaluation.shouldFail).toBe(false);
-    expect(evaluation.countedMissCount).toBe(0);
-    expect(evaluation.countedFalsePositiveCount).toBe(0);
-    expect(evaluation.acceptedCount).toBe(1);
-    expect(evaluation.informationalCount).toBe(1);
-    expect(evaluation.staleEntries).toEqual([
-      {
-        caseHash: "hash-stale-entry",
-        reason: "No longer reproduces",
-        rule: "no-var",
-      },
-    ]);
-  });
-
-  it("fails when an unaccepted matching-option finding exists or a pinned count drops", () => {
-    const evaluation = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {
-          eslint: PINNED_COUNT_TEN,
-        },
-      },
-      pluginCoverage: [
-        {
-          captured: CAPTURED_COUNT_NINE,
-          compared: CAPTURED_COUNT_NINE,
-          failures: 0,
-          plugin: "eslint",
-          skipped: 0,
-        },
-      ],
-      ruleResults: [
-        {
-          agreeCount: 0,
-          captureFailures: 0,
-          eslintRuleId: "no-var",
-          findings: [
-            {
-              caseHash: "hash-real-miss",
-              code: "var x = 1;",
-              kind: "miss",
-              matchesConfigOptions: true,
-              options: [],
-              rule: "no-var",
-            },
-          ],
-          matchingOptionComparedCount: 1,
-          nativeOnly: false,
-          oxlintRuleId: "no-var",
-          plugin: "eslint",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
-        },
-      ],
-    });
-
-    expect(evaluation.shouldFail).toBe(true);
-    expect(evaluation.countedMissCount).toBe(1);
-    expect(evaluation.pinnedCountDrops).toEqual([
-      {
-        actual: CAPTURED_COUNT_NINE,
-        expected: PINNED_COUNT_TEN,
-        plugin: "eslint",
-      },
-    ]);
-  });
-
-  it("fails a full run with actual 0 when a pinned plugin has no coverage row", () => {
-    const evaluation = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {
-          eslint: PINNED_COUNT_TWO,
-          "react-hooks": PINNED_COUNT_ELEVEN,
-        },
-      },
-      pluginCoverage: [
-        {
-          captured: PINNED_COUNT_TWO,
-          compared: PINNED_COUNT_TWO,
-          failures: 0,
-          plugin: "eslint",
-          skipped: 0,
-        },
-      ],
-      ruleResults: [],
-    });
-
-    expect(evaluation.shouldFail).toBe(true);
-    expect(evaluation.pinnedCountDrops).toEqual([
-      {
-        actual: 0,
-        expected: PINNED_COUNT_ELEVEN,
-        plugin: "react-hooks",
-      },
-    ]);
-  });
-
-  it("enforces only the requested plugin pin and treats a missing row as actual 0", () => {
-    const missingRequestedPlugin = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {
-          eslint: PINNED_COUNT_TWO,
-          "react-hooks": PINNED_COUNT_ELEVEN,
-        },
-      },
-      pluginCoverage: [],
-      pluginFilter: "react-hooks",
-      ruleResults: [],
-    });
-
-    expect(missingRequestedPlugin.shouldFail).toBe(true);
-    expect(missingRequestedPlugin.pinnedCountDrops).toEqual([
-      {
-        actual: 0,
-        expected: PINNED_COUNT_ELEVEN,
-        plugin: "react-hooks",
-      },
-    ]);
-
-    const unrelatedPluginFilter = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {
-          eslint: PINNED_COUNT_TWO,
-          "react-hooks": PINNED_COUNT_ELEVEN,
-        },
-      },
-      pluginCoverage: [
-        {
-          captured: PINNED_COUNT_TWO,
-          compared: PINNED_COUNT_TWO,
-          failures: 0,
-          plugin: "eslint",
-          skipped: 0,
-        },
-      ],
-      pluginFilter: "eslint",
-      ruleResults: [],
-    });
-
-    expect(unrelatedPluginFilter.shouldFail).toBe(false);
-    expect(unrelatedPluginFilter.pinnedCountDrops).toEqual([]);
-  });
-
-  it("applies no whole-plugin pins when a rule filter is present, even with a plugin filter", () => {
-    const ruleOnly = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {
-          eslint: PINNED_COUNT_TWO,
-          "react-hooks": PINNED_COUNT_ELEVEN,
-        },
-      },
-      pluginCoverage: [
-        {
-          captured: 1,
-          compared: 1,
-          failures: 0,
-          plugin: "eslint",
-          skipped: 0,
-        },
-      ],
-      ruleFilter: "no-var",
-      ruleResults: [],
-    });
-
-    expect(ruleOnly.shouldFail).toBe(false);
-    expect(ruleOnly.pinnedCountDrops).toEqual([]);
-
-    const pluginAndRule = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {
-          "react-hooks": PINNED_COUNT_ELEVEN,
-        },
-      },
-      pluginCoverage: [],
-      pluginFilter: "react-hooks",
-      ruleFilter: "react/rules-of-hooks",
-      ruleResults: [],
-    });
-
-    expect(pluginAndRule.shouldFail).toBe(false);
-    expect(pluginAndRule.pinnedCountDrops).toEqual([]);
-  });
-
-  it("reports comparable rules with zero matching-option coverage without failing or counting native-only rules", () => {
-    const evaluation = evaluateParityResults({
-      acceptedDifferences: {
-        entries: [],
-        pinnedCounts: {},
-      },
       pluginCoverage: [],
       ruleResults: [
         {
-          agreeCount: MATCHED_OPTION_COUNT_FOUR,
-          captureFailures: 0,
-          eslintRuleId: "jsx-a11y-x/anchor-has-content",
           findings: [],
-          matchingOptionComparedCount: MATCHED_OPTION_COUNT_FOUR,
-          nativeOnly: false,
+          matchingOptionComparedCount: MATCHED_FOUR,
           oxlintRuleId: "jsx-a11y/anchor-has-content",
-          plugin: "jsx-a11y-x",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
         },
         {
-          agreeCount: PINNED_COUNT_TWO,
-          captureFailures: 0,
-          eslintRuleId: "eqeqeq",
           findings: [],
           matchingOptionComparedCount: 0,
-          nativeOnly: false,
           oxlintRuleId: "eqeqeq",
-          plugin: "eslint",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
-        },
-        {
-          agreeCount: 0,
-          captureFailures: 0,
-          eslintRuleId: "no-var",
-          findings: [],
-          matchingOptionComparedCount: 0,
-          nativeOnly: false,
-          notComparedReason: "no upstream RuleTester file found",
-          oxlintRuleId: "no-var",
-          plugin: "eslint",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
-        },
-        {
-          agreeCount: 0,
-          captureFailures: 0,
-          eslintRuleId: null,
-          findings: [],
-          matchingOptionComparedCount: 0,
-          nativeOnly: true,
-          notComparedReason: "native-only, not comparable",
-          oxlintRuleId: "react/jsx-filename-extension",
-          plugin: "native-only",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
         },
       ],
     });
@@ -322,7 +203,56 @@ describe("parity comparator and accepted differences", () => {
     expect(evaluation.shouldFail).toBe(false);
     expect(evaluation.zeroMatchingOptionCoverageRules).toEqual([
       "eqeqeq",
-      "no-var",
+      "react/purity",
     ]);
+  });
+
+  it("formats only blocking findings, pin drops, stale entries, and zero-coverage count", () => {
+    const evaluation = evaluateParityResults({
+      acceptedDifferences: {
+        entries: [
+          {
+            caseHash: "stale-1",
+            reason: "No longer reproduces",
+            rule: "no-var",
+          },
+        ],
+        pinnedCounts: { eslint: PIN_TEN },
+      },
+      comparableRuleIds: ["no-var", "eqeqeq"],
+      pluginCoverage: [{ captured: CAPTURED_NINE, plugin: "eslint" }],
+      ruleResults: [
+        {
+          findings: [
+            makeFinding({
+              caseHash: "miss-1",
+              code: "var bad = 1;",
+              filename: "bad.js",
+              kind: "miss",
+              options: ["always"],
+            }),
+            makeFinding({
+              caseHash: "fp-1",
+              code: "const ok = 1;",
+              kind: "false-positive",
+              options: [],
+            }),
+          ],
+          matchingOptionComparedCount: 2,
+          oxlintRuleId: "no-var",
+        },
+      ],
+    });
+
+    expect(formatParityOutput(evaluation)).toBe(
+      [
+        'MISS: no-var [miss-1] opts=["always"] bad.js "var bad = 1;"',
+        'FALSE POSITIVE: no-var [fp-1] opts=[] "const ok = 1;"',
+        "PINNED DROP: eslint captured 9 < pinned 10",
+        "Stale accepted-difference entries: 1",
+        "  STALE ENTRY: no-var [stale-1] No longer reproduces",
+        "Rules with zero matching-option coverage: 1",
+      ].join("\n"),
+    );
   });
 });

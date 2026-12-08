@@ -1,205 +1,163 @@
-import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { formatParityOutput } from "./comparator.ts";
 import {
-  createParityWorkspace,
-  offlineRuleArguments,
-  readCliReport,
-  runParityProcess,
-  writeCachedUpstreamArchive,
-} from "./cli-test-workspace.ts";
+  createOxlintLauncher,
+  runInProcessParity,
+} from "./parity-test-helpers.ts";
+import type { AcceptedDifferences } from "./types.ts";
 
-// These tests start the parity CLI and linters as child processes.
-const CLI_PROCESS_TIMEOUT_MS = 30_000;
-vi.setConfig({ testTimeout: CLI_PROCESS_TIMEOUT_MS });
+// These tests run real capture workers and linters as child processes.
+const PARITY_TEST_TIMEOUT_MS = 30_000;
+vi.setConfig({ testTimeout: PARITY_TEST_TIMEOUT_MS });
 
-const VALID_NO_VAR_ARCHIVE = {
-  "tests/lib/rules/no-var.js":
-    'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: ["const ok = 1;"], invalid: [] });',
+const VALID_NO_VAR_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: ["const ok = 1;"], invalid: [] });',
+  },
 };
 const NO_VAR_CONFIG = { "no-var": "error" };
-const TYPED_MODULE_RULE = "typescript/await-thenable";
-const NO_REDECLARE_ARCHIVE = {
-  "tests/lib/rules/no-redeclare.js": `
-    const { RuleTester } = require("eslint");
-    const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
-    const options = [{ builtinGlobals: true }];
-    tester.run("no-redeclare", {}, {
-      valid: [
-        { code: "var globalThis = foo", options, languageOptions: { ecmaVersion: 6 } },
-        { code: "var globalThis = foo", options, languageOptions: { ecmaVersion: 2017 } },
-        { code: "var control = foo", options, languageOptions: { ecmaVersion: "latest" } },
-        { code: "var control = foo", options, languageOptions: { ecmaVersion: 6 } },
-        { code: "var oldOnly = foo", options, languageOptions: { ecmaVersion: 6 } },
-        { code: "var modernSyntax = 1n", options, languageOptions: { ecmaVersion: 2018 } },
-      ],
-      invalid: [],
-    });`,
+const NO_REDECLARE_FILES = {
+  eslint: {
+    "tests/lib/rules/no-redeclare.js": `
+      const { RuleTester } = require("eslint");
+      const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
+      const options = [{ builtinGlobals: true }];
+      tester.run("no-redeclare", {}, {
+        valid: [
+          { code: "var globalThis = foo", options, languageOptions: { ecmaVersion: 6 } },
+          { code: "var globalThis = foo", options, languageOptions: { ecmaVersion: 2017 } },
+          { code: "var control = foo", options, languageOptions: { ecmaVersion: "latest" } },
+          { code: "var control = foo", options, languageOptions: { ecmaVersion: 6 } },
+          { code: "var oldOnly = foo", options, languageOptions: { ecmaVersion: 6 } },
+          { code: "var modernSyntax = 1n", options, languageOptions: { ecmaVersion: 2018 } },
+        ],
+        invalid: [],
+      });`,
+  },
 };
-const NO_REDECLARE_PARSER_EDITION_ARCHIVE = {
-  "tests/lib/rules/no-redeclare.js": `
-    const { RuleTester } = require("eslint");
-    const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
-    tester.run("no-redeclare", {}, {
-      valid: [],
-      invalid: [
-        { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] },
-        { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] },
-      ],
-    });`,
+const NO_REDECLARE_PARSER_EDITION_FILES = {
+  eslint: {
+    "tests/lib/rules/no-redeclare.js": `
+      const { RuleTester } = require("eslint");
+      const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
+      tester.run("no-redeclare", {}, {
+        valid: [],
+        invalid: [
+          { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] },
+          { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] },
+        ],
+      });`,
+  },
 };
-const NO_REDECLARE_PARSER_ONLY_2018_ARCHIVE = {
-  "tests/lib/rules/no-redeclare.js":
-    'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors: [{ messageId: "redeclared" }] }] });',
+const NO_REDECLARE_PARSER_ONLY_2018_FILES = {
+  eslint: {
+    "tests/lib/rules/no-redeclare.js":
+      'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors: [{ messageId: "redeclared" }] }] });',
+  },
 };
-const NO_REDECLARE_DEFAULT_CONFIG_ARCHIVE = {
-  "tests/lib/rules/no-redeclare.js": `
-    const { RuleTester } = require("eslint");
-    RuleTester.setDefaultConfig({ languageOptions: { ecmaVersion: 2017 } });
-    const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
-    RuleTester.resetDefaultConfig();
-    tester.run("no-redeclare", {}, {
-      valid: [
-        { code: "var globalThis = foo", options: [{ builtinGlobals: true }] },
-      ],
-      invalid: [],
-    });`,
+const NO_REDECLARE_DEFAULT_CONFIG_FILES = {
+  eslint: {
+    "tests/lib/rules/no-redeclare.js": `
+      const { RuleTester } = require("eslint");
+      RuleTester.setDefaultConfig({ languageOptions: { ecmaVersion: 2017 } });
+      const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
+      RuleTester.resetDefaultConfig();
+      tester.run("no-redeclare", {}, {
+        valid: [
+          { code: "var globalThis = foo", options: [{ builtinGlobals: true }] },
+        ],
+        invalid: [],
+      });`,
+  },
 };
-const MAX_DEPTH_LOSSY_OPTIONS_ARCHIVE = {
-  "tests/lib/rules/max-depth.js": `
-    const { RuleTester } = require("eslint");
-    const cyclic = {};
-    cyclic.self = cyclic;
-    new RuleTester().run("max-depth", {}, {
-      valid: [
-        { code: "if (a) { if (b) {} }", options: [Infinity] },
-        { code: "if (a) {}", options: [cyclic] },
-        { code: "if (a) {}", options: [1] },
-      ],
-      invalid: [],
-    });`,
+const MAX_DEPTH_LOSSY_OPTIONS_FILES = {
+  eslint: {
+    "tests/lib/rules/max-depth.js": `
+      const { RuleTester } = require("eslint");
+      const cyclic = {};
+      cyclic.self = cyclic;
+      new RuleTester().run("max-depth", {}, {
+        valid: [
+          { code: "if (a) { if (b) {} }", options: [Infinity] },
+          { code: "if (a) {}", options: [cyclic] },
+          { code: "if (a) {}", options: [1] },
+        ],
+        invalid: [],
+      });`,
+  },
 };
-const STALE_NO_VAR = {
-  caseHash: "old-no-var",
-  reason: "Accepted no-var difference",
-  rule: "no-var",
-};
-const STALE_NO_REDECLARE = {
-  caseHash: "old-no-redeclare",
-  reason: "Accepted no-redeclare difference",
-  rule: "no-redeclare",
-};
-const STALE_DISABLED_CORE = {
-  caseHash: "old-no-alert",
-  reason: "Accepted difference for disabled core rule",
-  rule: "no-alert",
-};
-const STALE_OTHER_PLUGIN = {
-  caseHash: "old-await-thenable",
-  reason: "Accepted difference for another plugin",
-  rule: TYPED_MODULE_RULE,
-};
-const STALE_ENTRIES = [
-  STALE_NO_VAR,
-  STALE_NO_REDECLARE,
-  STALE_DISABLED_CORE,
-  STALE_OTHER_PLUGIN,
-];
-const STALE_ENTRY_SELECTIONS = [
-  { args: ["--rule", "no-var"], label: "rule", stale: [STALE_NO_VAR] },
+const EXPECTED_STALE_ENTRIES: AcceptedDifferences["entries"] = [
   {
-    args: ["--plugin", "eslint"],
-    label: "plugin",
-    stale: [STALE_NO_VAR, STALE_NO_REDECLARE],
+    caseHash: "old-no-var",
+    reason: "Accepted no-var difference",
+    rule: "no-var",
   },
   {
-    args: ["--plugin", "eslint", "--rule", "no-redeclare"],
-    label: "combined",
-    stale: [STALE_NO_REDECLARE],
+    caseHash: "old-no-var-2",
+    reason: "Accepted no-var difference",
+    rule: "no-var",
   },
   {
-    args: ["--plugin", "typescript-eslint", "--rule", "no-var"],
-    label: "empty",
-    stale: [],
+    caseHash: "old-no-redeclare",
+    reason: "Accepted no-redeclare difference",
+    rule: "no-redeclare",
   },
-  { args: [], label: "full", stale: STALE_ENTRIES },
+  {
+    caseHash: "old-await-thenable",
+    reason: "Accepted difference for another plugin",
+    rule: "typescript/await-thenable",
+  },
 ];
 const FAILED_OXLINT_PROCESSES = [
-  {
-    command: "exit 2",
-    detail: "exit code 2",
-  },
-  {
-    command: "kill -TERM $$",
-    detail: "SIGTERM",
-  },
-];
+  { command: "exit 2", detail: "exit code 2" },
+  { command: "kill -TERM $$", detail: "SIGTERM" },
+] as const;
 
-describe("oxlint-parity CLI replay", () => {
+describe("oxlint-parity replay behavior", () => {
   it.each(FAILED_OXLINT_PROCESSES)(
-    "aborts without a JSON report when Oxlint returns diagnostics followed by $detail",
+    "aborts when Oxlint returns diagnostics followed by $detail",
     async ({ command, detail }) => {
-      const workspace = await createParityWorkspace(NO_VAR_CONFIG, {
-        onCleanup: onTestFinished,
-        oxlintLauncherScript: `#!/bin/sh\necho '{"diagnostics":[]}'\necho 'fatal: simulated oxlint runner failure' >&2\n${command}\n`,
+      const oxlintBin = await createOxlintLauncher(
+        `#!/bin/sh\necho '{"diagnostics":[]}'\necho 'fatal: simulated oxlint runner failure' >&2\n${command}\n`,
+        onTestFinished,
+      );
+
+      const runPromise = runInProcessParity({
+        filesByPlugin: VALID_NO_VAR_FILES,
+        oxlintBin,
+        rules: NO_VAR_CONFIG,
       });
-      await writeCachedUpstreamArchive(
-        workspace,
-        "eslint",
-        VALID_NO_VAR_ARCHIVE,
-      );
 
-      const reportPath = path.join(workspace, "aborted.json");
-      const result = await runParityProcess(
-        workspace,
-        offlineRuleArguments("no-var", reportPath),
+      await expect(runPromise).rejects.toThrow(
+        "Oxlint runner failed for no-var",
       );
-
-      expect(result.exitCode).toBe(1);
-      expect(result.stderr).toContain("Oxlint runner failed for no-var");
-      expect(result.stderr).toContain(detail);
-      expect(result.stderr).toContain("fatal: simulated oxlint runner failure");
-      expect(existsSync(reportPath)).toBe(false);
+      await expect(runPromise).rejects.toThrow(detail);
+      await expect(runPromise).rejects.toThrow(
+        "fatal: simulated oxlint runner failure",
+      );
     },
   );
 
   it("skips only cases whose verdict depends on the edition before deduplication", async () => {
-    const workspace = await createParityWorkspace(
-      { "no-redeclare": ["error", { builtinGlobals: true }] },
-      { onCleanup: onTestFinished },
-    );
-    await writeCachedUpstreamArchive(workspace, "eslint", NO_REDECLARE_ARCHIVE);
+    const report = await runInProcessParity({
+      filesByPlugin: NO_REDECLARE_FILES,
+      rules: { "no-redeclare": ["error", { builtinGlobals: true }] },
+    });
 
-    const reportPath = path.join(workspace, "ecma-versions.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments("no-redeclare", reportPath),
-    );
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("Unsupported-scope skips: 3");
-    expect(
-      result.stdout
-        .split("\n")
-        .filter((line) => line.includes("UNSUPPORTED SCOPE:")),
-    ).toEqual([
-      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2015",
-      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2017",
-      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2018",
-    ]);
-    const report = await readCliReport(reportPath);
+    expect(report.evaluation.shouldFail).toBe(false);
     expect(report.pluginCoverage).toEqual([
-      { captured: 6, compared: 2, plugin: "eslint" },
+      { captured: 6, compared: 2, plugin: "eslint", skipped: 3 },
     ]);
     expect(report.ruleResults).toEqual([
       {
-        agreeCount: 2,
+        comparedCount: 2,
+        eslintRuleId: "no-redeclare",
         findings: [],
         matchingOptionComparedCount: 2,
         oxlintRuleId: "no-redeclare",
+        plugin: "eslint",
         skippedCount: 3,
         unsupportedOptionGroups: [],
         unsupportedScopeSkips: [
@@ -227,29 +185,17 @@ describe("oxlint-parity CLI replay", () => {
   });
 
   it("compares a language-2018 / parser-2020 BigInt case even when an unparseable language-2018 twin precedes it", async () => {
-    const workspace = await createParityWorkspace(
-      { "no-redeclare": "error" },
-      { onCleanup: onTestFinished },
-    );
-    await writeCachedUpstreamArchive(
-      workspace,
-      "eslint",
-      NO_REDECLARE_PARSER_EDITION_ARCHIVE,
-    );
+    const report = await runInProcessParity({
+      filesByPlugin: NO_REDECLARE_PARSER_EDITION_FILES,
+      rules: { "no-redeclare": "error" },
+    });
 
-    const reportPath = path.join(workspace, "parser-edition.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments("no-redeclare", reportPath),
-    );
-
-    expect(result.exitCode).toBe(0);
-    const report = await readCliReport(reportPath);
+    expect(report.evaluation.shouldFail).toBe(false);
     expect(report.pluginCoverage).toEqual([
-      { captured: 2, compared: 1, plugin: "eslint" },
+      { captured: 2, compared: 1, plugin: "eslint", skipped: 1 },
     ]);
     expect(report.ruleResults[0]).toMatchObject({
-      agreeCount: 1,
+      comparedCount: 1,
       findings: [],
       matchingOptionComparedCount: 1,
       skippedCount: 1,
@@ -265,27 +211,17 @@ describe("oxlint-parity CLI replay", () => {
   });
 
   it("clears parserEcmaVersion on latest replay so a parser-2018 BigInt case reports one edition skip", async () => {
-    const workspace = await createParityWorkspace(
-      { "no-redeclare": "error" },
-      { onCleanup: onTestFinished },
-    );
-    await writeCachedUpstreamArchive(
-      workspace,
-      "eslint",
-      NO_REDECLARE_PARSER_ONLY_2018_ARCHIVE,
-    );
-    const reportPath = path.join(workspace, "parser-only-2018.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments("no-redeclare", reportPath),
-    );
-    expect(result.exitCode).toBe(0);
-    const report = await readCliReport(reportPath);
+    const report = await runInProcessParity({
+      filesByPlugin: NO_REDECLARE_PARSER_ONLY_2018_FILES,
+      rules: { "no-redeclare": "error" },
+    });
+
+    expect(report.evaluation.shouldFail).toBe(false);
     expect(report.pluginCoverage).toEqual([
-      { captured: 1, compared: 0, plugin: "eslint" },
+      { captured: 1, compared: 0, plugin: "eslint", skipped: 1 },
     ]);
     expect(report.ruleResults[0]).toMatchObject({
-      agreeCount: 0,
+      comparedCount: 0,
       skippedCount: 1,
       unsupportedScopeSkips: [
         {
@@ -300,30 +236,14 @@ describe("oxlint-parity CLI replay", () => {
   });
 
   it("reports an edition skip instead of a generic verdict mismatch when RuleTester inherits an ES2017 default", async () => {
-    const workspace = await createParityWorkspace(
-      { "no-redeclare": ["error", { builtinGlobals: true }] },
-      { onCleanup: onTestFinished },
-    );
-    await writeCachedUpstreamArchive(
-      workspace,
-      "eslint",
-      NO_REDECLARE_DEFAULT_CONFIG_ARCHIVE,
-    );
+    const report = await runInProcessParity({
+      filesByPlugin: NO_REDECLARE_DEFAULT_CONFIG_FILES,
+      rules: { "no-redeclare": ["error", { builtinGlobals: true }] },
+    });
 
-    const reportPath = path.join(workspace, "default-config.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments("no-redeclare", reportPath),
-    );
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("Unsupported-scope skips: 1");
-    expect(result.stdout).toContain(
-      "  UNSUPPORTED SCOPE: no-redeclare [ecmaVersion] 1 case - ESLint verdict differs from latest under ecmaVersion 2017",
-    );
-    const report = await readCliReport(reportPath);
+    expect(report.evaluation.shouldFail).toBe(false);
     expect(report.ruleResults[0]).toMatchObject({
-      agreeCount: 0,
+      comparedCount: 0,
       findings: [],
       skippedCount: 1,
       unsupportedScopeSkips: [
@@ -337,35 +257,18 @@ describe("oxlint-parity CLI replay", () => {
     });
   });
 
-  it("rejects lossy and unserializable options with a distinct CLI reason while comparing the finite control", async () => {
-    const workspace = await createParityWorkspace(
-      { "max-depth": ["error", 1] },
-      { onCleanup: onTestFinished },
-    );
-    await writeCachedUpstreamArchive(
-      workspace,
-      "eslint",
-      MAX_DEPTH_LOSSY_OPTIONS_ARCHIVE,
-    );
+  it("rejects lossy and unserializable options with a distinct scope skip while comparing the finite control", async () => {
+    const report = await runInProcessParity({
+      filesByPlugin: MAX_DEPTH_LOSSY_OPTIONS_FILES,
+      rules: { "max-depth": ["error", 1] },
+    });
 
-    const reportPath = path.join(workspace, "lossy-options.json");
-    const result = await runParityProcess(
-      workspace,
-      offlineRuleArguments("max-depth", reportPath),
-    );
-
-    expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("eslint | 1 | 1 | 0 | 2");
-    expect(result.stdout).toContain("Unsupported-scope skips: 2");
-    expect(result.stdout).toContain(
-      "  UNSUPPORTED SCOPE: max-depth [unsupportedOptions] 2 cases - RuleTester case options cannot be represented losslessly in JSON",
-    );
-    const report = await readCliReport(reportPath);
+    expect(report.evaluation.shouldFail).toBe(false);
     expect(report.pluginCoverage).toEqual([
-      { captured: 1, compared: 1, plugin: "eslint" },
+      { captured: 1, compared: 1, plugin: "eslint", skipped: 0 },
     ]);
     expect(report.ruleResults[0]).toMatchObject({
-      agreeCount: 1,
+      comparedCount: 1,
       findings: [],
       matchingOptionComparedCount: 1,
       skippedCount: 0,
@@ -381,48 +284,29 @@ describe("oxlint-parity CLI replay", () => {
     });
   });
 
-  it.each(STALE_ENTRY_SELECTIONS)(
-    "reports exactly the stale entries for the $label selection without failing",
-    async ({ args, stale }) => {
-      const workspace = await createParityWorkspace(
-        { ...NO_VAR_CONFIG, "no-redeclare": "error" },
-        { onCleanup: onTestFinished },
-      );
-      await writeCachedUpstreamArchive(
-        workspace,
-        "eslint",
-        VALID_NO_VAR_ARCHIVE,
-      );
-      await writeFile(
-        path.join(workspace, "scripts/oxlint-parity/accepted-differences.json"),
-        JSON.stringify({ entries: STALE_ENTRIES, pinnedCounts: {} }),
-      );
+  it("reports stale accepted-difference entries without failing", async () => {
+    const report = await runInProcessParity({
+      acceptedDifferences: {
+        entries: EXPECTED_STALE_ENTRIES,
+        pinnedCounts: {},
+      },
+      filesByPlugin: VALID_NO_VAR_FILES,
+      rules: { ...NO_VAR_CONFIG, "no-redeclare": "error" },
+    });
 
-      const reportPath = path.join(workspace, "stale-entries.json");
-      const result = await runParityProcess(workspace, [
-        "--offline",
-        ...args,
-        "--json",
-        reportPath,
-      ]);
-
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain(
-        `Stale accepted-difference entries: ${String(stale.length)}`,
-      );
-      expect(
-        result.stdout
-          .split("\n")
-          .filter((line) => line.includes("STALE ENTRY:")),
-      ).toEqual(
-        stale.map(
-          ({ rule, caseHash, reason }) =>
-            `  STALE ENTRY: ${rule} [${caseHash}] ${reason}`,
-        ),
-      );
-      const report = await readCliReport(reportPath);
-      expect(report.evaluation.staleEntries).toEqual(stale);
-      expect(report.evaluation.shouldFail).toBe(false);
-    },
-  );
+    expect(report.evaluation.shouldFail).toBe(false);
+    expect(report.evaluation.staleEntries).toEqual(EXPECTED_STALE_ENTRIES);
+    const output = formatParityOutput(report.evaluation);
+    expect(output).toContain(
+      `Stale accepted-difference entries: ${String(EXPECTED_STALE_ENTRIES.length)}`,
+    );
+    expect(
+      output.split("\n").filter((line) => line.includes("STALE ENTRY:")),
+    ).toEqual(
+      EXPECTED_STALE_ENTRIES.map(
+        ({ rule, caseHash, reason }) =>
+          `  STALE ENTRY: ${rule} [${caseHash}] ${reason}`,
+      ),
+    );
+  });
 });

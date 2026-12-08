@@ -90,6 +90,7 @@ export interface OxlintGroupInput {
   readonly fixtureTsconfigBase?: string;
   readonly globals?: Readonly<Record<string, unknown>>;
   readonly options: readonly unknown[];
+  readonly oxlintBin?: string;
   readonly oxlintRuleId: string;
   readonly settings?: Readonly<Record<string, unknown>>;
   readonly typeAware: boolean;
@@ -367,15 +368,15 @@ const parseOxlintExecution = (
 const runOxlintProcess = async (
   configPath: string,
   temporaryDirectory: string,
-  isTypeAware: boolean,
+  input: OxlintGroupInput,
 ): Promise<OxlintExecution> => {
   const cliArguments = ["--config", configPath, "--format", "json"];
-  if (isTypeAware) {
+  if (input.typeAware) {
     cliArguments.push("--type-aware");
   }
   cliArguments.push(temporaryDirectory);
 
-  const child = spawn(OXLINT_BIN, cliArguments, {
+  const child = spawn(input.oxlintBin ?? OXLINT_BIN, cliArguments, {
     cwd: temporaryDirectory,
     env: {
       ...process.env,
@@ -438,7 +439,7 @@ export const runOxlintOnGroup = async (
     const execution = await runOxlintProcess(
       configPath,
       temporaryDirectory,
-      input.typeAware,
+      input,
     );
     return parseOxlintExecution(execution, {
       fileToHash,

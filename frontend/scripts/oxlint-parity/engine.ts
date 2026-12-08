@@ -1,30 +1,33 @@
-import { getAdapterById, PLUGIN_ADAPTERS } from "./adapters.ts";
+import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import {
   evaluateParityResults,
   loadAcceptedDifferences,
 } from "./comparator.ts";
 import { evaluateRuleCases } from "./evaluate-rule.ts";
-import { buildFocusedCasesForRule } from "./focused-cases.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import type { CaptureFileTarget } from "./recorder.ts";
 import { captureFromFiles } from "./recorder.ts";
+import type { PreparedUpstreamSource } from "./sources.ts";
 import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
 import type {
+  AcceptedDifferences,
   CapturedCase,
   CaptureFailure,
   ParityEvaluation,
-  PluginAdapterId,
   PluginCoverage,
   RuleParityResult,
   SourceEntry,
 } from "./types.ts";
 
-export interface ParityRunOptions {
-  readonly offline?: boolean;
+interface ParityRunOptions {
+  readonly acceptedDifferences?: AcceptedDifferences;
   readonly onProgress?: (message: string) => void;
-  readonly pluginFilter?: PluginAdapterId;
-  readonly ruleFilter?: string;
+  readonly oxlintBin?: string;
+  readonly prepareSource?: (
+    entry: SourceEntry,
+  ) => Promise<PreparedUpstreamSource>;
+  readonly rules?: readonly EnabledNativeRule[];
 }
 
 export interface ParityRunOutput {
@@ -33,27 +36,7 @@ export interface ParityRunOutput {
   readonly ruleResults: readonly RuleParityResult[];
 }
 
-interface PluginRunParameters {
-  readonly options: ParityRunOptions;
-  readonly pluginId: PluginAdapterId;
-  readonly rules: readonly EnabledNativeRule[];
-  readonly sourceEntry: SourceEntry;
-}
-
-const bucketCapturedCases = (
-  cases: readonly CapturedCase[],
-): Map<string, CapturedCase[]> => {
-  const casesByRule = new Map<string, CapturedCase[]>();
-  for (const item of cases) {
-    let list = casesByRule.get(item.rule);
-    if (list == null) {
-      list = [];
-      casesByRule.set(item.rule, list);
-    }
-    list.push(item);
-  }
-  return casesByRule;
-};
+type PluginAdapter = (typeof PLUGIN_ADAPTERS)[number];
 
 const collectPluginFileTargets = (
   rules: readonly EnabledNativeRule[],
@@ -62,109 +45,41 @@ const collectPluginFileTargets = (
 ): {
   readonly fileTargets: readonly CaptureFileTarget[];
   readonly fileToOxlintRule: ReadonlyMap<string, string>;
-  readonly rulesWithoutTests: ReadonlySet<string>;
 } => {
   const fileTargets: CaptureFileTarget[] = [];
-  const rulesWithoutTests = new Set<string>();
   const fileToOxlintRule = new Map<string, string>();
-
   for (const rule of rules) {
-    const files = findTestFiles(sourceRoot, rule.shortName);
-    if (files.length === 0) {
-      rulesWithoutTests.add(rule.oxlintRuleId);
-      continue;
-    }
-    for (const filePath of files) {
+    for (const filePath of findTestFiles(sourceRoot, rule.shortName)) {
       fileTargets.push({ filePath, ruleName: rule.oxlintRuleId });
       fileToOxlintRule.set(filePath, rule.oxlintRuleId);
     }
   }
-
-  return { fileTargets, fileToOxlintRule, rulesWithoutTests };
+  return { fileTargets, fileToOxlintRule };
 };
 
-const createNotComparedRuleResult = (
-  rule: EnabledNativeRule,
-  pluginId: PluginAdapterId,
-): RuleParityResult => ({
-  agreeCount: 0,
-  captureFailures: 0,
-  eslintRuleId: rule.eslintRuleId,
-  findings: [],
-  matchingOptionComparedCount: 0,
-  nativeOnly: false,
-  notComparedReason: "no upstream RuleTester file found",
-  oxlintRuleId: rule.oxlintRuleId,
-  plugin: pluginId,
-  skippedCount: 0,
-  unsupportedOptionGroups: [],
-});
-
-const countFailuresByRule = (
+const countUnsupportedOptionsFailures = (
   failures: readonly CaptureFailure[],
   fileToOxlintRule: ReadonlyMap<string, string>,
-): {
-  readonly failureCountByRule: ReadonlyMap<string, number>;
-  readonly unsupportedOptionsCountByRule: ReadonlyMap<string, number>;
-} => {
-  const failureCountByRule = new Map<string, number>();
-  const unsupportedOptionsCountByRule = new Map<string, number>();
+): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
   for (const failure of failures) {
-    const ruleId = fileToOxlintRule.get(failure.filePath) ?? failure.ruleName;
-    failureCountByRule.set(ruleId, (failureCountByRule.get(ruleId) ?? 0) + 1);
-    if (failure.kind === "unsupported-options") {
-      unsupportedOptionsCountByRule.set(
-        ruleId,
-        (unsupportedOptionsCountByRule.get(ruleId) ?? 0) + 1,
-      );
+    if (failure.kind !== "unsupported-options") {
+      continue;
     }
+    const ruleId = fileToOxlintRule.get(failure.filePath) ?? failure.ruleName;
+    counts.set(ruleId, (counts.get(ruleId) ?? 0) + 1);
   }
-  return { failureCountByRule, unsupportedOptionsCountByRule };
+  return counts;
 };
 
-interface PluginRuleEvaluationInput {
+const evaluateAdapterRules = async (input: {
+  readonly adapter: PluginAdapter;
   readonly casesByRule: ReadonlyMap<string, readonly CapturedCase[]>;
-  readonly failureCountByRule: ReadonlyMap<string, number>;
-  readonly getSkipReason?: (
-    testCase: CapturedCase,
-    sourceRoot: string,
-  ) => string | null;
-  readonly pluginId: PluginAdapterId;
+  readonly oxlintBin?: string;
   readonly rules: readonly EnabledNativeRule[];
-  readonly rulesWithoutTests: ReadonlySet<string>;
   readonly sourceRoot: string;
-  readonly unsupportedOptionsCountByRule: ReadonlyMap<string, number>;
-}
-
-const evaluateSinglePluginRule = async (
-  rule: EnabledNativeRule,
-  input: PluginRuleEvaluationInput,
-): Promise<RuleParityResult> => {
-  if (
-    input.rulesWithoutTests.has(rule.oxlintRuleId) &&
-    buildFocusedCasesForRule(rule).length === 0
-  ) {
-    return createNotComparedRuleResult(rule, input.pluginId);
-  }
-  const ruleCases = input.casesByRule.get(rule.oxlintRuleId) ?? [];
-  const ruleFailures = input.failureCountByRule.get(rule.oxlintRuleId) ?? 0;
-  const unsupportedOptionsFailures =
-    input.unsupportedOptionsCountByRule.get(rule.oxlintRuleId) ?? 0;
-  return evaluateRuleCases(rule, ruleCases, {
-    captureFailures: ruleFailures,
-    ...(input.getSkipReason != null && {
-      getSkipReason: input.getSkipReason,
-    }),
-    sourceRoot: input.sourceRoot,
-    ...(unsupportedOptionsFailures > 0 && {
-      unsupportedOptionsCaptureFailures: unsupportedOptionsFailures,
-    }),
-  });
-};
-
-const evaluatePluginRules = async (
-  input: PluginRuleEvaluationInput,
-): Promise<{
+  readonly unsupportedOptionsByRule: ReadonlyMap<string, number>;
+}): Promise<{
   readonly ruleResults: readonly RuleParityResult[];
   readonly totalCompared: number;
   readonly totalSkipped: number;
@@ -175,34 +90,45 @@ const evaluatePluginRules = async (
 
   for (const rule of input.rules) {
     // oxlint-disable-next-line no-await-in-loop -- Rules run sequentially so type-aware TS memory stays bounded.
-    const result = await evaluateSinglePluginRule(rule, input);
+    const result = await evaluateRuleCases(
+      rule,
+      input.casesByRule.get(rule.oxlintRuleId) ?? [],
+      {
+        ...(input.adapter.shouldSkipCase != null && {
+          getSkipReason: input.adapter.shouldSkipCase,
+        }),
+        ...(input.oxlintBin != null && { oxlintBin: input.oxlintBin }),
+        sourceRoot: input.sourceRoot,
+        unsupportedOptionsCaptureFailures:
+          input.unsupportedOptionsByRule.get(rule.oxlintRuleId) ?? 0,
+      },
+    );
+    if (result == null) {
+      continue;
+    }
     ruleResults.push(result);
-    totalCompared += result.agreeCount + result.findings.length;
+    totalCompared += result.comparedCount;
     totalSkipped += result.skippedCount;
   }
 
   return { ruleResults, totalCompared, totalSkipped };
 };
 
-const runPluginAdapter = async ({
-  options,
-  pluginId,
-  rules,
-  sourceEntry,
-}: PluginRunParameters): Promise<{
+const runPluginAdapter = async (input: {
+  readonly adapter: PluginAdapter;
+  readonly options: ParityRunOptions;
+  readonly prepareSource: (
+    entry: SourceEntry,
+  ) => Promise<PreparedUpstreamSource>;
+  readonly rules: readonly EnabledNativeRule[];
+  readonly sourceEntry: SourceEntry;
+}): Promise<{
   readonly coverage: PluginCoverage;
   readonly ruleResults: readonly RuleParityResult[];
 }> => {
-  const adapter = getAdapterById(pluginId);
-  if (adapter == null) {
-    throw new Error(`Unknown plugin adapter: ${pluginId}`);
-  }
-
-  options.onProgress?.(`[${pluginId}] ensuring upstream source...`);
-  const preparedSource = await prepareUpstreamSource(
-    sourceEntry,
-    options.offline === true,
-  );
+  const { adapter, options, rules } = input;
+  options.onProgress?.(`[${adapter.id}] ensuring upstream source...`);
+  const preparedSource = await input.prepareSource(input.sourceEntry);
   try {
     const { sourceRoot } = preparedSource;
     const targets = collectPluginFileTargets(
@@ -210,44 +136,35 @@ const runPluginAdapter = async ({
       adapter.findTestFiles,
       sourceRoot,
     );
-
     options.onProgress?.(
-      `[${pluginId}] capturing ${String(targets.fileTargets.length)} test files for ${String(rules.length)} rules...`,
+      `[${adapter.id}] capturing ${String(targets.fileTargets.length)} test files for ${String(rules.length)} rules...`,
     );
     const fixturesRootDirectory = adapter.getFixturesRootDir?.(sourceRoot);
     const captured = await captureFromFiles({
-      adapter: pluginId,
+      adapter: adapter.id,
       files: targets.fileTargets,
       ...(fixturesRootDirectory != null && {
         fixturesRootDir: fixturesRootDirectory,
       }),
       sourceRoot,
     });
-
-    const failureCounts = countFailuresByRule(
-      captured.failures,
-      targets.fileToOxlintRule,
-    );
-    const evaluated = await evaluatePluginRules({
-      casesByRule: bucketCapturedCases(captured.cases),
-      failureCountByRule: failureCounts.failureCountByRule,
-      ...(adapter.shouldSkipCase != null && {
-        getSkipReason: adapter.shouldSkipCase,
-      }),
-      pluginId,
+    const evaluated = await evaluateAdapterRules({
+      adapter,
+      casesByRule: Map.groupBy(captured.cases, (item) => item.rule),
+      ...(options.oxlintBin != null && { oxlintBin: options.oxlintBin }),
       rules,
-      rulesWithoutTests: targets.rulesWithoutTests,
       sourceRoot,
-      unsupportedOptionsCountByRule:
-        failureCounts.unsupportedOptionsCountByRule,
+      unsupportedOptionsByRule: countUnsupportedOptionsFailures(
+        captured.failures,
+        targets.fileToOxlintRule,
+      ),
     });
 
     return {
       coverage: {
         captured: captured.cases.length,
         compared: evaluated.totalCompared,
-        failures: captured.failures.length,
-        plugin: pluginId,
+        plugin: adapter.id,
         skipped: evaluated.totalSkipped,
       },
       ruleResults: evaluated.ruleResults,
@@ -257,72 +174,35 @@ const runPluginAdapter = async ({
   }
 };
 
-const createNativeOnlyResults = (
-  allRules: readonly EnabledNativeRule[],
-): RuleParityResult[] =>
-  allRules
-    .filter((item) => item.nativeOnly)
-    .map((rule) => ({
-      agreeCount: 0,
-      captureFailures: 0,
-      eslintRuleId: null,
-      findings: [],
-      matchingOptionComparedCount: 0,
-      nativeOnly: true,
-      notComparedReason: "native-only, not comparable",
-      oxlintRuleId: rule.oxlintRuleId,
-      plugin: "native-only" as const,
-      skippedCount: 0,
-      unsupportedOptionGroups: [],
-    }));
-
-const selectActiveAdapters = (
-  allRules: readonly EnabledNativeRule[],
-  pluginFilter?: PluginAdapterId,
-): ReadonlyArray<{
-  readonly pluginId: PluginAdapterId;
-  readonly rules: readonly EnabledNativeRule[];
-}> => {
-  const active: Array<{
-    readonly pluginId: PluginAdapterId;
-    readonly rules: readonly EnabledNativeRule[];
-  }> = [];
-  for (const adapter of PLUGIN_ADAPTERS) {
-    if (pluginFilter != null && adapter.id !== pluginFilter) {
-      continue;
-    }
-    const rules = allRules.filter((rule) => rule.plugin === adapter.id);
-    if (rules.length > 0) {
-      active.push({ pluginId: adapter.id, rules });
-    }
-  }
-  return active;
-};
-
 export const runParityHarness = async (
   options: ParityRunOptions = {},
 ): Promise<ParityRunOutput> => {
-  const allRules = loadEnabledNativeRules().filter(
-    (rule) =>
-      options.ruleFilter == null || rule.oxlintRuleId === options.ruleFilter,
-  );
+  const allRules = options.rules ?? loadEnabledNativeRules();
+  const rulesByPlugin = Map.groupBy(allRules, (rule) => rule.plugin);
   const sourcesById = new Map(
     loadSourcesConfig().map((entry) => [entry.id, entry]),
   );
+  const prepareSource =
+    options.prepareSource ??
+    (async (entry: SourceEntry) => prepareUpstreamSource(entry, false));
 
   const pluginCoverage: PluginCoverage[] = [];
   const ruleResults: RuleParityResult[] = [];
-  const activeAdapters = selectActiveAdapters(allRules, options.pluginFilter);
 
-  for (const { pluginId, rules } of activeAdapters) {
-    const sourceEntry = sourcesById.get(pluginId);
+  for (const adapter of PLUGIN_ADAPTERS) {
+    const rules = rulesByPlugin.get(adapter.id);
+    if (rules == null) {
+      continue;
+    }
+    const sourceEntry = sourcesById.get(adapter.id);
     if (sourceEntry == null) {
-      throw new Error(`Missing sources.json entry for plugin ${pluginId}`);
+      throw new Error(`Missing sources.json entry for plugin ${adapter.id}`);
     }
     // oxlint-disable-next-line no-await-in-loop -- Adapters run in deterministic design order.
     const result = await runPluginAdapter({
+      adapter,
       options,
-      pluginId,
+      prepareSource,
       rules,
       sourceEntry,
     });
@@ -330,15 +210,11 @@ export const runParityHarness = async (
     ruleResults.push(...result.ruleResults);
   }
 
-  if (options.pluginFilter == null) {
-    ruleResults.push(...createNativeOnlyResults(allRules));
-  }
-
   const evaluation = evaluateParityResults({
-    acceptedDifferences: loadAcceptedDifferences(),
+    acceptedDifferences:
+      options.acceptedDifferences ?? loadAcceptedDifferences(),
+    comparableRuleIds: allRules.map((rule) => rule.oxlintRuleId),
     pluginCoverage,
-    ...(options.pluginFilter != null && { pluginFilter: options.pluginFilter }),
-    ...(options.ruleFilter != null && { ruleFilter: options.ruleFilter }),
     ruleResults,
   });
 
