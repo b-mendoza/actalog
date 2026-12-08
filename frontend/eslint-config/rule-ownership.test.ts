@@ -7,7 +7,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
-import { listLintableFiles } from "./lintable-files.ts";
 import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
 import { ESLINT_ONLY_RULES } from "./policy.ts";
 
@@ -184,22 +183,23 @@ const getFileOxlintOwnership = (file: string) => {
   return ownership;
 };
 
-const findMappedRuleConflicts = async (file: string) => {
-  const eslintEnabled = await getEslintEnabledRules(file);
-  const { nativeEslintIds } = getFileOxlintOwnership(file);
-  return eslintEnabled
-    .filter((rule) => nativeEslintIds.has(rule))
-    .map((rule) => `${file}: ${rule}`);
-};
-
-const findSameNameRuleConflicts = async (file: string) => {
-  const eslintEnabled = await getEslintEnabledRules(file);
-  const { oxlintRulesByName } = getFileOxlintOwnership(file);
-  return eslintEnabled.flatMap((eslintRule) =>
-    (oxlintRulesByName.get(lastSegment(eslintRule)) ?? [])
-      .filter((oxlintRule) => distinctRulePairs[eslintRule] !== oxlintRule)
-      .map((oxlintRule) => `${file}: ${eslintRule} / ${oxlintRule}`),
-  );
+const findRuleConflicts = async (filePath: string) => {
+  const file = path
+    .relative(frontendDirectory, filePath)
+    .split(path.sep)
+    .join("/");
+  const eslintRules = await getEslintEnabledRules(file);
+  const { nativeEslintIds, oxlintRulesByName } = getFileOxlintOwnership(file);
+  return {
+    mapped: eslintRules
+      .filter((rule) => nativeEslintIds.has(rule))
+      .map((rule) => `${file}: ${rule}`),
+    sameName: eslintRules.flatMap((eslintRule) =>
+      (oxlintRulesByName.get(lastSegment(eslintRule)) ?? [])
+        .filter((oxlintRule) => distinctRulePairs[eslintRule] !== oxlintRule)
+        .map((oxlintRule) => `${file}: ${eslintRule} / ${oxlintRule}`),
+    ),
+  };
 };
 
 describe("lint rule ownership", () => {
@@ -208,7 +208,7 @@ describe("lint rule ownership", () => {
   }, CONFIG_LOAD_TIMEOUT_MS);
 
   it(
-    "checks every file selected by ESLint",
+    "gives mapped rules and same-name rules one owner in every file ESLint selects",
     async () => {
       const selectionLinter = new ESLint({
         cwd: frontendDirectory,
@@ -218,38 +218,17 @@ describe("lint rule ownership", () => {
         ruleFilter: () => false,
       });
       const results = await selectionLinter.lintFiles(["."]);
-      const eslintFiles = new Set(
-        results.map(({ filePath }) =>
-          path.relative(frontendDirectory, filePath).split(path.sep).join("/"),
-        ),
+      expect(results.length).toBeGreaterThan(0);
+
+      const conflicts = await Promise.all(
+        results.map(async ({ filePath }) => findRuleConflicts(filePath)),
       );
 
-      const lintableFiles = await listLintableFiles(frontendDirectory, linter);
-
-      expect(lintableFiles.length).toBeGreaterThan(0);
-      expect(lintableFiles).toHaveLength(eslintFiles.size);
-      expect(new Set(lintableFiles)).toEqual(eslintFiles);
+      expect(conflicts.flatMap(({ mapped }) => mapped)).toEqual([]);
+      expect(conflicts.flatMap(({ sameName }) => sameName)).toEqual([]);
     },
     CONFIG_LOAD_TIMEOUT_MS,
   );
-
-  it("gives each mapped native rule one owner in every lintable file", async () => {
-    const lintableFiles = await listLintableFiles(frontendDirectory, linter);
-    const conflicts = await Promise.all(
-      lintableFiles.map(async (file) => findMappedRuleConflicts(file)),
-    );
-
-    expect(conflicts.flat()).toEqual([]);
-  });
-
-  it("gives each rule with the same name one owner in every lintable file", async () => {
-    const lintableFiles = await listLintableFiles(frontendDirectory, linter);
-    const conflicts = await Promise.all(
-      lintableFiles.map(async (file) => findSameNameRuleConflicts(file)),
-    );
-
-    expect(conflicts.flat()).toEqual([]);
-  });
 
   it.each(parityOwners)(
     "runs $oxlintRule only under the ESLint policy",
