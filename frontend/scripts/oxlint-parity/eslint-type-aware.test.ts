@@ -1,6 +1,8 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { runTypeAwareEslintGroup } from "./eslint-type-aware.ts";
 import { runInProcessParity } from "./parity-test-helpers.ts";
+import type { CapturedCase } from "./types.ts";
 
 // This test runs both type-aware linters as child processes.
 const TYPE_AWARE_TIMEOUT_MS = 30_000;
@@ -31,7 +33,33 @@ const ENVIRONMENTS = [
   { ciValue: "true", label: "CI=true" },
 ] as const;
 
+const TYPED_CASE_GLOBALS_CASES: readonly CapturedCase[] = [
+  {
+    caseHash: "typed-case-globals",
+    code: "void parityTypedGlobal;\n",
+    filename: "fixture.ts",
+    globals: { parityTypedGlobal: "readonly" },
+    hasCustomParser: false,
+    kind: "invalid",
+    options: [],
+    rule: "no-undef",
+  },
+];
+
 describe("oxlint-parity typed JavaScript replay", () => {
+  it("does not apply case globals in the typed ESLint runner", async () => {
+    const result = await runTypeAwareEslintGroup({
+      cases: TYPED_CASE_GLOBALS_CASES,
+      eslintRuleId: "no-undef",
+      options: [],
+      plugins: {},
+    });
+
+    expect(result.reportedHashes).toEqual(new Set(["typed-case-globals"]));
+    expect(result.parseErrorHashes.size + result.configErrorHashes.size).toBe(
+      0,
+    );
+  });
   it.each(ENVIRONMENTS)(
     "compares type-aware diagnostics for .js, .jsx, .mjs, .cjs, .mts, and .cts under $label",
     async ({ ciValue }) => {

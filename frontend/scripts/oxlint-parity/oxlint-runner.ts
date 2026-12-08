@@ -8,6 +8,10 @@ import { buffer } from "node:stream/consumers";
 
 import * as z from "zod";
 
+import {
+  buildErrorRuleEntry,
+  normalizeRuleGlobals,
+} from "./fixture-workspace.ts";
 import type {
   ObservedPlainJsSourceMode,
   PlainJsSourceModeTracker,
@@ -72,17 +76,6 @@ const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
   vitest: "vitest",
 };
 
-const WRITABLE_GLOBAL_VALUES = new Set<unknown>([
-  true,
-  "writable",
-  "writeable",
-]);
-const READONLY_GLOBAL_VALUES = new Set<unknown>([
-  false,
-  "readonly",
-  "readable",
-]);
-
 export interface OxlintGroupInput {
   readonly cases: readonly CapturedCase[];
   readonly defaultTs?: boolean;
@@ -124,25 +117,6 @@ const normalizeOxlintSettings = (
   for (const [key, value] of Object.entries(settings)) {
     const targetKey = key === "jsx-a11y-x" ? "jsx-a11y" : key;
     normalized[targetKey] = value;
-  }
-  return Object.keys(normalized).length > 0 ? normalized : undefined;
-};
-
-const normalizeOxlintGlobals = (
-  globals?: Readonly<Record<string, unknown>>,
-): Record<string, string> | undefined => {
-  if (globals == null) {
-    return undefined;
-  }
-  const normalized: Record<string, string> = {};
-  for (const [name, value] of Object.entries(globals)) {
-    if (WRITABLE_GLOBAL_VALUES.has(value)) {
-      normalized[name] = "writable";
-    } else if (READONLY_GLOBAL_VALUES.has(value)) {
-      normalized[name] = "readonly";
-    } else if (value === "off") {
-      normalized[name] = "off";
-    }
   }
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 };
@@ -419,10 +393,9 @@ export const runOxlintOnGroup = async (
   try {
     const { fileToHash, sourceModeTracker, stagedFileCount } =
       await writeCaseFiles(temporaryDirectory, input);
-    const normalizedGlobals = normalizeOxlintGlobals(input.globals);
+    const normalizedGlobals = normalizeRuleGlobals(input.globals);
     const normalizedSettings = normalizeOxlintSettings(input.settings);
-    const ruleEntry: unknown =
-      input.options.length > 0 ? ["error", ...input.options] : "error";
+    const ruleEntry = buildErrorRuleEntry(input.options);
     const configObject = {
       categories: { correctness: "off" },
       env: { builtin: true, es2026: true },

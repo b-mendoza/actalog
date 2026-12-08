@@ -3,11 +3,11 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 
-import type { Linter } from "eslint";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import * as z from "zod";
 
+import { buildErrorRuleEntry } from "./fixture-workspace.ts";
 import type { CapturedCase } from "./types.ts";
 import { TYPE_AWARE_PROJECT_INCLUDE } from "./types.ts";
 
@@ -211,8 +211,7 @@ export const runTypeAwareEslintGroup = async (
   const temporaryDirectory = await mkdtemp(
     path.join(os.tmpdir(), "eslint-parity-ta-"),
   );
-  const ruleEntry: Linter.RuleEntry =
-    input.options.length > 0 ? ["error", ...input.options] : "error";
+  const ruleEntry = buildErrorRuleEntry(input.options);
 
   try {
     const { filePaths, fileToHash, tsconfigPath } = await prepareTypeAwareFiles(
