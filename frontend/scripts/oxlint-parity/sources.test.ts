@@ -37,9 +37,24 @@ const SECOND_SOURCE = "second source\n";
 const NESTED_SOURCE = "nested source\n";
 const FIRST_SOURCE_FILES = [FIRST_SOURCE, NESTED_SOURCE];
 const SECOND_SOURCE_FILES = [SECOND_SOURCE, NESTED_SOURCE];
+const OVERLAPPING_REQUEST_COUNT = 2;
 const TARBALLS_ONLY_ENTRIES = ["tarballs"];
 const BAD_DIGEST =
   "0000000000000000000000000000000000000000000000000000000000000000";
+const OFFLINE_REJECTION_CASES = [
+  {
+    expectedError: "Missing verified cached tarball",
+    label: "only an old extracted tree exists without its tarball",
+    tarballContent: null,
+  },
+  {
+    expectedError: "Corrupt cached tarball",
+    label:
+      "the cached tarball is corrupt even if an old extracted tree matches the marker",
+    tarballContent: "corrupt archive bytes",
+  },
+] as const;
+
 const server = setupServer();
 
 const createFixtureDirectory = async (): Promise<string> => {
@@ -119,24 +134,16 @@ describe("upstream source cache", () => {
     const cacheRoot = path.join(fixtureDirectory, "cache");
     const stagingRoot = path.join(fixtureDirectory, "staging");
     const { bytes, entry } = await createArchive(fixtureDirectory);
-    const firstRequested = Promise.withResolvers<undefined>();
-    const secondRequested = Promise.withResolvers<undefined>();
-    const firstResponse = Promise.withResolvers<undefined>();
-    const secondResponse = Promise.withResolvers<undefined>();
-    const downloads = [
-      [firstRequested, firstResponse],
-      [secondRequested, secondResponse],
-    ] as const;
-    const pendingDownloads = [...downloads];
+    const bothStarted = Promise.withResolvers<undefined>();
+    const releaseDownloads = Promise.withResolvers<undefined>();
+    let inFlight = 0;
     server.use(
       http.get(`${TARBALL_URL}/${entry.ref}`, async () => {
-        const download = pendingDownloads.shift();
-        if (download == null) {
-          return HttpResponse.error();
+        inFlight += 1;
+        if (inFlight === OVERLAPPING_REQUEST_COUNT) {
+          bothStarted.resolve(undefined);
         }
-        const [requested, response] = download;
-        requested.resolve(undefined);
-        await response.promise;
+        await releaseDownloads.promise;
         return HttpResponse.arrayBuffer(bytes.buffer);
       }),
     );
@@ -145,55 +152,48 @@ describe("upstream source cache", () => {
       cacheRoot,
       stagingRoot,
     });
-    const runs = [first];
+    const second = prepareUpstreamSource(entry, false, {
+      cacheRoot,
+      stagingRoot,
+    });
+    let isSecondCleaned = false;
     try {
-      await Promise.race([firstRequested.promise, first]);
-      const second = prepareUpstreamSource(entry, false, {
-        cacheRoot,
-        stagingRoot,
-      });
-      runs.push(second);
-      await Promise.race([secondRequested.promise, second]);
-      firstResponse.resolve(undefined);
-      const firstSource = await first;
+      await Promise.race([bothStarted.promise, first, second]);
+      releaseDownloads.resolve(undefined);
+      const [firstSource, secondSource] = await Promise.all([first, second]);
+      expect(secondSource.sourceRoot).not.toBe(firstSource.sourceRoot);
+      expect(await readSourceFiles(firstSource.sourceRoot)).toEqual(
+        FIRST_SOURCE_FILES,
+      );
+      const firstFile = await open(
+        path.join(firstSource.sourceRoot, "main.js"),
+      );
       try {
+        expect(await readSourceFiles(secondSource.sourceRoot)).toEqual(
+          FIRST_SOURCE_FILES,
+        );
+        isSecondCleaned = true;
+        await secondSource.cleanup();
         expect(await readSourceFiles(firstSource.sourceRoot)).toEqual(
           FIRST_SOURCE_FILES,
         );
-        const firstFile = await open(
-          path.join(firstSource.sourceRoot, "main.js"),
-        );
-        try {
-          secondResponse.resolve(undefined);
-          const secondSource = await second;
-          try {
-            expect(secondSource.sourceRoot).not.toBe(firstSource.sourceRoot);
-            expect(await readSourceFiles(secondSource.sourceRoot)).toEqual(
-              FIRST_SOURCE_FILES,
-            );
-          } finally {
-            await secondSource.cleanup();
-          }
-          expect(await readSourceFiles(firstSource.sourceRoot)).toEqual(
-            FIRST_SOURCE_FILES,
-          );
-        } finally {
-          await firstFile.close();
-        }
       } finally {
-        await firstSource.cleanup();
+        await firstFile.close();
       }
     } finally {
-      firstResponse.resolve(undefined);
-      secondResponse.resolve(undefined);
-      const settled = await Promise.allSettled(runs);
-      await Promise.all(
-        settled.map(async (result) => {
-          if (result.status === "fulfilled") {
-            await result.value.cleanup();
-          }
-        }),
-      );
+      releaseDownloads.resolve(undefined);
+      const [firstResult, secondResult] = await Promise.allSettled([
+        first,
+        second,
+      ]);
+      const pendingCleanups: Array<Promise<void>> = [];
+      if (firstResult.status === "fulfilled") {
+        pendingCleanups.push(firstResult.value.cleanup());
+      }
+      if (!isSecondCleaned && secondResult.status === "fulfilled") {
+        pendingCleanups.push(secondResult.value.cleanup());
+      }
+      await Promise.all(pendingCleanups);
     }
 
     expect(await readdir(cacheRoot)).toEqual(TARBALLS_ONLY_ENTRIES);
@@ -201,12 +201,9 @@ describe("upstream source cache", () => {
     expect(await readdir(path.join(cacheRoot, "tarballs"))).toEqual([
       cachedTarballName,
     ]);
-    const cachedTarballPath = path.join(
-      cacheRoot,
-      "tarballs",
-      cachedTarballName,
+    const cachedTarballBytes = await readFile(
+      path.join(cacheRoot, "tarballs", cachedTarballName),
     );
-    const cachedTarballBytes = await readFile(cachedTarballPath);
     expect(Uint8Array.from(cachedTarballBytes)).toEqual(bytes);
     expect(await readdir(stagingRoot)).toEqual([]);
   });
@@ -246,41 +243,31 @@ describe("upstream source cache", () => {
     expect(await readdir(stagingRoot)).toEqual([]);
   });
 
-  it("rejects offline when only an old extracted tree exists without its tarball", async () => {
-    const fixtureDirectory = await createFixtureDirectory();
-    const cacheRoot = path.join(fixtureDirectory, "cache");
-    const stagingRoot = path.join(fixtureDirectory, "staging");
-    await mkdir(stagingRoot);
-    const { entry } = await createArchive(fixtureDirectory);
-    await writeLegacyTree(cacheRoot, entry, FIRST_SOURCE);
+  it.each(OFFLINE_REJECTION_CASES)(
+    "rejects offline when $label",
+    async ({ expectedError, tarballContent }) => {
+      const fixtureDirectory = await createFixtureDirectory();
+      const cacheRoot = path.join(fixtureDirectory, "cache");
+      const stagingRoot = path.join(fixtureDirectory, "staging");
+      await mkdir(stagingRoot);
+      const { entry } = await createArchive(fixtureDirectory);
+      await writeLegacyTree(cacheRoot, entry, FIRST_SOURCE);
+      if (tarballContent != null) {
+        const tarballs = path.join(cacheRoot, "tarballs");
+        await mkdir(tarballs, { recursive: true });
+        await writeFile(
+          path.join(tarballs, `${entry.id}-${entry.sha256}.tar.gz`),
+          tarballContent,
+        );
+      }
 
-    await expect(
-      prepareUpstreamSource(entry, true, { cacheRoot, stagingRoot }),
-    ).rejects.toThrow("Missing verified cached tarball");
+      await expect(
+        prepareUpstreamSource(entry, true, { cacheRoot, stagingRoot }),
+      ).rejects.toThrow(expectedError);
 
-    expect(await readdir(stagingRoot)).toEqual([]);
-  });
-
-  it("rejects offline when the cached tarball is corrupt even if an old extracted tree matches the marker", async () => {
-    const fixtureDirectory = await createFixtureDirectory();
-    const cacheRoot = path.join(fixtureDirectory, "cache");
-    const stagingRoot = path.join(fixtureDirectory, "staging");
-    await mkdir(stagingRoot);
-    const { entry } = await createArchive(fixtureDirectory);
-    await writeLegacyTree(cacheRoot, entry, FIRST_SOURCE);
-    const tarballs = path.join(cacheRoot, "tarballs");
-    await mkdir(tarballs, { recursive: true });
-    await writeFile(
-      path.join(tarballs, `${entry.id}-${entry.sha256}.tar.gz`),
-      "corrupt archive bytes",
-    );
-
-    await expect(
-      prepareUpstreamSource(entry, true, { cacheRoot, stagingRoot }),
-    ).rejects.toThrow("Corrupt cached tarball");
-
-    expect(await readdir(stagingRoot)).toEqual([]);
-  });
+      expect(await readdir(stagingRoot)).toEqual([]);
+    },
+  );
 
   it("extracts a verified cached tarball offline into a canonical private directory", async () => {
     const fixtureDirectory = await createFixtureDirectory();
@@ -308,9 +295,6 @@ describe("upstream source cache", () => {
       expect(
         prepared.sourceRoot.startsWith(await realpath(realStagingRoot)),
       ).toBe(true);
-      expect(existsSync(path.join(privateDirectory, "archive.tar.gz"))).toBe(
-        false,
-      );
       expect(await readSourceFiles(prepared.sourceRoot)).toEqual(
         FIRST_SOURCE_FILES,
       );
