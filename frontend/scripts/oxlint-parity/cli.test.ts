@@ -446,9 +446,8 @@ describe("oxlint-parity engine and configuration", () => {
       runEslintOnCase({
         eslintRuleId: "no-implicit-globals",
         testCase: validCase,
-        typeAware: false,
       }),
-    ).toEqual({ parseError: false, reported: false });
+    ).toBe("clean");
 
     const report = await runInProcessParity({
       filesByPlugin: {

@@ -232,9 +232,8 @@ describe("upstream RuleTester stub recorder", () => {
       runEslintOnCase({
         eslintRuleId: "no-redeclare",
         testCase,
-        typeAware: false,
       }),
-    ).toEqual({ parseError: false, reported: false });
+    ).toBe("clean");
   });
 
   it("captures nested flat parserEcmaVersion separately from language ecmaVersion without altering approval hashes", async () => {
@@ -288,14 +287,9 @@ describe("upstream RuleTester stub recorder", () => {
         runEslintOnCase({
           eslintRuleId: "no-redeclare",
           testCase,
-          typeAware: false,
         }),
       ),
-    ).toEqual([
-      { parseError: false, reported: true },
-      { parseError: false, reported: true },
-      { parseError: true, reported: false },
-    ]);
+    ).toEqual(["report", "report", "parse-error"]);
   });
 
   it("hashes globals, order-independent nested settings, and active globalReturn while preserving legacy hashes", async () => {

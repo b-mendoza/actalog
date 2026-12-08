@@ -1,9 +1,11 @@
 import path from "node:path";
 
 import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
-import type { CapturedCase, PlainJsSourceType } from "./types.ts";
-
-export type ObservedPlainJsSourceMode = PlainJsSourceType | "missing";
+import type {
+  CapturedCase,
+  ObservedPlainJsSourceMode,
+  PlainJsSourceType,
+} from "./types.ts";
 
 const SOURCE_MODE_PLUGIN_NAME = "parity-source-mode";
 const SOURCE_MODE_RULE_NAME = "observe-source-type";

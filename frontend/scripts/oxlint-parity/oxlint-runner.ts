@@ -13,7 +13,6 @@ import {
   createFixtureWorkspace,
   normalizeRuleGlobals,
 } from "./fixture-workspace.ts";
-import type { ObservedPlainJsSourceMode } from "./oxlint-source-mode.ts";
 import {
   buildSourceModeOxlintConfig,
   isSourceModeDiagnostic,
@@ -22,10 +21,17 @@ import {
   sanitizeOxlintRelativeFilename,
 } from "./oxlint-source-mode.ts";
 import { isPlainJsSourceModeCase } from "./replay-scope.ts";
-import type { NonEmptyCapturedCases } from "./types.ts";
+import type {
+  NonEmptyCapturedCases,
+  ObservedPlainJsSourceMode,
+  OxlintCaseOutcome,
+  OxlintCaseVerdict,
+} from "./types.ts";
 
-const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
-const BIN_DIRECTORY = path.join(FRONTEND_DIRECTORY, "node_modules/.bin");
+const BIN_DIRECTORY = path.resolve(
+  import.meta.dirname,
+  "../../node_modules/.bin",
+);
 const OXLINT_BIN = path.join(BIN_DIRECTORY, "oxlint");
 const OXLINT_TIMEOUT_MS = 120_000;
 
@@ -41,6 +47,7 @@ const oxlintOutputSchema = z.object({
   diagnostics: z.array(oxlintDiagnosticSchema),
   number_of_files: z.int().nonnegative(),
 });
+type OxlintDiagnostic = z.output<typeof oxlintDiagnosticSchema>;
 
 const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
   import: "import",
@@ -55,20 +62,37 @@ const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
 
 export interface OxlintGroupInput {
   readonly cases: NonEmptyCapturedCases;
+  readonly compilerOptions?: Readonly<Record<string, unknown>>;
   readonly defaultTs?: boolean;
   readonly eslintRuleId?: string;
-  readonly compilerOptions?: Readonly<Record<string, unknown>>;
   readonly oxlintBin?: string;
   readonly oxlintRuleId: string;
   readonly typeAware: boolean;
 }
 
-export interface OxlintGroupResult {
-  readonly errorMessage?: string;
-  readonly observedSourceModes: ReadonlyMap<string, ObservedPlainJsSourceMode>;
-  readonly parseErrorHashes: ReadonlySet<string>;
-  readonly reportedHashes: ReadonlySet<string>;
-  readonly status: "ok" | "unsupported-option" | "error";
+export type OxlintGroupResult =
+  | {
+      readonly outcomes: readonly OxlintCaseOutcome[];
+      readonly status: "ok";
+    }
+  | {
+      readonly errorMessage: string;
+      readonly status: "unsupported-option";
+    };
+
+interface OxlintRowState {
+  readonly caseDirectoryName: string;
+  readonly needsMarker: boolean;
+  readonly observedSourceMode: ObservedPlainJsSourceMode | undefined;
+  readonly relativePath: string;
+  readonly verdict: OxlintCaseVerdict;
+}
+
+interface OxlintExecution {
+  readonly exitCode: number | null;
+  readonly signal: NodeJS.Signals | null;
+  readonly stderr: string;
+  readonly stdout: string;
 }
 
 const getOxlintPlugins = (oxlintRuleId: string): string[] => {
@@ -95,140 +119,108 @@ const normalizeOxlintSettings = (
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 };
 
-interface OxlintRowState {
-  readonly caseDirectoryName: string;
-  readonly needsMarker: boolean;
-  readonly observedSourceMode: ObservedPlainJsSourceMode | undefined;
-  readonly relativePath: string;
-}
-
-interface DiagnosticLookupContext {
-  readonly rowStates: readonly OxlintRowState[];
-  readonly workspace: FixtureWorkspace;
-}
-
-type OxlintDiagnostic = z.output<typeof oxlintDiagnosticSchema>;
-
-interface DiagnosticHashes {
-  readonly observedSourceModes: Map<string, ObservedPlainJsSourceMode>;
-  readonly parseErrorHashes: Set<string>;
-  readonly reportedHashes: Set<string>;
-}
-
-const recordRowDiagnostic = (
-  diagnostic: OxlintDiagnostic,
-  row: { readonly caseHash: string; readonly needsMarker: boolean },
-  hashes: DiagnosticHashes,
-): void => {
-  if (isSourceModeDiagnostic(diagnostic.code)) {
-    const mode = row.needsMarker
-      ? parseSourceModeMessage(diagnostic.message)
-      : null;
-    if (mode != null) {
-      hashes.observedSourceModes.set(row.caseHash, mode);
-    }
-    return;
-  }
-  const target =
-    diagnostic.code == null || diagnostic.code.length === 0
-      ? hashes.parseErrorHashes
-      : hashes.reportedHashes;
-  target.add(row.caseHash);
-};
-
-const collectDiagnosticHashes = (
-  diagnostics: readonly OxlintDiagnostic[],
-  { rowStates, workspace }: DiagnosticLookupContext,
-): DiagnosticHashes => {
-  const hashes: DiagnosticHashes = {
-    observedSourceModes: new Map(),
-    parseErrorHashes: new Set(),
-    reportedHashes: new Set(),
-  };
-  for (const row of workspace.rows) {
-    const mode = rowStates[row.index]?.observedSourceMode;
-    if (mode != null) {
-      hashes.observedSourceModes.set(row.testCase.caseHash, mode);
-    }
-  }
-  for (const diagnostic of diagnostics) {
-    const row =
-      diagnostic.filename == null
-        ? undefined
-        : workspace.resolveRow(diagnostic.filename);
-    if (row != null) {
-      recordRowDiagnostic(
-        diagnostic,
-        {
-          caseHash: row.testCase.caseHash,
-          needsMarker: rowStates[row.index]?.needsMarker === true,
-        },
-        hashes,
-      );
-    }
-  }
-  return hashes;
-};
-
-interface OxlintExecution {
-  readonly exitCode: number | null;
-  readonly signal: NodeJS.Signals | null;
-  readonly stderr: string;
-  readonly stdout: string;
-}
-
 // A plugin load failure is a runner fault, not an unsupported rule option.
 const isRuleConfigFailure = (detail: string): boolean =>
   !detail.includes("Failed to load JS plugin") &&
   (detail.includes("Failed to parse oxlint configuration") ||
     detail.includes("Invalid configuration for rule"));
 
-const handleOxlintFailure = (execution: OxlintExecution): OxlintGroupResult => {
+const handleOxlintFailure = (
+  execution: OxlintExecution,
+  oxlintRuleId: string,
+): OxlintGroupResult => {
   const detail = `${execution.stdout}\n${execution.stderr}`.trim();
-  const isConfigFailure =
+  if (
     execution.signal == null &&
     execution.exitCode === 1 &&
-    isRuleConfigFailure(detail);
+    isRuleConfigFailure(detail)
+  ) {
+    return {
+      errorMessage: detail,
+      status: "unsupported-option",
+    };
+  }
   const termination =
     execution.signal == null
       ? `exit code ${String(execution.exitCode)}`
       : `signal ${execution.signal}`;
   const suffix = detail.length > 0 ? `: ${detail}` : " without JSON output";
-  return {
-    errorMessage: isConfigFailure
-      ? detail
-      : `Oxlint ended with ${termination}${suffix}`,
-    observedSourceModes: new Map(),
-    parseErrorHashes: new Set(),
-    reportedHashes: new Set(),
-    status: isConfigFailure ? "unsupported-option" : "error",
-  };
+  throw new Error(
+    `Oxlint runner failed for ${oxlintRuleId}: Oxlint ended with ${termination}${suffix}`,
+  );
+};
+
+const applyRowDiagnostic = (
+  rowState: OxlintRowState,
+  diagnostic: OxlintDiagnostic,
+): OxlintRowState => {
+  if (isSourceModeDiagnostic(diagnostic.code)) {
+    const mode = rowState.needsMarker
+      ? parseSourceModeMessage(diagnostic.message)
+      : null;
+    return mode == null ? rowState : { ...rowState, observedSourceMode: mode };
+  }
+  if (diagnostic.code == null || diagnostic.code.length === 0) {
+    return { ...rowState, verdict: "parse-error" };
+  }
+  return rowState.verdict === "parse-error"
+    ? rowState
+    : { ...rowState, verdict: "report" };
+};
+
+const collectOxlintOutcomes = (
+  diagnostics: readonly OxlintDiagnostic[],
+  rowStates: readonly OxlintRowState[],
+  workspace: FixtureWorkspace,
+): readonly OxlintCaseOutcome[] => {
+  const nextRowStates = [...rowStates];
+  for (const diagnostic of diagnostics) {
+    if (diagnostic.filename == null) {
+      continue;
+    }
+    const row = workspace.resolveRow(diagnostic.filename);
+    const current = row == null ? undefined : nextRowStates[row.index];
+    if (row != null && current != null) {
+      nextRowStates[row.index] = applyRowDiagnostic(current, diagnostic);
+    }
+  }
+  return nextRowStates.map((rowState) => ({
+    ...(rowState.observedSourceMode != null && {
+      observedSourceMode: rowState.observedSourceMode,
+    }),
+    verdict: rowState.verdict,
+  }));
 };
 
 const parseOxlintExecution = (
   execution: OxlintExecution,
-  context: DiagnosticLookupContext,
+  context: {
+    readonly oxlintRuleId: string;
+    readonly rowStates: readonly OxlintRowState[];
+    readonly workspace: FixtureWorkspace;
+  },
 ): OxlintGroupResult => {
   const trimmed = execution.stdout.trim();
   const hasNormalExit =
     execution.signal == null &&
     (execution.exitCode === 0 || execution.exitCode === 1);
   if (!hasNormalExit || !trimmed.startsWith("{")) {
-    return handleOxlintFailure(execution);
+    return handleOxlintFailure(execution, context.oxlintRuleId);
   }
 
   const parsed = oxlintOutputSchema.parse(JSON.parse(trimmed));
-  if (parsed.number_of_files !== context.workspace.rows.length) {
-    return {
-      errorMessage: `Oxlint linted ${String(parsed.number_of_files)} of ${String(context.workspace.rows.length)} staged fixture files`,
-      observedSourceModes: new Map(),
-      parseErrorHashes: new Set(),
-      reportedHashes: new Set(),
-      status: "error",
-    };
+  if (parsed.number_of_files !== context.rowStates.length) {
+    throw new Error(
+      `Oxlint runner failed for ${context.oxlintRuleId}: Oxlint linted ${String(parsed.number_of_files)} of ${String(context.rowStates.length)} staged fixture files`,
+    );
   }
+
   return {
-    ...collectDiagnosticHashes(parsed.diagnostics, context),
+    outcomes: collectOxlintOutcomes(
+      parsed.diagnostics,
+      context.rowStates,
+      context.workspace,
+    ),
     status: "ok",
   };
 };
@@ -305,18 +297,20 @@ export const runOxlintOnGroup = async (
         needsMarker: plan.needsMarker,
         observedSourceMode: plan.initialMode,
         relativePath: row.relativePath,
+        verdict: "clean",
       };
     });
 
     const normalizedGlobals = normalizeRuleGlobals(firstCase.globals);
     const normalizedSettings = normalizeOxlintSettings(firstCase.settings);
-    const ruleEntry = buildErrorRuleEntry(firstCase.options);
     const configObject = {
       categories: { correctness: "off" },
       env: { builtin: true, es2026: true },
       ...(normalizedGlobals != null && { globals: normalizedGlobals }),
       plugins: getOxlintPlugins(input.oxlintRuleId),
-      rules: { [input.oxlintRuleId]: ruleEntry },
+      rules: {
+        [input.oxlintRuleId]: buildErrorRuleEntry(firstCase.options),
+      },
       ...(normalizedSettings != null && { settings: normalizedSettings }),
       ...buildSourceModeOxlintConfig(rowStates),
     };
@@ -330,6 +324,7 @@ export const runOxlintOnGroup = async (
       input,
     );
     return parseOxlintExecution(execution, {
+      oxlintRuleId: input.oxlintRuleId,
       rowStates,
       workspace,
     });

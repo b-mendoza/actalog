@@ -48,16 +48,13 @@ const TYPED_CASE_GLOBALS_CASES: NonEmptyCapturedCases = [
 
 describe("oxlint-parity typed JavaScript replay", () => {
   it("does not apply case globals in the typed ESLint runner", async () => {
-    const result = await runTypeAwareEslintGroup({
+    const verdicts = await runTypeAwareEslintGroup({
       cases: TYPED_CASE_GLOBALS_CASES,
       eslintRuleId: "no-undef",
       plugins: {},
     });
 
-    expect(result.reportedHashes).toEqual(new Set(["typed-case-globals"]));
-    expect(result.parseErrorHashes.size + result.configErrorHashes.size).toBe(
-      0,
-    );
+    expect(verdicts).toEqual(["report"]);
   });
   it.each(ENVIRONMENTS)(
     "compares type-aware diagnostics for .js, .jsx, .mjs, .cjs, .mts, and .cts under $label",

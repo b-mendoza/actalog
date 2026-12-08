@@ -18,6 +18,12 @@ const VALID_NO_VAR_FILES = {
   },
 };
 const NO_VAR_CONFIG = { "no-var": "error" };
+const WRONG_EXPECTATION_NO_VAR_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: ["var unexpected = 1;"], invalid: [{ code: "const ok = 1;", errors: [{ messageId: "unexpectedVar" }] }] });',
+  },
+};
 const FINAL_DEDUP_CUSTOM_PARSER_FILES = {
   eslint: {
     "tests/lib/rules/no-var.js": `
@@ -356,6 +362,31 @@ describe("oxlint-parity replay behavior", () => {
         oxlintRuleId: "no-var",
         plugin: "eslint",
         skippedCount: 0,
+        unsupportedOptionGroups: [],
+        unsupportedScopeSkips: [],
+      },
+    ]);
+  });
+
+  it("skips cases where ESLint contradicts the RuleTester expectation instead of reporting findings", async () => {
+    const report = await runInProcessParity({
+      filesByPlugin: WRONG_EXPECTATION_NO_VAR_FILES,
+      rules: NO_VAR_CONFIG,
+    });
+
+    expect(report.evaluation.shouldFail).toBe(false);
+    expect(report.pluginCoverage).toEqual([
+      { captured: 2, compared: 0, plugin: "eslint", skipped: 2 },
+    ]);
+    expect(report.ruleResults).toEqual([
+      {
+        comparedCount: 0,
+        eslintRuleId: "no-var",
+        findings: [],
+        matchingOptionComparedCount: 0,
+        oxlintRuleId: "no-var",
+        plugin: "eslint",
+        skippedCount: 2,
         unsupportedOptionGroups: [],
         unsupportedScopeSkips: [],
       },

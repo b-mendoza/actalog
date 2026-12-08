@@ -1,4 +1,3 @@
-import type { EslintGroupResult } from "./eslint-runner.ts";
 import { isTypeAwareEslintRule, runEslintOnGroup } from "./eslint-runner.ts";
 import { buildFocusedCasesForRule } from "./focused-cases.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
@@ -6,31 +5,40 @@ import {
   canonicalizeOptions,
   doesMatchConfiguredOptions,
 } from "./oxlint-config.ts";
-import type { OxlintGroupResult } from "./oxlint-runner.ts";
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
 import type { SkipReasonLookup } from "./preflight-cases.ts";
 import {
   deduplicateByPreference,
   filterComparableCases,
 } from "./preflight-cases.ts";
-import { appendSourceTypeScopeSkip } from "./replay-scope.ts";
 import type {
   CapturedCase,
+  EslintGroupCaseVerdict,
   NonEmptyCapturedCases,
+  OxlintCaseOutcome,
   ParityFinding,
   RuleParityResult,
   UnsupportedOptionGroup,
 } from "./types.ts";
+import { isUsableVerdict } from "./types.ts";
 
 const GROUP_CONCURRENCY = 6;
+const UNSUPPORTED_SOURCE_TYPE_REASON =
+  "Oxlint did not confirm a plain-JavaScript sourceType with the same ESLint verdict";
+
 interface EvaluatedGroup {
-  readonly agreeCount: number;
+  readonly comparedCount: number;
   readonly findings: readonly ParityFinding[];
   readonly matchingOptionComparedCount: number;
   readonly skippedCount: number;
   readonly sourceTypeSkipCount: number;
   readonly unsupportedGroup: UnsupportedOptionGroup | null;
 }
+
+type CaseComparisonOutcome =
+  | { readonly status: "agree" }
+  | { readonly status: "skip" }
+  | { readonly finding: ParityFinding; readonly status: "finding" };
 
 const buildGroupKey = (testCase: CapturedCase): string =>
   canonicalizeOptions([
@@ -83,143 +91,86 @@ const runWithConcurrency = async <
   return results;
 };
 
-type CaseComparisonOutcome =
-  | { readonly status: "agree" }
-  | { readonly status: "skip" }
-  | { readonly finding: ParityFinding; readonly status: "finding" };
-
-const buildFinding = (
-  testCase: CapturedCase,
-  kind: "miss" | "false-positive",
-  meta: { readonly doesMatchConfig: boolean; readonly ruleId: string },
-): ParityFinding => ({
-  caseHash: testCase.caseHash,
-  code: testCase.code,
-  ...(testCase.filename != null && { filename: testCase.filename }),
-  kind,
-  matchesConfigOptions: meta.doesMatchConfig,
-  options: testCase.options,
-  rule: meta.ruleId,
-});
-
-const compareCaseOutcome = (
+const classifyCaseComparison = (
   testCase: CapturedCase,
   verdicts: {
     readonly doesMatchConfig: boolean;
-    readonly hasEslintReport: boolean;
-    readonly hasOxlintReport: boolean;
+    readonly eslintVerdict: EslintGroupCaseVerdict | undefined;
+    readonly oxlintVerdict: OxlintCaseOutcome["verdict"] | undefined;
     readonly ruleId: string;
   },
 ): CaseComparisonOutcome => {
-  const isEslintAligned =
-    testCase.kind === "invalid"
-      ? verdicts.hasEslintReport
-      : !verdicts.hasEslintReport;
-  if (!isEslintAligned) {
+  if (
+    !isUsableVerdict(verdicts.eslintVerdict) ||
+    !isUsableVerdict(verdicts.oxlintVerdict)
+  ) {
     return { status: "skip" };
   }
-  if (testCase.kind === "invalid" && !verdicts.hasOxlintReport) {
-    return {
-      finding: buildFinding(testCase, "miss", verdicts),
-      status: "finding",
-    };
+  const shouldReport = testCase.kind === "invalid";
+  if ((verdicts.eslintVerdict === "report") !== shouldReport) {
+    return { status: "skip" };
   }
-  if (testCase.kind === "valid" && verdicts.hasOxlintReport) {
-    return {
-      finding: buildFinding(testCase, "false-positive", verdicts),
-      status: "finding",
-    };
+  if ((verdicts.oxlintVerdict === "report") === shouldReport) {
+    return { status: "agree" };
   }
-  return { status: "agree" };
+  return {
+    finding: {
+      caseHash: testCase.caseHash,
+      code: testCase.code,
+      ...(testCase.filename != null && { filename: testCase.filename }),
+      kind: shouldReport ? "miss" : "false-positive",
+      matchesConfigOptions: verdicts.doesMatchConfig,
+      options: testCase.options,
+      rule: verdicts.ruleId,
+    },
+    status: "finding",
+  };
 };
 
-const isSkippedGroupCase = (
-  hash: string,
-  results: {
-    readonly eslintResult: EslintGroupResult;
-    readonly oxlintResult: OxlintGroupResult;
-  },
-): boolean =>
-  results.eslintResult.configErrorHashes.has(hash) ||
-  results.eslintResult.parseErrorHashes.has(hash) ||
-  results.eslintResult.sourceTypeSkipHashes.has(hash) ||
-  results.oxlintResult.parseErrorHashes.has(hash);
-
 const tallyGroupCases = (
-  cases: readonly CapturedCase[],
+  cases: NonEmptyCapturedCases,
   results: {
     readonly doesMatchConfig: boolean;
-    readonly eslintResult: EslintGroupResult;
-    readonly oxlintResult: OxlintGroupResult;
+    readonly eslintVerdicts: readonly EslintGroupCaseVerdict[];
+    readonly oxlintOutcomes: readonly OxlintCaseOutcome[];
     readonly ruleId: string;
   },
 ): EvaluatedGroup => {
   const findings: ParityFinding[] = [];
   let agreeCount = 0;
   let skippedCount = 0;
+  let sourceTypeSkipCount = 0;
 
-  for (const testCase of cases) {
-    const hash = testCase.caseHash;
-    if (isSkippedGroupCase(hash, results)) {
+  for (const [index, testCase] of cases.entries()) {
+    const eslintVerdict = results.eslintVerdicts[index];
+    if (eslintVerdict === "source-type-skip") {
+      sourceTypeSkipCount += 1;
       skippedCount += 1;
       continue;
     }
-
-    const outcome = compareCaseOutcome(testCase, {
+    const outcome = classifyCaseComparison(testCase, {
       doesMatchConfig: results.doesMatchConfig,
-      hasEslintReport: results.eslintResult.reportedHashes.has(hash),
-      hasOxlintReport: results.oxlintResult.reportedHashes.has(hash),
+      eslintVerdict,
+      oxlintVerdict: results.oxlintOutcomes[index]?.verdict,
       ruleId: results.ruleId,
     });
     if (outcome.status === "skip") {
       skippedCount += 1;
-    } else if (outcome.status === "finding") {
-      findings.push(outcome.finding);
-    } else {
+    } else if (outcome.status === "agree") {
       agreeCount += 1;
+    } else {
+      findings.push(outcome.finding);
     }
   }
 
+  const comparedCount = agreeCount + findings.length;
   return {
-    agreeCount,
+    comparedCount,
     findings,
-    matchingOptionComparedCount: results.doesMatchConfig
-      ? agreeCount + findings.length
-      : 0,
+    matchingOptionComparedCount: results.doesMatchConfig ? comparedCount : 0,
     skippedCount,
-    sourceTypeSkipCount: results.eslintResult.sourceTypeSkipHashes.size,
+    sourceTypeSkipCount,
     unsupportedGroup: null,
-  };
-};
-
-const handleNonOkOxlintResult = (
-  oxlintResult: OxlintGroupResult,
-  meta: {
-    readonly doesMatchConfig: boolean;
-    readonly group: NonEmptyCapturedCases;
-    readonly ruleId: string;
-  },
-): EvaluatedGroup => {
-  if (oxlintResult.status === "error") {
-    const detail = oxlintResult.errorMessage?.trim() ?? "";
-    const message =
-      detail.length > 0 ? detail : "Oxlint exited without JSON output";
-    throw new Error(`Oxlint runner failed for ${meta.ruleId}: ${message}`);
-  }
-
-  return {
-    agreeCount: 0,
-    findings: [],
-    matchingOptionComparedCount: 0,
-    skippedCount: 0,
-    sourceTypeSkipCount: 0,
-    unsupportedGroup: {
-      caseCount: meta.group.length,
-      errorMessage: oxlintResult.errorMessage ?? "Oxlint config error",
-      matchesConfigOptions: meta.doesMatchConfig,
-      options: meta.group[0].options,
-      rule: meta.ruleId,
-    },
   };
 };
 
@@ -231,42 +182,48 @@ const evaluateCaseGroup = async (
     readonly oxlintBin: string | undefined;
   },
 ): Promise<EvaluatedGroup> => {
+  const [firstCase] = group;
   const doesMatchConfig = doesMatchConfiguredOptions(
     rule.configuredOptions,
-    group[0].options,
+    firstCase.options,
   );
-  const { isTypeAware, oxlintBin } = context;
-  const { eslintRuleId } = rule;
-
   const oxlintResult = await runOxlintOnGroup({
     cases: group,
     defaultTs: rule.plugin === "typescript-eslint",
-    eslintRuleId,
-    ...(oxlintBin != null && { oxlintBin }),
+    eslintRuleId: rule.eslintRuleId,
+    ...(context.oxlintBin != null && { oxlintBin: context.oxlintBin }),
     oxlintRuleId: rule.oxlintRuleId,
-    typeAware: isTypeAware,
+    typeAware: context.isTypeAware,
   });
 
-  if (oxlintResult.status !== "ok") {
-    return handleNonOkOxlintResult(oxlintResult, {
-      doesMatchConfig,
-      group,
-      ruleId: rule.oxlintRuleId,
-    });
+  if (oxlintResult.status === "unsupported-option") {
+    return {
+      comparedCount: 0,
+      findings: [],
+      matchingOptionComparedCount: 0,
+      skippedCount: 0,
+      sourceTypeSkipCount: 0,
+      unsupportedGroup: {
+        caseCount: group.length,
+        errorMessage: oxlintResult.errorMessage,
+        matchesConfigOptions: doesMatchConfig,
+        options: firstCase.options,
+        rule: rule.oxlintRuleId,
+      },
+    };
   }
 
-  const eslintResult = await runEslintOnGroup({
+  const eslintVerdicts = await runEslintOnGroup({
     cases: group,
-    eslintRuleId,
-    observedSourceModes: oxlintResult.observedSourceModes,
-    oxlintParseErrorHashes: oxlintResult.parseErrorHashes,
-    typeAware: isTypeAware,
+    eslintRuleId: rule.eslintRuleId,
+    oxlintOutcomes: oxlintResult.outcomes,
+    typeAware: context.isTypeAware,
   });
 
   return tallyGroupCases(group, {
     doesMatchConfig,
-    eslintResult,
-    oxlintResult,
+    eslintVerdicts,
+    oxlintOutcomes: oxlintResult.outcomes,
     ruleId: rule.oxlintRuleId,
   });
 };
@@ -288,8 +245,8 @@ export const evaluateRuleCases = async (
   ) {
     return null;
   }
-  const { eslintRuleId } = rule;
-  const isTypeAware = isTypeAwareEslintRule(eslintRuleId);
+
+  const isTypeAware = isTypeAwareEslintRule(rule.eslintRuleId);
   const filtered = filterComparableCases(rawCases, {
     ...meta,
     eslintRuleId: rule.eslintRuleId,
@@ -312,35 +269,42 @@ export const evaluateRuleCases = async (
         oxlintBin: meta.oxlintBin,
       }),
   );
-  let agreeCount = 0;
+
+  let comparedCount = 0;
   let matchingOptionComparedCount = 0;
   let { skippedCount } = filtered;
   let sourceTypeSkipCount = 0;
-  const findings: ParityFinding[] = [];
-  const unsupportedOptionGroups: UnsupportedOptionGroup[] = [];
   for (const groupResult of groupResults) {
-    agreeCount += groupResult.agreeCount;
+    comparedCount += groupResult.comparedCount;
     matchingOptionComparedCount += groupResult.matchingOptionComparedCount;
     skippedCount += groupResult.skippedCount;
     sourceTypeSkipCount += groupResult.sourceTypeSkipCount;
-    findings.push(...groupResult.findings);
-    if (groupResult.unsupportedGroup != null) {
-      unsupportedOptionGroups.push(groupResult.unsupportedGroup);
-    }
   }
+
+  const unsupportedScopeSkips =
+    sourceTypeSkipCount > 0
+      ? [
+          ...filtered.unsupportedScopeSkips,
+          {
+            caseCount: sourceTypeSkipCount,
+            reason: UNSUPPORTED_SOURCE_TYPE_REASON,
+            rule: rule.oxlintRuleId,
+            scope: "sourceType" as const,
+          },
+        ]
+      : filtered.unsupportedScopeSkips;
+
   return {
-    comparedCount: agreeCount + findings.length,
+    comparedCount,
     eslintRuleId: rule.eslintRuleId,
-    findings,
+    findings: groupResults.flatMap((groupResult) => groupResult.findings),
     matchingOptionComparedCount,
     oxlintRuleId: rule.oxlintRuleId,
     plugin: rule.plugin,
     skippedCount,
-    unsupportedOptionGroups,
-    unsupportedScopeSkips: appendSourceTypeScopeSkip(
-      filtered.unsupportedScopeSkips,
-      rule.oxlintRuleId,
-      sourceTypeSkipCount,
-    ),
+    unsupportedOptionGroups: groupResults
+      .map((groupResult) => groupResult.unsupportedGroup)
+      .filter((group) => group != null),
+    unsupportedScopeSkips,
   };
 };
