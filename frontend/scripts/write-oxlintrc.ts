@@ -4,7 +4,8 @@ import path from "node:path";
 
 import migrate from "@oxlint/migrate";
 
-import { ESLINT_ONLY_RULES, policyConfigs } from "../eslint-config/policy.ts";
+import ESLINT_ONLY_RULES from "../eslint-config/eslint-only-rules.json" with { type: "json" };
+import { policyConfigs } from "../eslint-config/policy.ts";
 
 const JSON_INDENT = 2;
 
@@ -43,7 +44,7 @@ for (const block of [config, ...(config.overrides ?? [])]) {
   }
   block.rules = Object.fromEntries(
     Object.entries(block.rules).filter(
-      ([rule]) => !ESLINT_ONLY_RULES.has(rule),
+      ([rule]) => !Object.hasOwn(ESLINT_ONLY_RULES, rule),
     ),
   );
   // The native rule takes no options. The ESLint rule sets fixable: false.

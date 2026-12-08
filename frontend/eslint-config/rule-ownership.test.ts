@@ -7,8 +7,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
+import ESLINT_ONLY_RULES from "./eslint-only-rules.json" with { type: "json" };
 import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
-import { ESLINT_ONLY_RULES } from "./policy.ts";
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
 const rulesSchema = z.looseObject({});
@@ -273,7 +273,7 @@ it("returns the file extension", ${options}() => {
     for (const { scope, rules } of blocks) {
       const enabledRules = getEnabledRules(rules ?? {});
       for (const rule of enabledRules) {
-        if (ESLINT_ONLY_RULES.has(rule)) {
+        if (Object.hasOwn(ESLINT_ONLY_RULES, rule)) {
           conflicts.push(`${scope}: ${rule}`);
         }
       }

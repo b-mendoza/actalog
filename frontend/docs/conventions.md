@@ -399,18 +399,10 @@ pnpm run generate:oxlintrc
 
 Give each rule one owner. Oxlint owns the native rules that it runs, even if ESLint registers them under a different name. Keep JS plugin rules and exceptions in `ESLINT_ONLY_RULES` in ESLint. Do not enable the same rule in both tools.
 
-For example, keep `import-x/first` in the source policy. Oxlint runs it as `import/first`. The bridge turns off `import-x/first` in ESLint.
-
-```ts
-"import-x/first": "off",
-```
-
-Use the parity tool to verify native Oxlint ownership. If it confirms a miss or a false positive under the frontend options, add the Oxlint rule ID to `ESLINT_ONLY_RULES`. For example, Oxlint misses re-exports with absolute paths. Keep this rule in ESLint:
-
-```ts
-export const ESLINT_ONLY_RULES: ReadonlySet<string> = new Set([
-  "import/no-absolute-path",
-]);
+```json
+{
+  "import/no-absolute-path": "Oxlint skips re-exports, dynamic imports, and TypeScript import-equals."
+}
 ```
 
 Keep fixtures out of main lint and its fixes. Fixture tests need the exact code that each rule accepts or rejects. Put their path in the global ignores:
