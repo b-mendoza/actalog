@@ -30,40 +30,43 @@ const oxlintConfig = oxlintConfigSchema.parse(JSON.parse(oxlintConfigText));
 const linter = new ESLint({ cwd: frontendDirectory });
 const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
-const eslintOnlyRules = [
-  "unicorn/no-array-callback-reference",
-  "no-misleading-character-class",
-  "unicorn/prefer-string-raw",
-  "unicorn/prefer-regexp-test",
-  "unicorn/filename-case",
-  "no-restricted-imports",
-  "no-restricted-syntax",
-  "no-restricted-globals",
-  "import/no-absolute-path",
-];
+type EslintOwner = [nativeRule: string, eslintRule: string, file: string];
 
-const parityOwners = [
-  { oxlintRule: "eqeqeq", eslintRule: "eqeqeq", file: "src/start.ts" },
-  {
-    oxlintRule: "node/no-path-concat",
-    eslintRule: "n/no-path-concat",
-    file: "scripts/write-oxlintrc.ts",
-  },
-  {
-    oxlintRule: "jsx-a11y/aria-role",
-    eslintRule: "jsx-a11y-x/aria-role",
-    file: "src/router.tsx",
-  },
-  {
-    oxlintRule: "typescript/no-mixed-enums",
-    eslintRule: "@typescript-eslint/no-mixed-enums",
-    file: "src/start.ts",
-  },
-  {
-    oxlintRule: "vitest/no-focused-tests",
-    eslintRule: "vitest/no-focused-tests",
-    file: "src/example.mod.test.tsx",
-  },
+const eslintOnlyOwners: readonly EslintOwner[] = [
+  [
+    "unicorn/no-array-callback-reference",
+    "unicorn/no-array-callback-reference",
+    "src/start.ts",
+  ],
+  [
+    "no-misleading-character-class",
+    "no-misleading-character-class",
+    "src/start.ts",
+  ],
+  ["unicorn/prefer-string-raw", "unicorn/prefer-string-raw", "src/start.ts"],
+  ["unicorn/prefer-regexp-test", "unicorn/prefer-regexp-test", "src/start.ts"],
+  ["unicorn/filename-case", "unicorn/filename-case", "src/start.ts"],
+  ["no-restricted-imports", "no-restricted-imports", "src/start.ts"],
+  ["no-restricted-syntax", "no-restricted-syntax", "src/start.ts"],
+  [
+    "no-restricted-globals",
+    "no-restricted-globals",
+    "src/example.mod.test.tsx",
+  ],
+  ["import/no-absolute-path", "import-x/no-absolute-path", "src/start.ts"],
+  ["eqeqeq", "eqeqeq", "src/start.ts"],
+  ["node/no-path-concat", "n/no-path-concat", "scripts/write-oxlintrc.ts"],
+  ["jsx-a11y/aria-role", "jsx-a11y-x/aria-role", "src/router.tsx"],
+  [
+    "typescript/no-mixed-enums",
+    "@typescript-eslint/no-mixed-enums",
+    "src/start.ts",
+  ],
+  [
+    "vitest/no-focused-tests",
+    "vitest/no-focused-tests",
+    "src/example.mod.test.tsx",
+  ],
 ];
 
 const scriptTestCases = [
@@ -112,6 +115,14 @@ const enabledSeverities: ReadonlySet<unknown> = new Set([
   1,
   SEVERITY_LEVELS.Error,
 ]);
+
+const generatedBlocks = [
+  { scope: "root", rules: oxlintConfig.rules },
+  ...(oxlintConfig.overrides ?? []).map(({ files, rules }) => ({
+    scope: files.join(", "),
+    rules: rules ?? {},
+  })),
+];
 
 const getEnabledRules = (rules: Record<string, unknown>) =>
   Object.entries(rules)
@@ -230,14 +241,12 @@ describe("lint rule ownership", () => {
     CONFIG_LOAD_TIMEOUT_MS,
   );
 
-  it.each(parityOwners)(
-    "runs $oxlintRule only under the ESLint policy",
-    async ({ oxlintRule, eslintRule, file }) => {
+  it.each<EslintOwner>(eslintOnlyOwners)(
+    "runs %s only in ESLint as %s for %s",
+    async (nativeRule, eslintRule, file) => {
       expect(await getEslintEnabledRules(file)).toContain(eslintRule);
       expect(
-        [oxlintConfig, ...(oxlintConfig.overrides ?? [])].some(({ rules }) =>
-          Object.hasOwn(rules ?? {}, oxlintRule),
-        ),
+        generatedBlocks.some(({ rules }) => Object.hasOwn(rules, nativeRule)),
       ).toBe(false);
     },
   );
@@ -262,16 +271,9 @@ it("returns the file extension", ${options}() => {
   );
 
   it("does not enable ESLint-only rules in the generated Oxlint config", () => {
-    const blocks = [
-      { scope: "root", rules: oxlintConfig.rules },
-      ...(oxlintConfig.overrides ?? []).map(({ files, rules }) => ({
-        scope: files.join(", "),
-        rules,
-      })),
-    ];
     const conflicts: string[] = [];
-    for (const { scope, rules } of blocks) {
-      const enabledRules = getEnabledRules(rules ?? {});
+    for (const { scope, rules } of generatedBlocks) {
+      const enabledRules = getEnabledRules(rules);
       for (const rule of enabledRules) {
         if (Object.hasOwn(ESLINT_ONLY_RULES, rule)) {
           conflicts.push(`${scope}: ${rule}`);
@@ -280,20 +282,5 @@ it("returns the file extension", ${options}() => {
     }
 
     expect(conflicts).toEqual([]);
-  });
-
-  it.each(eslintOnlyRules)("runs %s only in ESLint", async (rule) => {
-    const file =
-      rule === "no-restricted-globals"
-        ? "src/example.mod.test.tsx"
-        : "src/start.ts";
-    const eslintRule =
-      rule === "import/no-absolute-path" ? "import-x/no-absolute-path" : rule;
-    const blocks = [oxlintConfig, ...(oxlintConfig.overrides ?? [])];
-
-    expect(await getEslintEnabledRules(file)).toContain(eslintRule);
-    expect(blocks.some(({ rules }) => Object.hasOwn(rules ?? {}, rule))).toBe(
-      false,
-    );
   });
 });
