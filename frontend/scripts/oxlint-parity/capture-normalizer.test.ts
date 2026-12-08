@@ -432,4 +432,33 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       }),
     ).toBe("clean");
   });
+
+  it("honors a replaced RuleTester.getDefaultConfig accessor and isolates imported Vitest describe.each from globals", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    const accessorFile = path.join(fixtureDirectory, "accessor.test.mjs");
+    const isolationFile = path.join(fixtureDirectory, "isolation.test.mjs");
+    await Promise.all([
+      writeFile(
+        accessorFile,
+        'import { RuleTester } from "eslint"; const orig = RuleTester.getDefaultConfig; RuleTester.getDefaultConfig = () => ({ ...orig(), languageOptions: { sourceType: "script" } }); new RuleTester().run("demo-rule", {}, { valid: ["var x = 1;"], invalid: [] }); RuleTester.getDefaultConfig = orig;',
+      ),
+      writeFile(
+        isolationFile,
+        'import { RuleTester } from "eslint"; import { describe as vitestDescribe } from "vitest"; vitestDescribe.each = () => () => {}; describe.each(["from-global"])("suite %s", (label) => { new RuleTester().run("demo-rule", {}, { valid: ["const x = " + JSON.stringify(label) + ";"], invalid: [] }); });',
+      ),
+    ]);
+    const captured = await captureFromFiles({
+      adapter: "eslint",
+      files: [
+        { filePath: accessorFile, ruleName: "demo-rule" },
+        { filePath: isolationFile, ruleName: "demo-rule" },
+      ],
+      sourceRoot: fixtureDirectory,
+    });
+    expect(captured.failures).toEqual([]);
+    expect(captured.cases.map((item) => [item.code, item.sourceType])).toEqual([
+      ["var x = 1;", "script"],
+      ['const x = "from-global";', undefined],
+    ]);
+  });
 });
