@@ -1,23 +1,19 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import process from "node:process";
+import { text } from "node:stream/consumers";
+import { fileURLToPath } from "node:url";
 
-import { CAPTURE_WORKER_FILENAME } from "./capture-worker.ts";
-import type { CaptureBatchResult } from "./types.ts";
+import type { CaptureBatchResult, CaptureRequest } from "./types.ts";
 import { captureBatchResultSchema } from "./types.ts";
 
 const WORKER_TIMEOUT_MS = 120_000;
+const CAPTURE_WORKER_FILENAME = fileURLToPath(
+  new URL("capture-worker.ts", import.meta.url),
+);
 
-export interface CaptureFileTarget {
-  readonly filePath: string;
-  readonly ruleName: string;
-}
-
-export interface CaptureRequest {
-  readonly adapter: string;
-  readonly files: readonly CaptureFileTarget[];
-  readonly fixturesRootDir?: string;
-  readonly sourceRoot: string;
+interface CaptureOptions {
+  readonly timeoutMs?: number;
 }
 
 const parseWorkerOutput = (
@@ -37,6 +33,7 @@ const parseWorkerOutput = (
 
 export const captureFromFiles = async (
   request: CaptureRequest,
+  options: CaptureOptions = {},
 ): Promise<CaptureBatchResult> => {
   if (request.files.length === 0) {
     return { cases: [], failures: [] };
@@ -47,24 +44,24 @@ export const captureFromFiles = async (
     ["--no-warnings", CAPTURE_WORKER_FILENAME],
     {
       cwd: request.sourceRoot,
-      signal: AbortSignal.timeout(WORKER_TIMEOUT_MS),
+      signal: AbortSignal.timeout(options.timeoutMs ?? WORKER_TIMEOUT_MS),
       stdio: ["pipe", "pipe", "pipe"],
     },
   );
 
-  const stdoutChunks: Buffer[] = [];
-  const stderrChunks: Buffer[] = [];
-  child.stdout.on("data", (chunk: Buffer) => {
-    stdoutChunks.push(chunk);
+  const stdoutPromise = text(child.stdout);
+  const stderrPromise = text(child.stderr);
+  child.stdin.on("error", () => {
+    // Ignore write errors if the worker exits before reading stdin.
   });
-  child.stderr.on("data", (chunk: Buffer) => {
-    stderrChunks.push(chunk);
-  });
-
   child.stdin.end(JSON.stringify(request));
-  const closeEvents: unknown[] = await once(child, "close");
+
+  const waitClose = async (): Promise<unknown[]> => once(child, "close");
+  const [stdout, stderr, closeEvents] = await Promise.all([
+    stdoutPromise,
+    stderrPromise,
+    waitClose(),
+  ]);
   const [exitCode] = closeEvents;
-  const stdout = Buffer.concat(stdoutChunks).toString("utf-8").trim();
-  const stderr = Buffer.concat(stderrChunks).toString("utf-8").trim();
-  return parseWorkerOutput(exitCode, stdout, stderr);
+  return parseWorkerOutput(exitCode, stdout.trim(), stderr.trim());
 };

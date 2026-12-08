@@ -19,6 +19,10 @@ const ES_2017 = 2017;
 const ES_2018 = 2018;
 const ES_2020 = 2020;
 
+const LARGE_OUTPUT_REPEAT_COUNT = 1_500_000;
+const SHORT_WORKER_TIMEOUT_MS = 200;
+const WORKER_TIMEOUT_ERROR_PATTERN = /abort|timeout/iv;
+
 const hashDemoRuleFilename = (filename: string) =>
   createHash("sha256")
     .update(
@@ -357,5 +361,70 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     expect(capturedA.cases.at(-1)?.caseHash).not.toBe(
       capturedB.cases.at(-1)?.caseHash,
     );
+  });
+
+  it("returns empty results for empty file lists and streams multi-megabyte worker output without a buffer cap", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    expect(
+      await captureFromFiles({
+        adapter: "eslint",
+        files: [],
+        sourceRoot: fixtureDirectory,
+      }),
+    ).toEqual({ cases: [], failures: [] });
+
+    const captured = await captureSingleTestFile({
+      filename: "large.test.mjs",
+      ruleName: "demo-rule",
+      source: `import { RuleTester } from "eslint"; new RuleTester().run("demo-rule", {}, { valid: ["const s = '" + "a".repeat(${String(LARGE_OUTPUT_REPEAT_COUNT)}) + "';"], invalid: [] });`,
+    });
+    expect(captured.failures).toEqual([]);
+    expect(captured.cases).toHaveLength(1);
+    expect(captured.cases[0]?.code.length).toBeGreaterThan(
+      LARGE_OUTPUT_REPEAT_COUNT,
+    );
+  });
+
+  it("rejects nonzero worker exits, noisy stdout, and worker timeouts", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    const nonzeroFile = path.join(fixtureDirectory, "nonzero.test.mjs");
+    const noisyFile = path.join(fixtureDirectory, "noisy.test.mjs");
+    const hangFile = path.join(fixtureDirectory, "hang.test.mjs");
+    await Promise.all([
+      writeFile(
+        nonzeroFile,
+        'process.stdout.write(JSON.stringify({ cases: [], failures: [] })); process.stderr.write("worker boom"); process.exit(2);',
+      ),
+      writeFile(noisyFile, 'process.stdout.write("unexpected noise");'),
+      writeFile(
+        hangFile,
+        "await new Promise((resolve) => { setTimeout(resolve, 60_000); });",
+      ),
+    ]);
+
+    await expect(
+      captureFromFiles({
+        adapter: "eslint",
+        files: [{ filePath: nonzeroFile, ruleName: "demo-rule" }],
+        sourceRoot: fixtureDirectory,
+      }),
+    ).rejects.toThrow("Capture worker exited with code 2: worker boom");
+    await expect(
+      captureFromFiles({
+        adapter: "eslint",
+        files: [{ filePath: noisyFile, ruleName: "demo-rule" }],
+        sourceRoot: fixtureDirectory,
+      }),
+    ).rejects.toThrow(SyntaxError);
+    await expect(
+      captureFromFiles(
+        {
+          adapter: "eslint",
+          files: [{ filePath: hangFile, ruleName: "demo-rule" }],
+          sourceRoot: fixtureDirectory,
+        },
+        { timeoutMs: SHORT_WORKER_TIMEOUT_MS },
+      ),
+    ).rejects.toThrow(WORKER_TIMEOUT_ERROR_PATTERN);
   });
 });

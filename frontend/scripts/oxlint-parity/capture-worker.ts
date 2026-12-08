@@ -8,6 +8,7 @@ import type {
 import { createRequire, registerHooks } from "node:module";
 import path from "node:path";
 import process from "node:process";
+import { text } from "node:stream/consumers";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ts from "typescript";
@@ -25,21 +26,7 @@ import {
   resolveViaFallbackAnchors,
   STUB_PREFIX,
 } from "./capture-resolve.ts";
-
-export const CAPTURE_WORKER_FILENAME = import.meta.filename;
-
-const nonEmptyStringSchema = z.string().trim().min(1);
-const workerFileTargetSchema = z.object({
-  filePath: nonEmptyStringSchema,
-  ruleName: nonEmptyStringSchema,
-});
-
-const workerInputSchema = z.object({
-  adapter: nonEmptyStringSchema,
-  files: z.array(workerFileTargetSchema),
-  fixturesRootDir: z.string().trim().optional(),
-  sourceRoot: nonEmptyStringSchema,
-});
+import { captureRequestSchema } from "./types.ts";
 
 const packageTypeSchema = z.object({
   type: z.string().trim().optional(),
@@ -223,14 +210,6 @@ const handleResolveError = (
   }
 };
 
-const readStdinText = async (): Promise<string> => {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
-  }
-  return Buffer.concat(chunks).toString("utf-8");
-};
-
 const DEFAULT_CONFIG_TYPE_ERROR =
   "RuleTester.setDefaultConfig: config must be an object";
 
@@ -249,8 +228,9 @@ const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
 };
 
 const runCaptureWorker = async (): Promise<void> => {
-  const rawInput = await readStdinText();
-  const input = workerInputSchema.parse(JSON.parse(rawInput));
+  const input = captureRequestSchema.parse(
+    JSON.parse(await text(process.stdin)),
+  );
   const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
   const state: CaptureState = {
     cases: [],
@@ -345,10 +325,4 @@ const runCaptureWorker = async (): Promise<void> => {
   );
 };
 
-const isDirectExecution =
-  process.argv[1] != null &&
-  path.resolve(process.argv[1]) === import.meta.filename;
-
-if (isDirectExecution) {
-  await runCaptureWorker();
-}
+await runCaptureWorker();
