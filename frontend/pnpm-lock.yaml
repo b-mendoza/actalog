@@ -262,8 +262,8 @@ importers:
         specifier: 0.4.0
         version: 0.4.0(@typescript-eslint/parser@8.74.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       '@oxlint/migrate':
-        specifier: 1.96.0
-        version: 1.96.0
+        specifier: 1.97.0
+        version: 1.97.0
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -1977,8 +1977,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@oxlint/migrate@1.96.0':
-    resolution: {integrity: sha512-oq21IwFsZqMW3oDjXvQmBmJWVUn25sGyxAVNNP9P0n2HC68C1VwpC0AhJLeRn+q4Su75HaUK5xr9hAkmoukGHw==}
+  '@oxlint/migrate@1.97.0':
+    resolution: {integrity: sha512-v9b/BFgYpOdt2DhCVvAoOg/Bl8W1wesr30Meekgl5QZCJV0gL/TyrajxRZGo20aW4nCg77z/jVDmYfgYkPjySQ==}
     hasBin: true
 
   '@pkgr/core@0.3.6':
@@ -6202,7 +6202,7 @@ snapshots:
   '@oxlint/binding-win32-x64-msvc@1.95.0':
     optional: true
 
-  '@oxlint/migrate@1.96.0':
+  '@oxlint/migrate@1.97.0':
     dependencies:
       commander: 15.1.0
       globals: 17.14.0
