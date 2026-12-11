@@ -2,7 +2,7 @@ name: Analyzer Mutation Checks
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -18,9 +18,13 @@ defaults:
 
 jobs:
   mutation:
-    name: Check custom analyzer fixtures for new survivors
+    name: Check custom analyzer fixtures for new survivors (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,4 +56,6 @@ jobs:
             go-main-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Check mutations
+        env:
+          LINT_MUTATION_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: go tool task lint:mutation
