@@ -4,6 +4,8 @@
 
 ## Impact
 
+<!-- If the change alters a measured value, give the chart that `docs/agent/verification.md#task-evidence` requires. -->
+
 ## Verification
 
 <!--
