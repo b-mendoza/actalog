@@ -185,7 +185,8 @@ cd .handoffs/pr-evidence &&
     --attach ./before.png \
     --attach ./after.png \
     --attach ./terminal-before.mp4 \
-    --attach ./terminal-after.mp4
+    --attach ./terminal-after.mp4 \
+    --attach ./build-time.png
 ```
 
 Label each state with its short commit. If the scenario shows the state before the change, label the states Before and After.
@@ -274,3 +275,47 @@ Put any raw terminal text below the video pair. Use one code block per state. Th
 
 </details>
 ````
+
+For a chart, save this example as `chart.py` in `.handoffs/pr-evidence`. Replace the example commits and measurements with the values that you recorded. The bars show medians. The error bars show the minimum and maximum.
+
+```python
+from pathlib import Path
+from statistics import median
+
+import matplotlib.pyplot as plt
+
+states = ["Before (1a2b3c4)", "After (5d6e7f8)"]
+runs = [[520, 540, 530, 550, 510], [410, 400, 420, 440, 415]]
+medians = [median(values) for values in runs]
+lower = [median(values) - min(values) for values in runs]
+upper = [max(values) - median(values) for values in runs]
+
+fig, ax = plt.subplots()
+ax.bar(states, medians, yerr=[lower, upper], capsize=5)
+ax.set_xlabel("State (short commit)")
+ax.set_ylabel("Build time (ms)")
+ax.set_title("Median build time and min–max range")
+fig.savefig(Path(__file__).with_name("build-time.png"), bbox_inches="tight")
+```
+
+```shell
+chart_dir=.handoffs/pr-evidence
+uv run --with matplotlib "$chart_dir/chart.py"
+```
+
+```markdown
+![Median build time and min–max range](./build-time.png)
+
+<details>
+<summary>Raw build times</summary>
+
+| Run | Before (`1a2b3c4`), ms | After (`5d6e7f8`), ms |
+| --- | ---------------------- | --------------------- |
+| 1   | 520                    | 410                   |
+| 2   | 540                    | 400                   |
+| 3   | 530                    | 420                   |
+| 4   | 550                    | 440                   |
+| 5   | 510                    | 415                   |
+
+</details>
+```
