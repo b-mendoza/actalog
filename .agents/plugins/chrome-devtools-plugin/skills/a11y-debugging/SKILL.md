@@ -73,12 +73,7 @@ _Pass the element's `uid` from the snapshot as an argument to `evaluate_script`.
 
 ### 7. Color Contrast
 
-To verify color contrast ratios, start by checking for native accessibility issues:
-
-1.  Call `list_console_messages` with `types: ["issue"]`.
-2.  Look for "Low Contrast" issues in the output.
-
-If native audits do not report issues (which may happen in some headless environments) or if you need to check a specific element manually, use `evaluate_script` with the **"Check Color Contrast" snippet** found in [references/a11y-snippets.md](references/a11y-snippets.md).
+To verify color contrast ratios, use the **"Check Color Contrast" snippet** found in [references/a11y-snippets.md](references/a11y-snippets.md) with `evaluate_script`.
 
 ### 8. Global Page Checks
 
