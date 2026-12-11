@@ -78,6 +78,28 @@ func TestLintCorpusDiffPublishesTestOnlyFinding(t *testing.T) {
 	assert.Contains(t, string(output), corpusWantDiff+corpusWantSummary)
 }
 
+func TestLintCorpusDiffSkipsIdenticalAnalyzers(t *testing.T) {
+	serviceDir := corpusFixture(t, corpusAnalyzerSource)
+	outputDir := t.TempDir()
+	cmd := exec.CommandContext(t.Context(), "bash", "scripts/lint-corpus-diff.sh")
+	cmd.Dir = serviceDir
+	cmd.Env = append(cmd.Environ(), "BASE=HEAD", "LINT_CORPUS_OUTPUT_DIR="+outputDir, "GOWORK=off", "GOFLAGS=")
+
+	output, err := cmd.CombinedOutput()
+
+	require.NoError(t, err, "%s", output)
+	reports := os.DirFS(outputDir)
+	diff, err := fs.ReadFile(reports, "findings.diff")
+	require.NoError(t, err)
+	assert.Empty(t, diff)
+	summary, err := fs.ReadFile(reports, "summary.txt")
+	require.NoError(t, err)
+	assert.Equal(t, "Analyzer binaries are identical.\nFindings are identical.\n", string(summary))
+	assert.Contains(t, string(output), string(summary))
+	assert.NotContains(t, string(output), "Run base analyzers")
+	assert.NotContains(t, string(output), "Run head analyzers")
+}
+
 func TestLintCorpusDiffRejectsInvalidBase(t *testing.T) {
 	serviceDir := corpusFixture(t, corpusAnalyzerSource)
 	outputDir := t.TempDir()
