@@ -20,7 +20,9 @@ State what the checks cannot detect. Report each part of the change that you can
 - List and exercise each user flow that uses the changed code. Exercise each affected happy path, edge case, and error case. Classify each case by [Test scope](testing.md#test-scope).
 - Run a destructive operation only on a disposable target that you created for the check.
 
-Give the evidence in each task result, not only in a pull request:
+Give the evidence in each task result. Include the evidence in the pull request description when you create the pull request. Attach each evidence file that the task produced. Do not ask the user whether to attach evidence. Do not offer to attach it later. A description without its evidence is incomplete.
+
+Use these rules to select the evidence:
 
 - For a page or interaction, use a browser. Show each state with a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
 - For terminal output that a product user sees, give a video of each state for each affected scenario. This includes CLI output, scripts that users run, and probe or benchmark reports. Record the real built binary in a terminal. If the scenario has a state on the merge base, record the merge base (Before) and the head commit (After) with the same steps. Otherwise, record the head commit only. Show all states, layout shifts, and timing. Use a screenshot only as extra evidence. Put any raw text output in a closed `<details>` block below the videos. Text alone is not evidence. Keep check output, such as test and lint results, as text under `Checks`.
