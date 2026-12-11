@@ -31,7 +31,7 @@ Use these rules to select the evidence:
 - If a change alters a measured value, give a Before and After chart image in the pull request description. This includes time, memory, size, cost, counts, and resource use. Measure both states with the same command on the same machine. Run at least five measurements per state. Show the spread. Label the axes and give the units. Label each state with its short commit. Use a scratch script to render a PNG with matplotlib through `uv run --with matplotlib`. Do not commit the script. Put a table of raw measurements in a closed `<details>` block below the chart. A table or prose alone is not evidence.
 - For an HTTP endpoint, send a request. Give the request and response as text.
 - Use another tool when the behavior needs it.
-- If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.
+- Treat a new or changed documented command, procedure, or example as runtime behavior. Run it as its reader would and give the evidence. If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.
 
 Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
 

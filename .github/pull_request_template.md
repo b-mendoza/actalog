@@ -40,6 +40,7 @@ If the change alters behavior that exists on the merge base, show the evidence b
 If the scenario has no state on the merge base, show the evidence for the head commit only.
 For product terminal output, give a video of each state.
 If the change alters motion or timing that exists on the merge base, give a video of each state.
+New or changed documented commands, procedures, and examples count as runtime behavior.
 For a change with no runtime behavior, write `No runtime behavior` under each scenario heading.
 Show the fitting check under `Checks`.
 -->
