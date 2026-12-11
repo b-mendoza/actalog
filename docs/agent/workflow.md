@@ -21,6 +21,7 @@
 ## Review
 
 - Read the pull request description and the linked issue before you read the diff. Review the change against the stated intent.
+- Report each scenario or measured claim that does not have the evidence that [Task evidence](verification.md#task-evidence) requires. Mark each one as a required repair.
 - Separate each required repair from each suggestion.
 - Give a verdict.
 - Check the CI status of the head commit. A local check does not replace it.
