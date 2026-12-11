@@ -1,5 +1,6 @@
 name: Frontend Oxlint Parity
 
+# Keep these paths equal to the inputs in the passed-run key.
 on:
   pull_request:
     paths: &paths
@@ -36,6 +37,9 @@ jobs:
     name: Check native Oxlint rule parity
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # The passed-run step lists artifacts of earlier runs.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,15 +92,65 @@ jobs:
           end
           RUBY
 
+      # The parity tool verifies pinned upstream archives by SHA-256 and does
+      # not read the project ESLint config. The same inputs give the same result.
+      # A PR hashes the merge commit, so a push to main can reuse its pass.
+      # Use an artifact because a PR cache is not visible on main.
+      - name: Look for a passed run on the same files
+        id: passed-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          object_ids=$(git rev-parse \
+            HEAD:.github/actions/frontend/setup-env \
+            HEAD:.github/workflows/frontend-oxlint-parity.yaml \
+            HEAD:frontend/.oxlintrc.json \
+            HEAD:frontend/package.json \
+            HEAD:frontend/pnpm-lock.yaml \
+            HEAD:frontend/pnpm-workspace.yaml \
+            HEAD:frontend/scripts/oxlint-parity.ts \
+            HEAD:frontend/scripts/oxlint-parity)
+          key=$(sha256sum <<< "$object_ids" | cut -d ' ' -f 1)
+          name="frontend-oxlint-parity-passed-$key"
+          echo "artifact-name=$name" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed-run.txt"
+
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            echo "A manual run or rerun runs all checks."
+            exit 0
+          fi
+
+          # Fork PR runs can upload artifacts. Count only runs from this repo.
+          if ! passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" \
+            --jq '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length'); then
+            echo "::warning::Could not read the passed-run records. All checks run."
+            exit 0
+          fi
+
+          if [ "$passed" -gt 0 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::A run passed the parity check on the same files."
+          fi
+
       - name: Set up frontend dependencies
+        if: steps.passed-run.outputs.found != 'true'
         uses: $/.github/actions/frontend/setup-env
         with:
           cache-lint-results: "false"
 
       - name: Run the Oxlint parity tool
+        if: steps.passed-run.outputs.found != 'true'
         run: |
           # Start from verified upstream archives, not restored source files.
           rm -rf -- node_modules/.cache/oxlint-parity
           # Keep upstream archives and extracted files out of the shared lint cache.
           trap 'rm -rf -- node_modules/.cache/oxlint-parity' EXIT
           pnpm run check:oxlint-parity
+
+      - name: Record the passed run
+        if: steps.passed-run.outputs.found != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.passed-run.outputs.artifact-name }}
+          path: ${{ runner.temp }}/passed-run.txt
+          overwrite: true
