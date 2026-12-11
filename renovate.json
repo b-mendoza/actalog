@@ -27,9 +27,9 @@
       "rangeStrategy": "bump"
     },
     {
-      "description": "By default Renovate only runs `go get`, which can leave go.sum without full-content checksums for shared transitive deps needed by go.mod `tool` directives. Run `go mod tidy` so non-major gomod PRs ship a consistent module graph (Renovate skips tidy on major updates unless gomodUpdateImportPaths is also enabled).",
+      "description": "Rewrite Go import paths on major updates and run `go mod tidy` on module updates so the source, module graph, and go.sum checksums stay consistent.",
       "matchManagers": ["gomod"],
-      "postUpdateOptions": ["gomodTidy"]
+      "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"]
     },
     {
       "description": "Wait for the Dockerfile pnpm image too; the npm side waits 3 days but Docker images don't",
