@@ -22,6 +22,8 @@ State what the checks cannot detect. Report each part of the change that you can
 
 Give the evidence in each task result. Include the evidence in the pull request description when you create the pull request. Attach each evidence file that the task produced. Do not ask the user whether to attach evidence. Do not offer to attach it later. A description without its evidence is incomplete.
 
+If the tool that creates the pull request cannot attach files, use the GitHub command line to attach them in the same task before you report the pull request.
+
 Use these rules to select the evidence:
 
 - For a page or interaction, use a browser. Show each state with a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
