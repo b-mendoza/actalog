@@ -58,7 +58,8 @@ var corpusFixtureFiles = []string{
 }
 
 func TestLintCorpusDiffPublishesTestOnlyFinding(t *testing.T) {
-	serviceDir := corpusFixture(t)
+	headAnalyzer := strings.Replace(corpusAnalyzerSource, "noMatchingFunction", corpusMarkerName, 1)
+	serviceDir := corpusFixture(t, headAnalyzer)
 	outputDir := t.TempDir()
 	cmd := exec.CommandContext(t.Context(), "go", "tool", "task", "--dir", serviceDir, corpusTaskName) //nolint:gosec // G204: The directory comes from t.TempDir.
 	cmd.Dir = ".."
@@ -78,7 +79,7 @@ func TestLintCorpusDiffPublishesTestOnlyFinding(t *testing.T) {
 }
 
 func TestLintCorpusDiffRejectsInvalidBase(t *testing.T) {
-	serviceDir := corpusFixture(t)
+	serviceDir := corpusFixture(t, corpusAnalyzerSource)
 	outputDir := t.TempDir()
 	cmd := exec.CommandContext(t.Context(), "go", "tool", "task", "--dir", serviceDir, corpusTaskName) //nolint:gosec // G204: The directory comes from t.TempDir.
 	cmd.Dir = ".."
@@ -94,7 +95,7 @@ func TestLintCorpusDiffRejectsInvalidBase(t *testing.T) {
 	assert.Empty(t, reports)
 }
 
-func corpusFixture(t *testing.T) string {
+func corpusFixture(t *testing.T, headAnalyzer string) string {
 	t.Helper()
 	repoDir := t.TempDir()
 	serviceDir := filepath.Join(repoDir, "cli")
@@ -117,8 +118,7 @@ func corpusFixture(t *testing.T) string {
 	corpusRunGit(t, repoDir, exec.CommandContext(t.Context(), "git", "-c", "user.name=Corpus Test", "-c", "user.email=corpus@example.test",
 		"-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "commit", "-m", "Base analyzer"))
 
-	// Both analyzers use the current source tree. Change only the working-tree analyzer.
-	corpusWriteFile(t, fixture, corpusAnalyzerPath, strings.Replace(corpusAnalyzerSource, "noMatchingFunction", corpusMarkerName, 1))
+	corpusWriteFile(t, fixture, corpusAnalyzerPath, headAnalyzer)
 	return serviceDir
 }
 
