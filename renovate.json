@@ -4,7 +4,8 @@
     ":automergeMinor",
     "config:best-practices",
     ":pinAllExceptPeerDependencies",
-    "group:pnpm"
+    "group:pnpm",
+    "schedule:weekly"
   ],
   "lockFileMaintenance": {
     "enabled": true
@@ -38,5 +39,7 @@
     }
   ],
   "rebaseWhen": "conflicted",
-  "reviewers": ["b-mendoza"]
+  "reviewers": ["b-mendoza"],
+  "timezone": "Etc/UTC",
+  "updateNotScheduled": false
 }
