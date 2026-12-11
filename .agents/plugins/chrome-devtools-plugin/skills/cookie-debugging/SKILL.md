@@ -51,7 +51,7 @@ When an authenticated page request fails, returns 401/403, or redirects to login
    - Verify if the `Cookie` header was attached and whether required tokens (e.g. `SESSION_ID`, `auth_token`) were sent.
 4. **Trigger Active Inspection (If no recent request exists)**:
    - If the cookie was set in a previous session and no network call is listed, trigger a request:
-     - Use `navigate_page` with `reload: true`, OR
+     - Use `navigate_page` with `type: "reload"`, OR
      - Call `evaluate_script` with `() => fetch(window.location.href)`
    - Then call `get_network_request` on the new request to inspect the active `Cookie` header.
 5. **Trace the Setting Request**: If the cookie is missing or rejected:
