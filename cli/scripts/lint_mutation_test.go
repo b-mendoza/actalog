@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -102,6 +103,109 @@ func TestLintMutationRunsGremlinsWithProjectSettings(t *testing.T) {
 	}, report.Files[0].Mutations)
 }
 
+// The standalone script is not in the scripts package. Test its functions by
+// passing its source directly to go test in a temporary directory.
+const mutationShardUnitTests = `package main
+
+import (
+	"maps"
+	"strings"
+	"testing"
+)
+
+func TestLintMutationParsesShard(t *testing.T) {
+	for _, input := range []string{"", "1", "1/", "/2", "1/2/3", "a/2", "1/b", "0/2", "1/0", "3/2", "-1/2", "+1/2", "1/ 2", "1/999999999999999999999"} {
+		t.Run(input, func(t *testing.T) {
+			_, err := parseMutationShard(input)
+			if err == nil || !strings.Contains(err.Error(), "LINT_MUTATION_SHARD") {
+				t.Fatalf("parseMutationShard(%q): got %v, want LINT_MUTATION_SHARD error", input, err)
+			}
+		})
+	}
+	for input, want := range map[string]mutationShard{
+		"1/1": {index: 1, total: 1}, "1/4": {index: 1, total: 4}, "4/4": {index: 4, total: 4},
+	} {
+		t.Run(input, func(t *testing.T) {
+			got, err := parseMutationShard(input)
+			if got != want || err != nil {
+				t.Fatalf("parseMutationShard(%q) = %v, %v; want %v, nil", input, got, err, want)
+			}
+		})
+	}
+}
+
+func TestLintMutationPartitionsFiles(t *testing.T) {
+	counts := map[string]int{"a.go": 8, "b.go": 7, "c.go": 7, "d.go": 6, "e.go": 5, "f.go": 4}
+	// Each file appears once. The three shard loads are 12, 13, and 12.
+	want := map[string]int{"a.go": 1, "b.go": 2, "c.go": 3, "d.go": 2, "e.go": 3, "f.go": 1}
+	for range 20 {
+		if got := partitionMutationFiles(counts, 3); !maps.Equal(got, want) {
+			t.Fatalf("partition = %v, want %v", got, want)
+		}
+	}
+}
+`
+
+func TestLintMutationParsesShard(t *testing.T) {
+	runMutationShardUnitTest(t, "TestLintMutationParsesShard")
+}
+
+func TestLintMutationPartitionsFiles(t *testing.T) {
+	runMutationShardUnitTest(t, "TestLintMutationPartitionsFiles")
+}
+
+func runMutationShardUnitTest(t *testing.T, name string) {
+	t.Helper()
+	source, err := os.ReadFile("lint_mutation.go")
+	require.NoError(t, err)
+	root := mutationOpenRoot(t, t.TempDir())
+	mutationWriteFile(t, root, "lint_mutation.go", string(source))
+	mutationWriteFile(t, root, "lint_mutation_test.go", mutationShardUnitTests)
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-v", "-run", "^"+name+"$", //nolint:gosec // G204: The test name and file names are fixed.
+		filepath.Join(root.Name(), "lint_mutation.go"), filepath.Join(root.Name(), "lint_mutation_test.go"))
+	output, err := cmd.CombinedOutput()
+	require.NoError(t, err, "%s", output)
+	t.Logf("%s", output)
+}
+
+func TestLintMutationRunsDisjointGremlinsShards(t *testing.T) {
+	root := mutationModule(t, "")
+	mutationWriteFile(t, root, "lint/sample/a,b.c.go", "package sample\n\nfunc add(n, k int) int { return n + k }\n")
+	mutationWriteFile(t, root, "lint/sample/a,bxc.go", "package sample\n\nfunc multiply(n, k int) int { return n * k }\n")
+	mutationWriteFile(t, root, "lint/sample/sample_test.go", `package sample
+
+import "testing"
+
+func TestArithmetic(t *testing.T) {
+	if add(3, 2) != 5 || multiply(3, 2) != 6 {
+		t.Fatal("wrong result")
+	}
+}
+`)
+
+	for shard, want := range map[string]string{"1/2": "lint/sample/a,b.c.go", "2/2": "lint/sample/a,bxc.go"} {
+		t.Run(shard, func(t *testing.T) {
+			reportRoot := mutationOpenRoot(t, t.TempDir())
+			reportPath := filepath.Join(reportRoot.Name(), "report.json")
+			cmd := mutationCommand(t, root.Name())
+			cmd.Env = append(cmd.Environ(), "LINT_MUTATION_SHARD="+shard, "LINT_MUTATION_REPORT="+reportPath)
+
+			output, err := cmd.CombinedOutput()
+
+			require.NoError(t, err, "%s", output)
+			assert.Contains(t, string(output), "Killed: 1. Reviewed survivors: 0.")
+			data, err := reportRoot.ReadFile("report.json")
+			require.NoError(t, err)
+			var report mutationReport
+			require.NoError(t, json.Unmarshal(data, &report))
+			require.Len(t, report.Files, 1)
+			assert.Equal(t, want, report.Files[0].Name)
+			require.Len(t, report.Files[0].Mutations, 1)
+			assert.Equal(t, "KILLED", report.Files[0].Mutations[0].Status)
+		})
+	}
+}
+
 func mutationModule(t *testing.T, survivors string) *os.Root {
 	t.Helper()
 	root := mutationOpenRoot(t, t.TempDir())
@@ -138,6 +242,9 @@ func mutationCommand(t *testing.T, root string) *exec.Cmd {
 	require.NoError(t, err)
 	cmd := exec.CommandContext(t.Context(), "go", "run", script) //nolint:gosec // G204: The script path resolves a fixed name in the package directory.
 	cmd.Dir = root
+	cmd.Env = slices.DeleteFunc(cmd.Environ(), func(entry string) bool {
+		return strings.HasPrefix(entry, "LINT_MUTATION_SHARD=") || strings.HasPrefix(entry, "LINT_MUTATION_REPORT=")
+	})
 	return cmd
 }
 
