@@ -39,6 +39,27 @@ jobs:
           go-version-file: ./cli/go.mod
           cache: false
 
+      - name: Resolve the Go cache paths
+        id: go-cache-paths
+        run: |
+          echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+          echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+
+      # The backend quality checks on main save this cache. Without it, the
+      # base analyzer pass downloads the modules and compiles the corpus cold.
+      # Keep the paths equal to the saved paths, or the restore does not match.
+      - name: Restore the Go module and build caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go-cache-paths.outputs.modcache }}
+            ${{ steps.go-cache-paths.outputs.buildcache }}
+            ~/.cache/golangci-lint
+          key: go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ github.run_id }}
+          restore-keys: |
+            go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
+            go-main-${{ runner.os }}-${{ runner.arch }}-
+
       - name: Run the corpus differential
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
