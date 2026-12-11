@@ -23,7 +23,7 @@ State what the checks cannot detect. Report each part of the change that you can
 Give the evidence in each task result, not only in a pull request:
 
 - For a page or interaction, use a browser. Show each state with a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
-- For a command, run it in a terminal. Give the command and its output as text. A recording is optional.
+- For terminal output that a product user sees, give a video of each state for each affected scenario. This includes CLI output, scripts that users run, and probe or benchmark reports. Record the real built binary in a terminal. If the scenario has a state on the merge base, record the merge base (Before) and the head commit (After) with the same steps. Otherwise, record the head commit only. Show all states, layout shifts, and timing. Use a screenshot only as extra evidence. Put any raw text output in a closed `<details>` block below the videos. Text alone is not evidence. Keep check output, such as test and lint results, as text under `Checks`.
 - For an HTTP endpoint, send a request. Give the request and response as text.
 - Use another tool when the behavior needs it.
 - If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.

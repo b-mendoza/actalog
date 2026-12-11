@@ -35,6 +35,7 @@ Give repeatable steps and the task evidence for each scenario.
 The `Task evidence` section of `docs/agent/verification.md` defines the task evidence.
 If the change alters behavior that exists on the merge base, show the evidence before and after the change.
 If the scenario has no state on the merge base, show the evidence for the head commit only.
+For product terminal output, give a video of each state.
 If the change alters motion or timing that exists on the merge base, give a video of each state.
 For a change with no runtime behavior, write `No runtime behavior` under each scenario heading.
 Show the fitting check under `Checks`.
