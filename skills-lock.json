@@ -211,7 +211,7 @@
       "sourceType": "github"
     },
     "vitest": {
-      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "commit": "4d26183aa3b91563455ad335ddaecd110711b59c",
       "computedHash": "bd95e41d66d76da9008893c9bc48c30f0a68f352cd2b00017767f5e4c129501d",
       "skillPath": "skills/vitest/SKILL.md",
       "source": "antfu/skills",
