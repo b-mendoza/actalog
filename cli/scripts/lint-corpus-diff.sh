@@ -10,12 +10,31 @@ temp_dir="$(mktemp -d)"
 trap 'rm -rf -- "$temp_dir"' EXIT
 export LC_ALL=C GOWORK=off
 
-go_root="$(go -C "$service_dir" env GOROOT)"
-mod_cache="$(go -C "$service_dir" env GOMODCACHE)"
-flags="$(go -C "$service_dir" env GOFLAGS) -mod=readonly -tags=isolatedroot,measurement"
+publish_reports() {
+  if [[ -n ${LINT_CORPUS_OUTPUT_DIR:-} ]]; then
+    mkdir -p -- "$LINT_CORPUS_OUTPUT_DIR"
+    cp -- "$temp_dir/findings.diff" "$temp_dir/summary.txt" "$LINT_CORPUS_OUTPUT_DIR/"
+  fi
+  cat "$temp_dir/findings.diff" "$temp_dir/summary.txt"
+}
 
 mkdir "$temp_dir/base"
 git -C "$repo_dir" archive "$base" cli/go.mod cli/go.sum cli/lint | tar -x -C "$temp_dir/base"
+go -C "$temp_dir/base/cli" build -mod=readonly -trimpath -buildvcs=false -o "$temp_dir/base-analyzers" ./lint/cmd/analyzers
+go -C "$service_dir" build -mod=readonly -trimpath -buildvcs=false -o "$temp_dir/head-analyzers" ./lint/cmd/analyzers
+
+result='Findings are identical.'
+if cmp -s "$temp_dir/base-analyzers" "$temp_dir/head-analyzers"; then
+  : > "$temp_dir/findings.diff"
+  printf '%s\n' 'Analyzer binaries are identical.' "$result" > "$temp_dir/summary.txt"
+  publish_reports
+  exit 0
+fi
+
+# Keep the embedded Go root for analyzers that read standard library files.
+go_root="$(go -C "$service_dir" env GOROOT)"
+mod_cache="$(go -C "$service_dir" env GOMODCACHE)"
+flags="$(go -C "$service_dir" env GOFLAGS) -mod=readonly -tags=isolatedroot,measurement"
 go -C "$temp_dir/base/cli" build -mod=readonly -o "$temp_dir/base-analyzers" ./lint/cmd/analyzers
 go -C "$service_dir" build -mod=readonly -o "$temp_dir/head-analyzers" ./lint/cmd/analyzers
 go -C "$service_dir" build -mod=readonly -o "$temp_dir/normalize" ./scripts/lint_corpus_normalize.go
@@ -43,7 +62,6 @@ for binary in base head; do
   sort -u "$temp_dir/$binary.raw" > "$temp_dir/$binary.txt"
 done
 
-result='Findings are identical.'
 if diff -u -L base -L head "$temp_dir/base.txt" "$temp_dir/head.txt" > "$temp_dir/findings.diff"; then
   :
 else
@@ -64,8 +82,4 @@ fi
   printf '%s\n' "$result"
 } > "$temp_dir/summary.txt"
 
-if [[ -n ${LINT_CORPUS_OUTPUT_DIR:-} ]]; then
-  mkdir -p -- "$LINT_CORPUS_OUTPUT_DIR"
-  cp -- "$temp_dir/findings.diff" "$temp_dir/summary.txt" "$LINT_CORPUS_OUTPUT_DIR/"
-fi
-cat "$temp_dir/findings.diff" "$temp_dir/summary.txt"
+publish_reports
