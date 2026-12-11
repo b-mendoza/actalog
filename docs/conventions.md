@@ -184,8 +184,8 @@ cd .handoffs/pr-evidence &&
     --body-file ./body.md \
     --attach ./before.png \
     --attach ./after.png \
-    --attach ./menu-before.mp4 \
-    --attach ./menu-after.mp4
+    --attach ./terminal-before.mp4 \
+    --attach ./terminal-after.mp4
 ```
 
 Label each state with its short commit. If the scenario shows the state before the change, label the states Before and After.
@@ -194,24 +194,83 @@ For screenshots of a scenario that shows the state before the change, use a tabl
 
 Give each video its own label. Put each video reference alone in its own paragraph. This lets GitHub show a video player in the pull request.
 
-For a command or endpoint, put each output in its own code block. Output does not fit in a table cell.
-
-````markdown
+```markdown
 | Before (`1a2b3c4`)                                                       | After (`5d6e7f8`)                                                              |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | ![Before screenshot](./before.png)<br>The area below the title is blank. | ![After screenshot](./after.png)<br>The page shows “No items” below the title. |
+```
 
-**Before (`1a2b3c4`)**
+For an HTTP endpoint, put the request and the response in separate code blocks. Do not put them in a table cell.
 
-![](./menu-before.mp4)
-
-**After (`5d6e7f8`)**
-
-![](./menu-after.mp4)
-
+````markdown
 **Head commit (`5d6e7f8`)**
 
-```json
-{ "count": 0 }
+```shell
+curl -sS -i http://localhost:8080/api/health
 ```
+
+```text
+HTTP/1.1 200 OK
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Origin: *
+Content-Type: application/json
+Date: Fri, 11 Dec 2026 07:19:27 GMT
+Content-Length: 23
+
+{"status":"reachable"}
+```
+````
+
+Use VHS to record the terminal. Save this example as `terminal.tape` in `.handoffs/pr-evidence`. It records the CLI usage response when the user runs the binary without arguments.
+
+```text
+Output terminal.mp4
+Set Width 1200
+Set Height 500
+Type "./actalog"
+Enter
+Wait+Screen /INVALID_INPUT/
+Sleep 2s
+```
+
+Use separate checkouts for the merge base and the head commit. Run these commands from the head checkout. Set `base_checkout` to the path of the merge-base checkout. Build each revision to the same binary path. Run the same tape with `-o` to set each video path.
+
+```shell
+base_checkout=/absolute/path/to/merge-base
+evidence="$PWD/.handoffs/pr-evidence"
+
+go -C "$base_checkout/cli" build -o "$evidence/actalog" . &&
+  (cd "$evidence" && vhs terminal.tape -o terminal-before.mp4)
+go -C cli build -o "$evidence/actalog" . &&
+  (cd "$evidence" && vhs terminal.tape -o terminal-after.mp4)
+```
+
+Put any raw terminal text below the video pair. Use one code block per state. This example shows commit `093eebf`, which adds `[<id>]` to the usage message.
+
+````markdown
+**Before (`ee5e396`)**
+
+![](./terminal-before.mp4)
+
+**After (`093eebf`)**
+
+![](./terminal-after.mp4)
+
+<details>
+<summary>Raw terminal output</summary>
+
+**Before (`ee5e396`)**
+
+```text
+{"schema_version":1,"ok":false,"operation":"usage","operation_id":"3f0c2553-ae29-4c2a-8d45-052d0a785a78","snapshot_id":null,"effect":"none","error":{"code":"INVALID_INPUT","message":"usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"},"conflicts":[],"log":"not_attempted","next":{"action":"correct_input","message":"usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL"}}
+```
+
+**After (`093eebf`)**
+
+```text
+{"schema_version":1,"ok":false,"operation":"usage","operation_id":"3792a2fc-4382-48c5-9cd3-a299b22e5d4e","snapshot_id":null,"effect":"none","error":{"code":"INVALID_INPUT","message":"usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL [<id>]"},"conflicts":[],"log":"not_attempted","next":{"action":"correct_input","message":"usage: actalog serve, actalog snapshot [--repo PATH], actalog rollback [--repo PATH] <id>, or actalog pg <snapshot|rollback> --url URL [<id>]"}}
+```
+
+</details>
 ````
