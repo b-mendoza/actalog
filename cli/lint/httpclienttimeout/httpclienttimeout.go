@@ -55,26 +55,21 @@ func reportLiteralWithoutTimeout(pass *analysis.Pass, literal *ast.CompositeLit)
 }
 
 func setsTimeout(typeInfo *types.Info, literal *ast.CompositeLit, clientType types.Type) bool {
+	structure, _ := clientType.Underlying().(*types.Struct)
 	for index, element := range literal.Elts {
-		if timeout := timeoutField(element, clientType, index); timeout != nil {
-			value := typeInfo.Types[timeout].Value
+		var name string
+		if field, isField := element.(*ast.KeyValueExpr); isField {
+			key, _ := field.Key.(*ast.Ident)
+			name, element = key.Name, field.Value
+		} else {
+			name = structure.Field(index).Name()
+		}
+		if name == "Timeout" {
+			value := typeInfo.Types[element].Value
 			return value == nil || constant.Compare(value, token.GTR, constant.MakeInt64(0))
 		}
 	}
 	return false
-}
-
-func timeoutField(element ast.Expr, clientType types.Type, index int) ast.Expr {
-	if field, isField := element.(*ast.KeyValueExpr); isField {
-		if key, ok := field.Key.(*ast.Ident); ok && key.Name == "Timeout" {
-			return field.Value
-		}
-		return nil
-	}
-	if structure, ok := clientType.Underlying().(*types.Struct); ok && structure.Field(index).Name() == "Timeout" {
-		return element
-	}
-	return nil
 }
 
 func reportNewClient(pass *analysis.Pass, call *ast.CallExpr) {
