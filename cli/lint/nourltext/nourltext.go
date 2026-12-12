@@ -52,11 +52,12 @@ func joinsURLText(info *types.Info, cursor inspector.Cursor, join *ast.BinaryExp
 	return (parent == nil || parent.Op != token.ADD) && hasURLScheme(concatenationPrefix(info, join.X))
 }
 
-func concatenationPrefix(info *types.Info, operand ast.Expr) string {
+func concatenationPrefix(info *types.Info, operand ast.Expr) constant.Value {
 	for {
+		value := info.Types[operand].Value
 		join, ok := operand.(*ast.BinaryExpr)
-		if !ok || join.Op != token.ADD || info.Types[operand].Value != nil {
-			return constantText(info, operand)
+		if !ok || join.Op != token.ADD || value != nil {
+			return value
 		}
 		operand = join.X
 	}
@@ -66,7 +67,7 @@ func joinsURLInCall(info *types.Info, call *ast.CallExpr) bool {
 	if len(call.Args) < 2 || spreadsEmptyArguments(call) {
 		return false
 	}
-	return isSprintf(typeutil.Callee(info, call)) && hasURLScheme(constantText(info, call.Args[0]))
+	return isSprintf(typeutil.Callee(info, call)) && hasURLScheme(info.Types[call.Args[0]].Value)
 }
 
 func isSprintf(object types.Object) bool {
@@ -82,15 +83,10 @@ func spreadsEmptyArguments(call *ast.CallExpr) bool {
 	return ok && len(literal.Elts) == 0
 }
 
-func hasURLScheme(text string) bool {
-	text = strings.ToLower(text)
-	return strings.HasPrefix(text, "http://") || strings.HasPrefix(text, "https://")
-}
-
-func constantText(info *types.Info, expression ast.Expr) string {
-	value := info.Types[expression].Value
+func hasURLScheme(value constant.Value) bool {
 	if value == nil || value.Kind() != constant.String {
-		return ""
+		return false
 	}
-	return constant.StringVal(value)
+	text := strings.ToLower(constant.StringVal(value))
+	return strings.HasPrefix(text, "http://") || strings.HasPrefix(text, "https://")
 }
