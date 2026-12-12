@@ -101,15 +101,13 @@ func assignedTarget(value inspector.Cursor) *ast.Ident {
 // inHTTPFunction includes enclosing functions so deferred closures inherit the
 // server's disclosure boundary without depending on parameter names.
 func inHTTPFunction(typeInfo *types.Info, value inspector.Cursor) bool {
-	for parent := value.Parent(); parent.Node() != nil; parent = parent.Parent() {
+	for function := range value.Enclosing((*ast.FuncDecl)(nil), (*ast.FuncLit)(nil)) {
 		var functionType *ast.FuncType
-		switch function := parent.Node().(type) {
+		switch node := function.Node().(type) {
 		case *ast.FuncDecl:
-			functionType = function.Type
+			functionType = node.Type
 		case *ast.FuncLit:
-			functionType = function.Type
-		default:
-			continue
+			functionType = node.Type
 		}
 		if hasHTTPParameter(typeInfo, functionType.Params) {
 			return true
