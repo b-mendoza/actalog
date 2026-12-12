@@ -11,8 +11,7 @@ import (
 	"actalog/lint/internal/linttype"
 )
 
-const diagnosticMessage = "remove this nil check and require a non-nil *slog.Logger from the caller; " +
-	"a nil-logger fallback hides a missing dependency"
+const diagnosticMessage = "remove this nil check and require a non-nil *slog.Logger from the caller; a nil-logger fallback hides a missing dependency"
 
 // Analyzer reports comparisons of a *slog.Logger value with nil.
 var Analyzer = &analysis.Analyzer{
