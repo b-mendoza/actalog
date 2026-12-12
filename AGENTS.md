@@ -30,18 +30,19 @@ Use ASD-STE100 in user messages and Markdown edits. Write short, active sentence
 
 ## Model topology
 
-Follow this section only in the Claude Code harness. Select a model for each child task by its difficulty. When the difficulty is not clear, start with `gpt-6.2-sol`.
+Follow this section only in the Claude Code harness. Select a model for each child task by its difficulty. Start with `gemini-4-neon` when the task is clearly scoped. Start with `gpt-6.3-astra` when the scope is not clear or the task needs planning.
 
-| Model              | When to use it                                                                                                                                    | Dispatch                                                                                       | When to move up                                   |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `claude-haiku-5-5` | High-volume work with results that are easy to check: file searches, log reads, summaries, and data extraction.                                   | `Agent`, `model`: `haiku`                                                                      | The task needs a code edit or judgment.           |
-| `gpt-6.2-sol`      | Everyday work: well-scoped bug fixes, features built to a spec, and routine reviews.                                                              | `Agent`, `subagent_type`: a definition with no model, such as `general-purpose`. Omit `model`. | `high` effort does not solve the task.            |
-| `gemini-4-neon`    | Higher-difficulty work: hard debugging, features across many files, performance work, and refactors or migrations that follow a plan.             | `delegate_task`, `providerInstanceId`: `antigravity`, `model`: `gemini-4-neon`                 | A `claude-fable-5-2` condition is true.           |
-| `claude-fable-5-2` | Very complex work: architecture plans, refactor and migration plans, design reviews, deep research, and tasks that `gemini-4-neon` did not solve. | `Agent`, `model`: `fable`                                                                      | No model is higher. Report the block to the user. |
+| Model              | When to use it                                                                                                                                                           | Dispatch                                                                                       | When to move up                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `claude-haiku-5-5` | High-volume work with results that are easy to check: file searches, log reads, summaries, and data extraction.                                                          | `Agent`, `model`: `haiku`                                                                      | The task needs a code edit or judgment.                            |
+| `gemini-4-neon`    | Everyday work: clearly scoped bug fixes, features built to a spec, refactors or migrations that follow a plan, and routine reviews.                                      | `delegate_task`, `providerInstanceId`: `antigravity`, `model`: `gemini-4-neon`                 | `high` effort does not solve the task, or the task needs planning. |
+| `gpt-6.3-astra`    | Planning work by default: architecture, refactor, and migration plans, design decisions, hard debugging, performance work, and tasks that `gemini-4-neon` did not solve. | `Agent`, `subagent_type`: a definition with no model, such as `general-purpose`. Omit `model`. | No model is higher. Report the block to the user.                  |
 
-- When the harness does not offer `claude-haiku-5-5`, use `gpt-6.2-sol` at `low` effort.
-- `CLAUDE_CODE_SUBAGENT_MODEL` sets the default to `gpt-6.2-sol[1m]`. A model in the agent definition overrides the default. A `model` argument overrides the definition.
-- Do not use `fork`. For `Explore` and `Plan`, set `model` to `haiku` or `fable`.
+Use `claude-fable-5-2` for reviews only. Do not escalate work to `claude-fable-5-2`. It never plans, never implements, and changes no repository files. Break checks in a scratch copy outside the repository remain allowed. Use `claude-fable-5-2` to review critical decisions, such as a plan that makes a design decision, and high-risk changes. Dispatch `claude-fable-5-2` with `Agent`, `model`: `fable`. Tell each `claude-fable-5-2` child in its brief to take an adversarial stance. It looks for flaws, security problems, gaps, and wrong work, and it rejects flawed executed work. Tell it not to widen the scope. Tell it not to report problems that do not exist yet or that are outside the task, such as scale the product does not need.
+
+- When the harness does not offer `claude-haiku-5-5`, use `gemini-4-neon` at `low` effort.
+- `CLAUDE_CODE_SUBAGENT_MODEL` sets the default to `gpt-6.3-astra[1m]`. A model in the agent definition overrides the default. A `model` argument overrides the definition.
+- Do not use `fork`. For `Explore`, set `model` to `haiku`. Do not use `Plan`. When you omit `model`, `Plan` inherits the orchestrator model, and `model` has no alias for `gpt-6.3-astra`. Give planning work to a definition with no model, such as `general-purpose`.
 - Omit `reasoningEffort` for Antigravity because it rejects that option. Tell each `gemini-4-neon` child in the brief to do the task itself and to start no subagent. The orchestrator selects the model and effort level for each child task. Treat an `executedModel` value that appends the level, such as `gemini-4-neon-medium`, as the requested model at that level, not a different model.
 
 ### Effort and escalation
@@ -56,14 +57,9 @@ When a model does not solve a task, follow these steps in order:
 
 1. Give the model a way to verify its work, such as a test, a build, or a script.
 2. Raise the effort level one step. Stop at `high`.
-3. Move to the next model in the table at `medium`. For code work, if the next model is `claude-fable-5-2` and neither condition below holds, retry `gemini-4-neon` at `high` with the same check.
+3. Move to the next model in the table at `medium`.
 
-For code work, use `claude-fable-5-2` only under one of these conditions. Send large tasks with a settled design to `gemini-4-neon`.
-
-- **Design decision:** The brief asks the model to make or review a decision that no spec, plan, or convention makes. The decision selects an architecture, a service or module boundary, a data model, or a migration strategy.
-- **Failed check:** `gemini-4-neon` fails the same verification check twice. The last attempt used `high` effort.
-
-For a design decision, state the scope in the brief. Ask `claude-fable-5-2` for a written plan with the simplest design that satisfies the requirements. Then delegate implementation to `gemini-4-neon` or `gpt-6.2-sol`.
+A design decision selects an architecture, a service or module boundary, a data model, or a migration strategy. When no spec, plan, or convention makes the decision, state the scope in the brief. Ask `gpt-6.3-astra` for a written plan with the simplest design that satisfies the requirements. Have `claude-fable-5-2` review the plan. Then delegate clearly scoped implementation tasks to `gemini-4-neon` and the rest to `gpt-6.3-astra`.
 
 ### Break checks
 
