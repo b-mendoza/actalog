@@ -70,13 +70,12 @@ func inFuzzTarget(typeInfo *types.Info, literal inspector.Cursor) bool {
 	}
 	call, _ := argument.Parent().Node().(*ast.CallExpr)
 	// The callback is last, whether the receiver is bound or passed first.
-	return index == len(call.Args)-1 && callsFuzz(typeInfo, argument.Parent(), call)
-}
-
-func callsFuzz(typeInfo *types.Info, cursor inspector.Cursor, call *ast.CallExpr) bool {
+	if index != len(call.Args)-1 {
+		return false
+	}
 	callee := typeutil.Callee(typeInfo, call)
 	if variable, ok := callee.(*types.Var); ok {
-		return isStableFuzzAlias(typeInfo, cursor, variable)
+		return isStableFuzzAlias(typeInfo, argument.Parent(), variable)
 	}
 	return isFuzzMethod(callee)
 }
