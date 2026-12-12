@@ -42,12 +42,8 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func reportBuiltinWrite(pass *analysis.Pass, call *ast.CallExpr) {
-	builtin, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Builtin)
-	if !ok {
-		return
-	}
-	switch builtin.Name() {
-	case "delete", "clear", "copy":
+	switch typeutil.Callee(pass.TypesInfo, call) {
+	case types.Universe.Lookup("delete"), types.Universe.Lookup("clear"), types.Universe.Lookup("copy"):
 		reportPackageVariableWrites(pass, call.Args[0])
 	}
 }
