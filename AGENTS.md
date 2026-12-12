@@ -61,7 +61,7 @@ When a model does not solve a task, follow these steps in order:
 2. Raise the effort level one step. Stop at `high`.
 3. Move to the next model in the table at `medium`.
 
-A design decision selects an architecture, a service or module boundary, a data model, or a migration strategy. When no spec, plan, or convention makes the decision, state the scope in the brief. Ask `gpt-6.3-astra` for a written plan with the simplest design that satisfies the requirements. Have `claude-fable-5-2` review the plan. Then delegate clearly scoped implementation tasks to `gemini-4-neon` and the rest to `gpt-6.3-astra`.
+When you ask `gpt-6.3-astra` for a plan, state the scope in the brief. Ask for a complete written plan with the simplest design that satisfies the requirements, also for a long-horizon task. Send a plan back to `gpt-6.3-astra` when it leaves a gap or a decision to the implementer. A design decision selects an architecture, a service or module boundary, a data model, or a migration strategy. When the plan makes a design decision that no existing spec, plan, or convention makes, have `claude-fable-5-2` review the plan. Approve a plan when it leaves no gap and passes each required review. Then select a model for each task of the plan by the table.
 
 ### Break checks
 
