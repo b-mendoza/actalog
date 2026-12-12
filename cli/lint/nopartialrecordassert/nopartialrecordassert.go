@@ -19,12 +19,10 @@ var checkedPackages = map[string]bool{
 	"github.com/stretchr/testify/require": true,
 }
 
-var membershipChecks = map[string]bool{
-	"Contains":     true,
-	"Containsf":    true,
-	"NotContains":  true,
-	"NotContainsf": true,
-}
+var (
+	plainRepairs     = [2]string{"Equal", "ElementsMatch"}
+	formattedRepairs = [2]string{"Equalf", "ElementsMatchf"}
+)
 
 // Analyzer reports testify Contains and NotContains checks on slices or arrays of structs in Go test files.
 var Analyzer = &analysis.Analyzer{
@@ -54,18 +52,30 @@ func checkFile(pass *analysis.Pass, file *ast.File) {
 	}
 }
 
-func isMembershipCheck(function *types.Func) bool {
-	return function != nil && function.Pkg() != nil && checkedPackages[function.Pkg().Path()] && membershipChecks[function.Name()]
+func repairMethods(function *types.Func) ([2]string, bool) {
+	if function == nil || function.Pkg() == nil || !checkedPackages[function.Pkg().Path()] {
+		return [2]string{}, false
+	}
+	switch function.Name() {
+	case "Contains", "NotContains":
+		return plainRepairs, true
+	case "Containsf", "NotContainsf":
+		return formattedRepairs, true
+	default:
+		return [2]string{}, false
+	}
 }
 
 func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 	function, _ := typeutil.Callee(pass.TypesInfo, call).(*types.Func)
-	if !isMembershipCheck(function) {
+	methods, ok := repairMethods(function)
+	if !ok {
 		return
 	}
 	containerIndex := 1
 	selector, _ := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if selection := pass.TypesInfo.Selections[selector]; selection != nil {
+	selection := pass.TypesInfo.Selections[selector]
+	if selection != nil {
 		if selection.Kind() != types.MethodVal {
 			return
 		}
@@ -75,28 +85,18 @@ func reportMembershipCheck(pass *analysis.Pass, call *ast.CallExpr) {
 		return
 	}
 	if collection := recordCollection(pass.TypesInfo.TypeOf(call.Args[containerIndex])); collection != "" {
-		reportPartialCheck(pass, call, function.Name(), collection)
+		qualifier := repairQualifier(pass, selector, selection, methods)
+		pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+methods[0], qualifier+methods[1], collection)
 	}
 }
 
-func reportPartialCheck(pass *analysis.Pass, call *ast.CallExpr, name string, collection string) {
-	methods := [2]string{"Equal", "ElementsMatch"}
-	if strings.HasSuffix(name, "f") {
-		methods = [2]string{"Equalf", "ElementsMatchf"}
-	}
-	qualifier := repairQualifier(pass, ast.Unparen(call.Fun), methods)
-	pass.Reportf(call.Pos(), diagnosticFormat, collection, qualifier+methods[0], qualifier+methods[1], collection)
-}
-
-func repairQualifier(pass *analysis.Pass, callee ast.Expr, methods [2]string) string {
+func repairQualifier(pass *analysis.Pass, selector *ast.SelectorExpr, selection *types.Selection, methods [2]string) string {
 	// Keep assert or require as written. Switching to require could stop a
 	// goroutine that does not own the test.
-	selector, isSelector := callee.(*ast.SelectorExpr)
-	if !isSelector {
+	if selector == nil {
 		return ""
 	}
-	selection := pass.TypesInfo.Selections[selector]
-	if selection == nil || resolvesRepairs(pass.TypesInfo, selector, methods) {
+	if selection == nil || resolvesRepairs(selection, pass.TypesInfo.Types[selector.X].Addressable(), methods) {
 		return expressionText(pass, selector.X) + "."
 	}
 	path, accessible := embeddedPath(selection, pass.Pkg)
@@ -115,15 +115,11 @@ func expressionText(pass *analysis.Pass, expr ast.Expr) string {
 	return text.String()
 }
 
-func resolvesRepairs(info *types.Info, selector *ast.SelectorExpr, methods [2]string) bool {
-	selection := info.Selections[selector]
-	function, isFunction := selection.Obj().(*types.Func)
-	if !isFunction {
-		return false
-	}
+func resolvesRepairs(selection *types.Selection, addressable bool, methods [2]string) bool {
+	function, _ := selection.Obj().(*types.Func)
 	for _, name := range methods {
 		want, _, _ := types.LookupFieldOrMethod(function.Signature().Recv().Type(), false, function.Pkg(), name)
-		got, _, _ := types.LookupFieldOrMethod(selection.Recv(), info.Types[selector.X].Addressable(), function.Pkg(), name)
+		got, _, _ := types.LookupFieldOrMethod(selection.Recv(), addressable, function.Pkg(), name)
 		if got == nil || got != want {
 			return false
 		}
