@@ -9,8 +9,7 @@ import (
 	"actalog/lint/internal/wrappedfunclit"
 )
 
-const diagnosticMessage = "write this function literal inline at its call or struct field, or declare a named function; " +
-	"a function stored in a variable moves its captured values away from their use"
+const diagnosticMessage = "write this function literal inline at its call or struct field, or declare a named function; a function stored in a variable moves its captured values away from their use"
 
 // Analyzer reports function literals that are bound to a plain variable name.
 var Analyzer = &analysis.Analyzer{
