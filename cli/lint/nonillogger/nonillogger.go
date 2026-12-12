@@ -3,7 +3,6 @@ package nonillogger
 
 import (
 	"go/ast"
-	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -34,9 +33,6 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func reportNilLoggerCheck(pass *analysis.Pass, comparison *ast.BinaryExpr) {
-	if comparison.Op != token.EQL && comparison.Op != token.NEQ {
-		return
-	}
 	if comparesLoggerWithNil(pass.TypesInfo, comparison.X, comparison.Y) ||
 		comparesLoggerWithNil(pass.TypesInfo, comparison.Y, comparison.X) {
 		pass.Reportf(comparison.Pos(), diagnosticMessage)
