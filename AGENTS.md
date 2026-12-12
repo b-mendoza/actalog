@@ -53,6 +53,8 @@ Set `effort` for each `Agent` child task and `thought_level` in `target.options`
 - `medium`: Work that needs judgment. Start here when you are not sure.
 - `high`: Work that needs long reasoning, many tool calls, or many self-checks.
 
+Exception: always set `effort` to `xhigh` for `claude-fable-5-2`. No other model uses `xhigh`.
+
 When a model does not solve a task, follow these steps in order:
 
 1. Give the model a way to verify its work, such as a test, a build, or a script.
