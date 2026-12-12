@@ -63,7 +63,7 @@ func rootIdentifier(typeInfo *types.Info, target ast.Expr) *ast.Ident {
 	case *ast.Ident:
 		return expression
 	case *ast.SelectorExpr:
-		return rootIdentifier(typeInfo, selectorReceiver(typeInfo, expression))
+		return rootIdentifier(typeInfo, expression.X)
 	case *ast.IndexExpr:
 		return rootIdentifier(typeInfo, expression.X)
 	case *ast.SliceExpr:
@@ -94,11 +94,4 @@ func hasReferenceStorage(valueType types.Type) bool {
 	default:
 		return false
 	}
-}
-
-func selectorReceiver(typeInfo *types.Info, selector *ast.SelectorExpr) ast.Expr {
-	if _, isSelection := typeInfo.Selections[selector]; isSelection {
-		return selector.X
-	}
-	return nil
 }
