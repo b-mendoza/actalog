@@ -14,8 +14,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticMessage = "build this URL with url.URL and set each part in its own field; " +
-	"joining URL text lets input change the scheme, host, or path"
+const diagnosticMessage = "build this URL with url.URL and set each part in its own field; joining URL text lets input change the scheme, host, or path"
 
 // Analyzer reports text joins that start with an HTTP URL scheme.
 var Analyzer = &analysis.Analyzer{
