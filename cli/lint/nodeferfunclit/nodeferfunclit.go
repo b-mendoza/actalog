@@ -9,8 +9,7 @@ import (
 	"actalog/lint/internal/wrappedfunclit"
 )
 
-const diagnosticMessage = "move this deferred cleanup into a named function and defer a call to it; " +
-	"a named function keeps cleanup logic separate from the operation that it follows"
+const diagnosticMessage = "move this deferred cleanup into a named function and defer a call to it; a named function keeps cleanup logic separate from the operation that it follows"
 
 // Analyzer reports defer statements that call a function literal.
 var Analyzer = &analysis.Analyzer{
