@@ -11,15 +11,13 @@ import (
 	"actalog/lint/internal/wrappedfunclit"
 )
 
-const diagnosticMessage = "send a fixed public message instead of this error text; " +
-	"parser and provider error text can contain private URLs and storage keys"
+const diagnosticMessage = "send a fixed public message instead of this error text; parser and provider error text can contain private URLs and storage keys"
 
 // Analyzer reports Error() calls in the arguments of a call that writes an HTTP response.
 var Analyzer = &analysis.Analyzer{
 	Name: "noerrortextresponse",
-	Doc: "report Error() calls in response-write arguments. A writer receiver matches only http.ResponseWriter methods, " +
-		"not methods such as WriteString. Method expressions can still match through a writer parameter.",
-	Run: run,
+	Doc:  "report Error() calls in response-write arguments. A writer receiver matches only http.ResponseWriter methods, not methods such as WriteString. Method expressions can still match through a writer parameter.",
+	Run:  run,
 }
 
 // Corpus measurements support skipping local method aliases and Error method expressions.
