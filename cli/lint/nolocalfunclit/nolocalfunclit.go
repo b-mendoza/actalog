@@ -34,9 +34,6 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func reportBoundLiterals[T ast.Expr](pass *analysis.Pass, targets []T, values []ast.Expr) {
-	if len(targets) != len(values) {
-		return
-	}
 	for index, value := range values {
 		if wrappedfunclit.Literal(value, pass.TypesInfo) == nil {
 			continue
