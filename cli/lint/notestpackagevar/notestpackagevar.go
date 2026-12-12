@@ -3,7 +3,6 @@ package notestpackagevar
 
 import (
 	"go/ast"
-	"go/token"
 	"go/types"
 	"strings"
 
@@ -28,11 +27,11 @@ func run(pass *analysis.Pass) (any, error) {
 		for node := range ast.Preorder(file) {
 			switch node := node.(type) {
 			case *ast.AssignStmt:
-				reportAssignment(pass, node)
+				reportPackageVariableWrites(pass, node.Lhs...)
 			case *ast.IncDecStmt:
-				reportPackageVariableWrite(pass, node.X)
+				reportPackageVariableWrites(pass, node.X)
 			case *ast.RangeStmt:
-				reportRangeAssignment(pass, node)
+				reportPackageVariableWrites(pass, node.Key, node.Value)
 			case *ast.CallExpr:
 				reportBuiltinWrite(pass, node)
 			}
@@ -42,23 +41,6 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func reportAssignment(pass *analysis.Pass, assignment *ast.AssignStmt) {
-	if assignment.Tok == token.DEFINE {
-		return
-	}
-	for _, target := range assignment.Lhs {
-		reportPackageVariableWrite(pass, target)
-	}
-}
-
-func reportRangeAssignment(pass *analysis.Pass, statement *ast.RangeStmt) {
-	if statement.Tok != token.ASSIGN {
-		return
-	}
-	reportPackageVariableWrite(pass, statement.Key)
-	reportPackageVariableWrite(pass, statement.Value)
-}
-
 func reportBuiltinWrite(pass *analysis.Pass, call *ast.CallExpr) {
 	builtin, ok := typeutil.Callee(pass.TypesInfo, call).(*types.Builtin)
 	if !ok {
@@ -66,14 +48,16 @@ func reportBuiltinWrite(pass *analysis.Pass, call *ast.CallExpr) {
 	}
 	switch builtin.Name() {
 	case "delete", "clear", "copy":
-		reportPackageVariableWrite(pass, call.Args[0])
+		reportPackageVariableWrites(pass, call.Args[0])
 	}
 }
 
-func reportPackageVariableWrite(pass *analysis.Pass, target ast.Expr) {
-	variable, isVariable := pass.TypesInfo.Uses[rootIdentifier(pass.TypesInfo, target)].(*types.Var)
-	if isVariable && variable.Parent() == pass.Pkg.Scope() {
-		pass.Reportf(target.Pos(), diagnosticMessage)
+func reportPackageVariableWrites(pass *analysis.Pass, targets ...ast.Expr) {
+	for _, target := range targets {
+		variable, isVariable := pass.TypesInfo.Uses[rootIdentifier(pass.TypesInfo, target)].(*types.Var)
+		if isVariable && variable.Parent() == pass.Pkg.Scope() {
+			pass.Reportf(target.Pos(), diagnosticMessage)
+		}
 	}
 }
 
