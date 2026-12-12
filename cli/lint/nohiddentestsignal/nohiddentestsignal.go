@@ -112,16 +112,12 @@ func hasStableFuzzBinding(typeInfo *types.Info, function inspector.Cursor, varia
 }
 
 func canChangeBinding(use inspector.Cursor) bool {
-	switch parent := use.Parent().Node().(type) {
-	case *ast.AssignStmt:
-		return use.ParentEdgeKind() == edge.AssignStmt_Lhs
-	case *ast.RangeStmt:
-		return parent.Key == use.Node() || parent.Value == use.Node()
-	case *ast.UnaryExpr:
-		return parent.Op == token.AND
-	default:
-		return false
+	kind := use.ParentEdgeKind()
+	if kind == edge.AssignStmt_Lhs || kind == edge.RangeStmt_Key || kind == edge.RangeStmt_Value {
+		return true
 	}
+	unary, ok := use.Parent().Node().(*ast.UnaryExpr)
+	return ok && unary.Op == token.AND
 }
 
 func bindsFuzzMethod(typeInfo *types.Info, name inspector.Cursor) bool {
