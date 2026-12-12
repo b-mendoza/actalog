@@ -123,7 +123,7 @@ func hasHTTPParameter(typeInfo *types.Info, parameters *ast.FieldList) bool {
 		if isPointer && linttype.IsNamed(pointer.Elem(), "net/http", "Request") {
 			return true
 		}
-		if !isPointer && linttype.IsNamed(parameterType, "net/http", "ResponseWriter") {
+		if linttype.IsNamed(parameterType, "net/http", "ResponseWriter") {
 			return true
 		}
 	}
