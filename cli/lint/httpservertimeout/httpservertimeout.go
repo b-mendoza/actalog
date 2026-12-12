@@ -25,16 +25,12 @@ func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
 		for node := range ast.Preorder(file) {
 			literal, ok := node.(*ast.CompositeLit)
-			if ok && isHTTPServer(pass.TypesInfo.TypeOf(literal)) {
+			if ok && linttype.IsNamed(linttype.Dereference(pass.TypesInfo.TypeOf(literal)), "net/http", "Server") {
 				checkTimeouts(pass, literal)
 			}
 		}
 	}
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func isHTTPServer(valueType types.Type) bool {
-	return linttype.IsNamed(linttype.Dereference(valueType), "net/http", "Server")
 }
 
 func checkTimeouts(pass *analysis.Pass, literal *ast.CompositeLit) {
