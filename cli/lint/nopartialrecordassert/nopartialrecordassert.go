@@ -10,6 +10,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticFormat = "compare the complete %s with %s, or with %s when its order is not deterministic; a membership check on a %s of records misses an extra record, such as a false success log"
@@ -136,7 +138,8 @@ func embeddedPath(selection *types.Selection, pkg *types.Package) (string, bool)
 	fields := indices[:len(indices)-1]
 	visibleDepth := 0
 	for i, index := range fields {
-		field := embeddedField(receiver, index)
+		// Each nonfinal selection index names an embedded struct field.
+		field := structType(receiver).Field(index)
 		receiver = field.Type()
 		// An exported field can be promoted through an inaccessible field.
 		// Use it only when it resolves through the original selection path.
@@ -151,36 +154,29 @@ func embeddedPath(selection *types.Selection, pkg *types.Package) (string, bool)
 	return path.String(), visibleDepth == len(fields)
 }
 
-func embeddedField(receiver types.Type, index int) *types.Var {
-	underlying := receiver.Underlying()
-	if pointer, isPointer := underlying.(*types.Pointer); isPointer {
-		underlying = pointer.Elem().Underlying()
-	}
-	// Each nonfinal selection index names an embedded struct field.
-	return underlying.(*types.Struct).Field(index) //nolint:forcetypeassert // The selection guarantees a struct here.
+func structType(t types.Type) *types.Struct {
+	structure, _ := linttype.Dereference(t.Underlying()).Underlying().(*types.Struct)
+	return structure
 }
 
 func recordCollection(containerType types.Type) string {
 	if containerType == nil {
 		return ""
 	}
+	var kind string
+	var element types.Type
 	switch container := containerType.Underlying().(type) {
 	case *types.Slice:
-		if isRecord(container.Elem()) {
-			return "slice"
-		}
+		kind = "slice"
+		element = container.Elem()
 	case *types.Array:
-		if isRecord(container.Elem()) {
-			return "array"
-		}
+		kind = "array"
+		element = container.Elem()
+	default:
+		return ""
+	}
+	if structType(element) != nil {
+		return kind
 	}
 	return ""
-}
-
-func isRecord(element types.Type) bool {
-	if pointer, isPointer := element.Underlying().(*types.Pointer); isPointer {
-		element = pointer.Elem()
-	}
-	_, isStruct := element.Underlying().(*types.Struct)
-	return isStruct
 }
