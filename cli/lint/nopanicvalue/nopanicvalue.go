@@ -27,18 +27,17 @@ var Analyzer = &analysis.Analyzer{
 
 func run(pass *analysis.Pass) (any, error) {
 	files, _ := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
-	root := files.Root()
-	for call := range root.Preorder((*ast.CallExpr)(nil)) {
+	for call := range files.Root().Preorder((*ast.CallExpr)(nil)) {
 		callExpr, _ := call.Node().(*ast.CallExpr)
 		if typeutil.Callee(pass.TypesInfo, callExpr) == types.Universe.Lookup("recover") {
-			checkRecoveredValue(pass, root, call)
+			checkRecoveredValue(pass, call)
 		}
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func checkRecoveredValue(pass *analysis.Pass, root inspector.Cursor, call inspector.Cursor) {
+func checkRecoveredValue(pass *analysis.Pass, call inspector.Cursor) {
 	if isAllowedUse(pass, call) {
 		return
 	}
@@ -48,11 +47,7 @@ func checkRecoveredValue(pass *analysis.Pass, root inspector.Cursor, call inspec
 		pass.Reportf(call.Node().Pos(), diagnosticMessage)
 		return
 	}
-	checkVariableUses(pass, root, variable)
-}
-
-func checkVariableUses(pass *analysis.Pass, root inspector.Cursor, variable *types.Var) {
-	for use := range root.Preorder((*ast.Ident)(nil)) {
+	for use := range call.Inspector().Root().Preorder((*ast.Ident)(nil)) {
 		identifier, _ := use.Node().(*ast.Ident)
 		if pass.TypesInfo.Uses[identifier] == variable && !isAllowedUse(pass, use) {
 			pass.Reportf(use.Node().Pos(), diagnosticMessage)
