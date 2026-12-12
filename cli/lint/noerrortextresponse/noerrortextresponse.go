@@ -24,20 +24,18 @@ var Analyzer = &analysis.Analyzer{
 // Callback result tracing follows only direct writes to variables used in a return.
 func run(pass *analysis.Pass) (any, error) {
 	if writerType := linttype.ResponseWriterInterface(pass.Pkg); writerType != nil {
-		errorType := types.Universe.Lookup("error").Type()
-		errorMethod, _, _ := types.LookupFieldOrMethod(errorType, false, nil, "Error")
 		for _, file := range pass.Files {
-			checkFile(pass, file, errorMethod, writerType)
+			checkFile(pass, file, writerType)
 		}
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
 }
 
-func checkFile(pass *analysis.Pass, file *ast.File, errorMethod types.Object, writerType *types.Interface) {
+func checkFile(pass *analysis.Pass, file *ast.File, writerType *types.Interface) {
 	for node := range ast.Preorder(file) {
 		if call, isCall := node.(*ast.CallExpr); isCall && writesResponse(pass.TypesInfo, call, writerType) {
-			reportErrorTextArguments(pass, errorMethod, call)
+			reportErrorTextArguments(pass, call)
 		}
 	}
 }
@@ -48,7 +46,7 @@ func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Inte
 		return false
 	}
 	selector, _ := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if selection := info.Selections[selector]; selection != nil && matchesWriterMethod(selection.Obj(), writerType) {
+	if selection := info.Selections[selector]; selection != nil && matchesMethod(selection.Obj(), writerType) {
 		receiver := selection.Recv()
 		if types.Implements(receiver, writerType) || types.Implements(types.NewPointer(receiver), writerType) {
 			return true
@@ -57,12 +55,12 @@ func writesResponse(info *types.Info, call *ast.CallExpr, writerType *types.Inte
 	return takesResponseWriter(info, call, callee.Type, writerType)
 }
 
-func matchesWriterMethod(object types.Object, writerType *types.Interface) bool {
+func matchesMethod(object types.Object, contract types.Type) bool {
 	method, isMethod := object.(*types.Func)
 	if !isMethod {
 		return false
 	}
-	declared, _, _ := types.LookupFieldOrMethod(writerType, false, method.Pkg(), method.Name())
+	declared, _, _ := types.LookupFieldOrMethod(contract, false, method.Pkg(), method.Name())
 	return declared != nil && types.Identical(method.Type(), declared.Type())
 }
 
@@ -91,53 +89,45 @@ func isWriterArgument(argument types.Type, parameter types.Type, writerType *typ
 		return false
 	}
 	write, _, _ := types.LookupFieldOrMethod(parameter, false, nil, "Write")
-	return matchesWriterMethod(write, writerType)
+	return matchesMethod(write, writerType)
 }
 
-func reportErrorTextArguments(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
+func reportErrorTextArguments(pass *analysis.Pass, call *ast.CallExpr) {
 	for _, argument := range call.Args {
 		if literal := wrappedfunclit.Literal(argument, pass.TypesInfo); literal != nil {
-			reportCallbackText(pass, errorMethod, literal)
+			reportCallbackText(pass, literal)
 			continue
 		}
-		reportErrorText(pass, errorMethod, argument)
+		reportErrorText(pass, argument)
 	}
 }
 
-func reportCallbackText(pass *analysis.Pass, errorMethod types.Object, literal *ast.FuncLit) {
-	info := pass.TypesInfo
-	returned := returnedVariables(info, literal)
+func reportCallbackText(pass *analysis.Pass, literal *ast.FuncLit) {
+	returned := returnedVariables(pass.TypesInfo, literal)
 	ast.Inspect(literal.Body, func(node ast.Node) bool {
-		var values []ast.Expr
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.ReturnStmt:
-			reportErrorText(pass, errorMethod, node)
+			reportErrorText(pass, node)
 			return false
 		case *ast.AssignStmt:
-			values = assignedReturnValues(info, returned, node.Lhs, node.Rhs)
+			reportAssignedResults(pass, returned, node.Lhs, node.Rhs)
 		case *ast.ValueSpec:
-			values = assignedReturnValues(info, returned, node.Names, node.Values)
-		}
-		for _, value := range values {
-			reportErrorText(pass, errorMethod, value)
+			reportAssignedResults(pass, returned, node.Names, node.Values)
 		}
 		return true
 	})
 }
 
-func returnedVariables(info *types.Info, literal *ast.FuncLit) map[*types.Var]struct{} {
-	returned := make(map[*types.Var]struct{})
+func returnedVariables(info *types.Info, literal *ast.FuncLit) map[*types.Var]bool {
+	returned := make(map[*types.Var]bool)
 	ast.Inspect(literal.Body, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.ReturnStmt:
-			if len(node.Results) == 0 {
-				addNamedResults(info, literal.Type.Results, returned)
-			}
-			addReturnReads(info, node, returned)
+			addReturnReads(info, literal, node, returned)
 			return false
 		}
 		return true
@@ -145,88 +135,72 @@ func returnedVariables(info *types.Info, literal *ast.FuncLit) map[*types.Var]st
 	return returned
 }
 
-func addNamedResults(info *types.Info, results *ast.FieldList, returned map[*types.Var]struct{}) {
-	if results == nil {
+func addReturnReads(info *types.Info, literal *ast.FuncLit, statement *ast.ReturnStmt, returned map[*types.Var]bool) {
+	if len(statement.Results) == 0 {
+		signature, _ := info.TypeOf(literal).(*types.Signature)
+		for variable := range signature.Results().Variables() {
+			returned[variable] = true
+		}
 		return
 	}
-	for _, field := range results.List {
-		for _, name := range field.Names {
-			if variable, ok := info.Defs[name].(*types.Var); ok {
-				returned[variable] = struct{}{}
-			}
-		}
-	}
-}
-
-func addReturnReads(info *types.Info, statement *ast.ReturnStmt, returned map[*types.Var]struct{}) {
 	ast.Inspect(statement, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.Ident:
 			if variable, ok := info.Uses[node].(*types.Var); ok {
-				returned[variable] = struct{}{}
+				returned[variable] = true
 			}
 		}
 		return true
 	})
 }
 
-func assignedReturnValues[T ast.Expr](
-	info *types.Info,
-	returned map[*types.Var]struct{},
+func reportAssignedResults[T ast.Expr](
+	pass *analysis.Pass,
+	returned map[*types.Var]bool,
 	targets []T,
 	values []ast.Expr,
-) []ast.Expr {
+) {
 	if len(values) == 0 {
-		return nil
+		return
 	}
-	var used []ast.Expr
 	for index, target := range targets {
-		if !isReturnedTarget(info, returned, target) {
+		name, _ := ast.Unparen(target).(*ast.Ident)
+		variable, _ := pass.TypesInfo.ObjectOf(name).(*types.Var)
+		if !returned[variable] {
 			continue
 		}
 		// One tuple expression can supply several targets. Report it once.
 		if len(values) == 1 {
-			return values
+			reportErrorText(pass, values[0])
+			return
 		}
-		used = append(used, values[index])
+		reportErrorText(pass, values[index])
 	}
-	return used
 }
 
-func isReturnedTarget(info *types.Info, returned map[*types.Var]struct{}, target ast.Expr) bool {
-	name, isName := ast.Unparen(target).(*ast.Ident)
-	if !isName {
-		return false
-	}
-	variable, _ := info.ObjectOf(name).(*types.Var)
-	_, isReturned := returned[variable]
-	return isReturned
-}
-
-func reportErrorText(pass *analysis.Pass, errorMethod types.Object, root ast.Node) {
+func reportErrorText(pass *analysis.Pass, root ast.Node) {
 	ast.Inspect(root, func(node ast.Node) bool {
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			return false
 		case *ast.CallExpr:
-			checkErrorTextCall(pass, errorMethod, node)
+			checkErrorTextCall(pass, node)
 		}
 		return true
 	})
 }
 
-func checkErrorTextCall(pass *analysis.Pass, errorMethod types.Object, call *ast.CallExpr) {
+func checkErrorTextCall(pass *analysis.Pass, call *ast.CallExpr) {
 	selector, _ := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if selection := pass.TypesInfo.Selections[selector]; selection != nil && selection.Kind() == types.MethodVal {
-		method := selection.Obj()
-		if method.Name() == errorMethod.Name() && types.Identical(method.Type(), errorMethod.Type()) {
-			pass.Reportf(call.Pos(), diagnosticMessage)
-		}
+	if selection := pass.TypesInfo.Selections[selector]; selection != nil &&
+		selection.Kind() == types.MethodVal &&
+		matchesMethod(selection.Obj(), types.Universe.Lookup("error").Type()) {
+		pass.Reportf(call.Pos(), diagnosticMessage)
 	}
 	// An immediately invoked literal supplies its result, not a callback.
 	if literal := wrappedfunclit.Literal(call.Fun, pass.TypesInfo); literal != nil {
-		reportErrorText(pass, errorMethod, literal.Body)
+		reportErrorText(pass, literal.Body)
 	}
 }
