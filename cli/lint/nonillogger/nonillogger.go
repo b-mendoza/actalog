@@ -23,20 +23,15 @@ var Analyzer = &analysis.Analyzer{
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {
 		for node := range ast.Preorder(file) {
-			if comparison, isBinary := node.(*ast.BinaryExpr); isBinary {
-				reportNilLoggerCheck(pass, comparison)
+			if comparison, isBinary := node.(*ast.BinaryExpr); isBinary &&
+				(comparesLoggerWithNil(pass.TypesInfo, comparison.X, comparison.Y) ||
+					comparesLoggerWithNil(pass.TypesInfo, comparison.Y, comparison.X)) {
+				pass.Reportf(comparison.Pos(), diagnosticMessage)
 			}
 		}
 	}
 
 	return nil, nil //nolint:nilnil // An analyzer without ResultType must return a nil result.
-}
-
-func reportNilLoggerCheck(pass *analysis.Pass, comparison *ast.BinaryExpr) {
-	if comparesLoggerWithNil(pass.TypesInfo, comparison.X, comparison.Y) ||
-		comparesLoggerWithNil(pass.TypesInfo, comparison.Y, comparison.X) {
-		pass.Reportf(comparison.Pos(), diagnosticMessage)
-	}
 }
 
 func comparesLoggerWithNil(typeInfo *types.Info, operand ast.Expr, other ast.Expr) bool {
