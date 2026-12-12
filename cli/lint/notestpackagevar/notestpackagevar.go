@@ -11,8 +11,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticMessage = "pass this test dependency as an argument or set a field on the test instance; " +
-	"writing a package variable changes the dependency for every test and request that runs at the same time"
+const diagnosticMessage = "pass this test dependency as an argument or set a field on the test instance; writing a package variable changes the dependency for every test and request that runs at the same time"
 
 // Analyzer reports writes to package-level variables of the same package in Go test files.
 var Analyzer = &analysis.Analyzer{
