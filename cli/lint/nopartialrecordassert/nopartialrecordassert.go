@@ -12,8 +12,7 @@ import (
 	"golang.org/x/tools/go/types/typeutil"
 )
 
-const diagnosticFormat = "compare the complete %s with %s, or with %s when its order is not deterministic; " +
-	"a membership check on a %s of records misses an extra record, such as a false success log"
+const diagnosticFormat = "compare the complete %s with %s, or with %s when its order is not deterministic; a membership check on a %s of records misses an extra record, such as a false success log"
 
 var checkedPackages = map[string]bool{
 	"github.com/stretchr/testify/assert":  true,
