@@ -57,42 +57,27 @@ func checkRecoveredValue(pass *analysis.Pass, call inspector.Cursor) {
 
 func isAllowedUse(pass *analysis.Pass, value inspector.Cursor) bool {
 	value = value.UnparenEnclosing()
-	if isComparison(value) || isDiscardOrWrite(value) {
-		return true
-	}
-	if value.ParentEdgeKind() != edge.CallExpr_Args {
-		return false
-	}
-	call, _ := value.Parent().Node().(*ast.CallExpr)
-	return typeutil.Callee(pass.TypesInfo, call) == types.Universe.Lookup("panic") && !inHTTPFunction(pass.TypesInfo, value)
-}
-
-// Comparisons do not disclose the value.
-func isComparison(value inspector.Cursor) bool {
 	switch parent := value.Parent().Node().(type) {
 	case *ast.BinaryExpr:
 		return parent.Op == token.EQL || parent.Op == token.NEQ
-	case *ast.SwitchStmt:
-		return value.ParentEdgeKind() == edge.SwitchStmt_Tag
-	case *ast.CaseClause:
-		// A case without a switch tag compares its value with true.
-		_, isExpressionSwitch := value.Parent().Parent().Parent().Node().(*ast.SwitchStmt)
-		return isExpressionSwitch
-	default:
-		return false
+	case *ast.SwitchStmt, *ast.CaseClause, *ast.ExprStmt, *ast.DeferStmt:
+		return true
+	case *ast.CallExpr:
+		return value.ParentEdgeKind() == edge.CallExpr_Args &&
+			typeutil.Callee(pass.TypesInfo, parent) == types.Universe.Lookup("panic") &&
+			!inHTTPFunction(pass.TypesInfo, value)
 	}
+	return isDiscardOrWrite(value)
 }
 
 func isDiscardOrWrite(value inspector.Cursor) bool {
-	switch parent := value.Parent().Node().(type) {
-	case *ast.ExprStmt, *ast.DeferStmt:
+	kind := value.ParentEdgeKind()
+	if kind == edge.RangeStmt_Key || kind == edge.RangeStmt_Value {
 		return true
-	case *ast.RangeStmt:
-		return parent.Key == value.Node() || parent.Value == value.Node()
-	case *ast.AssignStmt:
-		if value.ParentEdgeKind() == edge.AssignStmt_Lhs {
-			return parent.Tok == token.ASSIGN || parent.Tok == token.DEFINE
-		}
+	}
+	if kind == edge.AssignStmt_Lhs {
+		assignment, _ := value.Parent().Node().(*ast.AssignStmt)
+		return assignment.Tok == token.ASSIGN || assignment.Tok == token.DEFINE
 	}
 
 	target := assignedTarget(value)
