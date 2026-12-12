@@ -126,7 +126,7 @@ func bindsFuzzMethod(typeInfo *types.Info, name inspector.Cursor) bool {
 		return false
 	}
 	assignment, _ := name.Parent().Node().(*ast.AssignStmt)
-	if assignment.Tok != token.DEFINE || index >= len(assignment.Rhs) {
+	if index >= len(assignment.Rhs) {
 		return false
 	}
 	selector, _ := ast.Unparen(assignment.Rhs[index]).(*ast.SelectorExpr)
