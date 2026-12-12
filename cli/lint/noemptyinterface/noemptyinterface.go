@@ -15,6 +15,8 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"actalog/lint/internal/linttype"
 )
 
 const diagnosticMessage = "replace the empty interface with a specific type or a constraint that names the accepted types or required methods; the empty interface accepts every value and hides the real contract"
@@ -90,27 +92,22 @@ func signatureMethod(info *types.Info, cursor inspector.Cursor) *types.Func {
 }
 
 func isEmptyInterface(info *types.Info, node ast.Node) bool {
-	if identifier, isIdent := node.(*ast.Ident); isIdent {
-		return denotesEmptyInterface(identifier, info)
+	switch node := node.(type) {
+	case *ast.InterfaceType:
+		return len(node.Methods.List) == 0
+	case *ast.Ident:
+		typeName, isTypeName := info.Uses[node].(*types.TypeName)
+		if !isTypeName {
+			return false
+		}
+		typeOfName := types.Unalias(typeName.Type())
+		if _, isTypeParameter := typeOfName.(*types.TypeParam); isTypeParameter {
+			return false
+		}
+		interfaceType, isInterface := typeOfName.Underlying().(*types.Interface)
+		return isInterface && interfaceType.Empty()
 	}
-	interfaceType, isInterface := node.(*ast.InterfaceType)
-	return isInterface && len(interfaceType.Methods.List) == 0
-}
-
-func denotesEmptyInterface(identifier *ast.Ident, typeInfo *types.Info) bool {
-	typeName, isTypeName := typeInfo.Uses[identifier].(*types.TypeName)
-	if !isTypeName {
-		return false
-	}
-
-	typeOfName := types.Unalias(typeName.Type())
-	if _, isTypeParameter := typeOfName.(*types.TypeParam); isTypeParameter {
-		return false
-	}
-
-	underlyingType := typeOfName.Underlying()
-	interfaceType, isInterface := underlyingType.(*types.Interface)
-	return isInterface && interfaceType.Empty()
+	return false
 }
 
 func standardInterfaces(pkg *types.Package) []*types.Interface {
@@ -148,7 +145,7 @@ func packageInterfaces(pkg *types.Package) []*types.Interface {
 			continue
 		}
 		iface, ok := typeName.Type().Underlying().(*types.Interface)
-		if ok && iface.IsMethodSet() && iface.NumMethods() > 0 {
+		if ok && iface.IsMethodSet() {
 			interfaces = append(interfaces, iface)
 		}
 	}
@@ -156,14 +153,10 @@ func packageInterfaces(pkg *types.Package) []*types.Interface {
 }
 
 func requiredStandardSignature(method *types.Func, interfaces []*types.Interface) bool {
-	signature, _ := method.Type().(*types.Signature)
-	receiver := signature.Recv().Type()
+	receiver := types.NewPointer(linttype.Dereference(method.Signature().Recv().Type()))
 	for _, iface := range interfaces {
 		required, _, _ := types.LookupFieldOrMethod(iface, false, method.Pkg(), method.Name())
-		if required == nil || !types.Identical(signature, required.Type()) {
-			continue
-		}
-		if types.Implements(receiver, iface) || types.Implements(types.NewPointer(receiver), iface) {
+		if required != nil && types.Implements(receiver, iface) {
 			return true
 		}
 	}
