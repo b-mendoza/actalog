@@ -49,17 +49,6 @@ const oxlintOutputSchema = z.object({
 });
 type OxlintDiagnostic = z.output<typeof oxlintDiagnosticSchema>;
 
-const OXLINT_PLUGIN_PREFIXES: Readonly<Record<string, string>> = {
-  import: "import",
-  "jsx-a11y": "jsx-a11y",
-  node: "node",
-  promise: "promise",
-  react: "react",
-  typescript: "typescript",
-  unicorn: "unicorn",
-  vitest: "vitest",
-};
-
 export interface OxlintGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly compilerOptions?: Readonly<Record<string, unknown>>;
@@ -94,16 +83,6 @@ interface OxlintExecution {
   readonly stderr: string;
   readonly stdout: string;
 }
-
-const getOxlintPlugins = (oxlintRuleId: string): string[] => {
-  const slashIndex = oxlintRuleId.indexOf("/");
-  if (slashIndex === -1) {
-    return [];
-  }
-  const prefix = oxlintRuleId.slice(0, slashIndex);
-  const plugin = OXLINT_PLUGIN_PREFIXES[prefix];
-  return plugin == null ? [] : [plugin];
-};
 
 const normalizeOxlintSettings = (
   settings?: Readonly<Record<string, unknown>>,
@@ -265,6 +244,8 @@ export const runOxlintOnGroup = async (
   input: OxlintGroupInput,
 ): Promise<OxlintGroupResult> => {
   const [firstCase] = input.cases;
+  const oxlintRuleId = firstCase.rule;
+  const slashIndex = oxlintRuleId.indexOf("/");
   const isDefaultTs = input.defaultTs === true;
   const eslintRuleId = input.eslintRuleId ?? input.oxlintRuleId;
   const workspace = await createFixtureWorkspace({
@@ -307,9 +288,9 @@ export const runOxlintOnGroup = async (
       categories: { correctness: "off" },
       env: { builtin: true, es2026: true },
       ...(normalizedGlobals != null && { globals: normalizedGlobals }),
-      plugins: getOxlintPlugins(input.oxlintRuleId),
+      plugins: slashIndex === -1 ? [] : [oxlintRuleId.slice(0, slashIndex)],
       rules: {
-        [input.oxlintRuleId]: buildErrorRuleEntry(firstCase.options),
+        [oxlintRuleId]: buildErrorRuleEntry(firstCase.options),
       },
       ...(normalizedSettings != null && { settings: normalizedSettings }),
       ...buildSourceModeOxlintConfig(rowStates),
