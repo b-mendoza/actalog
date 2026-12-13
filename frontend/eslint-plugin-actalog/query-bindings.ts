@@ -1,12 +1,14 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
-import { resolveBinding } from "./binding-resolution.ts";
 import {
   getConstDeclarator,
   getPatternPath,
+  resolveBinding,
+} from "./binding-resolution.ts";
+import { getRuntimeImportDeclaration } from "./imports.ts";
+import {
   getRawPropertyName,
-  getRuntimeImportDeclaration,
   getStaticPropertyName,
   unwrapHttpExpression,
 } from "./utilities.ts";

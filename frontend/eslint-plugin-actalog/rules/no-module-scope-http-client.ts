@@ -1,20 +1,16 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
+import { constValue, getReferencedVariable } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
 import { compactSource, getHttpBindingKind } from "../http-bindings.ts";
-import type { RuleContext } from "../type-queries.ts";
+import type { RuleContext } from "../module-symbols.ts";
+import { doesReferToModuleExport, getMemberName } from "../module-symbols.ts";
+import { matchTypeMemberFromModule } from "../type-queries.ts";
 import {
-  doesReferToModuleExport,
-  getMemberName,
-  matchTypeMemberFromModule,
-} from "../type-queries.ts";
-import {
-  constValue,
   functionOwner,
-  getHttpPropertyName,
   getLastDecisiveProperty,
-  getReferencedVariable,
+  getObjectKeyName,
   isTestFile,
   isWithin,
   unwrapHttpExpression,
@@ -87,7 +83,7 @@ const hasDefinedProperty = (
 ): boolean => {
   const object = unwrapHttpExpression(argument);
   if (object.type !== AST_NODE_TYPES.ObjectExpression) return false;
-  const property = getLastDecisiveProperty(object, name, getHttpPropertyName);
+  const property = getLastDecisiveProperty(object, name, getObjectKeyName);
   // A literal prototype setter does not define an own property.
   return (
     property?.kind === "init" &&
@@ -137,7 +133,7 @@ const getPropertyDefault = (
       isWithin(node, entry.value.right),
   );
   return property?.type === AST_NODE_TYPES.Property
-    ? getHttpPropertyName(property)
+    ? getObjectKeyName(property)
     : null;
 };
 

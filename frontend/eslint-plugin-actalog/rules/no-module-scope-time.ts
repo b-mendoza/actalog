@@ -1,11 +1,8 @@
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { isClockRead, isGlobal } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
-import {
-  functionOwner,
-  getStaticPropertyName,
-  isGlobal,
-} from "../utilities.ts";
+import { functionOwner } from "../utilities.ts";
 
 const EMPTY_COUNT = 0;
 
@@ -34,13 +31,7 @@ export default defineRule({
         const { callee } = node;
         if (
           callee.type !== AST_NODE_TYPES.MemberExpression ||
-          getStaticPropertyName(callee) !== "now"
-        ) {
-          return;
-        }
-        if (
-          !isGlobal(callee.object, "Date", context.sourceCode) &&
-          !isGlobal(callee.object, "performance", context.sourceCode)
+          !isClockRead(callee, context.sourceCode)
         ) {
           return;
         }

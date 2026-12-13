@@ -1,14 +1,13 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
-import { importedName } from "../binding-resolution.ts";
+import { getReferencedVariable, isGlobal } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
 import { BODY_READERS } from "../http-bindings.ts";
+import { importedName } from "../imports.ts";
 import {
   functionOwner,
-  getReferencedVariable,
   getStaticPropertyName,
-  isGlobal,
   isWithin,
   unwrapExpression,
 } from "../utilities.ts";

@@ -1,16 +1,16 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
+import { isGlobal } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../module-symbols.ts";
 import type { Loader } from "../query-bindings.ts";
 import { getContextPath, getQueryBindingKind } from "../query-bindings.ts";
-import type { RuleContext } from "../type-queries.ts";
 import { matchMemberFromModule } from "../type-queries.ts";
 import {
   functionOwner,
-  getHttpPropertyName,
+  getObjectKeyName,
   getStaticPropertyName,
-  isGlobal,
   isHttpExpressionWrapper,
   isWithin,
   unwrapHttpExpression,
@@ -34,7 +34,7 @@ const isRouteLoader = (
   const options = property.parent;
   return (
     property.type === AST_NODE_TYPES.Property &&
-    getHttpPropertyName(property) === "loader" &&
+    getObjectKeyName(property) === "loader" &&
     options?.type === AST_NODE_TYPES.ObjectExpression &&
     options.parent.type === AST_NODE_TYPES.CallExpression &&
     getQueryBindingKind(options.parent, sourceCode) === "route"

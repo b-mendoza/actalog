@@ -1,12 +1,8 @@
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
-
 import { defineRule } from "../define-rule.ts";
-import { getMemberName, matchTypeMemberFromModule } from "../type-queries.ts";
-import { unwrapExpression } from "../utilities.ts";
+import { getPlaywrightMethod } from "../type-queries.ts";
 
-const MOCK_METHODS = new Set(["route", "routeFromHAR", "routeWebSocket"]);
-const PLAYWRIGHT_NETWORK_TARGETS = {
-  moduleName: "@playwright/test",
+const PLAYWRIGHT_NETWORK_TARGET = {
+  methods: new Set(["route", "routeFromHAR", "routeWebSocket"]),
   exportNames: ["BrowserContext", "Page"],
 };
 
@@ -23,20 +19,11 @@ export default defineRule({
   create(context) {
     return {
       CallExpression(node) {
-        const callee = unwrapExpression(node.callee);
-        if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
-        const method = getMemberName(callee, context);
         if (
-          method == null ||
-          !MOCK_METHODS.has(method) ||
-          matchTypeMemberFromModule(callee.object, context, {
-            ...PLAYWRIGHT_NETWORK_TARGETS,
-            memberName: method,
-          }) === "no-match"
+          getPlaywrightMethod(node, context, PLAYWRIGHT_NETWORK_TARGET) != null
         ) {
-          return;
+          context.report({ node, messageId: "policy" });
         }
-        context.report({ node, messageId: "policy" });
       },
     };
   },

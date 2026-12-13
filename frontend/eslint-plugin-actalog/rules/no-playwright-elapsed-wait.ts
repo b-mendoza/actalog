@@ -1,48 +1,21 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
-import { defineRule } from "../define-rule.ts";
-import type { RuleContext } from "../type-queries.ts";
-import { getMemberName, matchTypeMemberFromModule } from "../type-queries.ts";
 import {
   constValue,
   firstParameterOwner,
-  functionOwner,
   getReferencedVariable,
-  getStaticPropertyName,
+  isClockRead,
   isGlobal,
-  isWithin,
-  unwrapExpression,
-} from "../utilities.ts";
+} from "../binding-resolution.ts";
+import { defineRule } from "../define-rule.ts";
+import { getPlaywrightMethod } from "../type-queries.ts";
+import { functionOwner, isWithin } from "../utilities.ts";
 
-const PLAYWRIGHT_WAIT_TARGETS = {
-  moduleName: "@playwright/test",
+const PLAYWRIGHT_WAIT_TARGET = {
+  methods: new Set(["waitForTimeout", "waitForFunction"]),
   exportNames: ["Frame", "Page"],
 };
-
-const getPlaywrightWaitMethod = (
-  node: TSESTree.CallExpression,
-  context: RuleContext,
-): "waitForFunction" | "waitForTimeout" | null => {
-  const callee = unwrapExpression(node.callee);
-  if (callee.type !== AST_NODE_TYPES.MemberExpression) return null;
-  const method = getMemberName(callee, context);
-  if (method !== "waitForTimeout" && method !== "waitForFunction") return null;
-  return matchTypeMemberFromModule(callee.object, context, {
-    ...PLAYWRIGHT_WAIT_TARGETS,
-    memberName: method,
-  }) === "no-match"
-    ? null
-    : method;
-};
-
-const isClockRead = (
-  node: TSESTree.MemberExpression,
-  sourceCode: TSESLint.SourceCode,
-): boolean =>
-  getStaticPropertyName(node) === "now" &&
-  (isGlobal(node.object, "Date", sourceCode) ||
-    isGlobal(node.object, "performance", sourceCode));
 
 const awaitedPromise = (
   node: TSESTree.Node,
@@ -94,7 +67,11 @@ export default defineRule({
         if (isClockRead(node, context.sourceCode)) clockReads.push(node);
       },
       CallExpression(node) {
-        const method = getPlaywrightWaitMethod(node, context);
+        const method = getPlaywrightMethod(
+          node,
+          context,
+          PLAYWRIGHT_WAIT_TARGET,
+        );
         if (method === "waitForTimeout") {
           context.report({ node, messageId: "elapsed" });
         } else if (method === "waitForFunction") {

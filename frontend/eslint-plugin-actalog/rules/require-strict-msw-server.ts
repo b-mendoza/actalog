@@ -1,16 +1,18 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
-import { defineRule } from "../define-rule.ts";
-import type { RuleContext } from "../type-queries.ts";
-import { doesReferToModuleExport } from "../type-queries.ts";
 import {
   constValue,
-  functionOwner,
   getConstDeclaratorInitializer,
+  getReferencedVariable,
+} from "../binding-resolution.ts";
+import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../module-symbols.ts";
+import { doesReferToModuleExport } from "../module-symbols.ts";
+import {
+  functionOwner,
   getLastDecisiveProperty,
   getRawPropertyName,
-  getReferencedVariable,
   getStaticPropertyName,
   isTestFile,
 } from "../utilities.ts";

@@ -1,12 +1,11 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { isModuleExport } from "../type-queries.ts";
+import { getRuntimeNamespaceSource } from "../imports.ts";
+import { isModuleExport } from "../module-symbols.ts";
 import {
   getRawPropertyName,
-  getReferencedVariable,
-  getRuntimeImportDeclaration,
   getStaticPropertyName,
   isTestFile,
 } from "../utilities.ts";
@@ -15,33 +14,6 @@ const TESTING_LIBRARY_SOURCES = new Set([
   "@testing-library/react",
   "@testing-library/react/pure",
 ]);
-
-const getDirectRenderSource = (
-  callee: TSESTree.MemberExpression,
-  sourceCode: TSESLint.SourceCode,
-): string | null => {
-  if (
-    callee.object.type !== AST_NODE_TYPES.Identifier ||
-    getStaticPropertyName(callee) !== "render"
-  ) {
-    return null;
-  }
-  const variable = getReferencedVariable(callee.object, sourceCode);
-  if (variable == null) return null;
-  for (const definition of variable.defs) {
-    if (definition.node.type !== AST_NODE_TYPES.ImportNamespaceSpecifier) {
-      continue;
-    }
-    const declaration = getRuntimeImportDeclaration(definition);
-    if (
-      declaration != null &&
-      TESTING_LIBRARY_SOURCES.has(declaration.source.value)
-    ) {
-      return declaration.source.value;
-    }
-  }
-  return null;
-};
 
 export default defineRule({
   meta: {
@@ -104,7 +76,15 @@ export default defineRule({
       },
       CallExpression({ callee }) {
         if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
-        reportRender(callee, getDirectRenderSource(callee, context.sourceCode));
+        const directSource =
+          getStaticPropertyName(callee) === "render"
+            ? getRuntimeNamespaceSource(
+                callee.object,
+                context.sourceCode,
+                TESTING_LIBRARY_SOURCES,
+              )
+            : null;
+        reportRender(callee, directSource);
       },
     };
   },
