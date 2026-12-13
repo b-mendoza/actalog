@@ -179,7 +179,7 @@ export const sourceRules = defineConfig(
   {
     files: ["**/*.{ts,tsx,mts,cts}"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-result-unwrap`]: SEVERITY_LEVELS.Error,
+      "actalog/no-result-unwrap": "error",
     },
   },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.
