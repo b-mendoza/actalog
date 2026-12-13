@@ -18,7 +18,6 @@ export const PLUGIN_NAMES = {
   TypescriptESLint: "@typescript-eslint",
   Unicorn: "unicorn",
   Vitest: "vitest",
-  Zod: "zod",
 };
 
 export const SEVERITY_LEVELS = Object.freeze({
