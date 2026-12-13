@@ -102,11 +102,6 @@ prepare_docker() {
   printf 'FROM scratch\nCOPY tag /tag\n' >"$scratch/context/Dockerfile"
 }
 
-image_tags() {
-  "${vcr[@]}" image ls "$1" "${target[@]}" --format json --limit 100 |
-    jq -c '[.images[].tags] | sort'
-}
-
 seed_repository() {
   local repository=$1 tag tags interrupted=0
   prepare_docker
@@ -132,7 +127,8 @@ seed_repository() {
         fail "Could not push $repository:$tag."
       }
   done
-  tags=$(image_tags "$repository")
+  tags=$("${vcr[@]}" image ls "$repository" "${target[@]}" --format json --limit 100 |
+    jq -c '[.images[].tags] | sort')
   printf 'Tags before cleanup: %s\n' "$tags"
   [[ $tags == '[["t1"],["t2"],["t3"],["t4"],["t5"],["t6"],["t7"]]' ]] ||
     fail 'Expected seven images with one tag each.'
@@ -141,7 +137,8 @@ seed_repository() {
 assert_retention() {
   local repository=$1 status=$2 output=$3 tags
   printf 'Cleanup exit: %s\n%s\n' "$status" "$output"
-  tags=$(image_tags "$repository")
+  tags=$("${vcr[@]}" image ls "$repository" "${target[@]}" --format json --limit 100 |
+    jq -c '[.images[].tags] | sort')
   printf 'Tags after cleanup: %s\n' "$tags"
   ((status == 0)) || fail 'Expected cleanup to exit 0.'
   grep -Fq '(tags: t1)' <<<"$output" || fail 'Expected t1 in the cleanup output.'
