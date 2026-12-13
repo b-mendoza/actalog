@@ -36,7 +36,7 @@ code := dispatch(ctx, os.Args[1:], os.Stdout, startupDependencies{
 
 ## Analyzer changes
 
-Run the corpus diff for each analyzer change. Explain each added or removed finding in the review.
+Run the corpus diff for each analyzer change. The task uses `jq` from `PATH`. In the unified diff, minus rows are base-only findings and plus rows are working-tree-only findings. Explain each added or removed finding in the review.
 
 ```shell
 go -C cli tool task lint:analyzers:diff

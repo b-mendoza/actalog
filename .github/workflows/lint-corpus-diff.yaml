@@ -8,7 +8,6 @@ on:
       - cli/go.sum
       - cli/lint/**
       - cli/scripts/lint-corpus-diff.sh
-      - cli/scripts/lint_corpus_normalize.go
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
@@ -42,37 +41,24 @@ jobs:
       - name: Run the corpus differential
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-          LINT_CORPUS_OUTPUT_DIR: ${{ runner.temp }}/lint-corpus-diff
-        run: bash scripts/lint-corpus-diff.sh >/dev/null
-
-      - name: Write the step summary
-        env:
-          LINT_CORPUS_OUTPUT_DIR: ${{ runner.temp }}/lint-corpus-diff
         run: |
-          preview() {
-            local bytes
-            bytes=$(wc -c < "$1")
-            # Remove carriage returns before indenting each line as Markdown code.
-            head -c 16384 "$1" | LC_ALL=C tr -d '\r' | LC_ALL=C awk \
-              -v truncated="$((bytes > 16384))" '
-                NR <= 200 { print "    " $0 }
-                END {
-                  if (truncated || NR > 200) print "\nPreview truncated."
-                }
-              '
-          }
-
-          diff="$LINT_CORPUS_OUTPUT_DIR/findings.diff"
-          test -f "$diff"
+          diff="$RUNNER_TEMP/findings.diff"
+          bash scripts/lint-corpus-diff.sh > "$diff"
           {
             printf '## Lint corpus diff\n\n'
-            preview "$LINT_CORPUS_OUTPUT_DIR/summary.txt"
             if [[ -s "$diff" ]]; then
-              printf '\n### Findings diff\n\n'
-              preview "$diff"
+              bytes=$(wc -c < "$diff")
+              # Remove carriage returns before indenting each line as Markdown code.
+              head -c 16384 "$diff" | LC_ALL=C tr -d '\r' | LC_ALL=C awk \
+                -v truncated="$((bytes > 16384))" '
+                  NR <= 200 { print "    " $0 }
+                  END {
+                    if (truncated || NR > 200) print "\nPreview truncated."
+                  }
+                '
               printf '\nDownload the lint-corpus-diff run artifact for the full diff.\n'
             else
-              printf '\nNo changes in findings.\n'
+              printf 'No changes in findings.\n'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -80,6 +66,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lint-corpus-diff
-          path: ${{ runner.temp }}/lint-corpus-diff/findings.diff
+          path: ${{ runner.temp }}/findings.diff
           if-no-files-found: error
           overwrite: true
