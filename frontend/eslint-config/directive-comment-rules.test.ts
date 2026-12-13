@@ -13,13 +13,14 @@ import path from "node:path";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { SEVERITY_LEVELS } from "./constants.ts";
 import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
 const FRONTEND_DIRECTORY = path.join(import.meta.dirname, "..");
-const NO_USE = `${PLUGIN_NAMES.ESLintCommunityComments}/no-use`;
-const REQUIRE_DESCRIPTION = `${PLUGIN_NAMES.ESLintCommunityComments}/require-description`;
-const ESLINT_RULE = `${PLUGIN_NAMES.Unicorn}/prefer-observer-apis`;
+const NO_USE = "@eslint-community/eslint-comments/no-use";
+const REQUIRE_DESCRIPTION =
+  "@eslint-community/eslint-comments/require-description";
+const ESLINT_RULE = "unicorn/prefer-observer-apis";
 const ESLINT_RULE_IDS = new Set([NO_USE, REQUIRE_DESCRIPTION, ESLINT_RULE]);
 const OXLINT_RULE = "typescript/no-explicit-any";
 
