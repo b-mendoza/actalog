@@ -25,7 +25,7 @@ vi.mock(import("./oxlint-source-mode.ts"), async (importOriginal) => {
 });
 
 const PARSE_AND_REPORT_LAUNCHER = `#!/bin/sh
-printf '%s\\n' '{"diagnostics":[{"filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-1/case.mjs"},{"filename":"case-1/case.mjs"}],"number_of_files":2}'
+printf '%s\\n' '{"diagnostics":[{"filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-1/case.mjs"},{"filename":"case-1/case.mjs"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"sourceType:script"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"malformed"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"sourceType:module"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"sourceType:unknown"},{"code":"parity-source-mode(observe-source-type)","filename":"case-3/typed.ts","message":"sourceType:module"}],"number_of_files":4}'
 `;
 
 const makeCase = (
@@ -117,7 +117,7 @@ describe("oxlint runner", () => {
     ]);
   });
 
-  it("keeps parse-error above report regardless of diagnostic order", async () => {
+  it("keeps parse-error above report and applies only valid markers to eligible rows", async () => {
     const oxlintBin = await createOxlintLauncher(
       PARSE_AND_REPORT_LAUNCHER,
       onTestFinished,
@@ -127,6 +127,12 @@ describe("oxlint runner", () => {
       cases: [
         makeCase("parse-then-report", "var a = 1;\n", { kind: "invalid" }),
         makeCase("report-then-parse", "var b = 1;\n", { kind: "invalid" }),
+        makeCase("marker-sequence", "export const c = 1;\n", {
+          filename: "eligible.js",
+        }),
+        makeCase("ineligible-marker", "const d = 1;\n", {
+          filename: "typed.ts",
+        }),
       ],
       eslintRuleId: "no-var",
       oxlintBin,
@@ -136,6 +142,8 @@ describe("oxlint runner", () => {
     expect(result).toEqual([
       { observedSourceMode: "module", verdict: "parse-error" },
       { observedSourceMode: "module", verdict: "parse-error" },
+      { observedSourceMode: "module", verdict: "clean" },
+      { verdict: "clean" },
     ]);
   });
 
