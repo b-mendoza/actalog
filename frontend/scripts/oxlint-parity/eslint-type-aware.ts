@@ -16,6 +16,7 @@ import type {
   CapturedCase,
   EslintCaseVerdict,
   NonEmptyCapturedCases,
+  OxlintCaseVerdict,
 } from "./types.ts";
 
 const isClearCachesFunction = (value: unknown): value is () => void =>
@@ -58,7 +59,7 @@ const safeRealpath = async (targetPath: string): Promise<string> => {
 export const classifyEslintMessages = (
   messages: readonly Linter.LintMessage[],
   eslintRuleId: string,
-): "clean" | "report" | "parse-error" => {
+): OxlintCaseVerdict => {
   if (messages.some((message) => message.fatal === true)) {
     return "parse-error";
   }
