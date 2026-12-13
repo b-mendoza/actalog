@@ -115,6 +115,7 @@ describe("fixture workspace and runner helpers", () => {
     expect(
       await runOxlintOnGroup({
         cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
+        eslintRuleId: "no-undef",
         oxlintRuleId: "no-undef",
         typeAware: false,
       }),
@@ -132,6 +133,7 @@ describe("fixture workspace and runner helpers", () => {
     expect(
       await runOxlintOnGroup({
         cases: [DISABLED_GLOBAL_CASE],
+        eslintRuleId: "no-undef",
         oxlintRuleId: "no-undef",
         typeAware: false,
       }),

@@ -119,6 +119,7 @@ describe("known Oxlint parity samples", () => {
 
       const oxlintGroup = await runOxlintOnGroup({
         cases: [testCase],
+        eslintRuleId: sample.eslintRule,
         oxlintRuleId: sample.oxlintRule,
         typeAware: false,
       });
