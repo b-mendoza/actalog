@@ -160,12 +160,12 @@ jobs:
         background: true
 
       - name: Verify modules
-        if: steps.passed-run.outputs.found != 'true' && steps.dependencies.outputs.changed == 'true'
+        if: steps.dependencies.outputs.changed == 'true'
         run: go mod verify
         background: true
 
       - name: Check module files are tidy
-        if: steps.passed-run.outputs.found != 'true' && steps.dependencies.outputs.changed == 'true'
+        if: steps.dependencies.outputs.changed == 'true'
         run: go mod tidy -diff
         background: true
 
