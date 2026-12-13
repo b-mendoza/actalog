@@ -111,18 +111,17 @@ export default defineRule({
   },
   create(context) {
     const open = new Set<Literal>();
-    const blocked = new Set<Literal>();
     const staticNodes = new Set<Literal>();
     const enter = (node: Literal) => {
       if (isCandidate(node)) open.add(node);
     };
     const exit = (node: Literal) => {
-      if (open.delete(node) && !blocked.delete(node)) staticNodes.add(node);
+      if (open.delete(node)) staticNodes.add(node);
     };
     // Moving an implicit read such as new.target to module scope can cause a syntax error.
     // Skip the literal rather than resolve which function owns the read.
     const blockOpen = () => {
-      for (const node of open) blocked.add(node);
+      open.clear();
     };
     const checkReference = (
       node: TSESTree.Identifier | TSESTree.JSXIdentifier,
@@ -138,7 +137,7 @@ export default defineRule({
         return;
       }
       for (const literal of open) {
-        if (isEnclosingBinding(variable, literal)) blocked.add(literal);
+        if (isEnclosingBinding(variable, literal)) open.delete(literal);
       }
     };
     const checkJsxIdentifier = (node: TSESTree.JSXIdentifier) => {
