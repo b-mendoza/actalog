@@ -764,8 +764,10 @@
         "**/*.test.{ts,tsx,mts,mtsx,cts,ctsx,js,jsx,mjs,mjsx,cjs,cjsx}"
       ],
       "rules": {
+        "sonarjs/no-empty-test-file": "error",
         "typescript/consistent-type-definitions": "off"
-      }
+      },
+      "jsPlugins": ["eslint-plugin-sonarjs"]
     },
     {
       "files": [

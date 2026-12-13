@@ -10,6 +10,9 @@ export const testRules = defineConfig(
     files: testFiles,
     rules: {
       [`${PLUGIN_NAMES.Actalog}/no-test-object-type`]: SEVERITY_LEVELS.Error,
+      // SonarJS keeps this rule out of its recommended config.
+      // It reports each file that has no test case, so it applies only to test files.
+      [`${PLUGIN_NAMES.SonarJS}/no-empty-test-file`]: SEVERITY_LEVELS.Error,
       // actalog/no-test-object-type rejects object type aliases and interfaces in tests.
       // The consistent-type-definitions repair changes one form to the other, so it cannot pass.
       [`${PLUGIN_NAMES.TypescriptESLint}/consistent-type-definitions`]:
