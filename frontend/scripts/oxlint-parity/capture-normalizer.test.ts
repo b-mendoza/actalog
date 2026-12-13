@@ -135,6 +135,7 @@ describe("RuleTester capture normalization and defaults", () => {
         "  invalid: [],",
         "});",
         'if (getterCalls !== 0) { throw new Error("getter was invoked"); }',
+        'new RuleTester().run("max-depth", {}, { valid: [{ code: "getter-check;", options: [getterCalls] }], invalid: [] });',
       ].join("\n"),
     );
 
@@ -147,6 +148,7 @@ describe("RuleTester capture normalization and defaults", () => {
     expect(captured.cases.map((item) => [item.code, item.options])).toEqual([
       ["if (f) {}", [1]],
       ["if (shared) {}", [{ max: 1 }, { max: 1 }]],
+      ["getter-check;", [0]],
     ]);
     expect(captured.failures).toHaveLength(EXPECTED_LOSSY_FAILURE_COUNT);
     expect(
