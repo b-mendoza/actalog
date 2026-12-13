@@ -40,22 +40,19 @@ export const duplicateAndConflictRules = {
   "e18e/prefer-array-to-spliced": "off",
 
   // Other enabled rules report the same code.
-  [`${PLUGIN_NAMES.ESLintReact}/error-boundaries`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/exhaustive-deps`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/purity`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/rules-of-hooks`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/set-state-in-render`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/static-components`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/unsupported-syntax`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/use-memo`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/no-leaked-conditional-rendering`]:
-    SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/jsx-no-leaked-render`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-hook-setter-in-body`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/jsx-no-children-prop-with-children`]:
-    SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.ESLintReact}/dom-no-dangerously-set-innerhtml-with-children`]:
-    SEVERITY_LEVELS.Off,
+  "@eslint-react/error-boundaries": "off",
+  "@eslint-react/exhaustive-deps": "off",
+  "@eslint-react/purity": "off",
+  "@eslint-react/rules-of-hooks": "off",
+  "@eslint-react/set-state-in-render": "off",
+  "@eslint-react/static-components": "off",
+  "@eslint-react/unsupported-syntax": "off",
+  "@eslint-react/use-memo": "off",
+  "@eslint-react/no-leaked-conditional-rendering": "off",
+  "sonarjs/jsx-no-leaked-render": "off",
+  "sonarjs/no-hook-setter-in-body": "off",
+  "@eslint-react/jsx-no-children-prop-with-children": "off",
+  "@eslint-react/dom-no-dangerously-set-innerhtml-with-children": "off",
   [`${PLUGIN_NAMES.TypescriptESLint}/no-import-type-side-effects`]:
     SEVERITY_LEVELS.Off,
   [`${PLUGIN_NAMES.SonarJS}/unused-import`]: SEVERITY_LEVELS.Off,
