@@ -158,8 +158,7 @@ export const sourceRules = defineConfig(
     files: sourceTypeScriptFiles,
     ignores: testFiles,
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-function-scope-static-literal`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/no-function-scope-static-literal": "error",
     },
   },
   {
