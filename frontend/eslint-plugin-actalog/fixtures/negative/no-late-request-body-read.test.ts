@@ -46,3 +46,7 @@ const namespace = bridge;
 const { vi } = namespace;
 const shorthandHandler = vi.fn<(request: Request) => void>();
 void shorthandHandler.mock.calls[0]![0].json();
+
+const { ["vi"]: keyedVi } = vitest;
+const namespaceHandler = keyedVi.fn<(request: Request) => void>();
+void namespaceHandler.mock.calls[0]![0].json();
