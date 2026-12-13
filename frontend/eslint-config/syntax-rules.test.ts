@@ -17,6 +17,18 @@ const placementConfigSchema = z.object({
 });
 const SYNTAX_RULE_IDS = new Set(Object.values(RULE_IDS));
 
+const allowedFilePaths = [
+  ["allows server test names", "src/plain.mod.server.test.ts"],
+  ["allows TSX tests without JSX", "src/policy.mod.test.tsx"],
+  ["allows JavaScript names without mod", "src/policy.js"],
+  [
+    "allows kebab-case folder and file names",
+    "src/good-folder/good-file.mod.ts",
+  ],
+  ["allows route folder names", "src/routes/BadFolder/index.tsx"],
+  ["allows route file names", "src/routes/BadFolder/BadName.tsx"],
+] as const;
+
 const cases: readonly SyntaxCase[] = [
   ...globalSyntaxCases,
   [
@@ -49,7 +61,6 @@ const cases: readonly SyntaxCase[] = [
     [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
     "export default {}; interface Body {}",
   ],
-  ["allows server test names", "src/plain.mod.server.test.ts", []],
   [
     "rejects the test.server suffix order",
     "src/d-test.mod.test.server.ts",
@@ -157,7 +168,11 @@ const cases: readonly SyntaxCase[] = [
     [RULE_IDS.ModuleFileName, RULE_IDS.TestObjectType],
     "interface Body {}",
   ],
-  ["allows TSX tests without JSX", "src/policy.mod.test.tsx", []],
+  ...allowedFilePaths.map(([name, filePath]): SyntaxCase => [
+    name,
+    filePath,
+    [],
+  ]),
   [
     "rejects CJS names without mod",
     "src/policy.cts",
@@ -167,12 +182,6 @@ const cases: readonly SyntaxCase[] = [
     "rejects ESM names without mod",
     "src/policy.mts",
     [RULE_IDS.ModuleFileName],
-  ],
-  ["allows JavaScript names without mod", "src/policy.js", []],
-  [
-    "allows kebab-case folder and file names",
-    "src/good-folder/good-file.mod.ts",
-    [],
   ],
   [
     "rejects deep PascalCase folder names",
@@ -184,8 +193,6 @@ const cases: readonly SyntaxCase[] = [
     "eslint-config/BadFolder/good-file.ts",
     [RULE_IDS.FilenameCase],
   ],
-  ["allows route folder names", "src/routes/BadFolder/index.tsx", []],
-  ["allows route file names", "src/routes/BadFolder/BadName.tsx", []],
   [
     "rejects non-route PascalCase file names",
     "src/good-folder/BadName.mod.ts",
