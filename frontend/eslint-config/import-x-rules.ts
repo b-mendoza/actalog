@@ -9,19 +9,13 @@ export const importXRules = defineConfig(
   // supported peers, and the same rule ownership.
   {
     plugins: {
-      [PLUGIN_NAMES.ImportX]: importX,
+      "import-x": importX,
     },
     settings: {
       // TypeScript modules need both resolution and inspection for cycle checks.
-      [`${PLUGIN_NAMES.ImportX}/extensions`]: [
-        ".js",
-        ".mjs",
-        ".cjs",
-        ".ts",
-        ".tsx",
-      ],
+      "import-x/extensions": [".js", ".mjs", ".cjs", ".ts", ".tsx"],
       // The Node resolver reads #/* from package imports without another dependency.
-      [`${PLUGIN_NAMES.ImportX}/resolver-next`]: [
+      "import-x/resolver-next": [
         createNodeResolver({
           extensions: [".ts", ".tsx", ".mjs", ".cjs", ".js", ".json", ".node"],
         }),
