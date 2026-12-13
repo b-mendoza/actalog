@@ -18,6 +18,15 @@ import {
   unwrapHttpExpression,
 } from "./utilities.ts";
 
+export const BODY_READERS: ReadonlySet<string> = new Set([
+  "json",
+  "text",
+  "arrayBuffer",
+  "blob",
+  "formData",
+  "bytes",
+]);
+
 const APP_BINDINGS_MODULE =
   "#/shared/middlewares/app-bindings/app-bindings.mod";
 const BINDINGS_GETTER = {

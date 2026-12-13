@@ -3,6 +3,7 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { importedName } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
+import { BODY_READERS } from "../http-bindings.ts";
 import {
   functionOwner,
   getReferencedVariable,
@@ -13,14 +14,6 @@ import {
 } from "../utilities.ts";
 
 const EMPTY_COUNT = 0;
-const BODY_METHODS = new Set([
-  "json",
-  "text",
-  "arrayBuffer",
-  "blob",
-  "formData",
-  "bytes",
-]);
 interface ResponseBinding {
   node: TSESTree.VariableDeclarator;
   owner: TSESTree.Node;
@@ -116,7 +109,7 @@ export default defineRule({
         responseBinding(receiver.object)?.handled.push(call);
         return;
       }
-      if (name == null || !BODY_METHODS.has(name)) return;
+      if (name == null || !BODY_READERS.has(name)) return;
       const binding = responseBinding(callee.object);
       if (binding == null) return;
       binding.handled.push(call);
