@@ -120,12 +120,12 @@ export const policyConfigs = defineConfig(
   },
   {
     plugins: {
-      [PLUGIN_NAMES.NoUnsanitized]: noUnsanitized,
+      "no-unsanitized": noUnsanitized,
     },
     rules: {
       // HTML sinks need sanitized values to prevent injection.
-      [`${PLUGIN_NAMES.NoUnsanitized}/method`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.NoUnsanitized}/property`]: SEVERITY_LEVELS.Error,
+      "no-unsanitized/method": "error",
+      "no-unsanitized/property": "error",
     },
   },
   {
