@@ -17,3 +17,7 @@ export function checkStore() {
   const route = "save";
   store[route]();
 }
+
+import type { Page } from "@playwright/test";
+declare const realPage: Page;
+void realPage.goto("/");
