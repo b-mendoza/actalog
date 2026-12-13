@@ -27,7 +27,6 @@ import eslintPluginZod from "eslint-plugin-zod";
 import tseslint from "typescript-eslint";
 
 import actalog from "../eslint-plugin-actalog/index.ts";
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 import { globalRules } from "./global-rules.ts";
 import { importRestrictionRules } from "./import-restriction-rules.ts";
 import { importXRules } from "./import-x-rules.ts";
@@ -195,8 +194,8 @@ export const policyConfigs = defineConfig(
     files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     ignores: ["src/routes/**"],
     rules: {
-      [`${PLUGIN_NAMES.Unicorn}/filename-case`]: [
-        SEVERITY_LEVELS.Error,
+      "unicorn/filename-case": [
+        "error",
         {
           case: "kebabCase",
           checkDirectories: true,
