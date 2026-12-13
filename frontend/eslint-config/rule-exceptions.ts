@@ -26,12 +26,11 @@ export const duplicateAndConflictRules = {
   "sonarjs/prefer-regexp-exec": "off",
 
   // These rules prefer patterns that other enabled rules forbid.
-  [`${PLUGIN_NAMES.Unicorn}/prefer-switch`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.Unicorn}/no-typeof-undefined`]: SEVERITY_LEVELS.Off,
-  "no-extra-boolean-cast": SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.Unicorn}/no-useless-boolean-cast`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.TypescriptESLint}/non-nullable-type-assertion-style`]:
-    SEVERITY_LEVELS.Off,
+  "unicorn/prefer-switch": "off",
+  "unicorn/no-typeof-undefined": "off",
+  "no-extra-boolean-cast": "off",
+  "unicorn/no-useless-boolean-cast": "off",
+  "@typescript-eslint/non-nullable-type-assertion-style": "off",
 
   // Array.from does not pass the array as the third callback argument.
   [`${PLUGIN_NAMES.E18e}/prefer-array-from-map`]: SEVERITY_LEVELS.Off,
