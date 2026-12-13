@@ -54,12 +54,18 @@ const enabledSeverities: ReadonlySet<unknown> = new Set([
   SEVERITY_LEVELS.Error,
 ]);
 
-const generatedBlocks = [
-  { scope: "root", rules: oxlintConfig.rules },
-  ...(oxlintConfig.overrides ?? []).map(({ files, rules }) => ({
+const overrides = (oxlintConfig.overrides ?? []).map(
+  ({ files, rules }, index) => ({
+    files,
+    index,
     scope: files.join(", "),
     rules: rules ?? {},
-  })),
+  }),
+);
+
+const generatedBlocks = [
+  { scope: "root", rules: oxlintConfig.rules },
+  ...overrides,
 ];
 
 const getEnabledRules = (rules: Record<string, unknown>) =>
@@ -93,13 +99,6 @@ const getNativeEslintIds = (rules: Record<string, unknown>) => {
   );
 };
 
-const indexedOverrides = (oxlintConfig.overrides ?? []).map(
-  (override, index) => ({
-    override,
-    index,
-  }),
-);
-
 const lastSegment = (rule: string) => rule.slice(rule.lastIndexOf("/") + 1);
 
 const getOxlintOwnership = (rules: Record<string, unknown>) => ({
@@ -113,8 +112,8 @@ const oxlintOwnership = new Map<
 >();
 
 const getFileOxlintOwnership = (file: string) => {
-  const matchingOverrides = indexedOverrides.filter(({ override }) =>
-    override.files.some((glob) => path.matchesGlob(file, glob)),
+  const matchingOverrides = overrides.filter(({ files }) =>
+    files.some((glob) => path.matchesGlob(file, glob)),
   );
   const key = matchingOverrides.map(({ index }) => index).join(",");
   const cached = oxlintOwnership.get(key);
@@ -123,9 +122,7 @@ const getFileOxlintOwnership = (file: string) => {
   const ownership = getOxlintOwnership(
     Object.fromEntries([
       ...Object.entries(oxlintConfig.rules),
-      ...matchingOverrides.flatMap(({ override }) =>
-        Object.entries(override.rules ?? {}),
-      ),
+      ...matchingOverrides.flatMap(({ rules }) => Object.entries(rules)),
     ]),
   );
   oxlintOwnership.set(key, ownership);
