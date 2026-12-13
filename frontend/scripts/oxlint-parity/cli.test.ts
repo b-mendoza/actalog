@@ -342,7 +342,7 @@ describe("oxlint-parity engine and configuration", () => {
     );
 
     const report = await runParityHarness({
-      acceptedDifferences: { entries: [], pinnedCounts: {} },
+      acceptedDifferences: { entries: [], pinnedCounts: { eslint: 1 } },
       prepareSource: async (entry) =>
         prepareUpstreamSource({ ...entry, sha256 }, true, {
           cacheRoot,
