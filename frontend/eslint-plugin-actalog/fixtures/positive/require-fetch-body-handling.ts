@@ -36,3 +36,9 @@ export async function globalHandled() {
 export async function cancelledInline() {
   await (await fetch("/")).body?.cancel();
 }
+
+export async function bytes() {
+  const response = await fetch("/");
+  void response.status;
+  return response.bytes();
+}
