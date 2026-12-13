@@ -86,21 +86,6 @@ existing_plugin_failed_validation() {
   diff -r -- "$scratch/linear-before" "$linear" || fail 'Setup changed the existing plugin.'
 }
 
-missing_mcp_config() {
-  local config="$checkout/.agents/mcp_config.json"
-  rm -- "$config"
-
-  if bash "$checkout/scripts/setup-antigravity.sh" >"$log" 2>&1 || ! grep -Fq 'mcp_config.json' "$log"; then
-    cat -- "$log" >&2
-    fail 'Expected setup to fail and report mcp_config.json.'
-  fi
-  [[ ! -e "$config" && ! -L "$config" ]] || fail 'Setup created the missing MCP config.'
-  if grep -Fq 'Antigravity setup complete.' "$log"; then
-    cat -- "$log" >&2
-    fail 'Setup printed the completion line.'
-  fi
-}
-
 command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
 printf '%s\n' 'new_plugin_failed_validation'
 (
@@ -112,8 +97,20 @@ printf '%s\n' 'existing_plugin_failed_validation'
   prepare_checkout
   existing_plugin_failed_validation
 )
+
 printf '%s\n' 'missing_mcp_config'
 (
   prepare_checkout
-  missing_mcp_config
+  config="$checkout/.agents/mcp_config.json"
+  rm -- "$config"
+
+  if bash "$checkout/scripts/setup-antigravity.sh" >"$log" 2>&1 || ! grep -Fq 'mcp_config.json' "$log"; then
+    cat -- "$log" >&2
+    fail 'Expected setup to fail and report mcp_config.json.'
+  fi
+  [[ ! -e "$config" && ! -L "$config" ]] || fail 'Setup created the missing MCP config.'
+  if grep -Fq 'Antigravity setup complete.' "$log"; then
+    cat -- "$log" >&2
+    fail 'Setup printed the completion line.'
+  fi
 )
