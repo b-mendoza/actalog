@@ -2,16 +2,14 @@ name: Actions Checks
 
 on:
   pull_request:
-    paths:
+    paths: &paths
       - .github/actions/**
       - .github/workflows/**
 
   push:
     branches:
       - main
-    paths:
-      - .github/actions/**
-      - .github/workflows/**
+    paths: *paths
 
 concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
