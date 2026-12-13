@@ -53,10 +53,8 @@ export const getRawPropertyName = (
     : null;
 };
 
-export const getStaticPropertyName = (
-  node: TSESTree.Node | null | undefined,
-): string | null =>
-  node?.type === AST_NODE_TYPES.MemberExpression
+export const getStaticPropertyName = (node: TSESTree.Node): string | null =>
+  node.type === AST_NODE_TYPES.MemberExpression
     ? getRawPropertyName(node.property, node.computed)
     : null;
 
