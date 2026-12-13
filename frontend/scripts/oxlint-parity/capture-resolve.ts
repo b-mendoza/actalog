@@ -37,8 +37,6 @@ const RULE_TESTER_SPECIFIERS = new Set([
 const RULE_TESTER_SUFFIXES = [
   "/rule-tester",
   "/rule-tester.js",
-  "/rule-tester/rule-tester",
-  "/rule-tester/rule-tester.js",
   "/ruleTester",
   "/ruleTester.ts",
   "/ruleTester.js",
