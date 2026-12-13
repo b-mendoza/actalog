@@ -46,16 +46,14 @@ export const testRules = defineConfig(
       "vitest/prefer-spy-on": "error",
       "vitest/require-hook": "error",
       // Specific matchers make failed assertions explain the wrong behavior.
-      [`${PLUGIN_NAMES.Vitest}/prefer-expect-type-of`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-to-have-been-called-times`]:
-        SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/require-to-throw-message`]:
-        SEVERITY_LEVELS.Error,
+      "vitest/prefer-expect-type-of": "error",
+      "vitest/prefer-to-have-been-called-times": "error",
+      "vitest/require-to-throw-message": "error",
 
       // Upstream turned this off because a testing-library query throws when
       // it matches nothing, so a test with no literal `expect` can still
       // assert something.
-      [`${PLUGIN_NAMES.Vitest}/expect-expect`]: SEVERITY_LEVELS.Off,
+      "vitest/expect-expect": "off",
       [`${PLUGIN_NAMES.Vitest}/no-disabled-tests`]: SEVERITY_LEVELS.Error,
 
       // Error, and no autofix: we want a leftover `.only` visible in review,
@@ -69,15 +67,14 @@ export const testRules = defineConfig(
 
       // Use the matcher that names the assertion, so the failure message says
       // which comparison broke.
-      [`${PLUGIN_NAMES.Vitest}/prefer-comparison-matcher`]:
-        SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-equality-matcher`]: SEVERITY_LEVELS.Error,
+      "vitest/prefer-comparison-matcher": "error",
+      "vitest/prefer-equality-matcher": "error",
 
       // Our addition: pass `import()` as the first `vi.mock` argument so TypeScript checks the module path and the factory type.
       "vitest/prefer-import-in-mock": "error",
-      [`${PLUGIN_NAMES.Vitest}/prefer-to-be`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-to-contain`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-to-have-length`]: SEVERITY_LEVELS.Error,
+      "vitest/prefer-to-be": "error",
+      "vitest/prefer-to-contain": "error",
+      "vitest/prefer-to-have-length": "error",
 
       // These rules conflict with query-only assertions and the test skip ban.
       "sonarjs/assertions-in-tests": "off",
