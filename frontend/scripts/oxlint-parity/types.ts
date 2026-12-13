@@ -96,12 +96,9 @@ const roundTripJson = (value: unknown): unknown => {
   }
 };
 
-export const parseJsonRecord = (
-  value: Readonly<Record<string, unknown>> | undefined,
+const parseJsonRecord = (
+  value: Readonly<Record<string, unknown>>,
 ): CapturedCase["globals"] => {
-  if (value == null) {
-    return undefined;
-  }
   const parsed = jsonRecordSchema.safeParse(roundTripJson(value));
   return parsed.success && Object.keys(parsed.data).length > 0
     ? parsed.data
@@ -161,7 +158,7 @@ const mergeConfigRecords = (
 export const mergeRecordLayers = (
   layers: readonly UnknownRecord[],
   read: (layer: UnknownRecord) => UnknownRecord | undefined,
-): UnknownRecord | undefined => {
+): CapturedCase["globals"] => {
   let merged: UnknownRecord | null = null;
   for (const layer of layers) {
     const record = read(layer);
@@ -170,15 +167,8 @@ export const mergeRecordLayers = (
     }
     merged = mergeConfigRecords(merged ?? {}, record, new WeakMap());
   }
-  return merged ?? undefined;
+  return merged == null ? undefined : parseJsonRecord(merged);
 };
-
-export const parseJsonSettings = (
-  layers: readonly UnknownRecord[],
-): CapturedCase["settings"] =>
-  parseJsonRecord(
-    mergeRecordLayers(layers, (layer) => readRecordProperty(layer, "settings")),
-  );
 
 export const sortKeysDeep = (
   value: unknown,

@@ -12,8 +12,6 @@ import {
   isRecord,
   mergeRecordLayers,
   parseCaseJsonOptions,
-  parseJsonRecord,
-  parseJsonSettings,
   readRecordProperty,
   sortKeysDeep,
   sourceTypeSchema,
@@ -251,6 +249,24 @@ const computeNormalizedCaseHash = (
     .slice(0, CASE_HASH_HEX_LENGTH);
 };
 
+const resolveConfigRecords = (
+  layers: readonly UnknownRecord[],
+): Pick<CapturedCase, "globals" | "settings"> => {
+  const globals = mergeRecordLayers(
+    layers,
+    (layer) =>
+      readRecordProperty(readLanguageOptions(layer), "globals") ??
+      readRecordProperty(layer, "globals"),
+  );
+  const settings = mergeRecordLayers(layers, (layer) =>
+    readRecordProperty(layer, "settings"),
+  );
+  return {
+    ...(globals != null && { globals }),
+    ...(settings != null && { settings }),
+  };
+};
+
 const extractSyntaxFields = (
   layers: readonly UnknownRecord[],
   parserKind: ParserKind,
@@ -318,25 +334,16 @@ const buildCapturedCase = (input: {
   const globalReturn = resolveFromLayers(layers, (layer) =>
     readEcmaFeatureFlag(layer, "globalReturn"),
   );
-  const globals = parseJsonRecord(
-    mergeRecordLayers(
-      layers,
-      (layer) =>
-        readRecordProperty(readLanguageOptions(layer), "globals") ??
-        readRecordProperty(layer, "globals"),
-    ),
-  );
-  const settings = parseJsonSettings(layers);
+  const configRecords = resolveConfigRecords(layers);
   const caseData: Omit<CapturedCase, "caseHash"> = {
+    ...configRecords,
     ...extractSyntaxFields(layers, parserKind),
     code,
     ...(globalReturn != null && { globalReturn }),
-    ...(globals != null && { globals }),
     hasCustomParser: parserKind === "custom",
     kind,
     options,
     rule: ruleName,
-    ...(settings != null && { settings }),
   };
   return {
     ...caseData,
