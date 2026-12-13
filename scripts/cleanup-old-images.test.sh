@@ -31,7 +31,7 @@ missing_argument
 docker info >/dev/null || fail 'Start Docker before you run this test.'
 
 export NO_UPDATE_NOTIFIER=1
-vcr=(pnpm dlx --allow-build=esbuild vercel@64.0.1 vcr)
+vcr=(pnpm dlx --allow-build=esbuild vercel@69.1.0 vcr)
 scope=bryan-mendozas-projects
 project=actalog
 target=(--scope "$scope" --project "$project")
