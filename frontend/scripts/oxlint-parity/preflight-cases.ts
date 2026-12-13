@@ -21,25 +21,6 @@ interface FocusedCasePayload {
   readonly rule: string;
 }
 
-export const deduplicateByPreference = <TItem extends object>(
-  items: readonly TItem[],
-  getKey: (item: TItem) => string,
-  hasCustomParser: (item: TItem) => boolean,
-): readonly TItem[] => {
-  const deduped = new Map<string, TItem>();
-  for (const item of items) {
-    const key = getKey(item);
-    const existing = deduped.get(key);
-    if (
-      existing == null ||
-      (hasCustomParser(existing) && !hasCustomParser(item))
-    ) {
-      deduped.set(key, item);
-    }
-  }
-  return Array.from(deduped, ([, value]) => value);
-};
-
 const preferStandard = (
   index: Map<string, CapturedCase>,
   key: string,
