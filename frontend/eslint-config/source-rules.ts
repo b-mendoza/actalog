@@ -194,13 +194,12 @@ export const sourceRules = defineConfig(
     },
     rules: {
       // Render purity prevents shared state changes and premature ref access.
-      [`${PLUGIN_NAMES.ESLintReact}/globals`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ESLintReact}/immutability`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ESLintReact}/refs`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ReactHooks}/capitalized-calls`]: SEVERITY_LEVELS.Error,
+      "@eslint-react/globals": "error",
+      "@eslint-react/immutability": "error",
+      "@eslint-react/refs": "error",
+      "react-hooks/capitalized-calls": "error",
       // Context names make component diagnostics useful.
-      [`${PLUGIN_NAMES.ESLintReact}/no-missing-context-display-name`]:
-        SEVERITY_LEVELS.Error,
+      "@eslint-react/no-missing-context-display-name": "error",
     },
   },
   {
