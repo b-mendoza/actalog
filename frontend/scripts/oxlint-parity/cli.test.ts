@@ -311,8 +311,10 @@ describe("oxlint-parity engine and configuration", () => {
       onTestFinished,
     );
     const buildDirectory = path.join(temporaryRoot, "build");
-    const archiveRoot = path.join(buildDirectory, "eslint");
-    const ruleFile = path.join(archiveRoot, "tests/lib/rules/no-var.js");
+    const ruleFile = path.join(
+      buildDirectory,
+      "eslint/tests/lib/rules/no-var.js",
+    );
     await mkdir(path.dirname(ruleFile), { recursive: true });
     await writeFile(
       ruleFile,
