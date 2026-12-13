@@ -33,11 +33,11 @@ export const duplicateAndConflictRules = {
   "@typescript-eslint/non-nullable-type-assertion-style": "off",
 
   // Array.from does not pass the array as the third callback argument.
-  [`${PLUGIN_NAMES.E18e}/prefer-array-from-map`]: SEVERITY_LEVELS.Off,
+  "e18e/prefer-array-from-map": "off",
 
   // These rules can crash lint or change program behavior with an autofix.
-  [`${PLUGIN_NAMES.SonarJS}/no-regex-spaces`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-array-to-spliced`]: SEVERITY_LEVELS.Off,
+  "sonarjs/no-regex-spaces": "off",
+  "e18e/prefer-array-to-spliced": "off",
 
   // Other enabled rules report the same code.
   [`${PLUGIN_NAMES.ESLintReact}/error-boundaries`]: SEVERITY_LEVELS.Off,
