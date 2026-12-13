@@ -33,3 +33,11 @@ export function wrapped() {
 export function template(signal: AbortSignal) {
   readBindings().httpClient.get("/", { [`signal`]: signal });
 }
+
+export function firstBinding(local: KyInstance) {
+  // @ts-expect-error TS2451: Check the first of two definitions in one scope.
+  const selected = local;
+  // @ts-expect-error TS2451: A failed first initializer must stop lookup.
+  const selected = readBindings().httpClient;
+  selected.get("/");
+}
