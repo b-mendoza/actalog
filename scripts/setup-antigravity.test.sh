@@ -33,10 +33,13 @@ prepare_checkout() {
   done
 }
 
-new_plugin_failed_validation() {
-  local source="$scratch/source" posthog="$checkout/.agents/plugins/posthog"
-  local config="$checkout/.agents/mcp_config.json"
-  local -a stages
+command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
+
+printf '%s\n' 'new_plugin_failed_validation'
+(
+  prepare_checkout
+  source="$scratch/source" posthog="$checkout/.agents/plugins/posthog"
+  config="$checkout/.agents/mcp_config.json"
   rm -rf -- "$posthog"
   # The tracked config already lists Chrome MCP. Start without that entry.
   printf '%s\n' '{"mcpServers":{}}' >"$config"
@@ -72,13 +75,6 @@ new_plugin_failed_validation() {
     fail 'Missing completion line.'
   fi
   jq -e '.mcpServers["chrome-devtools-mcp"]' "$config" >/dev/null || fail 'Missing Chrome MCP server.'
-}
-
-command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
-printf '%s\n' 'new_plugin_failed_validation'
-(
-  prepare_checkout
-  new_plugin_failed_validation
 )
 
 printf '%s\n' 'existing_plugin_failed_validation'
