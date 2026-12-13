@@ -79,10 +79,6 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-repository_name() {
-  printf 'cleanup-test-%s-%s%s\n' "$(date +%s)" "$RANDOM" "$RANDOM"
-}
-
 prepare_docker() {
   local original_config=${DOCKER_CONFIG:-$HOME/.docker} context buildx
   [[ ! -d $scratch/docker ]] || return 0
@@ -148,7 +144,7 @@ assert_retention() {
 
 listing_failure() {
   local repository output status=0
-  repository=$(repository_name)
+  repository=$(printf 'cleanup-test-%s-%s%s\n' "$(date +%s)" "$RANDOM" "$RANDOM")
   output=$(bash "$script" "$repository" 2>&1) || status=$?
   printf 'Cleanup exit: %s\n%s\n' "$status" "$output"
   ((status != 0)) || fail 'Expected cleanup to fail for a missing repository.'
@@ -159,7 +155,7 @@ listing_failure() {
 
 retention_host() {
   local repository output status=0
-  repository=$(repository_name)
+  repository=$(printf 'cleanup-test-%s-%s%s\n' "$(date +%s)" "$RANDOM" "$RANDOM")
   seed_repository "$repository"
   output=$(bash "$script" "$repository" 2>&1) || status=$?
   assert_retention "$repository" "$status" "$output"
@@ -179,7 +175,7 @@ DOCKERFILE
   version=$(docker run --rm "$jq16_image" jq --version)
   printf 'Container jq version: %s\n' "$version"
   [[ $version == jq-1.6 ]] || fail 'Expected jq-1.6 in the container.'
-  repository=$(repository_name)
+  repository=$(printf 'cleanup-test-%s-%s%s\n' "$(date +%s)" "$RANDOM" "$RANDOM")
   seed_repository "$repository"
   output=$(docker run --rm -e VERCEL_TOKEN -v "$script:/cleanup-old-images.sh:ro" \
     "$jq16_image" bash /cleanup-old-images.sh "$repository" 2>&1) || status=$?
