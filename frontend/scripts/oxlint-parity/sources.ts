@@ -145,13 +145,11 @@ const extractTarball = async (
     }
   });
   const stderrPromise = text(child.stderr);
-  const waitClose = async (): Promise<unknown[]> => once(child, "close");
   child.stdin.end(buffer);
-  const [stderr, closeEvents] = await Promise.all([stderrPromise, waitClose()]);
-  const [exitCode] = closeEvents;
-  if (exitCode !== 0) {
+  const [stderr] = await Promise.all([stderrPromise, once(child, "close")]);
+  if (child.exitCode !== 0) {
     throw new Error(
-      `tar extraction failed (${String(exitCode)}): ${stderr.trim()}`,
+      `tar extraction failed (${String(child.exitCode)}): ${stderr.trim()}`,
     );
   }
   const [firstStdinError] = stdinErrors;
