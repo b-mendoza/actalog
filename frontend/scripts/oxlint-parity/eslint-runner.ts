@@ -129,10 +129,10 @@ const buildCaseLanguageOptions = (
   };
 };
 
-const verifyCaseSync = (
-  eslintRuleId: string,
-  testCase: CapturedCase,
-): EslintCaseVerdict => {
+export const runEslintOnCase = ({
+  eslintRuleId,
+  testCase,
+}: EslintCaseInput): EslintCaseVerdict => {
   const { filename, isJsx, isTs } = resolveEslintLanguage(
     eslintRuleId,
     testCase,
@@ -160,12 +160,6 @@ const verifyCaseSync = (
     return "config-error";
   }
 };
-
-export const runEslintOnCase = ({
-  eslintRuleId,
-  testCase,
-}: EslintCaseInput): EslintCaseVerdict =>
-  verifyCaseSync(eslintRuleId, testCase);
 
 export const runPlainReplay = (
   eslintRuleId: string,
