@@ -1,16 +1,24 @@
 # SQLite journal probe
 
-Compare DELETE/EXTRA and WAL/FULL with one writer on bounded test files.
-The commit run writes one event, a batch of 64 items at 64 KiB each (4 MiB),
-and 20 more single-event commits. The capture profile budgets 80 MiB and 32 descriptors.
-This probe does not prove those bounds or select a production policy.
+Compare Linux ordinary commits, file and directory syncs, transient file lifetimes, peak bytes and descriptors, crash recovery, linked-file residue, and untraced commit latency for `DELETE`/`EXTRA` and `WAL`/`FULL`.
+Run one writer on private, disposable, resolved store paths. Do not change store paths during capture.
+
+```text
+probe commit <DELETE|WAL> <N> <absolute-store>
+probe <interrupt|recover|privacy> <DELETE|WAL> <absolute-store>
+probe summarize <absolute-store> < <strace output>
+sh linux.sh <store-parent> <out-dir>
+```
+
+`DELETE` sets `synchronous=EXTRA` (`3`). `WAL` sets `synchronous=FULL` (`2`).
+`N` is a decimal integer from `1` through `4096` for extra 200-byte single commits after one 200-byte single commit and one 64 × 65,536-byte batch commit. `linux.sh` runs `N=20`.
+Exit codes are `0` on success, `2` on usage errors, invalid paths, symlink aliases, or shell guard failures, `1` on runtime, trace, or output errors, and `137` (`SIGKILL`) for `interrupt`.
+Four store lifetimes apply per journal: `commit`, shared `interrupt`/`recover`, `privacy`, and separate `untraced`.
 
 ## Run on Linux
 
 Start at the repository root. Use a disposable volume and an empty output directory.
-The script builds the probe and runs as a non-root user. It checks exit codes and
-row counts, not sync counts. The untraced run uses a separate store for latency.
-`probe run` exits 2 if `-dir` contains a symbolic link.
+The script builds the probe and runs as a non-root user.
 
 ```sh
 set -eu
@@ -43,21 +51,22 @@ docker run --rm -v "$PWD/$p":/probe -w /probe "$image" sh -ec '
 
 ## Read the evidence
 
-- Count `event_transactions=1` lines in `.run`. Schema work and `VACUUM` do not count.
-- Read `.summary` by operation. Multiply a per-operation count by `count` for grouped commits.
-- `file_syncs` and `dir_syncs` count successful `fsync` or `fdatasync` calls by target type.
-  `unknown_syncs` has no known target type. `syscall(path)=N` counts successes only.
-  Failures use `syscall(path) failed=ERRNO=M`.
-- `peak.bytes` tracks logical file lengths. A successful sizing call with no resolved path makes it unknown.
-  `peak.descriptors` counts tracked descriptors. `unknown reason=` is not a pass.
-- `interrupted` marks an operation with no end marker. `interrupt` leaves the store
-  after `SIGKILL` (exit 137). Run `recover` on that store. The first pragma read in
-  `setup` triggers hot-journal or WAL recovery. `verify` counts the surviving rows.
+- `linux.sh` prints ten status lines (`DELETE` then `WAL`, each with `commit`, `interrupt`, `recover`, `privacy`, `untraced`) and writes 26 files: eight `<J>-<S>.{run,trace,summary}` triples plus two `<J>-untraced.run` files.
+- Operations appear in order: `commit` (`setup`, `single`, `batch`, `commit-1` … `commit-20`, `verify`, `close`), `interrupt` (`setup`, `single-1`, `single-2`, `verify`, `pending-batch`), `recover` (`setup`, `verify`, `close`), and `privacy` (`setup`, `populate`, `baseline`, `restrict`, `after-restrict`, `rewrite`, `after-rewrite`, `checkpoint`, `after-checkpoint`, `close`).
+- Each `.run` starts with `effective.journal_mode`, `effective.synchronous`, and `effective.secure_delete`. Successful event transactions emit `op=NAME event_transactions=1` (with ` ns=D` in `commit`). `commit` emits `latency_ns count=N min=D p50=D p95=D max=D` for the `N` loop singles only (lower median and nearest-rank p95); never infer latency from traced output. `interrupt` prints `pending=64` before `SIGKILL`. `recover` prints pre-open `file point=before-open path=NAME mode=OOOO bytes=D` observations after the headers. `privacy` prints four `rows=64 point=POINT` samples with `file point=POINT path=NAME mode=OOOO bytes=D sentinel=D` rows; `checkpoint` is a marked no-op for `DELETE`.
+- Each `.summary` starts with `event_transactions=T peak_bytes=B peak_descriptors=D`, then lexical non-directory `file=ABS scope=inside|outside opens=D o_creat=D unlinks=D requested_modes=M peak_bytes=B` rows, then `sync op=NAME call=CALL target=TARGET` detail rows immediately before their `op=NAME event_transactions=0|1 file_syncs=D dir_syncs=D` row (with ` interrupted` on a final open span).
+- Join evidence by run directory, journal, scenario, and operation name. Sum `op=` rows once; do not add `sync` detail rows to operation totals. Reuse the single `commit` trace for both single and batch commits, pair `interrupt` with `recover`, then read `privacy` and the separate `untraced` run.
+- `faccessat` (or `access` on x86_64) calls to `/dev/null/sqlite-probe-marker/NAME/EDGE` (`begin`, `end`, `commit`, returning `ENOTDIR`) bound each operation on one marker thread. Only `commit` increments `event_transactions`.
+- `file_syncs` counts successful `fsync` and `fdatasync` calls on direct store children and tracked outside named temp files. `dir_syncs` counts successful calls on the store directory itself. The strict reader joins `<unfinished ...>` and matching `<... NAME resumed>` records per TID, and rejects `msync`, `sync_file_range`, `syncfs`, `sync`, `O_TMPFILE`, and any failed, unresumed, or unmatched record with `probe: line L: unknown: REASON` (status `1`, no summary), except `???( <detached ...>`, `???( <unfinished ...>`, `???() = ?` or `<... ??? resumed>) = ?` records after final `close`, or from a sibling thread in an open operation. A SIGKILL causes those records. After such a record in an open operation, only more of them are accepted. Record `unknown` for a candidate whose summary stopped.
+- An open final span alone does not prove a crash or trace completeness. `linux.sh` checks exit status, `pending=64` for `interrupt`, the summary header transaction count and format, and the final `op=` row before publishing `.summary`.
+- Compare candidate peaks against the capture-contract reference budgets (`83,886,080` bytes and `32` descriptors in `cli/docs/capture-contract.md`). These are reference budgets, not pass criteria, and `unknown` is not below a limit.
+- `O_CREAT` counts successful creating opens even when a link already exists; it is not a new-file count. Requested open modes are not proof of effective modes on vanished files; `.run` reports observed stat modes. Preexisting files (such as recovery) leave logical byte peaks `unknown`; a missing file row is not zero. Byte peaks track logical length, not allocated blocks. `peak_descriptors` is a tracked lower bound: `fcntl(F_DUPFD)`, `copy_file_range`, `sendfile`, and `splice` are not traced, and `dup` is rejected rather than accounted.
 
-## Linux comparison
+## Historical Linux comparison (2026-12-03)
 
-The table comes from one run on 2026-12-03. The raw output is not in the repository. `J`, `S`, and `W` mean the
-`probe.db-journal`, `probe.db-shm`, and `probe.db-wal` files. File counts use
+The table below comes from one run on 2026-12-03 with an earlier commit workload (one event, a 64 × 64 KiB batch, and 20 more single-event commits) and an untraced latency run.
+The raw output is not in the repository, and these numbers are not expectations for new runs.
+`J`, `S`, and `W` mean the `probe.db-journal`, `probe.db-shm`, and `probe.db-wal` files. File counts use
 `O_CREAT` opens and successful unlinks, in that order. An `O_CREAT` open can reuse a file.
 Mode values come from traced open arguments or file snapshots.
 Sentinel counts list `probe.db`, `S`, `W` in that order. A dash means no linked file.
@@ -101,51 +110,50 @@ Sentinel counts list `probe.db`, `S`, `W` in that order. A dash means no linked 
 
 ## Limits
 
+This probe does not prove resource bounds or select a production policy.
 Docker Desktop uses a Linux VM, not native hardware. A process kill is not power loss.
-Latency is one sample per candidate. An earlier run gave a DELETE p50 about 4.6 times higher.
-Preexisting files make the recovery byte peaks unknown. Linux reports
-`effective.fullfsync=0` for both candidates. TRUNCATE and PERSIST journal modes
-were not measured. Their behavior is unknown.
+The historical latency row is one sample per candidate; an earlier run gave a DELETE p50 about 4.6 times higher.
+In that historical run, preexisting files made recovery byte peaks unknown, Linux reported `effective.fullfsync=0` for both candidates, and TRUNCATE and PERSIST journal modes were not measured.
+The privacy scan checks linked regular files only; it excludes freed blocks and unnamed `O_TMPFILE` copies.
+The summarizer cannot detect missing complete records or syscalls outside the `strace` filter. Linux pragma output does not prove macOS behavior.
 
-The privacy probe commits a logical restriction, then rewrites with `VACUUM`.
-WAL still had sentinel bytes in linked files until the truncate checkpoint.
-The scan excludes freed blocks and unnamed `O_TMPFILE` copies. This run saw no `O_TMPFILE` open.
+## Native Mac trace (prepared, not run)
 
-## Native Mac trace (NOT RUN)
-
-Use a native arm64 Mac with the Go toolchain, macOS SDK, and root access.
-Check `csrutil status` for DTrace access. The local SDK had `#define F_FULLFSYNC 51` on line 260.
-Run from the probe module. Use a disposable store whose path has no spaces.
+Run from `cli/scripts/sqlite-probe` on an isolated native `arm64` Mac.
+Prerequisites: Go matching `go.mod`, Xcode command line tools, macOS SDK, `xcrun`, `csrutil`, authorized administrator access, DTrace syscall probes, and `fds[].fi_pathname` support.
+The traced command may run as root; use a trusted local build and a fresh resolved path without spaces. Do not change SIP or request credentials. If any prerequisite fails, stop and report `unknown`.
 
 ```sh
+set -eu
 sw_vers
+test "$(uname -m)" = arm64
 csrutil status
-sdk=$(xcrun --show-sdk-path)
-grep -n '^#define[[:space:]]*F_FULLFSYNC[[:space:]]' "$sdk/usr/include/sys/fcntl.h"
-sudo dtrace -l -n syscall::fsync:entry -n syscall::fcntl:entry -n syscall::access:entry -n syscall::faccessat:entry
-work=$(mktemp -d /tmp/sqlite-probe.XXXXXXXX)
-GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 GOWORK=off go build -buildvcs=false -o "$work/probe" .
-for pair in DELETE:EXTRA WAL:FULL; do
-  j=${pair%:*}; s=${pair#*:}
+go version
+sdk=$(xcrun --sdk macosx --show-sdk-path)
+grep -E '^#define[[:space:]]+F_FULLFSYNC[[:space:]]+51([[:space:]]|$)' "$sdk/usr/include/sys/fcntl.h"
+sudo dtrace -l -n 'syscall::fsync*:entry' -n 'syscall::fcntl*:entry' -n syscall::access:entry -n syscall::faccessat:entry
+work=$(mktemp -d /private/tmp/sqlite-probe.XXXXXXXX)
+printf 'work=%s\n' "$work"
+CGO_ENABLED=0 GOWORK=off go build -buildvcs=false -o "$work/probe" .
+for j in DELETE WAL; do
   sudo dtrace -q -o "$work/$j.trace" -n '
-syscall::fsync:entry /pid == $target/ {
-    printf("thread=%d call=fsync cmd=fsync fd=%d path=%s\n", tid, (int)arg0, fds[arg0].fi_pathname);
+syscall::fsync*:entry /pid == $target/ {
+    printf("ts=%llu thread=%d call=%s cmd=fsync fd=%d path=%s\n", timestamp, tid, probefunc, (int)arg0, fds[arg0].fi_pathname);
 }
-syscall::fcntl:entry /pid == $target && arg1 == 51/ {
-    printf("thread=%d call=fcntl cmd=F_FULLFSYNC fd=%d path=%s\n", tid, (int)arg0, fds[arg0].fi_pathname);
+syscall::fcntl*:entry /pid == $target && arg1 == 51/ {
+    printf("ts=%llu thread=%d call=%s cmd=F_FULLFSYNC fd=%d path=%s\n", timestamp, tid, probefunc, (int)arg0, fds[arg0].fi_pathname);
 }
 syscall::access:entry /pid == $target/ {
-    printf("thread=%d call=access marker=%s\n", tid, copyinstr(arg0));
+    printf("ts=%llu thread=%d call=access marker=%s\n", timestamp, tid, copyinstr(arg0));
 }
 syscall::faccessat:entry /pid == $target/ {
-    printf("thread=%d call=faccessat marker=%s\n", tid, copyinstr(arg1));
+    printf("ts=%llu thread=%d call=faccessat marker=%s\n", timestamp, tid, copyinstr(arg1));
 }
-' -c "$work/probe run -scenario commit -dir $work/$j -journal $j -sync $s -commits 20" > "$work/$j.run"
+' -c "$work/probe commit $j 20 $work/$j" >"$work/$j.run"
 done
 ```
 
-Match `/dev/null/sqlite-probe-marker/<operation>/<edge>` by thread. Either `access` or `faccessat` can mark it.
-A `fcntl` entry with `cmd=F_FULLFSYNC` shows a full-flush request. An `fsync` entry shows an ordinary sync request.
-Entry probes do not show success. Missing probes or markers make attribution unknown.
-The probe has no flag to enable fullfsync. This trace checks the current configuration only.
-`sudo -n` needs a password on this host. The script was not run or syntax-checked.
+Fields: `ts` (timestamp), `thread` (TID), `call` (syscall probe name), `cmd` (`fsync` or `F_FULLFSYNC`), `fd`, `path`, and `marker`.
+Order lines by `ts` on the marker thread and match `access` or `faccessat` markers to `begin` and `commit` or `end`.
+An `fcntl` family entry with `cmd=F_FULLFSYNC` is a full-flush request; an `fsync` family entry with `cmd=fsync` is an ordinary sync request. Entry probes do not prove syscall success.
+Missing probes, paths, markers, DTrace errors, or drops make attribution `unknown`. No probe option enables `fullfsync`. Do not run the Linux `summarize` reader on DTrace output.

@@ -151,7 +151,9 @@ jobs:
 
       - name: Test SQLite probe
         if: steps.passed-run.outputs.found != 'true'
-        run: GOWORK=off go -C scripts/sqlite-probe test -count=1 ./...
+        run: |
+          GOWORK=off go -C scripts/sqlite-probe test -count=1 -v -run '^TestLinuxRunner$' .
+          GOWORK=off go -C scripts/sqlite-probe test -count=1 -skip '^TestLinuxRunner$' ./...
         background: true
 
       - name: Verify modules

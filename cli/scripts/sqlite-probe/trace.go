@@ -1,14 +1,11 @@
-// strace -f -tt -T -yy -s 0 --quiet=attach,personality,exit --signal=none -e trace="$("$probe" trace-calls)" -o "$trace" "$probe" run "$@"
 package main
 
 import (
 	"bufio"
-	"cmp"
 	"errors"
 	"fmt"
 	"io"
 	"maps"
-	"math"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -16,375 +13,232 @@ import (
 	"strings"
 )
 
-// The header is a thread ID and -tt timestamp. Capture the errno without its
-// explanation, and the -yy descriptor without the trailing -T duration.
 const (
-	traceHeader   = `^(\d+)\s+\d\d:\d\d:\d\d\.\d+\s+`
-	syscallBody   = `([a-z][a-z0-9_]*)\((.*)\)\s+=\s+`
-	syscallResult = `(-1 [A-Z][A-Z0-9_]*|\d+<[^\n]*?>+(?:\(deleted\))?|\S+)(?: \(.*\))?(?: <[0-9.]+>)?`
-	partialCall   = `(.*<unfinished \.{3}>|<\.{3} .* resumed>.*|\?\?\?\( <detached \.{3}>)`
-	quotedArg     = `"(?:\\.|[^"\\])*"`
-	fdPath        = `(?:\d+|AT_FDCWD)<(/[^<>]+)[<>]`
+	unknownPrefix    = "unknown:"
+	reasonMissing    = "missing begin marker"
+	reasonMarker     = "invalid marker"
+	reasonOwner      = "foreign tid"
+	reasonOutsideOp  = "record outside operation"
+	reasonTarget     = "invalid target"
+	reasonDescriptor = "descriptor mismatch"
+	reasonNumber     = "invalid numeric field"
+	reasonUnexpected = "unexpected trace record"
+	fdArgPat         = `(\d+)<(/[^<>]+(?:<char 1:9>)?)>(?:\(deleted\))?`
 )
 
 var (
-	traceCalls = strings.Split("openat,close,fsync,fdatasync,ftruncate,pwrite64,write,unlinkat,mkdirat,faccessat,msync,sync_file_range,syncfs,sync,fallocate,renameat,renameat2,linkat,writev,pwritev,pwritev2,fchmod,fchmodat,fchown,fchownat,?access,?open,?creat,?truncate,?unlink,?mkdir,?rename,?link", ",")
-	lineRE     = regexp.MustCompile(traceHeader + "(?:" + syscallBody + syscallResult + "|" + partialCall + ")$")
-	// Only pathname calls interpret quoted operands. Otherwise skip strings, including fd-like text within them.
-	pathCall   = regexp.MustCompile(`^(?:access|faccessat|open|openat|creat|mkdir|mkdirat|unlink|unlinkat|truncate|rename|renameat|renameat2|link|linkat|fchmodat|fchownat)$`)
-	pathRE     = regexp.MustCompile(`(?:(?:\d+|AT_FDCWD)<([^<>]+)>, )?(` + quotedArg + `)|` + fdPath)
-	numberRE   = regexp.MustCompile(`^\d+`)
-	sizingCall = regexp.MustCompile(`^(?:writev?|pwrite.*|f?truncate|fallocate)$`)
-	markerRE   = regexp.MustCompile(`^(?:` + markerCall + `|access) ` + markerRoot + `/`)
-	writeOpen  = regexp.MustCompile(`O_WRONLY|O_RDWR`)
-	optionRE   = regexp.MustCompile(`O_CREAT|O_TMPFILE|\b0[0-7]+\b`)
+	markerPathRE = regexp.MustCompile(`^` + markerRoot + `/([a-z0-9][a-z0-9-]*)/(begin|end|commit)$`)
+	accessRE     = regexp.MustCompile(`^(\d+)\s+(?:faccessat\(AT_FDCWD(?:<[^<>]+>)?,\s*|access\()"((?:\\.|[^"\\])*)", ([A-Z0-9_|]+)\)\s+=\s+(0|-1 [A-Z0-9_]+)(?: \([^)]+\))?$`)
+	openRE       = regexp.MustCompile(`^(\d+)\s+(?:openat\((?:AT_FDCWD(?:<[^<>]+>)?|(\d+)<(/[^<>]+)>),\s*|open\()"([^"\\]+)",\s*((?:O_RDONLY|O_WRONLY|O_RDWR)(?:\|(?:O_CREAT|O_EXCL|O_LARGEFILE|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY))*)(?:,\s*(0[0-7]{3,4}))?\)\s+=\s+` + fdArgPat + `$`)
+	pathCallRE   = regexp.MustCompile(`^(\d+)\s+(?:mkdirat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0700|unlinkat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0|unlink\("(/[^"\\]+)")\)\s+=\s+0$`)
+	fdCallRE     = regexp.MustCompile(`^(\d+)\s+(?:(close|fsync|fdatasync)\(` + fdArgPat + `\)\s+=\s+0|(ftruncate)\(` + fdArgPat + `,\s*(\d+)\)\s+=\s+0|(pwrite64)\(` + fdArgPat + `,\s*""\.\.\.,\s*(\d+),\s*(\d+)\)\s+=\s+(\d+))$`)
+	writeRE      = regexp.MustCompile(`^\d+\s+write\((?:1<(/[^<>]+)>|(\d+)<\{eventfd-[^<>]+\}>),\s*""\.\.\.,\s*\d+\)\s+=\s+\d+$`)
+	unfinishedRE = regexp.MustCompile(`^(\d+)\s+(([a-z][a-z0-9_]*)\(.*) <unfinished \.\.\.>$`)
+	resumedRE    = regexp.MustCompile(`^(\d+)\s+<\.\.\. ([a-z][a-z0-9_]*) resumed>(.*)$`)
+	detachedRE   = regexp.MustCompile(`^(\d+)\s+(?:\?\?\?\((?: <(?:detached|unfinished) \.\.\.>|\)\s+= \?)|<\.\.\. \?\?\? resumed>\)\s+= \?)$`)
 )
 
-type call struct{ name, args, result, path, target, fd string }
-
-// With -s 0, write buffers are empty quotes. Pathname arguments are still visible.
-func operand(base string, quoted string) string {
-	p := strings.Trim(quoted, `"`)
-	if filepath.IsAbs(p) {
-		return p
-	}
-	return filepath.Join(base, p)
+type pendingCall struct {
+	name, body, raw string
+	line            int
 }
 
-func paths(name string, text string) []string {
-	var found []string
-	for _, m := range pathRE.FindAllStringSubmatch(text, -1) {
-		// An fd annotation can precede a quoted buffer as well as a pathname.
-		p := cmp.Or(m[3], m[1])
-		if m[2] != "" && pathCall.MatchString(name) {
-			p = operand(m[1], m[2])
-		}
-		if p != "" {
-			found = append(found, strings.TrimSuffix(p, " (deleted)"))
-		}
-	}
-	return found
+type trace struct {
+	tid, active              string
+	closed, killed           bool
+	fileSyncs, dirSyncs, txs int
+	files                    *files
+	pending                  map[string]pendingCall
+	rows                     []byte
 }
 
-type tally map[string]int64
-
-type inode struct {
-	size int64
-	kind string
-}
-type operation struct {
-	Name  string
-	Count int
-	Calls tally
-}
-type summary struct {
-	Store       string
-	Interrupted string
-	CommitPairs int
-	PeakFDs     int
-	Operations  []operation
-	Files       map[string]tally
-	PeakBytes   map[string]int64 // The empty key is the total. Unknown peaks have no numeric value.
-	Unknown     map[string]string
-	Failures    []string
-	closed      bool
-	tid         string
-	line        int
-	live        map[string]*inode // Both a pathname and an fd can refer to one inode.
-	splits      map[string]int
-}
-
-func (s *summary) inside(path string) bool {
-	return path != "" && strings.HasPrefix(path+"/", strings.TrimSuffix(s.Store, "/")+"/")
-}
-
-func (s *summary) store(path string) bool {
-	return s.inside(path) || s.Files[path]["o_creat"]+s.Files[path]["o_tmpfile"] > 0
-}
-
-func (s *summary) unknown(reason string, paths ...string) {
-	s.Unknown[""] = cmp.Or(s.Unknown[""], reason)
-	for _, p := range paths {
-		if p != "" && s.Files[p] == nil {
-			s.Files[p] = tally{}
-		}
-		s.Unknown[p] = cmp.Or(s.Unknown[p], reason)
-	}
-}
-
-func (s *summary) observe() {
-	seen := map[*inode]bool{}
-	var total int64
-	fds := 0
-	for alias, n := range s.live {
-		if !filepath.IsAbs(alias) {
-			fds++
-		}
-		if seen[n] {
-			continue
-		}
-		seen[n] = true
-		if n.size > math.MaxInt64-total {
-			s.unknown("size overflow")
-			continue
-		}
-		total += n.size
-	}
-	s.PeakFDs = max(s.PeakFDs, fds)
-	s.PeakBytes[""] = max(s.PeakBytes[""], total)
-}
-
-func (s *summary) object(c call, alias string, flags string) *inode {
-	n := cmp.Or(s.live[alias], &inode{kind: "unknown"})
-	switch {
-	case strings.Contains(flags, "O_TMPFILE"):
-		n.kind = "file"
-	case strings.Contains(flags, "O_DIRECTORY"), flags != "" && c.path == s.Store:
-		n.kind = "dir"
-	case strings.Contains(flags, "O_CREAT") && (strings.Contains(flags, "O_EXCL") || s.fresh(c.path)):
-		n.kind = "file"
-	case s.live[alias] == nil:
-		s.unknown("preexisting "+c.path, c.path)
-	}
-	return n
-}
-
-func (s *summary) fresh(path string) bool { return s.Files[s.Store]["mkdir"] != 0 && s.inside(path) }
-
-func (s *summary) open(c call, f tally) {
-	flags := c.args[strings.LastIndex(c.args, `"`)+1:]
-	if c.name == "creat" {
-		flags += " O_CREAT O_TRUNC O_WRONLY"
-	}
-	f["opens"]++
-	for _, flag := range optionRE.FindAllString(flags, -1) {
-		f[strings.ToLower(flag)]++
-	}
-	n := s.object(c, c.path, flags)
-	if writeOpen.MatchString(flags) {
-		n.kind = "file"
-	}
-	if !strings.Contains(flags, "O_TMPFILE") {
-		s.live[c.path] = n
-	}
-	if strings.Contains(flags, "O_TRUNC") {
-		n.size = 0
-	}
-	s.live[numberRE.FindString(c.result)] = n
-}
-
-func (s *summary) resize(c call, n *inode) {
-	offset, err := strconv.ParseInt(c.args[strings.LastIndex(c.args, " ")+1:], 10, 64)
-	written, we := strconv.ParseInt(c.result, 10, 64)
-	switch {
-	case err != nil || we != nil || offset < 0 || offset > math.MaxInt64-written:
-		s.unknown(c.name, c.path)
-	case c.name != "pwrite64":
-		n.size = offset
-	case written > 0:
-		n.size = max(n.size, offset+written)
-	}
-	s.PeakBytes[c.path] = max(s.PeakBytes[c.path], n.size)
-}
-
-func (s *summary) account(c call, counts tally) {
-	if s.Files[c.path] == nil {
-		s.Files[c.path] = tally{}
-		s.PeakBytes[c.path] = 0
-	}
-	f := s.Files[c.path]
-	switch c.name {
-	case "open", "openat", "creat":
-		s.open(c, f)
-	case "mkdir", "mkdirat":
-		s.live[c.path] = &inode{kind: "dir"}
-		f["mkdir"]++
-	case "unlink", "unlinkat":
-		s.object(c, c.path, "")
-		delete(s.live, c.path)
-		f["unlinks"]++
-	case "fsync", "fdatasync":
-		counts[s.object(c, cmp.Or(c.fd, c.path), "").kind+"_syncs"]++
-	case "pwrite64", "ftruncate", "truncate":
-		s.resize(c, s.object(c, cmp.Or(c.fd, c.path), ""))
-	case "write", "writev", "pwritev", "pwritev2", "fallocate", "rename", "renameat", "renameat2", "link", "linkat":
-		s.unknown(c.name, c.path, c.target)
-	}
-	s.observe()
-}
-
-func (s *summary) reportWrite(c call) bool {
-	return c.name == "write" && (c.fd == "1" || c.fd == "2") && strings.HasPrefix(c.args, c.fd+"<") && !s.inside(c.path)
-}
-
-func (s *summary) apply(c call) error {
-	counts := s.Operations[len(s.Operations)-1].Calls
-	paths := cmp.Or(c.path, "-")
-	if c.target != "" {
-		paths += "->" + c.target
-	}
-	key := c.name + "(" + paths + ")"
-	if c.name == "close" && c.result != "-1 EBADF" {
-		delete(s.live, c.fd)
-	}
-	if strings.HasPrefix(c.result, "-1 ") {
-		counts[key+" failed="+c.result[3:]]++
-		s.Failures = append(s.Failures, fmt.Sprintf("line=%d op=%s %s %s", s.line, s.Interrupted, key, c.result[3:]))
-		return nil
-	}
-	counts[key]++
-	return s.success(c, counts)
-}
-
-func (s *summary) success(c call, counts tally) error {
-	switch {
-	case strings.Contains(c.args+c.result, "<char "), s.reportWrite(c):
-	case filepath.IsAbs(c.path), c.name == "fsync", c.name == "fdatasync":
-		s.account(c, counts)
-	case sizingCall.MatchString(c.name):
-		s.unknown("unresolved " + c.name + " path")
-	case pathCall.MatchString(c.name):
-		return fmt.Errorf("unresolved %s path", c.name)
-	}
-	return nil
-}
-
-func (s *summary) end(op string) {
-	s.Interrupted = ""
-	s.closed = op == opClose || op == "after-close"
-	if strings.HasPrefix(op, commitPrefix) {
-		s.CommitPairs++
-		i := len(s.Operations) - 1
-		if i > 0 && strings.HasPrefix(s.Operations[i-1].Name, commitPrefix) && maps.Equal(s.Operations[i].Calls, s.Operations[i-1].Calls) {
-			s.Operations[i-1].Count++
-			s.Operations = s.Operations[:i]
-		}
-	}
-}
-
-func (s *summary) marker(c call, tid string) error {
-	op, edge, _ := parseMarker(c.path)
-	s.tid = cmp.Or(s.tid, tid)
-	switch {
-	case s.splits[tid] != 0:
-		return fmt.Errorf("line %d: split syscall on workload thread", s.splits[tid])
-	case tid != s.tid, c.result != "-1 ENOTDIR", op == "":
-		return errors.New("invalid workload marker")
-	case edge == edgeBegin && s.Interrupted == "":
-		s.closed = false
-		s.Interrupted = op
-		s.Operations = append(s.Operations, operation{op, 1, tally{}})
-	case edge == edgeEnd && op == s.Interrupted:
-		s.end(op)
-	default:
-		return fmt.Errorf("unexpected marker %s/%s", op, edge)
-	}
-	return nil
-}
-
-func (s *summary) split(tid string, body string) error {
-	if body == "???( <detached ...>" {
-		if s.closed {
-			return nil
-		}
-		return errors.New("detached before close")
-	}
-	s.splits[tid] = cmp.Or(s.splits[tid], s.line)
-	name, _, _ := strings.Cut(strings.TrimPrefix(body, "<... "), "(")
-	name, _, _ = strings.Cut(name, " resumed>")
-	if tid == s.tid || slices.ContainsFunc(paths(name, body), s.store) {
-		return errors.New("split syscall touching workload")
-	}
-	return nil
-}
-
-func (s *summary) consume(text string) error {
-	m := lineRE.FindStringSubmatch(text)
-	if m == nil {
-		return errors.New("malformed syscall")
-	}
-	if m[5] != "" {
-		return s.split(m[1], m[5])
-	}
-	operands := append(paths(m[2], m[3]), "", "")
-	returned := append(paths("", m[4]), "")
-	c := call{m[2], m[3], m[4], cmp.Or(returned[0], operands[0]), operands[1], numberRE.FindString(m[3])}
-	switch {
-	case markerRE.MatchString(c.name + " " + c.path):
-		return s.marker(c, m[1])
-	case m[1] == s.tid && s.Interrupted != "":
-		return s.apply(c)
-	case s.store(c.path) || slices.ContainsFunc(operands, s.store):
-		return errors.New("store call outside a workload marker pair")
-	}
-	return nil
-}
-
-func (s *summary) report(in io.Reader, out io.Writer) error {
-	scanner := bufio.NewScanner(in)
+func summarize(dir string, in io.Reader, out io.Writer) error {
+	scanner, line := bufio.NewScanner(in), 0
+	t := trace{files: &files{dir: dir, live: map[string]*object{}, stats: map[string]*fileStats{}}, pending: map[string]pendingCall{}}
 	for scanner.Scan() {
-		s.line++
-		if err := s.consume(scanner.Text()); err != nil {
-			return fmt.Errorf("line %d: %w", s.line, err)
+		line++
+		if err := t.consume(line, scanner.Text()); err != nil {
+			return fmt.Errorf("line %d: %s %s: %s", line, unknownPrefix, err.Error(), scanner.Text())
 		}
 	}
 	if err := scanner.Err(); err != nil {
-		return err
+		return fmt.Errorf("line %d: %w", line+1, err)
 	}
-	if s.tid == "" {
-		return errors.New("missing begin marker")
+	if len(t.pending) > 0 {
+		first := slices.MinFunc(slices.Collect(maps.Values(t.pending)), func(a, b pendingCall) int { return a.line - b.line })
+		return fmt.Errorf("line %d: %s %s: %s", first.line, unknownPrefix, reasonUnexpected, first.raw)
 	}
-	return s.write(out)
-}
-
-func (s *summary) peak(path string) string {
-	if why := s.Unknown[path]; why != "" {
-		return "unknown reason=" + why
+	if t.tid == "" {
+		return fmt.Errorf("%s %s", unknownPrefix, reasonMissing)
 	}
-	return strconv.FormatInt(s.PeakBytes[path], 10)
-}
-
-func appendCalls(b []byte, counts tally) []byte {
-	for _, k := range slices.Sorted(maps.Keys(counts)) {
-		if strings.Contains(k, "(") {
-			b = fmt.Appendf(b, " %s=%d", k, counts[k])
-		}
+	if t.active != "" {
+		t.finish("")
 	}
-	return b
-}
-
-func (s *summary) write(out io.Writer) error {
-	b := fmt.Appendf(nil, "markers.commit_pairs=%d\npeak.bytes=%s\npeak.descriptors=%d\n", s.CommitPairs, s.peak(""), s.PeakFDs)
-	for i, op := range s.Operations {
-		state := ""
-		if i == len(s.Operations)-1 && op.Name == s.Interrupted {
-			state = " interrupted"
-		}
-		b = fmt.Appendf(b, "op=%s%s count=%d file_syncs=%d dir_syncs=%d unknown_syncs=%d", op.Name, state, op.Count, op.Calls["file_syncs"], op.Calls["dir_syncs"], op.Calls["unknown_syncs"])
-		b = appendCalls(b, op.Calls)
-		b = append(b, '\n')
+	peakText := strconv.FormatInt(t.files.peakBytes, 10)
+	if slices.ContainsFunc(slices.Collect(maps.Values(t.files.stats)), func(st *fileStats) bool { return st.unknown }) {
+		peakText = "unknown"
 	}
-	for _, f := range s.Failures {
-		b = fmt.Appendf(b, "failed %s\n", f)
-	}
-	for _, p := range slices.Sorted(maps.Keys(s.Files)) {
-		where := "outside"
-		if s.inside(p) {
-			where = "inside"
-		}
-		b = fmt.Appendf(b, "file=%s %s peak.bytes=%s flags_modes_counts=%v\n", p, where, s.peak(p), s.Files[p])
-	}
-	_, err := out.Write(b)
+	buf := fmt.Appendf(nil, "event_transactions=%d peak_bytes=%s peak_descriptors=%d\n", t.txs, peakText, t.files.peakFDs)
+	_, err := out.Write(append(t.files.appendRows(buf), t.rows...))
 	return err
 }
 
-func summarize(args []string, in io.Reader, out io.Writer, diag io.Writer) int {
-	if len(args) != 2 || args[0] != "-dir" || !filepath.IsAbs(args[1]) {
-		return diagnose(diag, 2, errors.New(usage))
+func (t *trace) finish(edge string) {
+	tx, suffix := 0, ""
+	if edge == edgeCommit {
+		tx, t.txs = 1, t.txs+1
+	} else if edge == "" {
+		suffix = " interrupted"
 	}
-	s := summary{Store: filepath.Clean(args[1]), Files: map[string]tally{}, PeakBytes: map[string]int64{"": 0}, Unknown: map[string]string{}, live: map[string]*inode{}, splits: map[string]int{}}
-	if err := s.report(in, out); err != nil {
-		return diagnose(diag, 1, err)
+	t.rows = fmt.Appendf(t.rows, "op=%s event_transactions=%d file_syncs=%d dir_syncs=%d%s\n", t.active, tx, t.fileSyncs, t.dirSyncs, suffix)
+	t.closed, t.active = edge != "" && t.active == "close", ""
+}
+
+func (t *trace) consume(line int, text string) error {
+	// After SIGKILL, strace can report sibling threads as detached while the last operation is still open.
+	if m := detachedRE.FindStringSubmatch(text); m != nil && (t.closed || (t.active != "" && m[1] != t.tid)) {
+		t.killed = !t.closed
+		return nil
 	}
-	return 0
+	if t.killed {
+		return errors.New(reasonUnexpected)
+	}
+	if m := unfinishedRE.FindStringSubmatch(text); m != nil {
+		if _, exists := t.pending[m[1]]; exists {
+			return errors.New(reasonUnexpected)
+		}
+		t.pending[m[1]] = pendingCall{name: m[3], body: m[2], raw: text, line: line}
+		return nil
+	}
+	if m := resumedRE.FindStringSubmatch(text); m != nil {
+		p, ok := t.pending[m[1]]
+		if !ok || p.name != m[2] {
+			return errors.New(reasonUnexpected)
+		}
+		delete(t.pending, m[1])
+		text = m[1] + " " + p.body + m[3]
+	}
+	if m := accessRE.FindStringSubmatch(text); m != nil {
+		if !strings.Contains(m[2], markerRoot) {
+			return nil
+		}
+		mm := markerPathRE.FindStringSubmatch(m[2])
+		if mm == nil || m[3] != "F_OK" || m[4] != "-1 ENOTDIR" {
+			return errors.New(reasonMarker)
+		}
+		op, edge := mm[1], mm[2]
+		if edge == edgeBegin && t.tid == "" {
+			t.tid = m[1]
+		}
+		if m[1] != t.tid {
+			return errors.New(reasonOwner)
+		}
+		if (edge == edgeBegin && t.active != "") || (edge != edgeBegin && op != t.active) {
+			return errors.New(reasonMarker)
+		}
+		if edge == edgeBegin {
+			t.active, t.fileSyncs, t.dirSyncs, t.closed = op, 0, 0, false
+		} else {
+			t.finish(edge)
+		}
+		return nil
+	}
+	if m := writeRE.FindStringSubmatch(text); m != nil {
+		if (m[2] != "" && t.files.live[m[2]] == nil) || (m[1] != "" && t.files.live["1"] == nil && !t.files.inside(filepath.Clean(stripDeleted(m[1])))) {
+			return nil
+		}
+		return errors.New(reasonUnexpected)
+	}
+	if m := openRE.FindStringSubmatch(text); m != nil {
+		tid, dirFD, dirPath, argPath, flags, mode, fd, retPath := m[1], m[2], stripDeleted(m[3]), m[4], m[5], m[6], m[7], stripDeleted(m[8])
+		if t.files.live[fd] == nil && isRuntimePath(argPath) && isRuntimePath(retPath) {
+			return nil
+		}
+		if err := t.requireOwner(tid); err != nil {
+			return err
+		}
+		if !strings.HasPrefix(argPath, "/") && dirFD != "" {
+			if _, err := t.files.lookup(dirFD, dirPath); err != nil {
+				return err
+			}
+			argPath = dirPath + "/" + argPath
+		}
+		if !cleanTrackedPath(argPath) || argPath != retPath {
+			return errors.New(reasonTarget)
+		}
+		return t.files.open(fd, retPath, flags, mode)
+	}
+	if m := fdCallRE.FindStringSubmatch(text); m != nil {
+		tid, call, fd, path := m[1], m[2]+m[5]+m[9], m[3]+m[6]+m[10], stripDeleted(m[4]+m[7]+m[11])
+		if call == "close" && t.files.live[fd] == nil && isRuntimePath(path) {
+			return nil
+		}
+		if err := t.requireOwner(tid); err != nil {
+			return err
+		}
+		obj, err := t.files.lookup(fd, path)
+		if err != nil {
+			return err
+		}
+		switch call {
+		case "close":
+			delete(t.files.live, fd)
+		case "fsync", "fdatasync":
+			if obj.path == t.files.dir {
+				t.dirSyncs++
+			} else {
+				t.fileSyncs++
+			}
+			t.rows = fmt.Appendf(t.rows, "sync op=%s call=%s target=%s\n", t.active, call, obj.path)
+		case "ftruncate":
+			size, err := strconv.ParseInt(m[8], 10, 64)
+			if err != nil {
+				return errors.New(reasonNumber)
+			}
+			return t.files.resize(obj, size)
+		case "pwrite64":
+			req, e0 := strconv.ParseInt(m[12], 10, 64)
+			off, e1 := strconv.ParseInt(m[13], 10, 64)
+			ret, e2 := strconv.ParseInt(m[14], 10, 64)
+			if e0 != nil || e1 != nil || e2 != nil || ret > req || off+ret < off {
+				return errors.New(reasonNumber)
+			}
+			if ret > 0 && off+ret > obj.size {
+				return t.files.resize(obj, off+ret)
+			}
+		}
+		return nil
+	}
+	if m := pathCallRE.FindStringSubmatch(text); m != nil {
+		if err := t.requireOwner(m[1]); err != nil {
+			return err
+		}
+		if m[2] == t.files.dir && !t.files.fresh {
+			t.files.fresh = true
+			return nil
+		}
+		if path := m[3] + m[4]; m[2] == "" && cleanTrackedPath(path) {
+			return t.files.unlink(path)
+		}
+		return errors.New(reasonTarget)
+	}
+	return errors.New(reasonUnexpected)
+}
+
+func (t *trace) requireOwner(tid string) error {
+	if t.active == "" {
+		return errors.New(reasonOutsideOp)
+	}
+	if tid != t.tid {
+		return errors.New(reasonOwner)
+	}
+	return nil
+}
+
+func cleanTrackedPath(p string) bool { return directorySyntax.MatchString(p) && filepath.Clean(p) == p }
+func stripDeleted(p string) string   { return strings.TrimSuffix(p, " (deleted)") }
+
+func isRuntimePath(p string) bool {
+	return p == "/dev/urandom" || p == "/dev/urandom<char 1:9>" ||
+		((strings.HasPrefix(p, "/proc/") || strings.HasPrefix(p, "/sys/")) && filepath.Clean(p) == p)
 }

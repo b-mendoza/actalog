@@ -3,32 +3,15 @@ package main
 import (
 	"errors"
 	"fmt"
-	"strconv"
-	"strings"
 	"syscall"
 )
 
-// The writer and the reader take each part of a marker path from these names.
 const (
-	markerCall   = "faccessat"
-	markerRoot   = "/dev/null/sqlite-probe-marker"
-	opSetup      = "setup"
-	opVerify     = "verify"
-	opClose      = "close"
-	commitPrefix = "commit-"
-	edgeBegin    = "begin"
-	edgeEnd      = "end"
+	markerRoot = "/dev/null/sqlite-probe-marker"
+	edgeBegin  = "begin"
+	edgeEnd    = "end"
+	edgeCommit = "commit"
 )
-
-func commitName(ordinal int) string { return commitPrefix + strconv.Itoa(ordinal) }
-
-func parseMarker(path string) (operation string, edge string, ok bool) {
-	rest, found := strings.CutPrefix(path, markerRoot+"/")
-	if !found {
-		return "", "", false
-	}
-	return strings.Cut(rest, "/")
-}
 
 // No file can exist below /dev/null, so the call always fails with ENOTDIR.
 func mark(operation string, edge string) error {
@@ -38,4 +21,11 @@ func mark(operation string, edge string) error {
 		return nil
 	}
 	return fmt.Errorf("marker %s: %w", path, err)
+}
+
+func step(name string, body func() error) error {
+	if err := mark(name, edgeBegin); err != nil {
+		return err
+	}
+	return errors.Join(body(), mark(name, edgeEnd))
 }
