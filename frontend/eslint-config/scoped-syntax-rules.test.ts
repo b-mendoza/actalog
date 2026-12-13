@@ -1,12 +1,9 @@
-import path from "node:path";
-
-import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
+import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
 const RESTRICTED_SYNTAX_RULE = "no-restricted-syntax";
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
 const scopedRules = {
   playwrightWebServer: "actalog/no-playwright-web-server",
@@ -80,19 +77,7 @@ const scopeCases: ReadonlyArray<[filePath: string, scopes: SyntaxScope[]]> = [
 ];
 
 describe("scoped syntax policies", () => {
-  const linter = new ESLint({
-    cwd: path.join(import.meta.dirname, ".."),
-    overrideConfigFile: path.join(
-      import.meta.dirname,
-      "..",
-      "eslint.config.ts",
-    ),
-    // Virtual paths need no TS project for syntax checks.
-    overrideConfig: {
-      languageOptions: { parserOptions: { projectService: false } },
-    },
-    ruleFilter: ({ ruleId }) => lintedRules.has(ruleId),
-  });
+  const linter = createSyntaxLinter(lintedRules);
 
   let globalSyntaxSetting: unknown = null;
   beforeAll(async () => {
