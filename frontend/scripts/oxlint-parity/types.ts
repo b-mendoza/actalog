@@ -282,18 +282,6 @@ export interface ParityFinding {
   readonly rule: string;
 }
 
-export interface UnsupportedScopeSkip {
-  readonly caseCount: number;
-  readonly reason: string;
-  readonly rule: string;
-  readonly scope:
-    | "ecmaVersion"
-    | "filename"
-    | "globalReturn"
-    | "sourceType"
-    | "unsupportedOptions";
-}
-
 export interface PinnedCountDrop {
   readonly actual: number;
   readonly expected: number;
