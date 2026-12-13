@@ -112,7 +112,7 @@ export const sourceRules = defineConfig(
       "src/shared/middlewares/**/*.{ts,tsx}",
     ],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-server-module-state`]: SEVERITY_LEVELS.Error,
+      "actalog/no-server-module-state": "error",
     },
   },
   {
