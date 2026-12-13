@@ -287,12 +287,3 @@ export interface PinnedCountDrop {
   readonly expected: number;
   readonly plugin: string;
 }
-
-export interface ParityEvaluation {
-  readonly acceptedCount: number;
-  readonly countedFindings: readonly ParityFinding[];
-  readonly pinnedCountDrops: readonly PinnedCountDrop[];
-  readonly shouldFail: boolean;
-  readonly staleEntries: readonly AcceptedDifferenceEntry[];
-  readonly zeroMatchingOptionCoverageRules: readonly string[];
-}
