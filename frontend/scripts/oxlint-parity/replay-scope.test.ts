@@ -165,12 +165,8 @@ const REPLAY_SCOPE_SCENARIOS = [
     eslintRuleId: "unicorn/no-empty-file",
     filesByPlugin: {
       unicorn: {
-        "test/no-empty-file.js": `
-          const { RuleTester } = require("eslint");
-          new RuleTester().run("no-empty-file", {}, {
-            valid: [{ filename: "ok.ts", code: "export const ok = 1;" }],
-            invalid: [{ filename: "FILE.TS", code: "", errors: [{ messageId: "no-empty-file" }] }],
-          });`,
+        "test/no-empty-file.js":
+          'const { RuleTester } = require("eslint"); new RuleTester().run("no-empty-file", {}, { valid: [{ filename: "ok.ts", code: "export const ok = 1;" }], invalid: [{ filename: "FILE.TS", code: "", errors: [{ messageId: "no-empty-file" }] }] });',
       },
     },
     label:
@@ -193,12 +189,8 @@ const REPLAY_SCOPE_SCENARIOS = [
     eslintRuleId: "unicorn/no-empty-file",
     filesByPlugin: {
       unicorn: {
-        "test/no-empty-file.js": `
-          const { RuleTester } = require("eslint");
-          new RuleTester().run("no-empty-file", {}, {
-            valid: [],
-            invalid: [{ filename: "FILE.TS", code: "", errors: [{ messageId: "no-empty-file" }] }],
-          });`,
+        "test/no-empty-file.js":
+          'const { RuleTester } = require("eslint"); new RuleTester().run("no-empty-file", {}, { valid: [], invalid: [{ filename: "FILE.TS", code: "", errors: [{ messageId: "no-empty-file" }] }] });',
       },
     },
     label:
