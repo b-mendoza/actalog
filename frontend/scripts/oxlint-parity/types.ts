@@ -281,9 +281,3 @@ export interface ParityFinding {
   readonly options: readonly unknown[];
   readonly rule: string;
 }
-
-export interface PinnedCountDrop {
-  readonly actual: number;
-  readonly expected: number;
-  readonly plugin: string;
-}
