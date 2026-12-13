@@ -146,26 +146,17 @@ jobs:
 
       - name: Build SQLite probe
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: cli/scripts/sqlite-probe
-        env:
-          GOWORK: "off"
-        run: go build ./...
+        run: GOWORK=off go -C scripts/sqlite-probe build ./...
         background: true
 
       - name: Vet SQLite probe
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: cli/scripts/sqlite-probe
-        env:
-          GOWORK: "off"
-        run: go vet ./...
+        run: GOWORK=off go -C scripts/sqlite-probe vet ./...
         background: true
 
       - name: Test SQLite probe
         if: steps.passed-run.outputs.found != 'true'
-        working-directory: cli/scripts/sqlite-probe
-        env:
-          GOWORK: "off"
-        run: go test -count=1 ./...
+        run: GOWORK=off go -C scripts/sqlite-probe test -count=1 ./...
         background: true
 
       - name: Verify modules
