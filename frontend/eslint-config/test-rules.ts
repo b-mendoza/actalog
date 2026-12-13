@@ -41,11 +41,10 @@ export const testRules = defineConfig(
       "vitest/prefer-each": "error",
       "vitest/warn-todo": "error",
       // Isolated setup and restorable mocks prevent test order dependencies.
-      [`${PLUGIN_NAMES.Vitest}/hoisted-apis-on-top`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-mock-promise-shorthand`]:
-        SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-spy-on`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/require-hook`]: SEVERITY_LEVELS.Error,
+      "vitest/hoisted-apis-on-top": "error",
+      "vitest/prefer-mock-promise-shorthand": "error",
+      "vitest/prefer-spy-on": "error",
+      "vitest/require-hook": "error",
       // Specific matchers make failed assertions explain the wrong behavior.
       [`${PLUGIN_NAMES.Vitest}/prefer-expect-type-of`]: SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.Vitest}/prefer-to-have-been-called-times`]:
@@ -75,7 +74,7 @@ export const testRules = defineConfig(
       [`${PLUGIN_NAMES.Vitest}/prefer-equality-matcher`]: SEVERITY_LEVELS.Error,
 
       // Our addition: pass `import()` as the first `vi.mock` argument so TypeScript checks the module path and the factory type.
-      [`${PLUGIN_NAMES.Vitest}/prefer-import-in-mock`]: SEVERITY_LEVELS.Error,
+      "vitest/prefer-import-in-mock": "error",
       [`${PLUGIN_NAMES.Vitest}/prefer-to-be`]: SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.Vitest}/prefer-to-contain`]: SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.Vitest}/prefer-to-have-length`]: SEVERITY_LEVELS.Error,
