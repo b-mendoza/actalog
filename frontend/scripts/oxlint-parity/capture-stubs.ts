@@ -2,63 +2,12 @@ import { PARSER_MARKER_KEY } from "./capture-normalizer.ts";
 
 export const COLLECTOR_SYMBOL_KEY = "actalog.oxlint-parity.collector";
 
-export const createEsmRuleTesterSource = (): string => `
-const collector = globalThis[Symbol.for(${JSON.stringify(COLLECTOR_SYMBOL_KEY)})];
+const ESM_PARSER_DECLARATIONS = `
 const tsParser = { ${PARSER_MARKER_KEY}: "ts", meta: { name: "typescript-eslint/parser" } };
 const customParser = { ${PARSER_MARKER_KEY}: "custom" };
-const standardParser = { ${PARSER_MARKER_KEY}: "standard", meta: { name: "espree" } };
+const standardParser = { ${PARSER_MARKER_KEY}: "standard", meta: { name: "espree" } };`;
 
-export function RuleTester(config) {
-  const defaultConfig = RuleTester.getDefaultConfig();
-  const testerConfig = config ?? {};
-  return {
-    defineRule() {},
-    run(_name, _rule, tests) {
-      collector.recordRun([defaultConfig, testerConfig], tests);
-    },
-  };
-}
-RuleTester.describe = (_name, fn) => { if (typeof fn === "function") fn(); };
-RuleTester.it = (_name, fn) => { if (typeof fn === "function") fn(); };
-RuleTester.itOnly = (_name, fn) => { if (typeof fn === "function") fn(); };
-RuleTester.afterAll = () => {};
-RuleTester.setDefaultConfig = (config) => {
-  collector.setDefaultConfig(config);
-};
-RuleTester.getDefaultConfig = () => collector.getDefaultConfig();
-RuleTester.resetDefaultConfig = () => {
-  collector.resetDefaultConfig();
-};
-
-export const ruleTester = new RuleTester();
-export const createRuleTesterWithTypes = (config) => new RuleTester(config);
-export const getFixturesRootDir = () => collector.fixturesRootDir ?? "";
-export const noFormat = (strings, ...values) => String.raw({ raw: strings }, ...values);
-export function ESLint() {
-  return { lintText: async () => [], lintFiles: async () => [] };
-}
-ESLint.version = "10.16.0";
-export function SourceCode() {
-  return {};
-}
-export function Linter() {
-  return { verify: () => [], verifyAndFix: () => ({ fixed: false, messages: [], output: "" }) };
-}
-Linter.version = "10.16.0";
-export const parsers = {
-  espree: standardParser,
-  standard: standardParser,
-  typescript: tsParser,
-  babel: customParser,
-  vue: customParser,
-  ESPREE: "espree",
-  TS: "@typescript-eslint/parser",
-  BABEL: "@babel/eslint-parser",
-};
-export default RuleTester;
-`;
-
-export const createCjsRuleTesterSource = (): string => `
+const RULE_TESTER_BASE_SOURCE = `
 const collector = globalThis[Symbol.for(${JSON.stringify(COLLECTOR_SYMBOL_KEY)})];
 
 function RuleTester(config) {
@@ -92,7 +41,9 @@ function SourceCode() {
 function Linter() {
   return { verify: () => [], verifyAndFix: () => ({ fixed: false, messages: [], output: "" }) };
 }
-Linter.version = "10.16.0";
+Linter.version = "10.16.0";`;
+
+const RULE_TESTER_CJS_EXPORTS = `
 RuleTester.RuleTester = RuleTester;
 RuleTester.ESLint = ESLint;
 RuleTester.SourceCode = SourceCode;
@@ -100,6 +51,28 @@ RuleTester.Linter = Linter;
 RuleTester.default = RuleTester;
 module.exports = RuleTester;
 `;
+
+const RULE_TESTER_ESM_EXPORTS = `${ESM_PARSER_DECLARATIONS}
+export { ESLint, Linter, RuleTester, SourceCode };
+export const ruleTester = new RuleTester();
+export const createRuleTesterWithTypes = (config) => new RuleTester(config);
+export const getFixturesRootDir = () => collector.fixturesRootDir ?? "";
+export const noFormat = (strings, ...values) => String.raw({ raw: strings }, ...values);
+export const parsers = {
+  espree: standardParser,
+  standard: standardParser,
+  typescript: tsParser,
+  babel: customParser,
+  vue: customParser,
+  ESPREE: "espree",
+  TS: "@typescript-eslint/parser",
+  BABEL: "@babel/eslint-parser",
+};
+export default RuleTester;
+`;
+
+export const createRuleTesterSource = (isCjs: boolean): string =>
+  `${RULE_TESTER_BASE_SOURCE}${isCjs ? RULE_TESTER_CJS_EXPORTS : RULE_TESTER_ESM_EXPORTS}`;
 
 export const createUnicornTesterSource = (): string => `
 const collector = globalThis[Symbol.for(${JSON.stringify(COLLECTOR_SYMBOL_KEY)})];
