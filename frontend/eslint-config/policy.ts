@@ -71,12 +71,12 @@ export const policyConfigs = defineConfig(
   reactYouMightNotNeedAnEffect.configs.strict,
   {
     plugins: {
-      [PLUGIN_NAMES.JSXA11yX]: jsxA11yX,
+      "jsx-a11y-x": jsxA11yX,
     },
     rules: {
       ...jsxA11yX.configs.strict.rules,
-      [`${PLUGIN_NAMES.JSXA11yX}/anchor-has-content`]: [
-        SEVERITY_LEVELS.Error,
+      "jsx-a11y-x/anchor-has-content": [
+        "error",
         {
           components: ["Link", "NavLink"],
         },
