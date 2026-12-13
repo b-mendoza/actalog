@@ -48,3 +48,9 @@ declare const facade: typeof bridge;
   const local = vi.fn<(request: Request) => void>();
   void local.mock.calls[0]![0].json();
 }
+
+import type * as typeBridge from "../support/reexports.ts";
+// @ts-expect-error TS1361: A type-only namespace is not a runtime import.
+const { vi }: typeof bridge = typeBridge;
+const typed = vi.fn<(request: Request) => void>();
+void typed.mock.calls[0]![0].json();
