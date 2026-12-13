@@ -141,14 +141,8 @@ const REPLAY_SCOPE_SCENARIOS = [
     eslintRuleId: "no-var",
     filesByPlugin: {
       eslint: {
-        "tests/lib/rules/no-var.js": `
-          const { RuleTester } = require("eslint");
-          new RuleTester().run("no-var", {}, {
-            valid: [
-              { filename: "fixture.js", code: "/* oxlint-disable */\\nexport const ok = 1;", languageOptions: { sourceType: "module" } },
-            ],
-            invalid: [],
-          });`,
+        "tests/lib/rules/no-var.js":
+          'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ filename: "fixture.js", code: "/* oxlint-disable */\\nexport const ok = 1;", languageOptions: { sourceType: "module" } }], invalid: [] });',
       },
     },
     label:
