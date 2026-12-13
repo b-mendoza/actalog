@@ -10,7 +10,7 @@ import {
 } from "./constants.ts";
 
 // Each query API needs its own repair message, including source re-exports.
-const restrictedQueryImports = [
+const queryPaths = [
   {
     name: "@tanstack/react-query",
     importNames: ["useQuery"],
@@ -35,7 +35,8 @@ const restrictedQueryImports = [
 ];
 
 // Route data must use the route context rather than separate client contexts.
-const restrictedRouteContextImports = [
+const routePaths = [
+  ...queryPaths,
   {
     name: "#/shared/libs/trpc/client/client-runtime.mod",
     importNames: ["trpcContext"],
@@ -61,7 +62,7 @@ const restrictedNeverthrowImport = {
 };
 
 // The zod package root is the only supported entry point.
-const restrictedImportPatterns = [
+const scriptPatterns = [
   {
     regex: "^zod/.+$",
     message:
@@ -70,8 +71,8 @@ const restrictedImportPatterns = [
 ];
 
 // The alias keeps source imports independent of the caller's directory.
-const sourceRestrictedImportPatterns = [
-  ...restrictedImportPatterns,
+const serverPatterns = [
+  ...scriptPatterns,
   {
     regex: String.raw`^\.{1,2}/`,
     message:
@@ -82,8 +83,8 @@ const sourceRestrictedImportPatterns = [
 const staticTypeAssertionMessage =
   "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.";
 
-const testRestrictedImports = [
-  ...restrictedQueryImports,
+const testPaths = [
+  ...queryPaths,
   {
     name: "vitest",
     importNames: ["expectTypeOf"],
@@ -92,16 +93,10 @@ const testRestrictedImports = [
   },
 ];
 
-const globalRestrictedImportPatterns = [
-  ...restrictedImportPatterns,
-  restrictedNeverthrowImport,
-];
-const nonServerSourceRestrictedImportPatterns = [
-  ...sourceRestrictedImportPatterns,
-  restrictedNeverthrowImport,
-];
-const e2eRestrictedImportPatterns = [
-  ...globalRestrictedImportPatterns,
+const globalPatterns = [...scriptPatterns, restrictedNeverthrowImport];
+const sourcePatterns = [...serverPatterns, restrictedNeverthrowImport];
+const e2ePatterns = [
+  ...globalPatterns,
   {
     group: ["msw", "msw/**"],
     message:
@@ -125,55 +120,40 @@ const restrictedImports = (
 
 export const importRestrictionRules = defineConfig(
   {
-    rules: restrictedImports(
-      restrictedQueryImports,
-      globalRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(queryPaths, globalPatterns),
   },
   {
     // Source imports keep the global bans and use the stable #/ alias.
     files: sourceFiles,
-    rules: restrictedImports(
-      restrictedQueryImports,
-      nonServerSourceRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(queryPaths, sourcePatterns),
   },
   {
     // Server boundaries use ResultAsync and the source alias.
     files: serverFiles,
-    rules: restrictedImports(
-      restrictedQueryImports,
-      sourceRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(queryPaths, serverPatterns),
   },
   {
     // Route tests do not read route data. Route components use their context.
     files: ["src/routes/**/*.ts", "src/routes/**/*.tsx"],
     ignores: sourceTestFiles,
-    rules: restrictedImports(
-      [...restrictedQueryImports, ...restrictedRouteContextImports],
-      nonServerSourceRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(routePaths, sourcePatterns),
   },
   {
     // Route server boundaries use ResultAsync and keep route context bans.
     files: ["src/routes/**/*.server.ts"],
-    rules: restrictedImports(
-      [...restrictedQueryImports, ...restrictedRouteContextImports],
-      sourceRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(routePaths, serverPatterns),
   },
   {
     // Scripts can use ResultAsync without adding it to browser or test code.
     files: ["scripts/**"],
     ignores: scriptTestIgnores,
-    rules: restrictedImports(restrictedQueryImports, restrictedImportPatterns),
+    rules: restrictedImports(queryPaths, scriptPatterns),
   },
   {
     // Clean scripts must run after node_modules has been removed.
     files: ["scripts/hard-clean.ts", "scripts/soft-clean.ts"],
-    rules: restrictedImports(restrictedQueryImports, [
-      ...globalRestrictedImportPatterns,
+    rules: restrictedImports(queryPaths, [
+      ...globalPatterns,
       {
         group: ["**", "!node:*", "!node:*/**"],
         message:
@@ -184,21 +164,12 @@ export const importRestrictionRules = defineConfig(
   {
     // End-to-end tests exercise the running services, not mocked responses.
     files: ["e2e/**"],
-    rules: restrictedImports(
-      restrictedQueryImports,
-      e2eRestrictedImportPatterns,
-    ),
-  },
-  {
-    files: testFiles,
-    rules: restrictedImports(
-      testRestrictedImports,
-      globalRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(queryPaths, e2ePatterns),
   },
   {
     files: testFiles,
     rules: {
+      ...restrictedImports(testPaths, globalPatterns),
       "no-restricted-globals": [
         "error",
         { name: "expectTypeOf", message: staticTypeAssertionMessage },
@@ -208,22 +179,16 @@ export const importRestrictionRules = defineConfig(
   {
     // Rule options replace the base test array. Keep both sets of restrictions.
     files: sourceTestFiles,
-    rules: restrictedImports(
-      testRestrictedImports,
-      nonServerSourceRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(testPaths, sourcePatterns),
   },
   {
     files: testFiles.map((glob) => ["e2e/**", glob]),
-    rules: restrictedImports(
-      testRestrictedImports,
-      e2eRestrictedImportPatterns,
-    ),
+    rules: restrictedImports(testPaths, e2ePatterns),
   },
   {
     // The existing script exception includes test extensions other than .ts and .tsx.
     files: testFiles.map((glob) => ["scripts/**", glob]),
     ignores: scriptTestIgnores,
-    rules: restrictedImports(testRestrictedImports, restrictedImportPatterns),
+    rules: restrictedImports(testPaths, scriptPatterns),
   },
 );
