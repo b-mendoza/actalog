@@ -9,6 +9,7 @@ import * as z from "zod";
 import { SEVERITY_LEVELS } from "./constants.ts";
 import ESLINT_ONLY_RULES from "./eslint-only-rules.json" with { type: "json" };
 import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
+import { CONFIG_LOAD_TIMEOUT_MS } from "./syntax-linter.ts";
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
 const rulesSchema = z.looseObject({});
@@ -28,7 +29,6 @@ const oxlintConfigText = readFileSync(
 );
 const oxlintConfig = oxlintConfigSchema.parse(JSON.parse(oxlintConfigText));
 const linter = new ESLint({ cwd: frontendDirectory });
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 
 type EslintOwner = [nativeRule: string, eslintRule: string, file: string];
 
