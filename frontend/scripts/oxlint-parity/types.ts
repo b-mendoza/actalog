@@ -169,9 +169,6 @@ export const mergeRecordLayers = (
   return merged == null ? undefined : parseJsonRecord(merged);
 };
 
-export const UNSUPPORTED_OPTIONS_CAPTURE_REASON =
-  "RuleTester case options cannot be represented losslessly in JSON";
-
 const isPlainJsonPrimitive = (value: unknown): boolean =>
   (value !== undefined && value == null) ||
   typeof value === "boolean" ||
