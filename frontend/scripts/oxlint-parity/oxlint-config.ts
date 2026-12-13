@@ -72,16 +72,6 @@ export const canonicalizeOptions = (options: readonly unknown[]): string =>
     ),
   );
 
-export const doesMatchConfiguredOptions = (
-  configuredOptions: ReadonlyArray<readonly unknown[]>,
-  caseOptions: readonly unknown[],
-): boolean => {
-  const target = canonicalizeOptions(caseOptions);
-  return configuredOptions.some(
-    (candidate) => canonicalizeOptions(candidate) === target,
-  );
-};
-
 const mapOxlintRuleToPlugin = (
   oxlintRuleId: string,
 ): Pick<EnabledNativeRule, "eslintRuleId" | "plugin" | "shortName"> | null => {
