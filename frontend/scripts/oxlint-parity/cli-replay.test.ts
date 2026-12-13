@@ -27,15 +27,8 @@ const WRONG_EXPECTATION_NO_VAR_FILES = {
 };
 const FINAL_DEDUP_CUSTOM_PARSER_FILES = {
   eslint: {
-    "tests/lib/rules/no-var.js": `
-      const { RuleTester } = require("eslint");
-      new RuleTester().run("no-var", {}, {
-        valid: [
-          { code: "const ok = 1;", languageOptions: { parser: { parse() { return {}; } } } },
-          { code: "const ok = 1;", languageOptions: { ecmaVersion: 2015 } },
-        ],
-        invalid: [],
-      });`,
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const ok = 1;", languageOptions: { parser: { parse() { return {}; } } } }, { code: "const ok = 1;", languageOptions: { ecmaVersion: 2015 } }], invalid: [] });',
   },
 };
 const NO_REDECLARE_FILES = {
