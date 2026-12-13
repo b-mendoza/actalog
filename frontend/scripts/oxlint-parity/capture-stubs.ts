@@ -188,10 +188,8 @@ export const createRuleTestCaseFunctions = (defaultOptions = {}) => ({
 });
 `;
 
-export const createImportXPluginStubSource = (): string => `
-const tsParser = { ${PARSER_MARKER_KEY}: "ts", meta: { name: "typescript-eslint/parser" } };
-const customParser = { ${PARSER_MARKER_KEY}: "custom" };
-const standardParser = { ${PARSER_MARKER_KEY}: "standard", meta: { name: "espree" } };
+export const createImportXPluginStubSource =
+  (): string => `${ESM_PARSER_DECLARATIONS}
 
 export const cjsRequire = (specifier) => {
   const id = String(specifier);
