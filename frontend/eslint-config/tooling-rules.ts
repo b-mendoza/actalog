@@ -21,8 +21,7 @@ export const toolingRules = defineConfig(
     files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     ignores: ["src/**"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-cwd-relative-recursive-rm`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/no-cwd-relative-recursive-rm": "error",
     },
   },
   {
