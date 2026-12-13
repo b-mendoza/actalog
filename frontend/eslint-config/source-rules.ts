@@ -167,15 +167,17 @@ export const sourceRules = defineConfig(
   },
   {
     files: ["**/*.{ts,tsx,mts,cts}", "scripts/**/*.{js,jsx,mjs,cjs}"],
-    // @ts-expect-error TS2322: The typed plugin rule context includes legacy members that the ESLint 10 context lacks.
     plugins: {
-      [PLUGIN_NAMES.Neverthrow]: {
+      neverthrow: {
         ...neverthrow,
-        rules: { "must-use-result": mustUseResult },
+        rules: {
+          // @ts-expect-error TS2322: The typed plugin rule context includes legacy members that the ESLint 10 context lacks.
+          "must-use-result": mustUseResult,
+        },
       },
     },
     rules: {
-      [`${PLUGIN_NAMES.Neverthrow}/must-use-result`]: SEVERITY_LEVELS.Error,
+      "neverthrow/must-use-result": "error",
     },
   },
   {
