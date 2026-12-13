@@ -135,7 +135,6 @@ export const policyConfigs = defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
         tsconfigRootDir: path.join(import.meta.dirname, ".."),
       },
     },
