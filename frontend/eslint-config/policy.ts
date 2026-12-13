@@ -90,14 +90,13 @@ export const policyConfigs = defineConfig(
   eslintPluginZod.configs.stylistic,
   {
     plugins: {
-      [PLUGIN_NAMES.Regexp]: regexp,
+      regexp,
     },
     rules: {
       // These checks prevent misleading captures and ineffective regex operations.
-      [`${PLUGIN_NAMES.Regexp}/no-misleading-capturing-group`]:
-        SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Regexp}/no-useless-assertions`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Regexp}/no-missing-g-flag`]: SEVERITY_LEVELS.Error,
+      "regexp/no-misleading-capturing-group": "error",
+      "regexp/no-useless-assertions": "error",
+      "regexp/no-missing-g-flag": "error",
     },
   },
   {
