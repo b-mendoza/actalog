@@ -3,9 +3,9 @@ import path from "node:path";
 
 import * as z from "zod";
 
+import { canonicalizeOptions } from "./case-identity.ts";
 import { hasInstalledEslintRule } from "./eslint-runner.ts";
 import type { CapturedCase, PluginAdapterId } from "./types.ts";
-import { sortKeysDeep } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const OXLINTRC_PATH = path.join(FRONTEND_DIRECTORY, ".oxlintrc.json");
@@ -64,13 +64,6 @@ export interface EnabledNativeRule {
   readonly plugin: PluginAdapterId;
   readonly shortName: string;
 }
-
-export const canonicalizeOptions = (options: readonly unknown[]): string =>
-  JSON.stringify(
-    sortKeysDeep(options, (left, right) =>
-      STRING_COLLATOR.compare(left, right),
-    ),
-  );
 
 const mapOxlintRuleToPlugin = (
   oxlintRuleId: string,

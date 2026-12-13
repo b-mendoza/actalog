@@ -170,28 +170,6 @@ export const mergeRecordLayers = (
   return merged == null ? undefined : parseJsonRecord(merged);
 };
 
-export const sortKeysDeep = (
-  value: unknown,
-  compareKeys: (left: string, right: string) => number,
-): unknown => {
-  if (Array.isArray(value)) {
-    return value.map((item) => sortKeysDeep(item, compareKeys));
-  }
-  if (isRecord(value)) {
-    const sorted: Record<string, unknown> = {};
-    const entries = Object.entries(value).toSorted(([left], [right]) =>
-      compareKeys(left, right),
-    );
-    for (const [key, item] of entries) {
-      if (item !== undefined) {
-        sorted[key] = sortKeysDeep(item, compareKeys);
-      }
-    }
-    return sorted;
-  }
-  return value;
-};
-
 export const UNSUPPORTED_OPTIONS_CAPTURE_REASON =
   "RuleTester case options cannot be represented losslessly in JSON";
 
