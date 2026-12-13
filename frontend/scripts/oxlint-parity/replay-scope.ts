@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { CapturedCase } from "./types.ts";
+import type { CapturedCase, ObservedPlainJsSourceMode } from "./types.ts";
 
 const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
   ".js",
@@ -15,6 +15,11 @@ const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
 
 const TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 const JSX_EXTENSIONS = new Set([".jsx", ".tsx"]);
+
+export interface FixtureTarget {
+  readonly initialMode?: ObservedPlainJsSourceMode;
+  readonly relativePath: string;
+}
 
 interface LanguageFlags {
   readonly isJsx: boolean;
@@ -143,6 +148,74 @@ export const sanitizeRelativeFixturePath = (
     segments[segments.length - 1] = `${last}${unknownExtensionSuffix}`;
   }
   return segments.join("/");
+};
+
+export const resolveTypedFixture = (testCase: CapturedCase): FixtureTarget => ({
+  relativePath: sanitizeRelativeFixturePath(
+    testCase.filename,
+    testCase.jsx === true ? "case.tsx" : "case.ts",
+    ".ts",
+  ),
+});
+
+const resolvePlainJsSuffix = (
+  sourceType: CapturedCase["sourceType"],
+  isUnnamed: boolean,
+): string => {
+  const effective = isUnnamed ? (sourceType ?? "module") : sourceType;
+  if (effective === "commonjs") {
+    return ".cjs";
+  }
+  return effective === "module" ? ".mjs" : ".js";
+};
+
+const resolveOxlintSuffix = (
+  testCase: CapturedCase,
+  defaults: LanguageFlags,
+  isTypeAware: boolean,
+): string => {
+  if (isTypeAware || defaults.isTs) {
+    return defaults.isJsx ? ".tsx" : ".ts";
+  }
+  if (defaults.isJsx) {
+    return ".jsx";
+  }
+  const isUnnamed = testCase.filename == null || testCase.filename.length === 0;
+  return resolvePlainJsSuffix(testCase.sourceType, isUnnamed);
+};
+
+const resolveInitialSourceMode = (
+  relativePath: string,
+): ObservedPlainJsSourceMode | undefined => {
+  const extension = path.extname(relativePath);
+  if (extension === ".mjs") {
+    return "module";
+  }
+  if (extension === ".cjs") {
+    return "commonjs";
+  }
+  return extension === ".js" ? "missing" : undefined;
+};
+
+export const resolveOxlintFixture = (
+  testCase: CapturedCase,
+  eslintRuleId: string,
+  isTypeAware: boolean,
+): FixtureTarget => {
+  const defaults = languageDefaults(eslintRuleId, testCase);
+  const suffix = resolveOxlintSuffix(testCase, defaults, isTypeAware);
+  const stem = eslintRuleId.startsWith("vitest/") ? "case.test" : "case";
+  const relativePath = sanitizeRelativeFixturePath(
+    testCase.filename,
+    `${stem}${suffix}`,
+    suffix,
+  );
+  const rawFlags = addRawExtensionFlags(defaults, testCase.filename);
+  const isPlainJs = !isTypeAware && !rawFlags.isTs && !rawFlags.isJsx;
+  const initialMode = isPlainJs
+    ? resolveInitialSourceMode(relativePath)
+    : undefined;
+  return initialMode == null ? { relativePath } : { initialMode, relativePath };
 };
 
 export const hasMixedCaseKnownExtension = (

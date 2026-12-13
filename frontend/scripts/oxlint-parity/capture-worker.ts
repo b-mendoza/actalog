@@ -241,7 +241,6 @@ const runCaptureWorker = async (): Promise<void> => {
   const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
   const state: CaptureState = {
     cases: [],
-    failures: [],
     ...(realSourceRoot != null && { realSourceRoot }),
     sourceRoot: input.sourceRoot,
   };
@@ -270,9 +269,7 @@ const runCaptureWorker = async (): Promise<void> => {
     hooks.deregister();
   }
 
-  process.stdout.write(
-    JSON.stringify({ cases: state.cases, failures: state.failures }),
-  );
+  process.stdout.write(JSON.stringify(state.cases));
 };
 
 await runCaptureWorker();

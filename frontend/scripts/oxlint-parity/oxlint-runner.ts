@@ -17,16 +17,9 @@ import {
   buildSourceModeOxlintConfig,
   isSourceModeDiagnostic,
   parseSourceModeMessage,
-  planPlainJsSourceMode,
-  sanitizeOxlintRelativeFilename,
 } from "./oxlint-source-mode.ts";
-import { isPlainJsSourceModeCase } from "./replay-scope.ts";
-import type {
-  NonEmptyCapturedCases,
-  ObservedPlainJsSourceMode,
-  OxlintCaseOutcome,
-  OxlintCaseVerdict,
-} from "./types.ts";
+import { resolveOxlintFixture } from "./replay-scope.ts";
+import type { NonEmptyCapturedCases, OxlintCaseOutcome } from "./types.ts";
 
 const BIN_DIRECTORY = path.resolve(
   import.meta.dirname,
@@ -52,10 +45,8 @@ type OxlintDiagnostic = z.output<typeof oxlintDiagnosticSchema>;
 export interface OxlintGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly compilerOptions?: Readonly<Record<string, unknown>>;
-  readonly defaultTs?: boolean;
-  readonly eslintRuleId?: string;
+  readonly eslintRuleId: string;
   readonly oxlintBin?: string;
-  readonly oxlintRuleId: string;
   readonly typeAware: boolean;
 }
 
@@ -68,14 +59,6 @@ export type OxlintGroupResult =
       readonly errorMessage: string;
       readonly status: "unsupported-option";
     };
-
-interface OxlintRowState {
-  readonly caseDirectoryName: string;
-  readonly needsMarker: boolean;
-  readonly observedSourceMode: ObservedPlainJsSourceMode | undefined;
-  readonly relativePath: string;
-  readonly verdict: OxlintCaseVerdict;
-}
 
 interface OxlintExecution {
   readonly exitCode: number | null;
@@ -107,17 +90,14 @@ const isRuleConfigFailure = (detail: string): boolean =>
 const handleOxlintFailure = (
   execution: OxlintExecution,
   oxlintRuleId: string,
-): OxlintGroupResult => {
+): null => {
   const detail = `${execution.stdout}\n${execution.stderr}`.trim();
   if (
     execution.signal == null &&
     execution.exitCode === 1 &&
     isRuleConfigFailure(detail)
   ) {
-    return {
-      errorMessage: detail,
-      status: "unsupported-option",
-    };
+    return null;
   }
   const termination =
     execution.signal == null
@@ -129,79 +109,72 @@ const handleOxlintFailure = (
   );
 };
 
-const applyRowDiagnostic = (
-  rowState: OxlintRowState,
+const applyDiagnostic = (
+  outcome: OxlintCaseOutcome,
+  canObserveMarker: boolean,
   diagnostic: OxlintDiagnostic,
-): OxlintRowState => {
+): OxlintCaseOutcome => {
   if (isSourceModeDiagnostic(diagnostic.code)) {
-    const mode = rowState.needsMarker
+    const mode = canObserveMarker
       ? parseSourceModeMessage(diagnostic.message)
       : null;
-    return mode == null ? rowState : { ...rowState, observedSourceMode: mode };
+    return mode == null ? outcome : { ...outcome, observedSourceMode: mode };
   }
   if (diagnostic.code == null || diagnostic.code.length === 0) {
-    return { ...rowState, verdict: "parse-error" };
+    return { ...outcome, verdict: "parse-error" };
   }
-  return rowState.verdict === "parse-error"
-    ? rowState
-    : { ...rowState, verdict: "report" };
+  return outcome.verdict === "parse-error"
+    ? outcome
+    : { ...outcome, verdict: "report" };
 };
 
 const collectOxlintOutcomes = (
   diagnostics: readonly OxlintDiagnostic[],
-  rowStates: readonly OxlintRowState[],
   workspace: FixtureWorkspace,
 ): readonly OxlintCaseOutcome[] => {
-  const nextRowStates = [...rowStates];
+  const outcomes: OxlintCaseOutcome[] = workspace.rows.map((row) =>
+    row.initialMode == null
+      ? { verdict: "clean" }
+      : { observedSourceMode: row.initialMode, verdict: "clean" },
+  );
   for (const diagnostic of diagnostics) {
     if (diagnostic.filename == null) {
       continue;
     }
     const row = workspace.resolveRow(diagnostic.filename);
-    const current = row == null ? undefined : nextRowStates[row.index];
+    const current = row == null ? undefined : outcomes[row.index];
     if (row != null && current != null) {
-      nextRowStates[row.index] = applyRowDiagnostic(current, diagnostic);
+      outcomes[row.index] = applyDiagnostic(
+        current,
+        row.initialMode === "missing",
+        diagnostic,
+      );
     }
   }
-  return nextRowStates.map((rowState) => ({
-    ...(rowState.observedSourceMode != null && {
-      observedSourceMode: rowState.observedSourceMode,
-    }),
-    verdict: rowState.verdict,
-  }));
+  return outcomes;
 };
 
 const parseOxlintExecution = (
   execution: OxlintExecution,
-  context: {
-    readonly oxlintRuleId: string;
-    readonly rowStates: readonly OxlintRowState[];
-    readonly workspace: FixtureWorkspace;
-  },
-): OxlintGroupResult => {
+  oxlintRuleId: string,
+  workspace: FixtureWorkspace,
+): readonly OxlintCaseOutcome[] | null => {
   const trimmed = execution.stdout.trim();
   const hasNormalExit =
     execution.signal == null &&
     (execution.exitCode === 0 || execution.exitCode === 1);
   if (!hasNormalExit || !trimmed.startsWith("{")) {
-    return handleOxlintFailure(execution, context.oxlintRuleId);
+    return handleOxlintFailure(execution, oxlintRuleId);
   }
 
   const parsed = oxlintOutputSchema.parse(JSON.parse(trimmed));
-  if (parsed.number_of_files !== context.rowStates.length) {
+  if (parsed.number_of_files !== workspace.rows.length) {
     throw new Error(
-      `Oxlint runner failed for ${context.oxlintRuleId}: Oxlint linted ${String(parsed.number_of_files)} of ${String(context.rowStates.length)} staged fixture files`,
+      `Oxlint runner failed for ${oxlintRuleId}: Oxlint linted ${String(parsed.number_of_files)} of ${String(workspace.rows.length)} staged fixture files`,
     );
   }
 
-  return {
-    outcomes: collectOxlintOutcomes(
-      parsed.diagnostics,
-      context.rowStates,
-      context.workspace,
-    ),
-    status: "ok",
-  };
+  return collectOxlintOutcomes(parsed.diagnostics, workspace);
 };
 
 const runOxlintProcess = async (
@@ -242,46 +215,22 @@ const runOxlintProcess = async (
 
 export const runOxlintOnGroup = async (
   input: OxlintGroupInput,
-): Promise<OxlintGroupResult> => {
+): Promise<readonly OxlintCaseOutcome[] | null> => {
   const [firstCase] = input.cases;
   const oxlintRuleId = firstCase.rule;
   const slashIndex = oxlintRuleId.indexOf("/");
-  const isDefaultTs = input.defaultTs === true;
-  const eslintRuleId = input.eslintRuleId ?? input.oxlintRuleId;
   const workspace = await createFixtureWorkspace({
     cases: input.cases,
     ...(input.compilerOptions != null && {
       compilerOptions: input.compilerOptions,
     }),
     prefix: "oxlint-parity-run-",
-    resolveRelativePath: (testCase) =>
-      sanitizeOxlintRelativeFilename(testCase, {
-        isDefaultTs,
-        isTypeAware: input.typeAware,
-      }),
+    resolveFixture: (testCase) =>
+      resolveOxlintFixture(testCase, input.eslintRuleId, input.typeAware),
     typeAware: input.typeAware,
   });
 
   try {
-    const rowStates: OxlintRowState[] = workspace.rows.map((row) => {
-      const plan = planPlainJsSourceMode({
-        isPlainJsEligible:
-          !isDefaultTs &&
-          isPlainJsSourceModeCase(row.testCase, {
-            eslintRuleId,
-            isTypeAware: input.typeAware,
-          }),
-        relativePath: row.relativePath,
-      });
-      return {
-        caseDirectoryName: row.caseDirectoryName,
-        needsMarker: plan.needsMarker,
-        observedSourceMode: plan.initialMode,
-        relativePath: row.relativePath,
-        verdict: "clean",
-      };
-    });
-
     const normalizedGlobals = normalizeRuleGlobals(firstCase.globals);
     const normalizedSettings = normalizeOxlintSettings(firstCase.settings);
     const configObject = {
@@ -293,7 +242,7 @@ export const runOxlintOnGroup = async (
         [oxlintRuleId]: buildErrorRuleEntry(firstCase.options),
       },
       ...(normalizedSettings != null && { settings: normalizedSettings }),
-      ...buildSourceModeOxlintConfig(rowStates),
+      ...buildSourceModeOxlintConfig(workspace.rows),
     };
 
     const configPath = path.join(workspace.directory, ".oxlintrc.json");
@@ -304,11 +253,7 @@ export const runOxlintOnGroup = async (
       workspace.directory,
       input,
     );
-    return parseOxlintExecution(execution, {
-      oxlintRuleId: input.oxlintRuleId,
-      rowStates,
-      workspace,
-    });
+    return parseOxlintExecution(execution, oxlintRuleId, workspace);
   } finally {
     await workspace.cleanup();
   }

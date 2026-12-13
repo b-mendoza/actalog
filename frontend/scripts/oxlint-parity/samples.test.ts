@@ -120,19 +120,16 @@ describe("known Oxlint parity samples", () => {
       const oxlintGroup = await runOxlintOnGroup({
         cases: [testCase],
         eslintRuleId: sample.eslintRule,
-        oxlintRuleId: sample.oxlintRule,
         typeAware: false,
       });
 
-      const expectedOutcome =
-        sample.expectedOxlint === "unsupported-option"
-          ? { status: "unsupported-option" }
-          : { outcomes: [{ verdict: "clean" }], status: "ok" };
+      const expectedVerdicts =
+        sample.expectedOxlint === "unsupported-option" ? null : ["clean"];
 
       expect(
-        oxlintGroup,
+        oxlintGroup?.map((outcome) => outcome.verdict) ?? null,
         `Unexpected Oxlint outcome for ${sample.oxlintRule} on sample ${sample.id}`,
-      ).toMatchObject(expectedOutcome);
+      ).toEqual(expectedVerdicts);
     },
   );
 });

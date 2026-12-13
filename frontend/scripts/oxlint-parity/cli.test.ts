@@ -7,8 +7,7 @@ import path from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { getAdapterById, shouldSkipImportCase } from "./adapters.ts";
-import { formatParityOutput, loadAcceptedDifferences } from "./comparator.ts";
-import type { ParityRunOutput } from "./engine.ts";
+import { loadAcceptedDifferences } from "./comparator.ts";
 import { runParityHarness } from "./engine.ts";
 import { runEslintOnCase } from "./eslint-runner.ts";
 import {
@@ -16,24 +15,24 @@ import {
   parseEnabledNativeRules,
 } from "./oxlint-config.ts";
 import {
+  clean,
   createOxlintLauncher,
   createTemporaryDirectory,
+  observeReplay,
   runInProcessParity,
 } from "./parity-test-helpers.ts";
 import { captureFromFiles } from "./recorder.ts";
 import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
+import type { CapturedCase } from "./types.ts";
 
 // Several tests run real capture workers and linters as child processes.
 const PARITY_TEST_TIMEOUT_MS = 30_000;
 vi.setConfig({ testTimeout: PARITY_TEST_TIMEOUT_MS });
 
 const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
+const STRING_COLLATOR = new Intl.Collator("en");
 const REACT_HOOKS_PIN = 11;
-const EXPECTED_PAIR_COUNT = 2;
-const ANCHOR_UPSTREAM_CASE_COUNT = 2;
-const ANCHOR_FOCUSED_CASE_COUNT = 4;
-const ANCHOR_TOTAL_COMPARED_COUNT =
-  ANCHOR_UPSTREAM_CASE_COUNT + ANCHOR_FOCUSED_CASE_COUNT;
+const PAIR_COUNT = 2;
 const NO_VAR_CONFIG = { "no-var": "error" };
 const GLOBAL_RETURN_RULE_SOURCE =
   'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script", parserOptions: { ecmaFeatures: { globalReturn: true } } } }).run("no-implicit-globals", {}, { valid: ["var foo = 1;"], invalid: [{ code: "var foo = 1;", languageOptions: { parserOptions: { ecmaFeatures: { globalReturn: false } } }, errors: [{ message: "var" }] }] });';
@@ -54,14 +53,21 @@ const REACT_HOOKS_MAPPING_ENTRIES = [
   ["immutability", "ReactCompilerRuleTypescript-test.ts"],
   ["rules-of-hooks", "ESLintRulesOfHooks-test.js"],
 ] as const;
+const EXPECTED_FOCUSED_HASHES = [
+  "e20eb90c3c0d0a60",
+  "c6ed76fdce3ec061",
+  "efe400aed4faff7a",
+  "3b979e9b03c1b234",
+];
 
-const requireRuleResult = (report: ParityRunOutput, ruleId: string) => {
-  const result = report.ruleResults.find(
-    (item) => item.oxlintRuleId === ruleId,
-  );
-  expect.assert(result != null);
-  return result;
-};
+const sortStrings = (values: readonly string[]) =>
+  values.toSorted((left, right) => STRING_COLLATOR.compare(left, right));
+const fieldOf =
+  <TKey extends keyof CapturedCase>(key: TKey) =>
+  (cases: readonly CapturedCase[]) =>
+    cases.map((item) => item[key]);
+const globalReturnOf = (cases: readonly CapturedCase[]) =>
+  cases.map(({ globalReturn, kind }) => [kind, globalReturn]);
 
 describe("oxlint-parity engine and configuration", () => {
   it("loads enabled comparable rules from .oxlintrc.json and omits native-only rules", () => {
@@ -112,7 +118,7 @@ describe("oxlint-parity engine and configuration", () => {
     );
   });
 
-  it("discovers nested-only TypeScript tests in sorted order, captures them in parity, and maps React Hooks rule files", async () => {
+  it("discovers nested-only TypeScript tests in sorted order, compares them in parity, and maps React Hooks rule files", async () => {
     const tsAdapter = getAdapterById("typescript-eslint");
     const reactHooksAdapter = getAdapterById("react-hooks");
     expect.assert(tsAdapter != null && reactHooksAdapter != null);
@@ -155,6 +161,7 @@ describe("oxlint-parity engine and configuration", () => {
       [],
     ]);
 
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: {
         "typescript-eslint": {
@@ -164,18 +171,14 @@ describe("oxlint-parity engine and configuration", () => {
       },
       rules: { "typescript/no-explicit-any": "error" },
     });
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      {
-        captured: EXPECTED_PAIR_COUNT,
-        compared: EXPECTED_PAIR_COUNT,
-        plugin: "typescript-eslint",
-        skipped: 0,
-      },
+
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(PAIR_COUNT);
+    expect(observed.compared.map(({ code, rule }) => [rule, code])).toEqual([
+      ["typescript/no-explicit-any", "const x: number = 1;"],
+      ["typescript/no-explicit-any", "const x: any = 1;"],
     ]);
-    expect(
-      requireRuleResult(report, "typescript/no-explicit-any").findings,
-    ).toEqual([]);
   });
 
   it("fails a full run with actual 0 when a pinned plugin has no enabled rules", async () => {
@@ -184,18 +187,13 @@ describe("oxlint-parity engine and configuration", () => {
       rules: [],
     });
 
-    expect(report.evaluation.shouldFail).toBe(true);
-    expect(report.evaluation.pinnedCountDrops).toContainEqual({
-      actual: 0,
-      expected: REACT_HOOKS_PIN,
-      plugin: "react-hooks",
-    });
-    expect(formatParityOutput(report.evaluation)).toContain(
+    expect(report.shouldFail).toBe(true);
+    expect(report.text.split("\n")).toContain(
       `PINNED DROP: react-hooks captured 0 < pinned ${String(REACT_HOOKS_PIN)}`,
     );
   });
 
-  it("compares four focused anchor cases with and without upstream files and reports zero-coverage rules", async () => {
+  it("compares four focused anchor cases with upstream and reports zero-coverage rules in a combined run", async () => {
     const anchorRule = loadEnabledNativeRules().find(
       (rule) => rule.oxlintRuleId === "jsx-a11y/anchor-has-content",
     );
@@ -206,6 +204,7 @@ describe("oxlint-parity engine and configuration", () => {
       "jsx-a11y/anchor-has-content": ["error", ...anchorOptions],
     };
 
+    const read = observeReplay();
     const withUpstream = await runInProcessParity({
       filesByPlugin: {
         "jsx-a11y-x": {
@@ -215,55 +214,67 @@ describe("oxlint-parity engine and configuration", () => {
       },
       rules: anchorConfig,
     });
-    expect(withUpstream.pluginCoverage).toEqual([
-      {
-        captured: ANCHOR_UPSTREAM_CASE_COUNT,
-        compared: ANCHOR_TOTAL_COMPARED_COUNT,
-        plugin: "jsx-a11y-x",
-        skipped: 0,
-      },
+    const upstream = read();
+    expect(withUpstream).toEqual(clean(0));
+    expect(upstream.raw).toHaveLength(PAIR_COUNT);
+    expect(upstream.groups.map(fieldOf("code"))).toEqual([
+      ["<a>Text</a>;", "<a />;"],
+      [
+        "<Link />",
+        "<Link>Content</Link>",
+        "<NavLink />",
+        "<NavLink>Content</NavLink>",
+      ],
     ]);
-    const anchorResult = requireRuleResult(
-      withUpstream,
-      "jsx-a11y/anchor-has-content",
+    expect(fieldOf("kind")(upstream.groups[1] ?? [])).toEqual([
+      "invalid",
+      "valid",
+      "invalid",
+      "valid",
+    ]);
+    expect(fieldOf("caseHash")(upstream.groups[1] ?? [])).toEqual(
+      EXPECTED_FOCUSED_HASHES,
     );
-    expect(anchorResult.matchingOptionComparedCount).toBe(
-      ANCHOR_FOCUSED_CASE_COUNT,
+    expect(sortStrings(fieldOf("caseHash")(upstream.compared))).toEqual(
+      sortStrings([
+        ...fieldOf("caseHash")(upstream.raw),
+        ...EXPECTED_FOCUSED_HASHES,
+      ]),
     );
-    expect(anchorResult.comparedCount).toBe(ANCHOR_TOTAL_COMPARED_COUNT);
-    expect(anchorResult.findings).toEqual([]);
-    expect(withUpstream.evaluation.zeroMatchingOptionCoverageRules).toEqual([]);
 
-    const withoutUpstream = await runInProcessParity({ rules: anchorConfig });
-    expect(withoutUpstream.pluginCoverage).toEqual([
-      {
-        captured: 0,
-        compared: ANCHOR_FOCUSED_CASE_COUNT,
-        plugin: "jsx-a11y-x",
-        skipped: 0,
-      },
-    ]);
+    const combinedRules = {
+      ...anchorConfig,
+      eqeqeq: ["error", "smart"],
+      "react/purity": "error",
+    };
     expect(
-      requireRuleResult(withoutUpstream, "jsx-a11y/anchor-has-content")
-        .matchingOptionComparedCount,
-    ).toBe(ANCHOR_FOCUSED_CASE_COUNT);
+      parseEnabledNativeRules({ rules: combinedRules }).map(
+        (rule) => rule.oxlintRuleId,
+      ),
+    ).toEqual(["eqeqeq", "jsx-a11y/anchor-has-content", "react/purity"]);
 
-    const eqeqeqReport = await runInProcessParity({
+    const combinedReport = await runInProcessParity({
       filesByPlugin: {
         eslint: {
           "tests/lib/rules/eqeqeq.js":
             'const { RuleTester } = require("eslint"); new RuleTester().run("eqeqeq", {}, { valid: [{ code: "a === b;", options: ["always"] }], invalid: [] });',
         },
       },
-      rules: { eqeqeq: ["error", "smart"] },
+      rules: combinedRules,
     });
-    expect(eqeqeqReport.evaluation.shouldFail).toBe(false);
-    expect(eqeqeqReport.evaluation.zeroMatchingOptionCoverageRules).toEqual([
-      "eqeqeq",
+    const combined = read();
+    expect(combinedReport).toEqual(clean(PAIR_COUNT));
+    expect(
+      combined.raw.map(({ code, options, rule }) => ({ code, options, rule })),
+    ).toEqual([{ code: "a === b;", options: ["always"], rule: "eqeqeq" }]);
+    expect(combined.groups.map(fieldOf("caseHash"))).toEqual([
+      ["5a1aeb3c6516de03"],
+      EXPECTED_FOCUSED_HASHES,
     ]);
-    expect(formatParityOutput(eqeqeqReport.evaluation)).toContain(
-      "Rules with zero matching-option coverage: 1",
-    );
+    expect(fieldOf("caseHash")(combined.compared)).toEqual([
+      "5a1aeb3c6516de03",
+      ...EXPECTED_FOCUSED_HASHES,
+    ]);
   });
 
   it("aborts and cleans up staging on a hard Oxlint runner error", async () => {
@@ -331,6 +342,7 @@ describe("oxlint-parity engine and configuration", () => {
       bytes,
     );
 
+    const read = observeReplay();
     const report = await runParityHarness({
       acceptedDifferences: { entries: [], pinnedCounts: { eslint: 1 } },
       prepareSource: async (entry) =>
@@ -341,17 +353,17 @@ describe("oxlint-parity engine and configuration", () => {
       rules: parseEnabledNativeRules({ rules: NO_VAR_CONFIG }),
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 1, compared: 1, plugin: "eslint", skipped: 0 },
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(1);
+    expect(fieldOf("code")(observed.compared)).toEqual([
+      "const originalCase = 1;",
     ]);
-    const ruleResult = requireRuleResult(report, "no-var");
-    expect(ruleResult.comparedCount).toBe(1);
-    expect(ruleResult.findings).toEqual([]);
     expect(await readdir(stagingRoot)).toEqual([]);
   });
 
-  it("keeps unsupported rule options as non-failing report entries", async () => {
+  it("keeps unsupported rule options as non-failing uncovered runs", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: {
         eslint: {
@@ -362,13 +374,17 @@ describe("oxlint-parity engine and configuration", () => {
       rules: NO_VAR_CONFIG,
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(
-      requireRuleResult(report, "no-var").unsupportedOptionGroups,
-    ).toHaveLength(1);
+    const observed = read();
+    expect(report).toEqual(clean(1));
+    expect(observed.groups.map(fieldOf("options"))).toEqual([
+      [[{ nonexistentParityOption: true }]],
+    ]);
+    expect(observed.outcomes).toEqual([null]);
+    expect(observed.compared).toEqual([]);
   });
 
   it("compares same-code cases that differ only in globals or settings", async () => {
+    const read = observeReplay();
     const globalsReport = await runInProcessParity({
       filesByPlugin: {
         eslint: {
@@ -378,17 +394,17 @@ describe("oxlint-parity engine and configuration", () => {
       },
       rules: { "no-implicit-globals": "error" },
     });
-    expect(globalsReport.pluginCoverage).toEqual([
-      {
-        captured: EXPECTED_PAIR_COUNT,
-        compared: EXPECTED_PAIR_COUNT,
-        plugin: "eslint",
-        skipped: 0,
-      },
+    const globalsObserved = read();
+    expect(globalsReport).toEqual(clean(0));
+    expect(globalsObserved.raw).toHaveLength(PAIR_COUNT);
+    expect(globalsObserved.groups.map(fieldOf("globals"))).toEqual([
+      [undefined],
+      [{ foo: "readonly" }],
     ]);
-    const globalsRule = requireRuleResult(globalsReport, "no-implicit-globals");
-    expect(globalsRule.comparedCount).toBe(EXPECTED_PAIR_COUNT);
-    expect(globalsRule.findings).toEqual([]);
+    expect(sortStrings(fieldOf("caseHash")(globalsObserved.compared))).toEqual([
+      "273bde2d6f84441b",
+      "485122a5ac318afc",
+    ]);
 
     const settingsReport = await runInProcessParity({
       filesByPlugin: {
@@ -399,20 +415,19 @@ describe("oxlint-parity engine and configuration", () => {
       },
       rules: { "jsx-a11y/alt-text": "error" },
     });
-    expect(settingsReport.pluginCoverage).toEqual([
-      {
-        captured: EXPECTED_PAIR_COUNT,
-        compared: EXPECTED_PAIR_COUNT,
-        plugin: "jsx-a11y-x",
-        skipped: 0,
-      },
+    const settingsObserved = read();
+    expect(settingsReport).toEqual(clean(0));
+    expect(settingsObserved.raw).toHaveLength(PAIR_COUNT);
+    expect(settingsObserved.groups.map(fieldOf("settings"))).toEqual([
+      [{ "jsx-a11y-x": { components: { Picture: "img" } } }],
+      [{ "jsx-a11y-x": { components: { Photo: "img", Picture: "img" } } }],
     ]);
-    const settingsRule = requireRuleResult(settingsReport, "jsx-a11y/alt-text");
-    expect(settingsRule.comparedCount).toBe(EXPECTED_PAIR_COUNT);
-    expect(settingsRule.findings).toEqual([]);
+    expect(sortStrings(fieldOf("caseHash")(settingsObserved.compared))).toEqual(
+      ["9b613666bbd29ecb", "c1f99fdb9f56b00b"],
+    );
   });
 
-  it("preserves globalReturn: true in isolated ESLint, records an unsupported-scope skip in paired replay, and compares a globalReturn: false override", async () => {
+  it("preserves globalReturn: true in isolated ESLint, excludes it from paired replay, and compares a globalReturn: false override", async () => {
     const directRoot = await createTemporaryDirectory(
       "oxlint-parity-global-return-",
       onTestFinished,
@@ -429,8 +444,11 @@ describe("oxlint-parity engine and configuration", () => {
       files: [{ filePath: directFile, ruleName: "no-implicit-globals" }],
       sourceRoot: directRoot,
     });
-    expect(captured.failures).toEqual([]);
-    const validCase = captured.cases.find((item) => item.kind === "valid");
+    expect(globalReturnOf(captured)).toEqual([
+      ["valid", true],
+      ["invalid", false],
+    ]);
+    const [validCase] = captured;
     expect.assert(validCase != null);
     expect(
       runEslintOnCase({
@@ -439,6 +457,7 @@ describe("oxlint-parity engine and configuration", () => {
       }),
     ).toBe("clean");
 
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: {
         eslint: {
@@ -447,26 +466,13 @@ describe("oxlint-parity engine and configuration", () => {
       },
       rules: { "no-implicit-globals": "error" },
     });
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      {
-        captured: EXPECTED_PAIR_COUNT,
-        compared: 1,
-        plugin: "eslint",
-        skipped: 1,
-      },
+
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(PAIR_COUNT);
+    expect(observed.groups.map((group) => globalReturnOf(group))).toEqual([
+      [["invalid", false]],
     ]);
-    const ruleResult = requireRuleResult(report, "no-implicit-globals");
-    expect(ruleResult.comparedCount).toBe(1);
-    expect(ruleResult.findings).toEqual([]);
-    expect(ruleResult.unsupportedOptionGroups).toEqual([]);
-    expect(ruleResult.unsupportedScopeSkips).toEqual([
-      {
-        caseCount: 1,
-        reason: "Oxlint does not support ecmaFeatures.globalReturn",
-        rule: "no-implicit-globals",
-        scope: "globalReturn",
-      },
-    ]);
+    expect(globalReturnOf(observed.compared)).toEqual([["invalid", false]]);
   });
 });

@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { FixtureWorkspace } from "./fixture-workspace.ts";
 import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
 import type {
   CapturedCase,
@@ -66,12 +67,6 @@ const oxlintSourceModePlugin = {
 */
 export default oxlintSourceModePlugin;
 
-interface SourceModeObservationRow {
-  readonly caseDirectoryName: string;
-  readonly needsMarker: boolean;
-  readonly relativePath: string;
-}
-
 export const planPlainJsSourceMode = (entry: {
   readonly isPlainJsEligible: boolean;
   readonly relativePath: string;
@@ -96,9 +91,9 @@ export const planPlainJsSourceMode = (entry: {
 };
 
 export const buildSourceModeOxlintConfig = (
-  rows: readonly SourceModeObservationRow[],
+  rows: FixtureWorkspace["rows"],
 ): Readonly<Record<string, unknown>> => {
-  const markerRows = rows.filter((row) => row.needsMarker);
+  const markerRows = rows.filter((row) => row.initialMode === "missing");
   if (markerRows.length === 0) {
     return {};
   }

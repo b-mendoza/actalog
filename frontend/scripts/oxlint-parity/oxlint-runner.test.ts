@@ -61,7 +61,6 @@ describe("oxlint runner", () => {
           }),
         ],
         eslintRuleId: "no-var",
-        oxlintRuleId: "no-var",
         typeAware: false,
       }),
     ).rejects.toThrow("Failed to load JS plugin");
@@ -81,17 +80,13 @@ describe("oxlint runner", () => {
         }),
       ],
       eslintRuleId: "@typescript-eslint/await-thenable",
-      oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });
 
-    expect(result).toEqual({
-      outcomes: [{ verdict: "report" }],
-      status: "ok",
-    });
+    expect(result).toEqual([{ verdict: "report" }]);
   });
 
-  it("isolates an unsupported rule option as a reported status instead of crashing", async () => {
+  it("returns null for an unsupported rule option instead of crashing", async () => {
     const result = await runOxlintOnGroup({
       cases: [
         makeCase("unsupported-opt-case", "var x = 1;\n", {
@@ -100,13 +95,10 @@ describe("oxlint runner", () => {
         }),
       ],
       eslintRuleId: "no-var",
-      oxlintRuleId: "no-var",
       typeAware: false,
     });
 
-    expect(result.status).toBe("unsupported-option");
-    expect.assert(result.status === "unsupported-option");
-    expect(result.errorMessage).toContain("no-var");
+    expect(result).toBeNull();
   });
 
   it("reports rule diagnostics when options are valid", async () => {
@@ -116,17 +108,13 @@ describe("oxlint runner", () => {
         makeCase("invalid-var", "var x = 1;\n", { kind: "invalid" }),
       ],
       eslintRuleId: "no-var",
-      oxlintRuleId: "no-var",
       typeAware: false,
     });
 
-    expect(result).toEqual({
-      outcomes: [
-        { observedSourceMode: "module", verdict: "clean" },
-        { observedSourceMode: "module", verdict: "report" },
-      ],
-      status: "ok",
-    });
+    expect(result).toEqual([
+      { observedSourceMode: "module", verdict: "clean" },
+      { observedSourceMode: "module", verdict: "report" },
+    ]);
   });
 
   it("keeps parse-error above report regardless of diagnostic order", async () => {
@@ -142,17 +130,13 @@ describe("oxlint runner", () => {
       ],
       eslintRuleId: "no-var",
       oxlintBin,
-      oxlintRuleId: "no-var",
       typeAware: false,
     });
 
-    expect(result).toEqual({
-      outcomes: [
-        { observedSourceMode: "module", verdict: "parse-error" },
-        { observedSourceMode: "module", verdict: "parse-error" },
-      ],
-      status: "ok",
-    });
+    expect(result).toEqual([
+      { observedSourceMode: "module", verdict: "parse-error" },
+      { observedSourceMode: "module", verdict: "parse-error" },
+    ]);
   });
 
   it("stages unnamed plain JavaScript using the resolved module, commonjs, or script extension", async () => {
@@ -175,19 +159,15 @@ describe("oxlint runner", () => {
         }),
       ],
       eslintRuleId: rule,
-      oxlintRuleId: rule,
       typeAware: false,
     });
 
-    expect(result).toEqual({
-      outcomes: [
-        { observedSourceMode: "module", verdict: "clean" },
-        { observedSourceMode: "module", verdict: "clean" },
-        { observedSourceMode: "commonjs", verdict: "clean" },
-        { observedSourceMode: "script", verdict: "report" },
-      ],
-      status: "ok",
-    });
+    expect(result).toEqual([
+      { observedSourceMode: "module", verdict: "clean" },
+      { observedSourceMode: "module", verdict: "clean" },
+      { observedSourceMode: "commonjs", verdict: "clean" },
+      { observedSourceMode: "script", verdict: "report" },
+    ]);
   });
 
   it("throws when Oxlint omits a staged fixture from its linted file count", async () => {
@@ -206,7 +186,6 @@ describe("oxlint runner", () => {
           }),
         ],
         eslintRuleId: rule,
-        oxlintRuleId: rule,
         typeAware: false,
       }),
     ).rejects.toThrow("Oxlint linted 1 of 2 staged fixture files");
@@ -228,17 +207,13 @@ describe("oxlint runner", () => {
         }),
       ],
       eslintRuleId: rule,
-      oxlintRuleId: rule,
       typeAware: false,
     });
 
-    expect(result).toEqual({
-      outcomes: [
-        { observedSourceMode: "script", verdict: "report" },
-        { observedSourceMode: "module", verdict: "clean" },
-      ],
-      status: "ok",
-    });
+    expect(result).toEqual([
+      { observedSourceMode: "script", verdict: "report" },
+      { observedSourceMode: "module", verdict: "clean" },
+    ]);
   });
 
   it("distinguishes missing plain-JS markers from ineligible fixtures without counting markers as rule reports", async () => {
@@ -255,18 +230,14 @@ describe("oxlint runner", () => {
         makeCase("ineligible-ts", "const ok = 1;\n", { filename: "typed.ts" }),
       ],
       eslintRuleId: "no-var",
-      oxlintRuleId: "no-var",
       typeAware: false,
     });
 
-    expect(result).toEqual({
-      outcomes: [
-        { observedSourceMode: "missing", verdict: "clean" },
-        { observedSourceMode: "module", verdict: "clean" },
-        { verdict: "clean" },
-      ],
-      status: "ok",
-    });
+    expect(result).toEqual([
+      { observedSourceMode: "missing", verdict: "clean" },
+      { observedSourceMode: "module", verdict: "clean" },
+      { verdict: "clean" },
+    ]);
   });
 
   it("reports typed diagnostics for a staged .js fixture resolved through tsconfig paths", async () => {
@@ -302,15 +273,10 @@ describe("oxlint runner", () => {
           "parity-non-thenable": [declarationPath],
         },
       },
-      defaultTs: true,
       eslintRuleId: "@typescript-eslint/await-thenable",
-      oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });
 
-    expect(result).toEqual({
-      outcomes: [{ verdict: "report" }],
-      status: "ok",
-    });
+    expect(result).toEqual([{ verdict: "report" }]);
   });
 });
