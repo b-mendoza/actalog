@@ -10,6 +10,7 @@ import type { AcceptedDifferences } from "./types.ts";
 // These tests run real capture workers and linters as child processes.
 const PARITY_TEST_TIMEOUT_MS = 30_000;
 vi.setConfig({ testTimeout: PARITY_TEST_TIMEOUT_MS });
+const EDITION_RAW_COUNT = 6;
 
 const VALID_NO_VAR_FILES = {
   eslint: {
@@ -178,6 +179,10 @@ describe("oxlint-parity replay behavior", () => {
 
   it("skips only cases whose verdict depends on the edition before deduplication", async () => {
     const report = await runInProcessParity({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: { eslint: EDITION_RAW_COUNT },
+      },
       filesByPlugin: NO_REDECLARE_FILES,
       rules: { "no-redeclare": ["error", { builtinGlobals: true }] },
     });
