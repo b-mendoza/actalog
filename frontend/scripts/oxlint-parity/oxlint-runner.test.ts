@@ -80,6 +80,7 @@ describe("oxlint runner", () => {
           rule: "typescript/await-thenable",
         }),
       ],
+      eslintRuleId: "@typescript-eslint/await-thenable",
       oxlintRuleId: "typescript/await-thenable",
       typeAware: true,
     });
@@ -98,6 +99,7 @@ describe("oxlint runner", () => {
           options: [{ nonexistentParityOption: true }],
         }),
       ],
+      eslintRuleId: "no-var",
       oxlintRuleId: "no-var",
       typeAware: false,
     });
@@ -113,6 +115,7 @@ describe("oxlint runner", () => {
         makeCase("valid-const", "const x = 1;\n"),
         makeCase("invalid-var", "var x = 1;\n", { kind: "invalid" }),
       ],
+      eslintRuleId: "no-var",
       oxlintRuleId: "no-var",
       typeAware: false,
     });
@@ -137,6 +140,7 @@ describe("oxlint runner", () => {
         makeCase("parse-then-report", "var a = 1;\n", { kind: "invalid" }),
         makeCase("report-then-parse", "var b = 1;\n", { kind: "invalid" }),
       ],
+      eslintRuleId: "no-var",
       oxlintBin,
       oxlintRuleId: "no-var",
       typeAware: false,
@@ -170,6 +174,7 @@ describe("oxlint runner", () => {
           sourceType: "script",
         }),
       ],
+      eslintRuleId: rule,
       oxlintRuleId: rule,
       typeAware: false,
     });
@@ -200,6 +205,7 @@ describe("oxlint runner", () => {
             rule,
           }),
         ],
+        eslintRuleId: rule,
         oxlintRuleId: rule,
         typeAware: false,
       }),
@@ -221,6 +227,7 @@ describe("oxlint runner", () => {
           sourceType: "module",
         }),
       ],
+      eslintRuleId: rule,
       oxlintRuleId: rule,
       typeAware: false,
     });
@@ -247,6 +254,7 @@ describe("oxlint runner", () => {
         }),
         makeCase("ineligible-ts", "const ok = 1;\n", { filename: "typed.ts" }),
       ],
+      eslintRuleId: "no-var",
       oxlintRuleId: "no-var",
       typeAware: false,
     });
