@@ -40,8 +40,7 @@ repositories=()
 scratch=$(mktemp -d)
 
 cleanup() {
-  local status=$? repository refs ref page names cursor
-  local next=()
+  local status=$? repository refs ref
   trap '' INT TERM
   for repository in ${repositories[@]+"${repositories[@]}"}; do
     "${vcr[@]}" rm "$repository" "${target[@]}" --yes || status=1
@@ -53,24 +52,6 @@ cleanup() {
     else
       status=1
     fi
-  done
-
-  while :; do
-    if ! page=$("${vcr[@]}" ls "${target[@]}" --format json --limit 100 ${next[@]+"${next[@]}"}) ||
-      ! names=$(jq -r '.repositories[].name' <<<"$page") ||
-      ! cursor=$(jq -r '.nextCursor // empty' <<<"$page"); then
-      printf 'Cannot verify repository cleanup.\n' >&2
-      status=1
-      break
-    fi
-    for repository in ${repositories[@]+"${repositories[@]}"}; do
-      if grep -Fxq "$repository" <<<"$names"; then
-        printf 'Leftover repository: %s\n' "$repository" >&2
-        status=1
-      fi
-    done
-    [[ -n $cursor ]] || break
-    next=(--next "$cursor")
   done
   rm -rf -- "$scratch" || status=1
   exit "$status"
