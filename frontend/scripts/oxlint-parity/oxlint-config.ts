@@ -82,13 +82,9 @@ export const doesMatchConfiguredOptions = (
   );
 };
 
-interface RuleMapping {
-  readonly eslintRuleId: string;
-  readonly plugin: PluginAdapterId;
-  readonly shortName: string;
-}
-
-const mapOxlintRuleToPlugin = (oxlintRuleId: string): RuleMapping | null => {
+const mapOxlintRuleToPlugin = (
+  oxlintRuleId: string,
+): Pick<EnabledNativeRule, "eslintRuleId" | "plugin" | "shortName"> | null => {
   const slashIndex = oxlintRuleId.indexOf("/");
   if (slashIndex === -1) {
     const isTsExtension = TS_EXTENSION_CORE_RULES.has(oxlintRuleId);
