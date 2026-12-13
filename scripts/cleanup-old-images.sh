@@ -4,7 +4,7 @@ set -euo pipefail
 
 repository=${1:?Usage: cleanup-old-images.sh <repository>}
 export NO_UPDATE_NOTIFIER=1
-vcr=(pnpm dlx --allow-build=esbuild vercel@64.0.1 vcr)
+vcr=(pnpm dlx --allow-build=esbuild vercel@69.1.0 vcr)
 target=(--scope bryan-mendozas-projects --project actalog)
 
 # Reject NUL bytes before xargs splits the image IDs.
