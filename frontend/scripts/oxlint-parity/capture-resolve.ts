@@ -231,10 +231,7 @@ export const loadVirtualStub = (url: string): VirtualModule => {
 };
 
 const resolveUnicornStub = (specifier: string): string | null => {
-  if (
-    specifier.endsWith("/utils/test.js") ||
-    specifier.endsWith("./utils/test.js")
-  ) {
+  if (specifier.endsWith("/utils/test.js")) {
     return `${STUB_PREFIX}unicorn-tester/esm/unicorn`;
   }
   return specifier === "../index.js"
