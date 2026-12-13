@@ -179,6 +179,17 @@ const runPluginAdapter = async (input: {
   }
 };
 
+const getSourceEntry = (
+  sourcesById: ReadonlyMap<string, SourceEntry>,
+  pluginId: string,
+): SourceEntry => {
+  const sourceEntry = sourcesById.get(pluginId);
+  if (sourceEntry == null) {
+    throw new Error(`Missing sources.json entry for plugin ${pluginId}`);
+  }
+  return sourceEntry;
+};
+
 export const runParityHarness = async (
   options: ParityRunOptions = {},
 ): Promise<ParityRunOutput> => {
@@ -199,10 +210,7 @@ export const runParityHarness = async (
     if (rules == null) {
       continue;
     }
-    const sourceEntry = sourcesById.get(adapter.id);
-    if (sourceEntry == null) {
-      throw new Error(`Missing sources.json entry for plugin ${adapter.id}`);
-    }
+    const sourceEntry = getSourceEntry(sourcesById, adapter.id);
     // oxlint-disable-next-line no-await-in-loop -- Adapters run in deterministic design order.
     const result = await runPluginAdapter({
       adapter,
