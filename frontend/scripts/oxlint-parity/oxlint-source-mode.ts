@@ -1,12 +1,7 @@
 import path from "node:path";
 
 import type { FixtureWorkspace } from "./fixture-workspace.ts";
-import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
-import type {
-  CapturedCase,
-  ObservedPlainJsSourceMode,
-  PlainJsSourceType,
-} from "./types.ts";
+import type { PlainJsSourceType } from "./types.ts";
 
 const SOURCE_MODE_PLUGIN_NAME = "parity-source-mode";
 const SOURCE_MODE_RULE_NAME = "observe-source-type";
@@ -67,29 +62,6 @@ const oxlintSourceModePlugin = {
 */
 export default oxlintSourceModePlugin;
 
-export const planPlainJsSourceMode = (entry: {
-  readonly isPlainJsEligible: boolean;
-  readonly relativePath: string;
-}): {
-  readonly initialMode: ObservedPlainJsSourceMode | undefined;
-  readonly needsMarker: boolean;
-} => {
-  if (!entry.isPlainJsEligible) {
-    return { initialMode: undefined, needsMarker: false };
-  }
-  const stagedExtension = path.extname(entry.relativePath);
-  if (stagedExtension === ".mjs") {
-    return { initialMode: "module", needsMarker: false };
-  }
-  if (stagedExtension === ".cjs") {
-    return { initialMode: "commonjs", needsMarker: false };
-  }
-  if (stagedExtension === ".js") {
-    return { initialMode: "missing", needsMarker: true };
-  }
-  return { initialMode: undefined, needsMarker: false };
-};
-
 export const buildSourceModeOxlintConfig = (
   rows: FixtureWorkspace["rows"],
 ): Readonly<Record<string, unknown>> => {
@@ -126,66 +98,4 @@ export const parseSourceModeMessage = (
   }
   const mode = message.slice(SOURCE_MODE_MESSAGE_PREFIX.length);
   return VALID_SOURCE_MODES[mode] ?? null;
-};
-
-const isTsStagingRule = (rule: string): boolean =>
-  rule.startsWith("typescript/") ||
-  rule.startsWith("vitest/") ||
-  rule.startsWith("import/");
-
-const isJsxStagingRule = (rule: string): boolean =>
-  rule.startsWith("jsx-a11y/") || rule.startsWith("react/");
-
-const inferJsExtension = (sourceType: CapturedCase["sourceType"]): string => {
-  if (sourceType === "commonjs") {
-    return ".cjs";
-  }
-  return sourceType === "module" ? ".mjs" : ".js";
-};
-
-const inferPlainJsExtension = (
-  sourceType: CapturedCase["sourceType"],
-  isUnnamed: boolean,
-): string =>
-  inferJsExtension(isUnnamed ? (sourceType ?? "module") : sourceType);
-
-const inferOxlintExtension = (
-  testCase: CapturedCase,
-  flags: {
-    readonly isDefaultTs: boolean;
-    readonly isTypeAware: boolean;
-    readonly isUnnamed: boolean;
-  },
-): string => {
-  const isTs =
-    flags.isTypeAware || flags.isDefaultTs || isTsStagingRule(testCase.rule);
-  const isJsx = testCase.jsx === true || isJsxStagingRule(testCase.rule);
-  if (isTs) {
-    return isJsx ? ".tsx" : ".ts";
-  }
-  return isJsx
-    ? ".jsx"
-    : inferPlainJsExtension(testCase.sourceType, flags.isUnnamed);
-};
-
-export const sanitizeOxlintRelativeFilename = (
-  testCase: CapturedCase,
-  flags: {
-    readonly isDefaultTs: boolean;
-    readonly isTypeAware: boolean;
-  },
-): string => {
-  const isUnnamed = testCase.filename == null || testCase.filename.length === 0;
-  const defaultExtension = inferOxlintExtension(testCase, {
-    ...flags,
-    isUnnamed,
-  });
-  const fallbackName = testCase.rule.startsWith("vitest/")
-    ? `case.test${defaultExtension}`
-    : `case${defaultExtension}`;
-  return sanitizeRelativeFixturePath(
-    testCase.filename,
-    fallbackName,
-    defaultExtension,
-  );
 };
