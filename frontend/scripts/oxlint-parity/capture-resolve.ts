@@ -138,7 +138,7 @@ const isRegularFile = (candidate: string): boolean => {
   }
 };
 
-export const resolveRelativeTsCandidate = (
+const resolveRelativeTsCandidate = (
   specifier: string,
   parentURL: string | undefined,
 ): string | null => {
@@ -309,13 +309,15 @@ export const resolveStubUrl = (
   return null;
 };
 
-export const resolveViaFallbackAnchors = (
+type NextResolve = (
+  specifier: string,
+  context?: ResolveHookContext,
+) => ResolveFnOutput;
+
+const resolveViaFallbackAnchors = (
   specifier: string,
   context: ResolveHookContext,
-  nextResolve: (
-    specifier: string,
-    context?: ResolveHookContext,
-  ) => ResolveFnOutput,
+  nextResolve: NextResolve,
 ): ResolveFnOutput | null => {
   for (const anchor of FALLBACK_ANCHOR_URLS) {
     try {
@@ -335,4 +337,30 @@ export const resolveViaFallbackAnchors = (
     }
   }
   return null;
+};
+
+export const createResolutionFallback = () => {
+  let isResolvingFallback = false;
+  return (
+    specifier: string,
+    context: ResolveHookContext,
+    nextResolve: NextResolve,
+  ): ResolveFnOutput | null => {
+    if (specifier.startsWith(".")) {
+      const candidate = resolveRelativeTsCandidate(
+        specifier,
+        context.parentURL,
+      );
+      return candidate == null ? null : { shortCircuit: true, url: candidate };
+    }
+    if (isResolvingFallback || specifier.startsWith("node:")) {
+      return null;
+    }
+    isResolvingFallback = true;
+    try {
+      return resolveViaFallbackAnchors(specifier, context, nextResolve);
+    } finally {
+      isResolvingFallback = false;
+    }
+  };
 };
