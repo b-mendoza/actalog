@@ -58,6 +58,17 @@ const REACT_HOOKS_TEST_FILES: Readonly<Record<string, string>> = {
     "packages/eslint-plugin-react-hooks/__tests__/ESLintRulesOfHooks-test.js",
 };
 
+export const shouldSkipImportCase = (testCase: CapturedCase): boolean => {
+  // Duplicate import cases depend on resolvers that Oxlint cannot use.
+  const settings = testCase.settings ?? {};
+  return (
+    (testCase.rule === "import/no-duplicates" &&
+      (settings["import-x/resolver"] != null ||
+        settings["import-x/resolver-next"] != null)) ||
+    testCase.filename?.replaceAll("\\", "/").includes("test/fixtures") === true
+  );
+};
+
 const getImportXFixtureSkipReason = (testCase: CapturedCase): string | null => {
   // Duplicate import cases depend on resolvers that Oxlint cannot use.
   const settings = testCase.settings ?? {};
