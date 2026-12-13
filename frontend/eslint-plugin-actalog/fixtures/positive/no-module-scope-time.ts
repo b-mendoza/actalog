@@ -10,3 +10,5 @@ export function clock() {
   const globalThis = { Date: { now: () => 0 } };
   globalThis.Date.now();
 }
+
+export const parsed = Date.parse("2020-01-01");
