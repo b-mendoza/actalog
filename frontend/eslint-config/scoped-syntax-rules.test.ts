@@ -1,18 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
+import { RESTRICTED_SYNTAX_RULE, scopedRules } from "./syntax-cases.ts";
 import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
-const RESTRICTED_SYNTAX_RULE = "no-restricted-syntax";
-
-const scopedRules = {
-  playwrightWebServer: "actalog/no-playwright-web-server",
-  moduleFileName: "actalog/require-module-file-name",
-  serverModuleState: "actalog/no-server-module-state",
-  serverTryCatch: "actalog/no-server-try-catch",
-  testObjectType: "actalog/no-test-object-type",
-  ruleContract: "actalog/require-rule-contract",
-};
 const scopedRuleIds = Object.values(scopedRules);
 const lintedRules = new Set([RESTRICTED_SYNTAX_RULE, ...scopedRuleIds]);
 type SyntaxScope = keyof typeof scopedRules;
