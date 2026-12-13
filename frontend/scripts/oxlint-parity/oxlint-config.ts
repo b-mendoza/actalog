@@ -58,7 +58,7 @@ const PLUGIN_PREFIX_MAP: Readonly<Record<string, PluginAdapterId>> = {
 };
 
 export interface EnabledNativeRule {
-  readonly configuredOptions: ReadonlyArray<readonly unknown[]>;
+  readonly configuredOptions: ReadonlyMap<string, CapturedCase["options"]>;
   readonly eslintRuleId: string;
   readonly oxlintRuleId: string;
   readonly plugin: PluginAdapterId;
@@ -138,13 +138,13 @@ export const parseEnabledNativeRules = (
   const optionSets = collectOptionSets(oxlintrcSchema.parse(rawConfig));
 
   const results: EnabledNativeRule[] = [];
-  for (const [oxlintRuleId, optionsMap] of optionSets) {
+  for (const [oxlintRuleId, configuredOptions] of optionSets) {
     const mapped = mapOxlintRuleToPlugin(oxlintRuleId);
     if (mapped == null) {
       continue;
     }
     results.push({
-      configuredOptions: Array.from(optionsMap, ([, options]) => options),
+      configuredOptions,
       eslintRuleId: mapped.eslintRuleId,
       oxlintRuleId,
       plugin: mapped.plugin,

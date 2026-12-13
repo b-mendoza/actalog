@@ -1,31 +1,21 @@
-import { createHash } from "node:crypto";
-import path from "node:path";
-
 import { ESLint } from "eslint";
 
-import type {
-  CapturedCase,
-  CaptureFailure,
-  CaptureFileTarget,
-} from "./types.ts";
+import { hashCapturedCase } from "./case-identity.ts";
+import type { CapturedCase, CaptureFileTarget } from "./types.ts";
 import {
   isRecord,
   mergeRecordLayers,
   parseCaseJsonOptions,
   readRecordProperty,
-  sortKeysDeep,
   sourceTypeSchema,
-  UNSUPPORTED_OPTIONS_CAPTURE_REASON,
 } from "./types.ts";
 
 export const PARSER_MARKER_KEY = "__oxlintParityParserKind";
 
-const CASE_HASH_HEX_LENGTH = 16;
 const FIRST_YEAR_BASED_ECMA_VERSION = 2015;
 const FIRST_YEAR_BASED_ECMA_ALIAS = 6;
 const ECMA_VERSION_YEAR_OFFSET = 2009;
 const CASE_KINDS = ["valid", "invalid"] as const;
-const STRING_COLLATOR = new Intl.Collator("en");
 
 const resolveDefaultEcmaVersion = async (): Promise<number> => {
   const eslint = new ESLint({ overrideConfigFile: true });
@@ -47,9 +37,14 @@ type UnknownRecord = Record<string, unknown>;
 export interface CaptureState {
   activeTarget?: CaptureFileTarget;
   readonly cases: CapturedCase[];
-  readonly failures: CaptureFailure[];
   readonly realSourceRoot?: string;
   readonly sourceRoot: string;
+}
+
+interface CaptureContext {
+  readonly kind: CapturedCase["kind"];
+  readonly state: CaptureState;
+  readonly target: CaptureFileTarget;
 }
 
 const asSourceType = (value: unknown): CapturedCase["sourceType"] => {
@@ -160,51 +155,6 @@ function resolveFromLayers(
   return undefined;
 }
 
-const compareObjectKeys = (left: string, right: string): number => {
-  const collated = STRING_COLLATOR.compare(left, right);
-  if (collated !== 0) {
-    return collated;
-  }
-  if (left < right) {
-    return -1;
-  }
-  return left > right ? 1 : 0;
-};
-
-const hasEntries = (
-  record: Readonly<UnknownRecord> | undefined,
-): record is Readonly<UnknownRecord> =>
-  record != null && Object.keys(record).length > 0;
-
-const getRelativeInsideRoot = (root: string, target: string): string | null => {
-  const relativePath = path.relative(path.resolve(root), path.resolve(target));
-  return relativePath === "" ||
-    relativePath === ".." ||
-    relativePath.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relativePath)
-    ? null
-    : relativePath.split(path.sep).join("/");
-};
-
-const normalizeFilenameForHash = (
-  filename: string | undefined,
-  state: CaptureState,
-): string | undefined => {
-  if (filename == null || !path.isAbsolute(filename)) {
-    return filename;
-  }
-  for (const root of [state.sourceRoot, state.realSourceRoot]) {
-    if (root == null) {
-      continue;
-    }
-    const relative = getRelativeInsideRoot(root, filename);
-    if (relative != null) {
-      return relative;
-    }
-  }
-  return filename;
-};
-
 const resolveFilename = (
   layers: readonly UnknownRecord[],
   isTs: boolean,
@@ -220,33 +170,6 @@ const resolveFilename = (
     return undefined;
   }
   return isJsx ? "case.tsx" : "case.ts";
-};
-
-const computeNormalizedCaseHash = (
-  caseData: Omit<CapturedCase, "caseHash">,
-  state: CaptureState,
-): string => {
-  const hashFilename = normalizeFilenameForHash(caseData.filename, state);
-  const payload = {
-    ...(hashFilename != null && { filename: hashFilename }),
-    ...(caseData.jsx != null && { jsx: caseData.jsx }),
-    ...(caseData.sourceType != null && { sourceType: caseData.sourceType }),
-    code: caseData.code,
-    ...(caseData.globalReturn === true && { globalReturn: true }),
-    ...(hasEntries(caseData.globals) && {
-      globals: sortKeysDeep(caseData.globals, compareObjectKeys),
-    }),
-    kind: caseData.kind,
-    options: caseData.options,
-    rule: caseData.rule,
-    ...(hasEntries(caseData.settings) && {
-      settings: sortKeysDeep(caseData.settings, compareObjectKeys),
-    }),
-  };
-  return createHash("sha256")
-    .update(JSON.stringify(payload))
-    .digest("hex")
-    .slice(0, CASE_HASH_HEX_LENGTH);
 };
 
 const resolveConfigRecords = (
@@ -294,15 +217,19 @@ const resolveEditions = (
   };
 };
 
-const buildCapturedCase = (input: {
-  readonly code: string;
-  readonly kind: "valid" | "invalid";
-  readonly layers: readonly UnknownRecord[];
-  readonly options: CapturedCase["options"];
-  readonly ruleName: string;
-  readonly state: CaptureState;
-}): CapturedCase => {
-  const { code, kind, layers, options, ruleName, state } = input;
+const buildCapturedCase = (
+  raw: UnknownRecord,
+  layers: readonly UnknownRecord[],
+  context: CaptureContext,
+): CapturedCase | undefined => {
+  if (typeof raw["code"] !== "string") {
+    return undefined;
+  }
+  const options = parseCaseJsonOptions(raw);
+  if (options == null) {
+    return undefined;
+  }
+  const caseCode = raw["code"];
   const parserKind = extractParserKind(
     resolveFromLayers(
       layers,
@@ -327,19 +254,22 @@ const buildCapturedCase = (input: {
   const caseData: Omit<CapturedCase, "caseHash"> = {
     ...configRecords,
     ...editions,
-    code,
+    code: caseCode,
     ...(filename != null && { filename }),
     ...(globalReturn != null && { globalReturn }),
     hasCustomParser: parserKind === "custom",
     ...(jsx != null && { jsx }),
-    kind,
+    kind: context.kind,
     options,
-    rule: ruleName,
+    rule: context.target.ruleName,
     ...(sourceType != null && { sourceType }),
   };
   return {
     ...caseData,
-    caseHash: computeNormalizedCaseHash(caseData, state),
+    caseHash: hashCapturedCase(caseData, [
+      context.state.sourceRoot,
+      context.state.realSourceRoot,
+    ]),
   };
 };
 
@@ -350,44 +280,18 @@ const normalizeTesterConfigs = (
     (layer): layer is UnknownRecord => isRecord(layer),
   );
 
-const appendKindCases = (input: {
-  readonly items: unknown;
-  readonly kind: "valid" | "invalid";
-  readonly state: CaptureState;
-  readonly target: CaptureFileTarget;
-  readonly testerConfigs: readonly UnknownRecord[];
-}): void => {
-  const { items, kind, state, target, testerConfigs } = input;
+// Yield lazily: a case that throws mid-array must not discard the cases before it.
+function* iterateCaseRecords(items: unknown): Generator<UnknownRecord> {
   if (!Array.isArray(items)) {
     return;
   }
   for (const item of items) {
     const raw = typeof item === "string" ? { code: item } : item;
-    if (!isRecord(raw) || typeof raw["code"] !== "string") {
-      continue;
+    if (isRecord(raw)) {
+      yield raw;
     }
-    const options = parseCaseJsonOptions(raw);
-    if (options == null) {
-      state.failures.push({
-        error: UNSUPPORTED_OPTIONS_CAPTURE_REASON,
-        filePath: target.filePath,
-        kind: "unsupported-options",
-        ruleName: target.ruleName,
-      });
-      continue;
-    }
-    state.cases.push(
-      buildCapturedCase({
-        code: raw["code"],
-        kind,
-        layers: [...testerConfigs, raw],
-        options,
-        ruleName: target.ruleName,
-        state,
-      }),
-    );
   }
-};
+}
 
 export const recordRuleTesterRun = (
   state: CaptureState,
@@ -400,12 +304,13 @@ export const recordRuleTesterRun = (
   }
   const testerConfigs = normalizeTesterConfigs(testerConfig);
   for (const kind of CASE_KINDS) {
-    appendKindCases({
-      items: tests[kind],
-      kind,
-      state,
-      target,
-      testerConfigs,
-    });
+    const context: CaptureContext = { kind, state, target };
+    const records = iterateCaseRecords(tests[kind]);
+    for (const raw of records) {
+      const captured = buildCapturedCase(raw, [...testerConfigs, raw], context);
+      if (captured != null) {
+        state.cases.push(captured);
+      }
+    }
   }
 };

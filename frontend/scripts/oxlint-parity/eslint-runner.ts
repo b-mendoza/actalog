@@ -25,6 +25,7 @@ import type {
   EslintCaseVerdict,
   EslintGroupCaseVerdict,
   NonEmptyCapturedCases,
+  ObservedPlainJsSourceMode,
   OxlintCaseOutcome,
 } from "./types.ts";
 import { isUsableVerdict } from "./types.ts";
@@ -93,7 +94,7 @@ export const hasInstalledEslintRule = (eslintRuleId: string): boolean => {
   return INSTALLED_PLUGINS[pluginName]?.rules?.[ruleName] != null;
 };
 
-const getRulePluginMap = (
+export const getRulePluginMap = (
   eslintRuleId: string,
 ): Record<string, ESLint.Plugin> => {
   const slashIndex = eslintRuleId.indexOf("/");
@@ -171,6 +172,31 @@ export const runEslintOnCase = ({
   testCase,
 }: EslintCaseInput): EslintCaseVerdict =>
   verifyCaseSync(eslintRuleId, testCase);
+
+export const runPlainReplay = (
+  eslintRuleId: string,
+  testCase: CapturedCase,
+  observedMode: ObservedPlainJsSourceMode | undefined,
+): EslintCaseVerdict | undefined => {
+  const baseline = runEslintOnCase({ eslintRuleId, testCase });
+  if (observedMode == null || !isUsableVerdict(baseline)) {
+    return baseline;
+  }
+  if (observedMode === "missing") {
+    return undefined;
+  }
+  if (observedMode === (testCase.sourceType ?? "module")) {
+    return baseline;
+  }
+  const alternate = runEslintOnCase({
+    eslintRuleId,
+    testCase: {
+      ...testCase,
+      sourceType: observedMode,
+    },
+  });
+  return alternate === baseline ? baseline : undefined;
+};
 
 export const doesMatchLatestEslintEdition = (
   eslintRuleId: string,

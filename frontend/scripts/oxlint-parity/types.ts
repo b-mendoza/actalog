@@ -296,6 +296,7 @@ export const captureRequestSchema = z.object({
 });
 export type CaptureRequest = z.output<typeof captureRequestSchema>;
 
+export const capturedCasesSchema = z.array(capturedCaseSchema);
 const captureFailureKindSchema = z.enum(["load-error", "unsupported-options"]);
 
 const captureFailureSchema = z.object({

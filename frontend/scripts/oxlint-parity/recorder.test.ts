@@ -72,8 +72,7 @@ new RuleTester().run("demo-rule", {}, {
 });`,
     });
 
-    expect(captured.failures).toEqual([]);
-    expect(captured.cases.map(({ code }) => code)).toEqual(["body"]);
+    expect(captured.map(({ code }) => code)).toEqual(["body"]);
   });
 
   it("captures valid and invalid cases and replays JSX, options, and custom parser flags", async () => {
@@ -94,11 +93,8 @@ ruleTester.run("demo-rule", rule, {
 });`,
     });
 
-    expect(captured.failures).toEqual([]);
-    const validCases = captured.cases.filter((item) => item.kind === "valid");
-    const invalidCases = captured.cases.filter(
-      (item) => item.kind === "invalid",
-    );
+    const validCases = captured.filter((item) => item.kind === "valid");
+    const invalidCases = captured.filter((item) => item.kind === "invalid");
     expect(validCases).toHaveLength(EXPECTED_VALID_COUNT);
     expect(invalidCases).toHaveLength(EXPECTED_INVALID_COUNT);
 
@@ -160,12 +156,11 @@ run({ parserOptions: { sourceType: "script", ecmaVersion: 2017 } }, [
 run({ languageOptions: { sourceType: "script" } }, [{}]);`,
     });
 
-    expect(captured.failures).toEqual([]);
-    expect(new Set(captured.cases.map((item) => item.caseHash))).toEqual(
+    expect(new Set(captured.map((item) => item.caseHash))).toEqual(
       new Set(["b2cd37a3625bb9d0"]),
     );
     expect(
-      captured.cases.map((testCase) => [
+      captured.map((testCase) => [
         testCase.ecmaVersion,
         runEslintOnCase({ eslintRuleId: "no-redeclare", testCase }),
       ]),
@@ -202,9 +197,8 @@ new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare"
 });`,
     });
 
-    expect(captured.failures).toEqual([]);
     expect(
-      captured.cases.map((item) => [item.ecmaVersion, item.parserEcmaVersion]),
+      captured.map((item) => [item.ecmaVersion, item.parserEcmaVersion]),
     ).toEqual([
       [ES_2018, ES_2020],
       [ES_2018, "latest"],
@@ -213,9 +207,9 @@ new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare"
       [undefined, undefined],
       [ES_2018, undefined],
     ]);
-    expect(new Set(captured.cases.map((item) => item.caseHash)).size).toBe(1);
+    expect(new Set(captured.map((item) => item.caseHash)).size).toBe(1);
 
-    const [parser2020, parserLatest, parser2018] = captured.cases;
+    const [parser2020, parserLatest, parser2018] = captured;
     expect.assert(
       parser2020 != null && parserLatest != null && parser2018 != null,
     );
@@ -257,8 +251,7 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
 });`,
     });
 
-    expect(captured.failures).toEqual([]);
-    expect(captured.cases).toHaveLength(EXPECTED_IDENTITY_CASE_COUNT);
+    expect(captured).toHaveLength(EXPECTED_IDENTITY_CASE_COUNT);
 
     const [
       plainHash,
@@ -275,7 +268,7 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       optionsBAHash,
       flatFalseHash,
       legacyFalseHash,
-    ] = captured.cases.map((item) => item.caseHash);
+    ] = captured.map((item) => item.caseHash);
 
     const expectedLegacyHash = createHash("sha256")
       .update(
@@ -302,7 +295,7 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     expect(flatGlobalReturnHash).not.toBe(plainHash);
     expect([flatFalseHash, legacyFalseHash]).toEqual([plainHash, plainHash]);
     expect(
-      captured.cases
+      captured
         .filter((item) => item.globalReturn != null)
         .map((item) => item.globalReturn),
     ).toEqual([true, true, false, false]);
@@ -351,7 +344,6 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       }),
     );
     expect.assert(capturedA != null && capturedB != null);
-    expect([capturedA.failures, capturedB.failures]).toEqual([[], []]);
     const insideHash = hashDemoRuleFilename("fixtures/sample.js");
     const relativeHash = hashDemoRuleFilename(relativePath);
     const [runA, runB] = runs;
@@ -359,24 +351,18 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     const [insideLinked, insideReal, , siblingA] = runA.filenames;
     const [insideB, , siblingB] = runB.filenames;
     expect.assert(siblingA != null && siblingB != null);
-    expect(
-      capturedA.cases.map((item) => [item.caseHash, item.filename]),
-    ).toEqual([
+    expect(capturedA.map((item) => [item.caseHash, item.filename])).toEqual([
       [insideHash, insideLinked],
       [insideHash, insideReal],
       [relativeHash, relativePath],
       [hashDemoRuleFilename(siblingA), siblingA],
     ]);
-    expect(
-      capturedB.cases.map((item) => [item.caseHash, item.filename]),
-    ).toEqual([
+    expect(capturedB.map((item) => [item.caseHash, item.filename])).toEqual([
       [insideHash, insideB],
       [relativeHash, relativePath],
       [hashDemoRuleFilename(siblingB), siblingB],
     ]);
-    expect(capturedA.cases.at(-1)?.caseHash).not.toBe(
-      capturedB.cases.at(-1)?.caseHash,
-    );
+    expect(capturedA.at(-1)?.caseHash).not.toBe(capturedB.at(-1)?.caseHash);
   });
 
   it("returns empty results for empty file lists and streams multi-megabyte worker output without a buffer cap", async () => {
@@ -387,18 +373,15 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
         files: [],
         sourceRoot: fixtureDirectory,
       }),
-    ).toEqual({ cases: [], failures: [] });
+    ).toEqual([]);
 
     const captured = await captureSingleTestFile({
       filename: "large.test.mjs",
       ruleName: "demo-rule",
       source: `import { RuleTester } from "eslint"; new RuleTester().run("demo-rule", {}, { valid: ["const s = '" + "a".repeat(${String(LARGE_OUTPUT_REPEAT_COUNT)}) + "';"], invalid: [] });`,
     });
-    expect(captured.failures).toEqual([]);
-    expect(captured.cases).toHaveLength(1);
-    expect(captured.cases[0]?.code.length).toBeGreaterThan(
-      LARGE_OUTPUT_REPEAT_COUNT,
-    );
+    expect(captured).toHaveLength(1);
+    expect(captured[0]?.code.length).toBeGreaterThan(LARGE_OUTPUT_REPEAT_COUNT);
   });
 
   it("rejects blank file load errors from the worker", async () => {

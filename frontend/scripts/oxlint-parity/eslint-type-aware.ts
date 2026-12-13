@@ -11,9 +11,8 @@ import {
   buildErrorRuleEntry,
   createFixtureWorkspace,
 } from "./fixture-workspace.ts";
-import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
+import { resolveTypedFixture } from "./replay-scope.ts";
 import type {
-  CapturedCase,
   EslintCaseVerdict,
   NonEmptyCapturedCases,
   OxlintCaseVerdict,
@@ -40,13 +39,6 @@ const loadTsParserClearCaches = (): (() => void) | undefined => {
 };
 
 const clearTsParserCaches = loadTsParserClearCaches();
-
-const sanitizeRelativeTsPath = (testCase: CapturedCase): string =>
-  sanitizeRelativeFixturePath(
-    testCase.filename,
-    testCase.jsx === true ? "case.tsx" : "case.ts",
-    ".ts",
-  );
 
 const safeRealpath = async (targetPath: string): Promise<string> => {
   try {
@@ -109,7 +101,7 @@ export const runTypeAwareEslintGroup = async (
     workspace = await createFixtureWorkspace({
       cases: input.cases,
       prefix: "eslint-parity-ta-",
-      resolveRelativePath: sanitizeRelativeTsPath,
+      resolveFixture: resolveTypedFixture,
       typeAware: true,
     });
     const eslint = new ESLint({
