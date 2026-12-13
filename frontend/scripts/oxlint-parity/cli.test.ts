@@ -67,11 +67,11 @@ describe("oxlint-parity engine and configuration", () => {
   it("loads enabled comparable rules from .oxlintrc.json and omits native-only rules", () => {
     const rules = loadEnabledNativeRules();
     expect(rules.length).toBeGreaterThan(0);
-
-    const jsxFilenameRule = rules.find(
-      (rule) => rule.oxlintRuleId === "react/jsx-filename-extension",
-    );
-    expect(jsxFilenameRule).toBeUndefined();
+    expect(
+      rules.find(
+        (rule) => rule.oxlintRuleId === "react/jsx-filename-extension",
+      ),
+    ).toBeUndefined();
   });
 
   it("does not compare import cases configured for a different resolver", () => {
