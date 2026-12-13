@@ -77,6 +77,7 @@ describe("oxlint-parity CLI entry point", () => {
       }));
       await import("../oxlint-parity.ts");
 
+      expect(didWriteStdout).toHaveBeenCalledTimes(1);
       expect(didWriteStdout).toHaveBeenCalledWith(expectedOutput);
       expect(process.exitCode).toBe(expectedExitCode);
     },
