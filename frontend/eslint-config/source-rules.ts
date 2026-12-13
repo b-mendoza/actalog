@@ -13,6 +13,8 @@ import {
 } from "../eslint-plugin-actalog/utilities.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
 
+const sourceTypeScriptFiles = ["src/**/*.{ts,tsx,mts,cts}"];
+
 const RESULT_TYPE = {
   moduleName: "neverthrow",
   exportNames: ["Ok", "Err", "ResultAsync"],
@@ -114,7 +116,7 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    files: ["src/**/*.{ts,tsx,mts,cts}"],
+    files: sourceTypeScriptFiles,
     ignores: [
       "src/routes/**",
       "src/router.tsx",
@@ -156,7 +158,7 @@ export const sourceRules = defineConfig(
   },
   // Select the audited source paths with files. Exclude tests with ignores.
   {
-    files: ["src/**/*.{ts,tsx,mts,cts}"],
+    files: sourceTypeScriptFiles,
     ignores: testFiles,
     rules: {
       [`${PLUGIN_NAMES.Actalog}/no-function-scope-static-literal`]:
