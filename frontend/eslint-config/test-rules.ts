@@ -35,8 +35,7 @@ export const testRules = defineConfig(
     rules: {
       ...vitest.configs.recommended.rules,
 
-      [`${PLUGIN_NAMES.Actalog}/no-test-instanceof-assertion`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/no-test-instanceof-assertion": "error",
       // Explicit registration keeps test coverage independent of runtime branches.
       [`${PLUGIN_NAMES.Vitest}/no-conditional-tests`]: SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.Vitest}/prefer-each`]: SEVERITY_LEVELS.Error,
