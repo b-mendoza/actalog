@@ -1,3 +1,3 @@
 # Use three tab-separated fields: status-prefixed key, analyzer file SHA-256 hash, and reason.
 # Start each key with LIVED: or NOT COVERED:.
-LIVED:lint/noemptyinterface/noemptyinterface.go:CONDITIONALS_BOUNDARY:30:1:"if decl.Recv == nil || pos >= decl.Type.End() {"	3441fb1aa871dcae5f5067cfcea0de7bb2e79c02336f96bcdbbf2fe2b7132ac2	An empty interface node cannot start at the exclusive end of the signature. A body starts with a brace.
+LIVED:lint/noemptyinterface/noemptyinterface.go:85:30:CONDITIONALS_BOUNDARY	3441fb1aa871dcae5f5067cfcea0de7bb2e79c02336f96bcdbbf2fe2b7132ac2	An empty interface node cannot start at the exclusive end of the signature. A body starts with a brace.
