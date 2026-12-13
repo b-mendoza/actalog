@@ -4,8 +4,6 @@
 
 The `actalog/*` rules run only in ESLint. `define-rule.ts` wraps `ESLintUtils.RuleCreator.withoutDocs` from `@typescript-eslint/utils`. The Oxlint configuration generator excludes JS plugins.
 
-`selector-rules.ts` uses `defineSelectorRule` to report selector matches through `defineRule`. Each scoped syntax policy has its own rule ID. A disable directive can waive that policy alone. Core `no-restricted-syntax` holds only global bans.
-
 `fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. Its inline configuration enables all registered rules except `require-module-file-name`. The configuration tests check that rule against accepted and rejected file names.
 
 Name each fixture with its rule ID. Use a period or hyphen after the ID. The test uses the longest matching ID and requires a file or directory with the same name in both fixture folders. `backend-request-scope.server.test.ts` is a positive-only fixture for three HTTP rules.
