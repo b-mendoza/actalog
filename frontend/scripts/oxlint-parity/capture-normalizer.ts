@@ -267,13 +267,9 @@ const resolveConfigRecords = (
   };
 };
 
-const extractSyntaxFields = (
+const resolveEditions = (
   layers: readonly UnknownRecord[],
-  parserKind: ParserKind,
-): Pick<
-  CapturedCase,
-  "ecmaVersion" | "filename" | "jsx" | "parserEcmaVersion" | "sourceType"
-> => {
+): Pick<CapturedCase, "ecmaVersion" | "parserEcmaVersion"> => {
   const ecmaVersion = normalizeEcmaVersion(
     resolveFromLayers(
       layers,
@@ -292,27 +288,9 @@ const extractSyntaxFields = (
     ),
     ecmaVersion,
   );
-  const jsxRaw = resolveFromLayers(layers, (layer) =>
-    readEcmaFeatureFlag(layer, "jsx"),
-  );
-  const jsx = typeof jsxRaw === "boolean" ? jsxRaw : undefined;
-  const sourceType = asSourceType(
-    resolveFromLayers(
-      layers,
-      (layer) =>
-        asSourceType(readLanguageOptions(layer)?.["sourceType"]) ??
-        asSourceType(
-          readRecordProperty(layer, "parserOptions")?.["sourceType"],
-        ),
-    ),
-  );
-  const filename = resolveFilename(layers, parserKind === "ts", jsx === true);
   return {
     ...(ecmaVersion != null && { ecmaVersion }),
-    ...(filename != null && { filename }),
-    ...(jsx != null && { jsx }),
     ...(parserEcmaVersion != null && { parserEcmaVersion }),
-    ...(sourceType != null && { sourceType }),
   };
 };
 
@@ -335,15 +313,29 @@ const buildCapturedCase = (input: {
     readEcmaFeatureFlag(layer, "globalReturn"),
   );
   const configRecords = resolveConfigRecords(layers);
+  const editions = resolveEditions(layers);
+  const jsx = resolveFromLayers(layers, (layer) =>
+    readEcmaFeatureFlag(layer, "jsx"),
+  );
+  const sourceType = resolveFromLayers(
+    layers,
+    (layer) =>
+      asSourceType(readLanguageOptions(layer)?.["sourceType"]) ??
+      asSourceType(readRecordProperty(layer, "parserOptions")?.["sourceType"]),
+  );
+  const filename = resolveFilename(layers, parserKind === "ts", jsx === true);
   const caseData: Omit<CapturedCase, "caseHash"> = {
     ...configRecords,
-    ...extractSyntaxFields(layers, parserKind),
+    ...editions,
     code,
+    ...(filename != null && { filename }),
     ...(globalReturn != null && { globalReturn }),
     hasCustomParser: parserKind === "custom",
+    ...(jsx != null && { jsx }),
     kind,
     options,
     rule: ruleName,
+    ...(sourceType != null && { sourceType }),
   };
   return {
     ...caseData,
