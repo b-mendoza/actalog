@@ -210,7 +210,7 @@ describe("oxlint-parity engine and configuration", () => {
       (rule) => rule.oxlintRuleId === "jsx-a11y/anchor-has-content",
     );
     expect.assert(anchorRule != null);
-    const anchorOptions = anchorRule.configuredOptions[0];
+    const anchorOptions = anchorRule.configuredOptions.values().next().value;
     expect.assert(anchorOptions != null);
     const anchorConfig = {
       "jsx-a11y/anchor-has-content": ["error", ...anchorOptions],
