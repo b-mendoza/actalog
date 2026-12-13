@@ -159,6 +159,27 @@ const GROUPED_ALLOWLIST: AcceptedDifferences = {
   pinnedCounts: { eslint: PIN_TWO },
 };
 
+const DUPLICATE_APPROVAL_ALLOWLIST: AcceptedDifferences = {
+  entries: [
+    {
+      caseHashes: ["hash-repeated", "hash-unconfigured"],
+      reason: "Approved findings stay reusable",
+      rule: "no-var",
+    },
+    {
+      caseHashes: ["hash-dup-stale"],
+      reason: "First stale reason",
+      rule: "no-var",
+    },
+    {
+      caseHashes: ["hash-dup-stale"],
+      reason: "Second stale reason",
+      rule: "no-var",
+    },
+  ],
+  pinnedCounts: {},
+};
+
 describe("parity comparator and accepted differences", () => {
   it.each(GATE_CASES)(
     "$label",
@@ -196,6 +217,32 @@ describe("parity comparator and accepted differences", () => {
       text: [
         "Stale accepted-difference entries: 1",
         "  STALE ENTRY: no-var [hash-stale-entry] Grouped allowlist rationale",
+        "Rules with zero matching-option coverage: 0",
+      ].join("\n"),
+    });
+  });
+
+  it("keeps approvals reusable across option filters and preserves duplicate stale reasons", () => {
+    const report = evaluateParityResults({
+      acceptedDifferences: DUPLICATE_APPROVAL_ALLOWLIST,
+      capturedByPlugin: new Map(),
+      findings: [
+        makeFinding({ caseHash: "hash-repeated" }),
+        makeFinding({ caseHash: "hash-repeated" }),
+        makeFinding(
+          { caseHash: "hash-unconfigured", options: [{ other: true }] },
+          false,
+        ),
+      ],
+      uncoveredCount: 0,
+    });
+
+    expect(report).toEqual({
+      shouldFail: false,
+      text: [
+        "Stale accepted-difference entries: 2",
+        "  STALE ENTRY: no-var [hash-dup-stale] First stale reason",
+        "  STALE ENTRY: no-var [hash-dup-stale] Second stale reason",
         "Rules with zero matching-option coverage: 0",
       ].join("\n"),
     });
