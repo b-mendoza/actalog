@@ -1,25 +1,11 @@
-import path from "node:path";
-
-import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
+import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
 describe("effective import restrictions after the Oxlint bridge", () => {
-  const linter = new ESLint({
-    cwd: path.join(import.meta.dirname, ".."),
-    overrideConfigFile: path.join(
-      import.meta.dirname,
-      "..",
-      "eslint.config.ts",
-    ),
-    // Import restrictions need syntax only. Virtual test paths need no TS project.
-    overrideConfig: {
-      languageOptions: { parserOptions: { projectService: false } },
-    },
-    ruleFilter: ({ ruleId }) =>
-      ["no-restricted-imports", "no-restricted-globals"].includes(ruleId),
-  });
+  const linter = createSyntaxLinter(
+    new Set(["no-restricted-imports", "no-restricted-globals"]),
+  );
 
   // Allow time for the cold load of eslint.config.ts and its plugins.
   beforeAll(async () => {
