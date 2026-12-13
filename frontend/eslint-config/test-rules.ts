@@ -21,17 +21,12 @@ export const testRules = defineConfig(
     rules: {
       ...testingLibrary.configs["flat/react"].rules,
       // User-event sessions model real interactions and retain device state.
-      [`${PLUGIN_NAMES.TestingLibrary}/prefer-user-event`]:
-        SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.TestingLibrary}/prefer-user-event-setup`]:
-        SEVERITY_LEVELS.Error,
+      "testing-library/prefer-user-event": "error",
+      "testing-library/prefer-user-event-setup": "error",
       // The type-aware await rule already checks the real return type.
-      [`${PLUGIN_NAMES.TestingLibrary}/no-await-sync-queries`]:
-        SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.TestingLibrary}/no-await-sync-events`]:
-        SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.TestingLibrary}/no-debugging-utils`]:
-        SEVERITY_LEVELS.Error,
+      "testing-library/no-await-sync-queries": "off",
+      "testing-library/no-await-sync-events": "off",
+      "testing-library/no-debugging-utils": "error",
     },
   },
   {
