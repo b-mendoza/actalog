@@ -83,12 +83,8 @@ const REPLAY_SCOPE_SCENARIOS = [
     eslintRuleId: "unicorn/no-empty-file",
     filesByPlugin: {
       unicorn: {
-        "test/no-empty-file.js": `
-          const { RuleTester } = require("eslint");
-          new RuleTester().run("no-empty-file", {}, {
-            valid: [],
-            invalid: [{ filename: "empty.js", code: "", errors: [{ messageId: "no-empty-file" }] }],
-          });`,
+        "test/no-empty-file.js":
+          'const { RuleTester } = require("eslint"); new RuleTester().run("no-empty-file", {}, { valid: [], invalid: [{ filename: "empty.js", code: "", errors: [{ messageId: "no-empty-file" }] }] });',
       },
     },
     label:
