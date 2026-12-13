@@ -112,3 +112,9 @@ declare module "@tanstack/react-router" {
     };
   }
 }
+
+export const Wrapped = rootWithContext<{ queryClient: QueryClient }>()({
+  loader({ context }) {
+    return context.queryClient.fetchQuery(options)!;
+  },
+});
