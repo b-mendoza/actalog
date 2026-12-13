@@ -2,7 +2,7 @@ import vitest from "@vitest/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import testingLibrary from "eslint-plugin-testing-library";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
+import { sourceTestFiles, testFiles } from "./constants.ts";
 import toolingTestFiles from "./tooling-test-files.json" with { type: "json" };
 
 export const testRules = defineConfig(
@@ -16,7 +16,7 @@ export const testRules = defineConfig(
     },
   },
   {
-    files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    files: sourceTestFiles,
     ...testingLibrary.configs["flat/react"],
     rules: {
       ...testingLibrary.configs["flat/react"].rules,
@@ -30,7 +30,7 @@ export const testRules = defineConfig(
     },
   },
   {
-    files: ["src/**/*.test.ts", "src/**/*.test.tsx", ...toolingTestFiles],
+    files: [...sourceTestFiles, ...toolingTestFiles],
     ...vitest.configs.recommended,
     rules: {
       ...vitest.configs.recommended.rules,
@@ -54,12 +54,12 @@ export const testRules = defineConfig(
       // it matches nothing, so a test with no literal `expect` can still
       // assert something.
       "vitest/expect-expect": "off",
-      [`${PLUGIN_NAMES.Vitest}/no-disabled-tests`]: SEVERITY_LEVELS.Error,
+      "vitest/no-disabled-tests": "error",
 
       // Error, and no autofix: we want a leftover `.only` visible in review,
       // and a fix would delete it while someone debugs.
-      [`${PLUGIN_NAMES.Vitest}/no-focused-tests`]: [
-        SEVERITY_LEVELS.Error,
+      "vitest/no-focused-tests": [
+        "error",
         {
           fixable: false,
         },
