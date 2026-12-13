@@ -7,7 +7,7 @@ container=""
 export ACTALOG_DATA_DIR="$demo_dir/data"
 cleanup() {
     if test -n "$container"; then
-        docker rm -f "$container" >/dev/null
+        docker rm -f -v "$container" >/dev/null
     fi
     rm -rf -- "$demo_dir"
 }
