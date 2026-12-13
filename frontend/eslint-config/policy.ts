@@ -31,7 +31,6 @@ import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 import { directiveCommentRules } from "./directive-comment-rules.ts";
 import { importRestrictionRules } from "./import-restriction-rules.ts";
 import { importXRules } from "./import-x-rules.ts";
-import { reactRules } from "./react-rules.ts";
 import { duplicateAndConflictRules } from "./rule-exceptions.ts";
 import { sourceRules } from "./source-rules.ts";
 import { syntaxRules } from "./syntax-rules.ts";
@@ -145,7 +144,47 @@ export const policyConfigs = defineConfig(
       "better-tailwindcss/no-concatenated-classes": "error",
     },
   },
-  ...reactRules,
+  {
+    files: ["src/**/*.tsx"],
+    rules: {
+      // Explicit keys and names make component identity clear.
+      "@eslint-react/no-duplicate-key": "error",
+      "@eslint-react/no-implicit-key": "error",
+      "@eslint-react/no-missing-component-display-name": "error",
+      "@eslint-react/dom-no-unknown-property": "error",
+      // Native controls and valid labels keep the UI accessible.
+      "jsx-a11y-x/anchor-ambiguous-text": "error",
+      "jsx-a11y-x/control-has-associated-label": [
+        "error",
+        {
+          ignoreElements: [
+            "audio",
+            "canvas",
+            "embed",
+            "input",
+            "textarea",
+            "tr",
+            "video",
+          ],
+          ignoreRoles: [
+            "grid",
+            "listbox",
+            "menu",
+            "menubar",
+            "radiogroup",
+            "row",
+            "tablist",
+            "toolbar",
+            "tree",
+            "treegrid",
+          ],
+        },
+      ],
+      "jsx-a11y-x/lang": "error",
+      "jsx-a11y-x/no-aria-hidden-on-focusable": "error",
+      "jsx-a11y-x/prefer-tag-over-role": "error",
+    },
+  },
   {
     languageOptions: {
       parserOptions: {
