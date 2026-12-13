@@ -139,10 +139,8 @@ describe("oxlint-parity engine and configuration", () => {
       fixtureRoot,
       "packages/eslint-plugin-react-hooks/__tests__",
     );
-    await Promise.all([
-      mkdir(nestedDirectory, { recursive: true }),
-      mkdir(reactHooksRoot, { recursive: true }),
-    ]);
+    await mkdir(nestedDirectory, { recursive: true });
+    await mkdir(reactHooksRoot, { recursive: true });
     await Promise.all([
       ...NESTED_TS_FIXTURE_FILES.map(async (name) =>
         writeFile(path.join(nestedDirectory, name), ""),
