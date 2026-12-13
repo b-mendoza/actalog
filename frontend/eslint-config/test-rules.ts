@@ -37,9 +37,9 @@ export const testRules = defineConfig(
 
       "actalog/no-test-instanceof-assertion": "error",
       // Explicit registration keeps test coverage independent of runtime branches.
-      [`${PLUGIN_NAMES.Vitest}/no-conditional-tests`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/prefer-each`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Vitest}/warn-todo`]: SEVERITY_LEVELS.Error,
+      "vitest/no-conditional-tests": "error",
+      "vitest/prefer-each": "error",
+      "vitest/warn-todo": "error",
       // Isolated setup and restorable mocks prevent test order dependencies.
       [`${PLUGIN_NAMES.Vitest}/hoisted-apis-on-top`]: SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.Vitest}/prefer-mock-promise-shorthand`]:
