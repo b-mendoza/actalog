@@ -102,8 +102,14 @@ prepare_docker() {
   printf 'FROM scratch\nCOPY tag /tag\n' >"$scratch/context/Dockerfile"
 }
 
-create_repository() {
-  local repository=$1 interrupted=0
+image_tags() {
+  "${vcr[@]}" image ls "$1" "${target[@]}" --format json --limit 100 |
+    jq -c '[.images[].tags] | sort'
+}
+
+seed_repository() {
+  local repository=$1 tag tags interrupted=0
+  prepare_docker
   # Record ownership before the trap handles a signal.
   trap 'interrupted=130' INT
   trap 'interrupted=143' TERM
@@ -117,17 +123,6 @@ create_repository() {
   trap 'exit 130' INT
   trap 'exit 143' TERM
   ((interrupted == 0)) || exit "$interrupted"
-}
-
-image_tags() {
-  "${vcr[@]}" image ls "$1" "${target[@]}" --format json --limit 100 |
-    jq -c '[.images[].tags] | sort'
-}
-
-seed_repository() {
-  local repository=$1 tag tags
-  prepare_docker
-  create_repository "$repository"
   for tag in t1 t2 t3 t4 t5 t6 t7; do
     printf '%s\n' "$tag" >"$scratch/context/tag"
     DOCKER_CONFIG=$scratch/docker "${vcr[@]}" build docker "$scratch/context" \
