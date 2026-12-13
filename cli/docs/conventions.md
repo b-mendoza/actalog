@@ -44,7 +44,7 @@ go -C cli tool task lint:analyzers:diff
 
 Run the mutation check for each analyzer change. A survivor entry does not replace the accepted and rejected fixtures that [Test layers](../../docs/agent/testing.md#test-layers) requires. Record a reason only if the survivor does not show a missing required fixture. The check also fails for each uncovered mutant that the list does not record. Add a test that covers the line, or record the reason.
 
-In each entry, separate `<key>`, `<sha256>`, and `<reason>` with tabs. The key starts with the mutant status, `LIVED` or `NOT COVERED`. Use the SHA-256 hash of the analyzer file. Review the entry again when that file changes.
+In each entry, separate `<key>`, `<sha256>`, and `<reason>` with tabs. Use `<status>:<path>:<line>:<byte column>:<type>` for `<key>`, with 1-based line and column numbers and `LIVED` or `NOT COVERED` for `<status>`. Use the SHA-256 hash of the analyzer file. Review the entry again when the hash changes, and replace the row instead of adding a new one when a line moves.
 
 ```shell
 go -C cli tool task lint:mutation
