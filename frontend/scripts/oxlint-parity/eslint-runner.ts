@@ -198,17 +198,6 @@ export const runPlainReplay = (
   return alternate === baseline ? baseline : undefined;
 };
 
-export const doesMatchLatestEslintEdition = (
-  eslintRuleId: string,
-  recorded: CapturedCase,
-): boolean =>
-  verifyCaseSync(eslintRuleId, recorded) ===
-  verifyCaseSync(eslintRuleId, {
-    ...recorded,
-    ecmaVersion: undefined,
-    parserEcmaVersion: undefined,
-  });
-
 interface EslintGroupInput {
   readonly cases: NonEmptyCapturedCases;
   readonly eslintRuleId: string;
