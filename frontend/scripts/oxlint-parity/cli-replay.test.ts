@@ -69,12 +69,7 @@ const NO_REDECLARE_DEFAULT_CONFIG_FILES = {
       RuleTester.setDefaultConfig({ languageOptions: { ecmaVersion: 2017 } });
       const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
       RuleTester.resetDefaultConfig();
-      tester.run("no-redeclare", {}, {
-        valid: [
-          { code: "var globalThis = foo", options: [{ builtinGlobals: true }] },
-        ],
-        invalid: [],
-      });`,
+      tester.run("no-redeclare", {}, { valid: [{ code: "var globalThis = foo", options: [{ builtinGlobals: true }] }], invalid: [] });`,
   },
 };
 const MAX_DEPTH_LOSSY_OPTIONS_FILES = {
