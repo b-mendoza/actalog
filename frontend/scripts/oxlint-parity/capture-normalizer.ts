@@ -140,10 +140,18 @@ const normalizeParserEcmaVersion = (
   return normalized ?? undefined;
 };
 
-const resolveFromLayers = (
+function resolveFromLayers<T extends string | boolean>(
+  layers: readonly UnknownRecord[],
+  read: (layer: UnknownRecord) => T | undefined,
+): T | undefined;
+function resolveFromLayers(
   layers: readonly UnknownRecord[],
   read: (layer: UnknownRecord) => unknown,
-): unknown => {
+): unknown;
+function resolveFromLayers(
+  layers: readonly UnknownRecord[],
+  read: (layer: UnknownRecord) => unknown,
+): unknown {
   for (let index = layers.length - 1; index >= 0; index -= 1) {
     const layer = layers[index];
     const value = layer == null ? undefined : read(layer);
@@ -152,7 +160,7 @@ const resolveFromLayers = (
     }
   }
   return undefined;
-};
+}
 
 const compareObjectKeys = (left: string, right: string): number => {
   const collated = STRING_COLLATOR.compare(left, right);
@@ -207,7 +215,7 @@ const resolveFilename = (
   const explicit = resolveFromLayers(layers, (layer) =>
     typeof layer["filename"] === "string" ? layer["filename"] : undefined,
   );
-  if (typeof explicit === "string") {
+  if (explicit != null) {
     return explicit;
   }
   if (!isTs) {
@@ -307,11 +315,9 @@ const buildCapturedCase = (input: {
       (layer) => readLanguageOptions(layer)?.["parser"] ?? layer["parser"],
     ),
   );
-  const globalReturnRaw = resolveFromLayers(layers, (layer) =>
+  const globalReturn = resolveFromLayers(layers, (layer) =>
     readEcmaFeatureFlag(layer, "globalReturn"),
   );
-  const globalReturn =
-    typeof globalReturnRaw === "boolean" ? globalReturnRaw : undefined;
   const globals = parseJsonRecord(
     mergeRecordLayers(
       layers,
