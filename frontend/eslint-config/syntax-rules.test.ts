@@ -28,6 +28,13 @@ const allowedFilePaths = [
   ["allows route folder names", "src/routes/BadFolder/index.tsx"],
   ["allows route file names", "src/routes/BadFolder/BadName.tsx"],
 ] as const;
+const moduleFileNamePaths = [
+  ["rejects the test.server suffix order", "src/d-test.mod.test.server.ts"],
+  ["rejects nested router names without mod", "src/nested/router.tsx"],
+  ["rejects test helper names without mod", "src/tests/utils/helper.ts"],
+  ["rejects CJS names without mod", "src/policy.cts"],
+  ["rejects ESM names without mod", "src/policy.mts"],
+] as const;
 
 const cases: readonly SyntaxCase[] = [
   ...globalSyntaxCases,
@@ -60,21 +67,6 @@ const cases: readonly SyntaxCase[] = [
     "eslint-plugin-actalog/rules/policy.test.ts",
     [RULE_IDS.RuleContract, RULE_IDS.TestObjectType],
     "export default {}; interface Body {}",
-  ],
-  [
-    "rejects the test.server suffix order",
-    "src/d-test.mod.test.server.ts",
-    [RULE_IDS.ModuleFileName],
-  ],
-  [
-    "rejects nested router names without mod",
-    "src/nested/router.tsx",
-    [RULE_IDS.ModuleFileName],
-  ],
-  [
-    "rejects test helper names without mod",
-    "src/tests/utils/helper.ts",
-    [RULE_IDS.ModuleFileName],
   ],
   [
     "rejects classes and lifecycle hook names in tooling",
@@ -173,16 +165,11 @@ const cases: readonly SyntaxCase[] = [
     filePath,
     [],
   ]),
-  [
-    "rejects CJS names without mod",
-    "src/policy.cts",
+  ...moduleFileNamePaths.map(([name, filePath]): SyntaxCase => [
+    name,
+    filePath,
     [RULE_IDS.ModuleFileName],
-  ],
-  [
-    "rejects ESM names without mod",
-    "src/policy.mts",
-    [RULE_IDS.ModuleFileName],
-  ],
+  ]),
   [
     "rejects deep PascalCase folder names",
     "src/shared/libs/BadFolder/nested/good-file.mod.ts",
