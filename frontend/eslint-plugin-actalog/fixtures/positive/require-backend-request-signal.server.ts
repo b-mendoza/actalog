@@ -29,3 +29,7 @@ export function wrapped() {
   const { getAppBindings } = bridge;
   getAppBindings().httpClient.get("/api/health");
 }
+
+export function template(signal: AbortSignal) {
+  readBindings().httpClient.get("/", { [`signal`]: signal });
+}
