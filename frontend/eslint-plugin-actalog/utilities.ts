@@ -2,6 +2,7 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils, TSESLint } from "@typescript-eslint/utils";
 
 const TEST_FILE_PATH_PATTERN = /\.test\.[cm]?[jt]sx?$/v;
+const EMPTY_ITEM_COUNT = 0;
 
 export const isTransparentExpression = (node: TSESTree.Node) =>
   node.type === AST_NODE_TYPES.TSAsExpression ||
@@ -80,8 +81,6 @@ export const unwrapHttpExpression = (node: TSESTree.Node): TSESTree.Node => {
   while (isHttpExpressionWrapper(expression)) ({ expression } = expression);
   return expression;
 };
-
-const EMPTY_ITEM_COUNT = 0;
 
 export const getTemplatePrefix = (
   node: TSESTree.TemplateLiteral,
