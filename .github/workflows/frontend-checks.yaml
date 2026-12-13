@@ -42,41 +42,80 @@ jobs:
 
       # Deterministic checks give the same result on the same input files, so
       # the job skips them when an earlier run passed on those files.
-      # The key hashes the Git object IDs for all inputs to those checks.
+      # The key hashes the runner OS, runner architecture, and Git object IDs
+      # for all inputs to those checks.
+      # Records from one runner platform must not skip checks on another.
       # A pull_request run hashes the merge commit, so the record also matches
       # the push to main after a merge.
+      # Both workflow_run repository IDs must match this repository so fork
+      # artifacts cannot skip checks.
       # Artifacts record the passes because a PR cache is not visible on main.
       - name: Look for a passed run on the same files
         id: passed-run
         env:
           GH_TOKEN: ${{ github.token }}
+          REPOSITORY_ID: ${{ github.repository_id }}
         run: |
+          if [ -z "${RUNNER_OS:-}" ] || [ -z "${RUNNER_ARCH:-}" ]; then
+            echo "::error::RUNNER_OS and RUNNER_ARCH must not be empty."
+            exit 1
+          fi
+
           object_ids=$(git rev-parse \
             HEAD:.github/actions/frontend \
             HEAD:.github/workflows/frontend-checks.yaml \
             HEAD:.gitignore \
             HEAD:.oxfmtrc.json \
             HEAD:frontend)
-          key=$(sha256sum <<< "$object_ids" | cut -d ' ' -f 1)
+          key=$(sha256sum <<< "$RUNNER_OS $RUNNER_ARCH $object_ids" | cut -d ' ' -f 1)
           name="frontend-quality-checks-passed-$key"
           echo "artifact-name=$name" >> "$GITHUB_OUTPUT"
           echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed-run.txt"
+
+          if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+            echo "A manual dispatch runs all checks."
+            exit 0
+          fi
 
           if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
             echo "A rerun runs all checks."
             exit 0
           fi
 
-          # Fork PR runs can upload artifacts. Count only runs from this repo.
-          if ! passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name" \
-            --jq '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length'); then
+          if ! response=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name"); then
             echo "::warning::Could not read the passed-run records. All checks run."
             exit 0
           fi
 
-          if [ "$passed" -gt 0 ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::A run passed the deterministic checks on the same files."
+          if ! passed_run_id=$(jq -r --arg name "$name" --arg repo_id "${REPOSITORY_ID:-}" '
+            ($repo_id | tonumber) as $id
+            | .artifacts
+            | if type != "array" then error("missing artifacts array") else . end
+            | [
+                .[]
+                | select(
+                    .expired == false
+                    and .name == $name
+                    and (.workflow_run | type == "object")
+                    and .workflow_run.repository_id == $id
+                    and .workflow_run.head_repository_id == $id
+                    and (.workflow_run.id | type == "number")
+                  )
+                | .workflow_run.id
+              ]
+            | first // empty
+          ' <<< "$response"); then
+            echo "::warning::Could not parse the passed-run records. All checks run."
+            exit 0
+          fi
+
+          if [ -n "$passed_run_id" ]; then
+            if [[ "$passed_run_id" =~ ^[1-9][0-9]*$ ]]; then
+              echo "found=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::Run $passed_run_id passed the deterministic checks on the same files."
+            else
+              echo "::warning::Could not parse the passed-run records. All checks run."
+            fi
           fi
 
       - name: "Setup Node.js, pnpm and dependencies"
