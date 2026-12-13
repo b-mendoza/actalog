@@ -271,13 +271,3 @@ export const captureRequestSchema = z.object({
 export type CaptureRequest = z.output<typeof captureRequestSchema>;
 
 export const capturedCasesSchema = z.array(capturedCaseSchema);
-
-export interface ParityFinding {
-  readonly caseHash: string;
-  readonly code: string;
-  readonly filename?: string;
-  readonly kind: "miss" | "false-positive";
-  readonly matchesConfigOptions: boolean;
-  readonly options: readonly unknown[];
-  readonly rule: string;
-}
