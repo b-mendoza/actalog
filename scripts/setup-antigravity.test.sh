@@ -74,8 +74,17 @@ new_plugin_failed_validation() {
   jq -e '.mcpServers["chrome-devtools-mcp"]' "$config" >/dev/null || fail 'Missing Chrome MCP server.'
 }
 
-existing_plugin_failed_validation() {
-  local linear="$checkout/.agents/plugins/linear"
+command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
+printf '%s\n' 'new_plugin_failed_validation'
+(
+  prepare_checkout
+  new_plugin_failed_validation
+)
+
+printf '%s\n' 'existing_plugin_failed_validation'
+(
+  prepare_checkout
+  linear="$checkout/.agents/plugins/linear"
   printf '%s\n' '{' >"$linear/plugin.json"
   cp -R -- "$linear" "$scratch/linear-before"
 
@@ -84,18 +93,6 @@ existing_plugin_failed_validation() {
     fail 'Expected setup to reject the existing plugin.'
   fi
   diff -r -- "$scratch/linear-before" "$linear" || fail 'Setup changed the existing plugin.'
-}
-
-command -v agy >/dev/null || fail 'agy is required. Add it to PATH.'
-printf '%s\n' 'new_plugin_failed_validation'
-(
-  prepare_checkout
-  new_plugin_failed_validation
-)
-printf '%s\n' 'existing_plugin_failed_validation'
-(
-  prepare_checkout
-  existing_plugin_failed_validation
 )
 
 printf '%s\n' 'missing_mcp_config'
