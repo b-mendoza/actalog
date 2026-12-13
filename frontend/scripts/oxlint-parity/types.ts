@@ -284,12 +284,6 @@ const captureFailureSchema = z.object({
 });
 export type CaptureFailure = z.output<typeof captureFailureSchema>;
 
-export const captureBatchResultSchema = z.object({
-  cases: z.array(capturedCaseSchema),
-  failures: z.array(captureFailureSchema),
-});
-export type CaptureBatchResult = z.output<typeof captureBatchResultSchema>;
-
 export interface ParityFinding {
   readonly caseHash: string;
   readonly code: string;
