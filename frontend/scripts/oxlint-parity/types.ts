@@ -47,7 +47,7 @@ export const acceptedDifferencesSchema = z.object({
 });
 export type AcceptedDifferences = z.output<typeof acceptedDifferencesSchema>;
 
-const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
+export const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
 const parserEcmaVersionSchema = z.union([z.int(), z.literal("latest")]);
 const jsonArraySchema = z.array(z.json());
 const jsonRecordSchema = z.record(z.string().min(1), z.json());

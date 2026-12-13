@@ -16,6 +16,7 @@ import {
   parseJsonSettings,
   readRecordProperty,
   sortKeysDeep,
+  sourceTypeSchema,
   UNSUPPORTED_OPTIONS_CAPTURE_REASON,
 } from "./types.ts";
 
@@ -53,16 +54,13 @@ export interface CaptureState {
   readonly sourceRoot: string;
 }
 
-const SOURCE_TYPES: Readonly<Record<string, CapturedCase["sourceType"]>> = {
-  commonjs: "commonjs",
-  module: "module",
-  script: "script",
+const asSourceType = (value: unknown): CapturedCase["sourceType"] => {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const parsed = sourceTypeSchema.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
 };
-
-const asSourceType = (value: unknown): CapturedCase["sourceType"] =>
-  typeof value === "string" && Object.hasOwn(SOURCE_TYPES, value)
-    ? SOURCE_TYPES[value]
-    : undefined;
 
 const extractParserKindFromRecord = (parser: UnknownRecord): ParserKind => {
   const marker = parser[PARSER_MARKER_KEY];
