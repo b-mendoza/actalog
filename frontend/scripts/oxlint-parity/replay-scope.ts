@@ -16,6 +16,62 @@ const KNOWN_FIXTURE_EXTENSIONS: ReadonlySet<string> = new Set([
 const TS_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 const JSX_EXTENSIONS = new Set([".jsx", ".tsx"]);
 
+interface LanguageFlags {
+  readonly isJsx: boolean;
+  readonly isTs: boolean;
+}
+
+interface EslintLanguage extends LanguageFlags {
+  readonly filename: string;
+}
+
+const languageDefaults = (
+  eslintRuleId: string,
+  testCase: CapturedCase,
+): LanguageFlags => ({
+  isJsx:
+    testCase.jsx === true ||
+    eslintRuleId.startsWith("jsx-a11y-x/") ||
+    eslintRuleId.startsWith("react-hooks/"),
+  isTs:
+    eslintRuleId.startsWith("@typescript-eslint/") ||
+    eslintRuleId.startsWith("vitest/") ||
+    eslintRuleId.startsWith("import-x/"),
+});
+
+const addRawExtensionFlags = (
+  defaults: LanguageFlags,
+  filename: string | undefined,
+): LanguageFlags => {
+  const extension =
+    filename == null ? "" : path.extname(filename).toLowerCase();
+  return {
+    isJsx: defaults.isJsx || JSX_EXTENSIONS.has(extension),
+    isTs: defaults.isTs || TS_EXTENSIONS.has(extension),
+  };
+};
+
+const fallbackEslintFilename = (flags: LanguageFlags): string => {
+  if (flags.isTs) {
+    return flags.isJsx ? "case.tsx" : "case.ts";
+  }
+  return flags.isJsx ? "case.jsx" : "case.js";
+};
+
+export const resolveEslintLanguage = (
+  eslintRuleId: string,
+  testCase: CapturedCase,
+): EslintLanguage => {
+  const flags = addRawExtensionFlags(
+    languageDefaults(eslintRuleId, testCase),
+    testCase.filename,
+  );
+  return {
+    filename: testCase.filename ?? fallbackEslintFilename(flags),
+    ...flags,
+  };
+};
+
 export const shouldUseTsParser = (
   eslintRuleId: string,
   filename: string | undefined,

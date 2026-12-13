@@ -19,7 +19,7 @@ import {
   buildErrorRuleEntry,
   normalizeRuleGlobals,
 } from "./fixture-workspace.ts";
-import { shouldEnableJsx, shouldUseTsParser } from "./replay-scope.ts";
+import { resolveEslintLanguage } from "./replay-scope.ts";
 import type {
   CapturedCase,
   EslintCaseVerdict,
@@ -110,19 +110,6 @@ interface EslintCaseInput {
   readonly testCase: CapturedCase;
 }
 
-const resolveCaseFilename = (
-  filename: string | undefined,
-  flags: { readonly isJsx: boolean; readonly isTs: boolean },
-): string => {
-  if (filename != null) {
-    return filename;
-  }
-  if (flags.isTs) {
-    return flags.isJsx ? "case.tsx" : "case.ts";
-  }
-  return flags.isJsx ? "case.jsx" : "case.js";
-};
-
 const buildCaseLanguageOptions = (
   testCase: CapturedCase,
   flags: { readonly isJsx: boolean; readonly isTs: boolean },
@@ -151,9 +138,10 @@ const verifyCaseSync = (
   eslintRuleId: string,
   testCase: CapturedCase,
 ): EslintCaseVerdict => {
-  const isTs = shouldUseTsParser(eslintRuleId, testCase.filename);
-  const isJsx = shouldEnableJsx(eslintRuleId, testCase);
-  const filename = resolveCaseFilename(testCase.filename, { isJsx, isTs });
+  const { filename, isJsx, isTs } = resolveEslintLanguage(
+    eslintRuleId,
+    testCase,
+  );
 
   const config: Linter.Config = {
     files: ["**", "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
