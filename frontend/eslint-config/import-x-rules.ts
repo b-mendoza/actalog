@@ -1,8 +1,6 @@
 import { defineConfig } from "eslint/config";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
-
 export const importXRules = defineConfig(
   // This block replaces rules removed in Love v155.
   // Reconsider it only when published Love provides equivalent rules,
@@ -22,36 +20,31 @@ export const importXRules = defineConfig(
       ],
     },
     rules: {
-      [`${PLUGIN_NAMES.ImportX}/consistent-type-specifier-style`]: [
-        SEVERITY_LEVELS.Error,
-        "prefer-top-level",
-      ],
-      [`${PLUGIN_NAMES.ImportX}/newline-after-import`]: SEVERITY_LEVELS.Error,
+      "import-x/consistent-type-specifier-style": ["error", "prefer-top-level"],
+      "import-x/newline-after-import": "error",
       // Stable module boundaries prevent cycles and shared mutable exports.
-      [`${PLUGIN_NAMES.ImportX}/no-mutable-exports`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/no-self-import`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/no-cycle`]: [
-        SEVERITY_LEVELS.Error,
+      "import-x/no-mutable-exports": "error",
+      "import-x/no-self-import": "error",
+      "import-x/no-cycle": [
+        "error",
         {
           ignoreExternal: true,
         },
       ],
-      [`${PLUGIN_NAMES.ImportX}/no-useless-path-segments`]:
-        SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/export`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/first`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/no-absolute-path`]: [
-        SEVERITY_LEVELS.Error,
+      "import-x/no-useless-path-segments": "error",
+      "import-x/export": "error",
+      "import-x/first": "error",
+      "import-x/no-absolute-path": [
+        "error",
         {
           amd: false,
           commonjs: true,
           esmodule: true,
         },
       ],
-      [`${PLUGIN_NAMES.ImportX}/no-duplicates`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/no-named-default`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.ImportX}/no-webpack-loader-syntax`]:
-        SEVERITY_LEVELS.Error,
+      "import-x/no-duplicates": "error",
+      "import-x/no-named-default": "error",
+      "import-x/no-webpack-loader-syntax": "error",
     },
   },
 );
