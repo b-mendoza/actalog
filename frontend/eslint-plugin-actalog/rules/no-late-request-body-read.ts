@@ -7,6 +7,7 @@ import {
   resolveBinding,
 } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
+import { BODY_READERS } from "../http-bindings.ts";
 import type { RuleContext } from "../type-queries.ts";
 import {
   constituentsOf,
@@ -39,15 +40,6 @@ type RecordKind =
   | "argument"
   | "request";
 
-const BODY_METHODS = new Set([
-  "json",
-  "text",
-  "formData",
-  "arrayBuffer",
-  "blob",
-  "bytes",
-  "clone",
-]);
 const INDEX_PATTERN = /^\d+$/v;
 const MEMBER_KINDS: Partial<
   Record<RecordKind, Readonly<Record<string, RecordKind>>>
@@ -258,12 +250,9 @@ export default defineRule({
     if (!isTestFile(context.filename)) return {};
     return {
       CallExpression(node) {
-        if (
-          node.callee.type !== AST_NODE_TYPES.MemberExpression ||
-          !BODY_METHODS.has(getMemberName(node.callee, context) ?? "")
-        ) {
-          return;
-        }
+        if (node.callee.type !== AST_NODE_TYPES.MemberExpression) return;
+        const name = getMemberName(node.callee, context) ?? "";
+        if (name !== "clone" && !BODY_READERS.has(name)) return;
         const kind = getRecordKind(node.callee.object, context);
         if (kind !== "request" && kind !== "argument") return;
         if (!canBeRequest(node.callee.object, context)) return;
