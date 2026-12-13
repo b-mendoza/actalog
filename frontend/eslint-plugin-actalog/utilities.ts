@@ -93,17 +93,10 @@ export const getHttpPropertyName = (
   node: Extract<TSESTree.Node, { type: "Property" }>,
 ): string | null => {
   const key = unwrapHttpExpression(node.key);
-  if (!node.computed && key.type === AST_NODE_TYPES.Identifier) return key.name;
-  if (key.type === AST_NODE_TYPES.Literal && typeof key.value === "string") {
-    return key.value;
-  }
-  if (
-    key.type === AST_NODE_TYPES.TemplateLiteral &&
+  return key.type === AST_NODE_TYPES.TemplateLiteral &&
     key.expressions.length === EMPTY_ITEM_COUNT
-  ) {
-    return getTemplatePrefix(key);
-  }
-  return null;
+    ? getTemplatePrefix(key)
+    : getRawPropertyName(key, node.computed);
 };
 
 export const getLastDecisiveProperty = (
