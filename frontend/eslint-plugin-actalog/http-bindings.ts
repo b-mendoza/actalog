@@ -9,7 +9,6 @@ import type { RuleContext } from "./type-queries.ts";
 import { getMemberName, isModuleExport } from "./type-queries.ts";
 import {
   getConstDeclarator,
-  getConstDeclaratorInitializer,
   getHttpPropertyName,
   getRawPropertyName,
   getRuntimeImportDeclaration,
@@ -118,19 +117,6 @@ const getHttpImportModuleKind = (source: string): HttpBindingKind | null => {
   return source.startsWith("#/shared/libs/ky/") ? "factory-module" : null;
 };
 
-const getDestructuredHttpKind = (
-  definition: TSESLint.Scope.Definition,
-  context: RuleContext,
-  seen: Set<TSESLint.Scope.Variable>,
-): HttpBindingKind | null => {
-  const declaration = getConstDeclarator(definition);
-  if (declaration?.init == null) return null;
-  const property = getDirectBindingProperty(definition.name, declaration.id);
-  if (property == null) return null;
-  const objectKind = getHttpBindingKind(declaration.init, context, seen);
-  return readHttpProperty(objectKind, property, context);
-};
-
 const readHttpProperty = (
   objectKind: HttpBindingKind | null,
   node: TSESTree.MemberExpression | TSESTree.Property,
@@ -172,10 +158,18 @@ export const getHttpBindingKind = (
     (definition) => {
       const imported = getHttpImportKind(definition, context);
       if (imported != null) return imported;
-      const initializer = getConstDeclaratorInitializer(definition);
-      return initializer == null
-        ? (getDestructuredHttpKind(definition, context, seen) ?? undefined)
-        : getHttpBindingKind(initializer, context, seen);
+      const declaration = getConstDeclarator(definition);
+      if (declaration?.init == null) return;
+      if (declaration.id.type === AST_NODE_TYPES.Identifier) {
+        return getHttpBindingKind(declaration.init, context, seen);
+      }
+      const property = getDirectBindingProperty(
+        definition.name,
+        declaration.id,
+      );
+      if (property == null) return;
+      const objectKind = getHttpBindingKind(declaration.init, context, seen);
+      return readHttpProperty(objectKind, property, context) ?? undefined;
     },
   );
 };
