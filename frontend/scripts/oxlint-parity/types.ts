@@ -302,18 +302,6 @@ export interface UnsupportedScopeSkip {
     | "unsupportedOptions";
 }
 
-export interface RuleParityResult {
-  readonly comparedCount: number;
-  readonly eslintRuleId: string;
-  readonly findings: readonly ParityFinding[];
-  readonly matchingOptionComparedCount: number;
-  readonly oxlintRuleId: string;
-  readonly plugin: PluginAdapterId;
-  readonly skippedCount: number;
-  readonly unsupportedOptionGroups: readonly UnsupportedOptionGroup[];
-  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
-}
-
 export interface PinnedCountDrop {
   readonly actual: number;
   readonly expected: number;
