@@ -91,7 +91,7 @@ const getSanitizedFilenameSegments = (filename: string | undefined): string[] =>
             !part.includes(":"),
         );
 
-export const sanitizeRelativeFixturePath = (
+const sanitizeRelativeFixturePath = (
   filename: string | undefined,
   fallbackName: string,
   unknownExtensionSuffix: string,
