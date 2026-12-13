@@ -1,8 +1,6 @@
 import { defineConfig } from "eslint/config";
 import globals from "globals";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
-
 export const toolingRules = defineConfig(
   {
     files: ["**/playwright.config.ts"],
@@ -41,9 +39,8 @@ export const toolingRules = defineConfig(
   {
     files: ["e2e/**"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-e2e-network-mock`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Actalog}/no-playwright-elapsed-wait`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/no-e2e-network-mock": "error",
+      "actalog/no-playwright-elapsed-wait": "error",
     },
   },
 );
