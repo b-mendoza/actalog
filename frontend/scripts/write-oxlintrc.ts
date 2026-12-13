@@ -13,8 +13,30 @@ const config = await migrate(policyConfigs, undefined, {
   typeAware: true,
   jsPlugins: false,
 });
-// No registered ESLint plugin provides this native rule. Routes stay exempt.
-const nativeOnlyOverrides = [
+config.options = {
+  ...config.options,
+  reportUnusedDisableDirectives: "error",
+  respectEslintDisableDirectives: false,
+};
+const overrides = config.overrides ?? [];
+for (const block of [config, ...overrides]) {
+  if (block.rules == null) {
+    continue;
+  }
+  block.rules = Object.fromEntries(
+    Object.entries(block.rules).filter(
+      ([rule]) => !Object.hasOwn(ESLINT_ONLY_RULES, rule),
+    ),
+  );
+}
+config.overrides = [
+  // An override without rules can still set env or globals. Keep it.
+  ...overrides.filter(
+    (override) =>
+      Object.keys(override.rules ?? {}).length > 0 ||
+      Object.keys(override).some((key) => key !== "files" && key !== "rules"),
+  ),
+  // No registered ESLint plugin provides this native rule. Routes stay exempt.
   {
     files: ["src/**/*.mod.tsx"],
     rules: {
@@ -32,32 +54,7 @@ const nativeOnlyOverrides = [
     files: ["src/routes/**"],
     rules: { "react/jsx-filename-extension": "off" },
   },
-] satisfies NonNullable<typeof config.overrides>;
-config.options = {
-  ...config.options,
-  reportUnusedDisableDirectives: "error",
-  respectEslintDisableDirectives: false,
-};
-for (const block of [config, ...(config.overrides ?? [])]) {
-  if (block.rules == null) {
-    continue;
-  }
-  block.rules = Object.fromEntries(
-    Object.entries(block.rules).filter(
-      ([rule]) => !Object.hasOwn(ESLINT_ONLY_RULES, rule),
-    ),
-  );
-}
-if (config.overrides != null) {
-  // An override without rules can still set env or globals. Keep it.
-  config.overrides = config.overrides.filter(
-    (override) =>
-      Object.keys(override.rules ?? {}).length > 0 ||
-      Object.keys(override).some((key) => key !== "files" && key !== "rules"),
-  );
-}
-
-config.overrides = [...(config.overrides ?? []), ...nativeOnlyOverrides];
+];
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
 const configPath = path.join(frontendDirectory, ".oxlintrc.json");
