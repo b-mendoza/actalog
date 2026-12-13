@@ -1,22 +1,12 @@
-import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
 import { backendRequestListener } from "../http-bindings.ts";
-import { getHttpPropertyName, unwrapHttpExpression } from "../utilities.ts";
-
-const hasFinalSignal = (options: TSESTree.ObjectExpression): boolean => {
-  let hasSignal = false;
-  for (const property of options.properties) {
-    if (property.type === AST_NODE_TYPES.SpreadElement) {
-      hasSignal = false;
-      continue;
-    }
-    const name = getHttpPropertyName(property);
-    if (name == null || name === "signal") hasSignal = name === "signal";
-  }
-  return hasSignal;
-};
+import {
+  getLastDecisiveProperty,
+  getObjectKeyName,
+  unwrapHttpExpression,
+} from "../utilities.ts";
 
 export default defineRule({
   meta: {
@@ -34,7 +24,7 @@ export default defineRule({
       const options = argument == null ? null : unwrapHttpExpression(argument);
       return (
         options?.type === AST_NODE_TYPES.ObjectExpression &&
-        hasFinalSignal(options)
+        getLastDecisiveProperty(options, "signal", getObjectKeyName) != null
       );
     });
   },

@@ -1,31 +1,23 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
-import ts from "typescript";
 
 import {
+  constValue,
+  getConstDeclarator,
   getDirectBindingProperty,
   resolveBinding,
 } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
 import { BODY_READERS } from "../http-bindings.ts";
-import type { RuleContext } from "../type-queries.ts";
+import { getImportName, getRuntimeNamespaceSource } from "../imports.ts";
+import type { RuleContext } from "../module-symbols.ts";
 import {
-  constituentsOf,
   doesReferToModuleExport,
   getMemberName,
-  getTypeServices,
-  isInconclusiveType,
   isModuleExport,
-} from "../type-queries.ts";
-import {
-  constValue,
-  getConstDeclarator,
-  getImportName,
-  getRawPropertyName,
-  getReferencedVariable,
-  getRuntimeImportDeclaration,
-  isTestFile,
-} from "../utilities.ts";
+} from "../module-symbols.ts";
+import { canBeRequest } from "../type-queries.ts";
+import { getRawPropertyName, isTestFile } from "../utilities.ts";
 
 const VITEST_VI = { moduleName: "vitest", exportName: "vi" };
 
@@ -115,35 +107,18 @@ const getImportKind = (
   return name === "vi" ? "vi" : null;
 };
 
-const isRuntimeNamespaceImport = (
-  initializer: TSESTree.Expression,
-  sourceCode: TSESLint.SourceCode,
-): boolean => {
-  const namespace = constValue(initializer, sourceCode);
-  return (
-    namespace.type === AST_NODE_TYPES.Identifier &&
-    getReferencedVariable(namespace, sourceCode)?.defs.some(
-      (definition) =>
-        definition.node.type === AST_NODE_TYPES.ImportNamespaceSpecifier &&
-        getRuntimeImportDeclaration(definition) != null,
-    ) === true
-  );
-};
-
 const isDestructuredViExport = (
-  declaration: TSESTree.VariableDeclarator,
-  binding: TSESTree.Node,
+  property: TSESTree.Property | null,
+  init: TSESTree.Expression,
   context: RuleContext,
-): boolean => {
-  const property = getDirectBindingProperty(binding, declaration.id);
-  return (
-    property != null &&
-    !property.computed &&
-    declaration.init != null &&
-    isRuntimeNamespaceImport(declaration.init, context.sourceCode) &&
-    isModuleExport(property.key, context, VITEST_VI)
-  );
-};
+): boolean =>
+  property != null &&
+  !property.computed &&
+  getRuntimeNamespaceSource(
+    constValue(init, context.sourceCode),
+    context.sourceCode,
+  ) != null &&
+  isModuleExport(property.key, context, VITEST_VI);
 
 const isRecordWrapper = (node: TSESTree.Node) =>
   node.type === AST_NODE_TYPES.ChainExpression ||
@@ -187,7 +162,11 @@ const getRecordKind = (
           if (imported != null) return imported;
           const declaration = getConstDeclarator(definition);
           if (declaration?.init == null) return;
-          return isDestructuredViExport(declaration, definition.name, context)
+          return isDestructuredViExport(
+            getDirectBindingProperty(definition.name, declaration.id),
+            declaration.init,
+            context,
+          )
             ? "vi"
             : getPatternKind(
                 declaration.id,
@@ -215,24 +194,6 @@ const getRecordKind = (
       return null;
     }
   }
-};
-
-const canBeRequest = (node: TSESTree.Node, context: RuleContext): boolean => {
-  const services = getTypeServices(context);
-  if (services == null) return true;
-  const checker = services.program.getTypeChecker();
-  const symbol = checker.resolveName(
-    "Request",
-    undefined,
-    ts.SymbolFlags.Type,
-    false,
-  );
-  if (symbol == null) return true;
-  const target = checker.getDeclaredTypeOfSymbol(symbol);
-  return constituentsOf(services.getTypeAtLocation(node)).some(
-    (part) =>
-      isInconclusiveType(part) || checker.isTypeAssignableTo(part, target),
-  );
 };
 
 export default defineRule({

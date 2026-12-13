@@ -1,12 +1,9 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
+import { getReferencedVariable } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
-import {
-  functionOwner,
-  getReferencedVariable,
-  isWithin,
-} from "../utilities.ts";
+import { functionOwner, isWithin } from "../utilities.ts";
 
 type Literal = TSESTree.ObjectExpression | TSESTree.ArrayExpression;
 const EMPTY_COUNT = 0;

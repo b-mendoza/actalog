@@ -1,16 +1,18 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
+import {
+  getConstDeclaratorInitializer,
+  getReference,
+  resolveBinding,
+} from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
-import type { RuleContext } from "../type-queries.ts";
-import { isModuleExport } from "../type-queries.ts";
+import { getImportName, getRuntimeImportDeclaration } from "../imports.ts";
+import type { RuleContext } from "../module-symbols.ts";
+import { isModuleExport } from "../module-symbols.ts";
 import {
   functionOwner,
-  getConstDeclaratorInitializer,
-  getImportName,
   getRawPropertyName,
-  getReferencedVariable,
-  getRuntimeImportDeclaration,
   getTemplatePrefix,
   isTransparentExpression,
   unwrapExpression,
@@ -65,20 +67,20 @@ const isReactNamespaceImport = (
 const isReactNamespace = (
   node: TSESTree.Node,
   sourceCode: TSESLint.SourceCode,
-  visited: Set<TSESLint.Scope.Variable>,
+  seen = new Set<TSESLint.Scope.Variable>(),
 ): boolean => {
   const expression = unwrapExpression(node);
   if (expression.type !== AST_NODE_TYPES.Identifier) return false;
-  const binding = getReferencedVariable(expression, sourceCode);
-  if (binding == null || visited.has(binding)) return false;
-  visited.add(binding);
-  return binding.defs.some((definition) => {
-    if (isReactNamespaceImport(definition)) return true;
-    const initializer = getConstDeclaratorInitializer(definition);
-    return (
-      initializer != null && isReactNamespace(initializer, sourceCode, visited)
-    );
-  });
+  return (
+    resolveBinding(expression, { sourceCode, seen }, (definition) => {
+      if (isReactNamespaceImport(definition)) return "react";
+      const initializer = getConstDeclaratorInitializer(definition);
+      return initializer != null &&
+        isReactNamespace(initializer, sourceCode, seen)
+        ? "react"
+        : undefined;
+    }) === "react"
+  );
 };
 
 const isEffectImport = (
@@ -99,7 +101,7 @@ const isEffectMember = (
   const propertyName = getStaticKeyName(node.property, node.computed);
   return (
     (propertyName === "useEffect" &&
-      isReactNamespace(node.object, context.sourceCode, new Set())) ||
+      isReactNamespace(node.object, context.sourceCode)) ||
     isModuleExport(node, context, {
       moduleName: "react",
       exportName: "useEffect",
@@ -191,15 +193,13 @@ export default defineRule({
 
     return {
       Identifier(node) {
-        const binding = getReferencedVariable(node, sourceCode);
+        const reference = getReference(node, sourceCode);
         if (
-          binding == null ||
-          binding.references.every(
-            (reference) => reference.identifier !== node || !reference.isRead(),
-          ) ||
-          binding.defs.every(
-            (definition) => !isEffectImport(definition, context),
-          )
+          reference == null ||
+          !reference.isRead() ||
+          reference.resolved?.defs.some((definition) =>
+            isEffectImport(definition, context),
+          ) !== true
         ) {
           return;
         }
@@ -211,14 +211,7 @@ export default defineRule({
       },
       ObjectPattern(node) {
         const source = getDestructuringSource(node);
-        if (
-          source == null ||
-          !isReactNamespace(
-            source,
-            sourceCode,
-            new Set<TSESLint.Scope.Variable>(),
-          )
-        ) {
+        if (source == null || !isReactNamespace(source, sourceCode)) {
           return;
         }
         for (const property of node.properties) {

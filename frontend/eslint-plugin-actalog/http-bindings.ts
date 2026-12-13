@@ -2,16 +2,16 @@ import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import {
+  getConstDeclarator,
   getDirectBindingProperty,
   resolveBinding,
 } from "./binding-resolution.ts";
-import type { RuleContext } from "./type-queries.ts";
-import { getMemberName, isModuleExport } from "./type-queries.ts";
+import { getRuntimeImportDeclaration } from "./imports.ts";
+import type { RuleContext } from "./module-symbols.ts";
+import { getMemberName, isModuleExport } from "./module-symbols.ts";
 import {
-  getConstDeclarator,
-  getHttpPropertyName,
+  getObjectKeyName,
   getRawPropertyName,
-  getRuntimeImportDeclaration,
   getStaticPropertyName,
   isTestFile,
   toProjectPath,
@@ -138,9 +138,7 @@ const readHttpProperty = (
       ? "bindings-getter"
       : null;
   }
-  const name = isMember
-    ? getStaticPropertyName(node)
-    : getHttpPropertyName(node);
+  const name = isMember ? getStaticPropertyName(node) : getObjectKeyName(node);
   return getHttpMemberKind(objectKind, name);
 };
 

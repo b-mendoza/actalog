@@ -3,15 +3,14 @@ import path from "node:path";
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
-import { defineRule } from "../define-rule.ts";
-import { doesReferToModuleExport } from "../type-queries.ts";
 import {
   constValue,
   firstParameterOwner,
-  getHttpPropertyName,
   getReferencedVariable,
-  getStaticPropertyName,
-} from "../utilities.ts";
+} from "../binding-resolution.ts";
+import { defineRule } from "../define-rule.ts";
+import { doesReferToModuleExport } from "../module-symbols.ts";
+import { getObjectKeyName, getStaticPropertyName } from "../utilities.ts";
 
 const REMOVAL_EXPORTS = [
   { moduleName: "node:fs/promises", exportName: "rm" },
@@ -73,7 +72,7 @@ const isRecursive = (argument: TSESTree.Node | undefined): boolean =>
   argument.properties.some(
     (property) =>
       property.type === AST_NODE_TYPES.Property &&
-      getHttpPropertyName(property) === "recursive" &&
+      getObjectKeyName(property) === "recursive" &&
       property.value.type === AST_NODE_TYPES.Literal &&
       property.value.value === true,
   );

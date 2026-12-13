@@ -1,15 +1,11 @@
 import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
+import { constValue, getReferencedVariable } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
-import type { RuleContext } from "../type-queries.ts";
-import { doesReferToModuleExport } from "../type-queries.ts";
-import {
-  constValue,
-  functionOwner,
-  getReferencedVariable,
-  isTestFile,
-} from "../utilities.ts";
+import type { RuleContext } from "../module-symbols.ts";
+import { doesReferToModuleExport } from "../module-symbols.ts";
+import { functionOwner, isTestFile } from "../utilities.ts";
 
 const TEST_APIS = [
   { moduleName: "vitest", exportName: "test" },

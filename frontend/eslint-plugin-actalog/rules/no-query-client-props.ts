@@ -2,11 +2,10 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
+import type { RuleContext } from "../module-symbols.ts";
+import { getExportSymbol, getTypeServices } from "../module-symbols.ts";
 import { getQueryBindingKind } from "../query-bindings.ts";
-import type { RuleContext } from "../type-queries.ts";
 import {
-  getExportSymbol,
-  getTypeServices,
   isInconclusiveType,
   matchTypeMemberFromModule,
 } from "../type-queries.ts";

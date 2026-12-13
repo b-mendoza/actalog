@@ -1,9 +1,9 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
+import { isGlobal } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
-import { doesReferToModuleExport } from "../type-queries.ts";
-import { isGlobal } from "../utilities.ts";
+import { doesReferToModuleExport } from "../module-symbols.ts";
 
 const VITEST_EXPECT = { moduleName: "vitest", exportName: "expect" };
 

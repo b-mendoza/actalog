@@ -1,7 +1,8 @@
 import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { defineRule } from "../define-rule.ts";
-import { getMemberName, matchTypeMemberFromModule } from "../type-queries.ts";
+import { getMemberName } from "../module-symbols.ts";
+import { matchTypeMemberFromModule } from "../type-queries.ts";
 import { unwrapExpression } from "../utilities.ts";
 
 const UNWRAP_METHODS = new Set([

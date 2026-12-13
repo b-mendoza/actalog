@@ -1,14 +1,11 @@
 import type { TSESTree } from "@typescript-eslint/utils";
 import { AST_NODE_TYPES, ASTUtils } from "@typescript-eslint/utils";
 
+import { constValue } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
-import type { RuleContext } from "../type-queries.ts";
-import { doesReferToModuleExport } from "../type-queries.ts";
-import {
-  constValue,
-  functionOwner,
-  getHttpPropertyName,
-} from "../utilities.ts";
+import type { RuleContext } from "../module-symbols.ts";
+import { doesReferToModuleExport } from "../module-symbols.ts";
+import { functionOwner, getObjectKeyName } from "../utilities.ts";
 
 const EMPTY_COUNT = 0;
 const CSRF_FACTORY = {
@@ -33,7 +30,7 @@ const hasCsrfMiddleware = (
   const property = options.properties.findLast(
     (candidate) =>
       candidate.type === AST_NODE_TYPES.SpreadElement ||
-      getHttpPropertyName(candidate) === "requestMiddleware",
+      getObjectKeyName(candidate) === "requestMiddleware",
   );
   if (property?.type !== AST_NODE_TYPES.Property) return false;
   const middlewares = constValue(property.value, sourceCode);
