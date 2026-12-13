@@ -150,7 +150,7 @@ export const sourceRules = defineConfig(
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/**/*.test.{ts,tsx}"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-module-scope-time`]: SEVERITY_LEVELS.Error,
+      "actalog/no-module-scope-time": "error",
     },
   },
   // Select the audited source paths with files. Exclude tests with ignores.
