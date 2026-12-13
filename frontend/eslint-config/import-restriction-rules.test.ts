@@ -5,6 +5,16 @@ import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 const resultImport = 'import { ResultAsync } from "neverthrow";';
 const deepResultImport =
   'import { ResultAsync } from "neverthrow/dist/index.cjs.js";';
+const expectTypeImport = 'import { expectTypeOf } from "vitest";';
+
+const expectTypeImportPaths = [
+  "e2e/policy.test.ts",
+  "scripts/policy.test.mts",
+  "src/policy.test.mts",
+  "scripts/policy.test.ts",
+  "src/policy.mod.server.test.ts",
+  "src/routes/-policy.test.tsx",
+];
 
 describe("effective import restrictions after the Oxlint bridge", () => {
   const linter = createSyntaxLinter(
@@ -125,6 +135,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     expect.assert(result != null);
     expect(result.messages).toEqual([]);
   });
+
   it.each([
     'import { expectTypeOf as assertType } from "vitest";',
     'import * as vitest from "vitest";',
@@ -176,53 +187,28 @@ export type { BridgedTypeAssertion, TypeAssertion, TypeNamespace };`,
     expect(result.messages).toEqual([]);
   });
 
-  it.each([
-    [
-      "e2e/policy.test.ts",
-      'import { expectTypeOf } from "vitest";',
+  it.each<[string, string, string[]]>([
+    ...expectTypeImportPaths.map((filePath): [string, string, string[]] => [
+      filePath,
+      expectTypeImport,
       ["no-restricted-imports"],
-    ],
-    [
-      "scripts/policy.test.mts",
-      'import { expectTypeOf } from "vitest";',
-      ["no-restricted-imports"],
-    ],
-    [
-      "src/policy.test.mts",
-      'import { expectTypeOf } from "vitest";',
-      ["no-restricted-imports"],
-    ],
+    ]),
     [
       "src/policy.mod.test.ts",
       'expectTypeOf("value");',
       ["no-restricted-globals"],
     ],
-    ["src/policy.mod.ts", 'import { expectTypeOf } from "vitest";', []],
     [
       "eslint-config/policy.test.ts",
       'expectTypeOf("value");',
       ["no-restricted-globals"],
     ],
     [
-      "scripts/policy.test.ts",
-      'import { expectTypeOf } from "vitest";',
-      ["no-restricted-imports"],
-    ],
-    [
-      "src/policy.mod.server.test.ts",
-      'import { expectTypeOf } from "vitest";',
-      ["no-restricted-imports"],
-    ],
-    [
-      "src/routes/-policy.test.tsx",
-      'import { expectTypeOf } from "vitest";',
-      ["no-restricted-imports"],
-    ],
-    [
       "src/policy.test.mts",
       'expectTypeOf("value");',
       ["no-restricted-globals"],
     ],
+    ["src/policy.mod.ts", expectTypeImport, []],
   ])(
     "checks static type assertions in %s: %s",
     async (filePath, code, ruleIds) => {
