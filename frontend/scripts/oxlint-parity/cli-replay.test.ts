@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import {
   clean,
   createOxlintLauncher,
@@ -16,6 +17,12 @@ const EXPECTED_PAIR_COUNT = 2;
 const EDITION_RAW_COUNT = 6;
 const ES2017 = 2017;
 const ES2018 = 2018;
+const EXPECTED_FOCUSED_HASHES = [
+  "e20eb90c3c0d0a60",
+  "c6ed76fdce3ec061",
+  "efe400aed4faff7a",
+  "3b979e9b03c1b234",
+];
 
 const codesOf = (cases: readonly CapturedCase[]) =>
   cases.map((item) => item.code);
@@ -348,5 +355,34 @@ describe("oxlint-parity replay behavior", () => {
       "const b = 1;",
       "const a = 1n;",
     ]);
+  });
+
+  it("does not count focused anchor cases toward the pinned raw capture count", async () => {
+    const anchorRule = loadEnabledNativeRules().find(
+      (rule) => rule.oxlintRuleId === "jsx-a11y/anchor-has-content",
+    );
+    expect.assert(anchorRule != null);
+    const anchorOptions = anchorRule.configuredOptions.values().next().value;
+    expect.assert(anchorOptions != null);
+
+    const read = observeReplay();
+    const report = await runInProcessParity({
+      acceptedDifferences: { entries: [], pinnedCounts: { "jsx-a11y-x": 1 } },
+      rules: { "jsx-a11y/anchor-has-content": ["error", ...anchorOptions] },
+    });
+
+    const observed = read();
+    expect(observed.raw).toEqual([]);
+    expect(observed.compared.map((item) => item.caseHash)).toEqual(
+      EXPECTED_FOCUSED_HASHES,
+    );
+    expect(report).toEqual({
+      shouldFail: true,
+      text: [
+        "PINNED DROP: jsx-a11y-x captured 0 < pinned 1",
+        "Stale accepted-difference entries: 0",
+        "Rules with zero matching-option coverage: 0",
+      ].join("\n"),
+    });
   });
 });
