@@ -7,8 +7,7 @@ export const toolingRules = defineConfig(
   {
     files: ["**/playwright.config.ts"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-playwright-web-server`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/no-playwright-web-server": "error",
     },
   },
   {
