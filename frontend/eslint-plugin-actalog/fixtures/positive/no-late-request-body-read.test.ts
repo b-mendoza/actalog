@@ -41,3 +41,10 @@ declare const unrelatedObject: { vi: typeof bridgedVi };
 const { vi: unrelatedVi } = unrelatedObject;
 const unrelatedHandler = unrelatedVi.fn<(request: Request) => void>();
 void unrelatedHandler.mock.calls[0]![0].json();
+
+declare const facade: typeof bridge;
+{
+  const { vi } = facade;
+  const local = vi.fn<(request: Request) => void>();
+  void local.mock.calls[0]![0].json();
+}
