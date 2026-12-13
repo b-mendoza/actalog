@@ -55,3 +55,7 @@ export function useCallbackView(): React.ReactElement {
     </button>
   );
 }
+
+type Mixed = typeof ReactNamespace;
+const Mixed: Mixed = ReactNamespace;
+export const { useEffect: hook } = Mixed;
