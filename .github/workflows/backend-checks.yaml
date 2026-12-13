@@ -144,11 +144,6 @@ jobs:
         run: go tool task test
         background: true
 
-      - name: Build SQLite probe
-        if: steps.passed-run.outputs.found != 'true'
-        run: GOWORK=off go -C scripts/sqlite-probe build ./...
-        background: true
-
       - name: Vet SQLite probe
         if: steps.passed-run.outputs.found != 'true'
         run: GOWORK=off go -C scripts/sqlite-probe vet ./...
