@@ -92,9 +92,4 @@ jobs:
         uses: $/.github/actions/frontend/setup-env
 
       - name: Run the Oxlint parity tool
-        run: |
-          # Start from verified upstream archives, not restored source files.
-          rm -rf -- node_modules/.cache/oxlint-parity
-          # Keep upstream archives and extracted files out of the shared lint cache.
-          trap 'rm -rf -- node_modules/.cache/oxlint-parity' EXIT
-          pnpm run check:oxlint-parity
+        run: pnpm run check:oxlint-parity
