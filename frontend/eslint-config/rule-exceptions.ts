@@ -1,7 +1,5 @@
 import type { Linter } from "eslint";
 
-import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
-
 export const duplicateAndConflictRules = {
   /**
    * These rules duplicate enabled core, unicorn, or typescript-eslint rules.
@@ -94,15 +92,14 @@ export const duplicateAndConflictRules = {
   "sonarjs/no-duplicate-in-composite": "off",
   "sonarjs/no-extra-arguments": "off",
   // Native core rules already report these cases.
-  [`${PLUGIN_NAMES.SonarJS}/no-global-this`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-gratuitous-expressions`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-identical-conditions`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-misleading-array-reverse`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-misleading-character-class`]:
-    SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-redundant-jump`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-use-of-empty-return-value`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/no-useless-catch`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/prefer-single-boolean-return`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/updated-const-var`]: SEVERITY_LEVELS.Off,
+  "sonarjs/no-global-this": "off",
+  "sonarjs/no-gratuitous-expressions": "off",
+  "sonarjs/no-identical-conditions": "off",
+  "sonarjs/no-misleading-array-reverse": "off",
+  "sonarjs/no-misleading-character-class": "off",
+  "sonarjs/no-redundant-jump": "off",
+  "sonarjs/no-use-of-empty-return-value": "off",
+  "sonarjs/no-useless-catch": "off",
+  "sonarjs/prefer-single-boolean-return": "off",
+  "sonarjs/updated-const-var": "off",
 } satisfies Linter.RulesRecord;
