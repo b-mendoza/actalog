@@ -50,14 +50,17 @@ const buildGroupKey = (testCase: CapturedCase): string =>
 const groupCases = (
   cases: readonly CapturedCase[],
 ): readonly NonEmptyCapturedCases[] => {
-  const groups: NonEmptyCapturedCases[] = [];
-  for (const items of Map.groupBy(cases, buildGroupKey).values()) {
-    const [first, ...rest] = items;
-    if (first != null) {
-      groups.push([first, ...rest]);
+  const groups = new Map<string, [CapturedCase, ...CapturedCase[]]>();
+  for (const item of cases) {
+    const key = buildGroupKey(item);
+    const existing = groups.get(key);
+    if (existing == null) {
+      groups.set(key, [item]);
+    } else {
+      existing.push(item);
     }
   }
-  return groups;
+  return Array.from(groups, ([, value]) => value);
 };
 
 const runWithConcurrency = async <
