@@ -50,16 +50,6 @@ export interface OxlintGroupInput {
   readonly typeAware: boolean;
 }
 
-export type OxlintGroupResult =
-  | {
-      readonly outcomes: readonly OxlintCaseOutcome[];
-      readonly status: "ok";
-    }
-  | {
-      readonly errorMessage: string;
-      readonly status: "unsupported-option";
-    };
-
 interface OxlintExecution {
   readonly exitCode: number | null;
   readonly signal: NodeJS.Signals | null;
