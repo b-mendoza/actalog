@@ -4,7 +4,7 @@ import path from "node:path";
 import * as z from "zod";
 
 import { hasInstalledEslintRule } from "./eslint-runner.ts";
-import type { PluginAdapterId } from "./types.ts";
+import type { CapturedCase, PluginAdapterId } from "./types.ts";
 import { sortKeysDeep } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
@@ -112,44 +112,22 @@ const mapOxlintRuleToPlugin = (
     : null;
 };
 
-const extractRuleOptions = (entry: unknown): readonly unknown[] | null => {
-  const severity: unknown = Array.isArray(entry) ? entry[0] : entry;
-  if (!ENABLED_SEVERITIES.has(severity)) {
-    return null;
-  }
-  return Array.isArray(entry) ? entry.slice(1) : [];
-};
-
-const recordRuleEntry = (
-  optionSets: Map<string, Map<string, readonly unknown[]>>,
-  ruleId: string,
-  entry: unknown,
-): void => {
-  const options = extractRuleOptions(entry);
-  if (options == null) {
-    return;
-  }
-  let existing = optionSets.get(ruleId);
-  if (existing == null) {
-    existing = new Map();
-    optionSets.set(ruleId, existing);
-  }
-  existing.set(canonicalizeOptions(options), options);
-};
-
-interface RuleBlock {
-  readonly rules?: Record<string, unknown> | undefined;
-}
-
 const collectOptionSets = (
-  blocks: readonly RuleBlock[],
-): Map<string, Map<string, readonly unknown[]>> => {
-  const optionSets = new Map<string, Map<string, readonly unknown[]>>();
-  for (const block of blocks) {
-    const entries = Object.entries(block.rules ?? {});
-    for (const [ruleId, entry] of entries) {
-      recordRuleEntry(optionSets, ruleId, entry);
+  config: z.output<typeof oxlintrcSchema>,
+): Map<string, Map<string, CapturedCase["options"]>> => {
+  const optionSets = new Map<string, Map<string, CapturedCase["options"]>>();
+  const entries = [config, ...(config.overrides ?? [])].flatMap((block) =>
+    Object.entries(block.rules ?? {}),
+  );
+  for (const [ruleId, entry] of entries) {
+    const [severity, ...options] = Array.isArray(entry) ? entry : [entry];
+    if (!ENABLED_SEVERITIES.has(severity)) {
+      continue;
     }
+    const existing =
+      optionSets.get(ruleId) ?? new Map<string, CapturedCase["options"]>();
+    existing.set(canonicalizeOptions(options), options);
+    optionSets.set(ruleId, existing);
   }
   return optionSets;
 };
@@ -157,8 +135,7 @@ const collectOptionSets = (
 export const parseEnabledNativeRules = (
   rawConfig: unknown,
 ): readonly EnabledNativeRule[] => {
-  const parsed = oxlintrcSchema.parse(rawConfig);
-  const optionSets = collectOptionSets([parsed, ...(parsed.overrides ?? [])]);
+  const optionSets = collectOptionSets(oxlintrcSchema.parse(rawConfig));
 
   const results: EnabledNativeRule[] = [];
   for (const [oxlintRuleId, optionsMap] of optionSets) {
