@@ -11,19 +11,19 @@ export const duplicateAndConflictRules = {
    * `e18e/prefer-string-fromcharcode` and `e18e/prefer-array-fill` instead
    * conflict with `unicorn/prefer-code-point` and `unicorn/no-array-from-fill`.
    */
-  [`${PLUGIN_NAMES.E18e}/prefer-array-at`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-array-fill`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-array-some`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-array-to-reversed`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-array-to-sorted`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-date-now`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-includes`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-nullish-coalescing`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-object-has-own`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-spread-syntax`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-string-fromcharcode`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.E18e}/prefer-url-canparse`]: SEVERITY_LEVELS.Off,
-  [`${PLUGIN_NAMES.SonarJS}/prefer-regexp-exec`]: SEVERITY_LEVELS.Off,
+  "e18e/prefer-array-at": "off",
+  "e18e/prefer-array-fill": "off",
+  "e18e/prefer-array-some": "off",
+  "e18e/prefer-array-to-reversed": "off",
+  "e18e/prefer-array-to-sorted": "off",
+  "e18e/prefer-date-now": "off",
+  "e18e/prefer-includes": "off",
+  "e18e/prefer-nullish-coalescing": "off",
+  "e18e/prefer-object-has-own": "off",
+  "e18e/prefer-spread-syntax": "off",
+  "e18e/prefer-string-fromcharcode": "off",
+  "e18e/prefer-url-canparse": "off",
+  "sonarjs/prefer-regexp-exec": "off",
 
   // These rules prefer patterns that other enabled rules forbid.
   [`${PLUGIN_NAMES.Unicorn}/prefer-switch`]: SEVERITY_LEVELS.Off,
