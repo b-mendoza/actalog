@@ -314,13 +314,6 @@ export interface RuleParityResult {
   readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
 }
 
-export interface PluginCoverage {
-  readonly captured: number;
-  readonly compared: number;
-  readonly plugin: PluginAdapterId;
-  readonly skipped: number;
-}
-
 export interface PinnedCountDrop {
   readonly actual: number;
   readonly expected: number;
