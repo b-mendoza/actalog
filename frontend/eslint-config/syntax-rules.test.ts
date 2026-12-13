@@ -1,18 +1,15 @@
-import path from "node:path";
-
 import type { Linter } from "eslint";
-import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as z from "zod";
 
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
 const PLACEMENT_RULE = `${PLUGIN_NAMES.Actalog}/no-function-scope-static-literal`;
 const placementSettingSchema = z.tuple([z.number()]).optional();
 const placementConfigSchema = z.object({
   rules: z.object({ [PLACEMENT_RULE]: placementSettingSchema }),
 });
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const RULE_IDS = {
   RestrictedSyntax: "no-restricted-syntax",
   ModuleFileName: `${PLUGIN_NAMES.Actalog}/require-module-file-name`,
@@ -324,18 +321,7 @@ export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${
 ];
 
 describe("effective syntax and filename policies after the Oxlint bridge", () => {
-  const linter = new ESLint({
-    cwd: path.join(import.meta.dirname, ".."),
-    overrideConfigFile: path.join(
-      import.meta.dirname,
-      "..",
-      "eslint.config.ts",
-    ),
-    overrideConfig: {
-      languageOptions: { parserOptions: { projectService: false } },
-    },
-    ruleFilter: ({ ruleId }) => SYNTAX_RULE_IDS.has(ruleId),
-  });
+  const linter = createSyntaxLinter(SYNTAX_RULE_IDS);
 
   beforeAll(async () => {
     await linter.calculateConfigForFile("eslint.config.ts");
