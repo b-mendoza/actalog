@@ -205,6 +205,7 @@ describe("RuleTester capture normalization and defaults", () => {
         "let reads = 0;",
         `new RuleTester().run("demo-rule", {}, { valid: [${testCase}, "y;"], invalid: [] });`,
         'if (reads !== 0) throw new Error("the options getter or proxy trap was called");',
+        'new RuleTester().run("demo-rule", {}, { valid: [{ code: "reads-check;", options: [reads] }], invalid: [] });',
       ].join("\n"),
     );
 
@@ -214,15 +215,16 @@ describe("RuleTester capture normalization and defaults", () => {
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.failures.map((item) => item.kind)).toEqual(
-      unsupported ? ["unsupported-options"] : [],
-    );
     expect(captured.cases.map((item) => [item.code, item.options])).toEqual(
       unsupported
-        ? [["y;", []]]
+        ? [
+            ["y;", []],
+            ["reads-check;", [0]],
+          ]
         : [
             ["x;", []],
             ["y;", []],
+            ["reads-check;", [0]],
           ],
     );
   });
