@@ -11,13 +11,12 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-import { ESLint } from "eslint";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
+import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
 const FRONTEND_DIRECTORY = path.join(import.meta.dirname, "..");
-const CONFIG_LOAD_TIMEOUT_MS = 30_000;
 const NO_USE = `${PLUGIN_NAMES.ESLintCommunityComments}/no-use`;
 const REQUIRE_DESCRIPTION = `${PLUGIN_NAMES.ESLintCommunityComments}/require-description`;
 const ESLINT_RULE = `${PLUGIN_NAMES.Unicorn}/prefer-observer-apis`;
@@ -62,14 +61,7 @@ const lintWithOxlint = (code: string, filePath = "src/directive.mod.ts") => {
 };
 
 describe("ESLint directive policy", () => {
-  const linter = new ESLint({
-    cwd: FRONTEND_DIRECTORY,
-    overrideConfigFile: path.join(FRONTEND_DIRECTORY, "eslint.config.ts"),
-    overrideConfig: {
-      languageOptions: { parserOptions: { projectService: false } },
-    },
-    ruleFilter: ({ ruleId }) => ESLINT_RULE_IDS.has(ruleId),
-  });
+  const linter = createSyntaxLinter(ESLINT_RULE_IDS);
 
   beforeAll(async () => {
     await linter.calculateConfigForFile("src/directive.mod.ts");
