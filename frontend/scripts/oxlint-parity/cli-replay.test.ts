@@ -79,11 +79,7 @@ const MAX_DEPTH_LOSSY_OPTIONS_FILES = {
       const cyclic = {};
       cyclic.self = cyclic;
       new RuleTester().run("max-depth", {}, {
-        valid: [
-          { code: "if (a) { if (b) {} }", options: [Infinity] },
-          { code: "if (a) {}", options: [cyclic] },
-          { code: "if (a) {}", options: [1] },
-        ],
+        valid: [{ code: "if (a) { if (b) {} }", options: [Infinity] }, { code: "if (a) {}", options: [cyclic] }, { code: "if (a) {}", options: [1] }],
         invalid: [],
       });`,
   },
