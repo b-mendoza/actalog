@@ -5,7 +5,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"net/url"
@@ -14,6 +13,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -27,62 +27,74 @@ const (
 	databaseName    = "probe.db"
 	privateFileMode = 0o600
 	privateDirMode  = 0o700
-	defaultCommits  = 20
-	maxCommits      = 4096
 	smallBytes      = 200
 	batchEvents     = 64
 	batchBytes      = 65536
+	maxCommits      = 4096
 	maxSampleBytes  = 80 << 20
 	interruptedRows = 2
 	sentinel        = "SQLITE-PROBE-RESTRICTED-EVENT"
-	usage           = "usage: probe run -scenario commit|interrupt|recover|privacy -dir <absolute path> -journal DELETE|WAL -sync EXTRA|FULL [-commits N]\n       probe summarize -dir <store> < <strace output>"
+	usage           = "usage: probe commit <DELETE|WAL> <N> <absolute-store>\n       probe <interrupt|recover|privacy> <DELETE|WAL> <absolute-store>\n       probe summarize <absolute-store> < <strace output>"
 )
 
 var (
 	directorySyntax = regexp.MustCompile(`^/[A-Za-z0-9_./-]+$`)
-	scenarios       = []string{"commit", "interrupt", "recover", "privacy"}
-	journalModes    = []string{"DELETE", "WAL"}
-	syncModes       = []string{"EXTRA", "FULL"}
-	pragmaReads     = []string{"PRAGMA journal_mode", "PRAGMA synchronous", "PRAGMA page_size", "PRAGMA wal_autocheckpoint", "PRAGMA fullfsync", "PRAGMA checkpoint_fullfsync", "PRAGMA secure_delete"}
+	modes           = map[string]struct{ sync, effective string }{
+		"DELETE": {sync: "EXTRA", effective: "3"},
+		"WAL":    {sync: "FULL", effective: "2"},
+	}
 )
 
 type workload struct {
-	scenario string
-	dir      string
-	journal  string
-	syncMode string
-	commits  int
-	pool     *sql.DB
-	conn     *sql.Conn
-	out      io.Writer
-	report   []byte // Keep report writes outside the SQL and filesystem markers.
+	scenario, journal, dir string
+	commits                int
+	pool                   *sql.DB
+	conn                   *sql.Conn
+	out                    io.Writer
+	mark                   func(string, string) error
 }
 
-func command(args []string, in io.Reader, out io.Writer, diag io.Writer) int {
+func command(args []string, in io.Reader, out, diag io.Writer) int {
 	if len(args) == 0 {
 		return diagnose(diag, 2, errors.New(usage))
 	}
-	switch args[0] {
-	case "trace-calls":
-		if len(args) != 1 {
-			return diagnose(diag, 2, errors.New("usage: probe trace-calls"))
+	w := workload{scenario: args[0], out: out}
+	switch w.scenario {
+	case "summarize":
+		if len(args) != 2 {
+			return diagnose(diag, 2, errors.New(usage))
 		}
-		if _, err := fmt.Fprintln(out, strings.Join(traceCalls, ",")); err != nil {
+		if !cleanTrackedPath(args[1]) {
+			return diagnose(diag, 2, fmt.Errorf("store requires a clean absolute path\n%s", usage))
+		}
+		if err := summarize(args[1], in, out); err != nil {
 			return diagnose(diag, 1, err)
 		}
 		return 0
-	case "summarize":
-		return summarize(args[1:], in, out, diag)
-	case "run":
-		return runCommand(args[1:], out, diag)
+	case "commit":
+		if len(args) != 4 {
+			return diagnose(diag, 2, errors.New(usage))
+		}
+		n, err := strconv.ParseUint(args[2], 10, 16)
+		if err != nil || n < 1 || n > maxCommits {
+			return diagnose(diag, 2, fmt.Errorf("commits requires an integer from 1 to %d\n%s", maxCommits, usage))
+		}
+		w.journal, w.commits, w.dir = args[1], int(n), args[3]
+	case "interrupt", "recover", "privacy":
+		if len(args) != 3 {
+			return diagnose(diag, 2, errors.New(usage))
+		}
+		w.journal, w.dir = args[1], args[2]
 	default:
-		return diagnose(diag, 2, errors.New(usage))
+		return diagnose(diag, 2, fmt.Errorf("workload requires commit, interrupt, recover or privacy\n%s", usage))
 	}
-}
-
-func runCommand(args []string, out io.Writer, diag io.Writer) int {
-	w := workload{out: out}
-	if err := w.parse(args); err != nil {
+	if _, ok := modes[w.journal]; !ok {
+		return diagnose(diag, 2, fmt.Errorf("journal requires DELETE or WAL\n%s", usage))
+	}
+	if !cleanTrackedPath(w.dir) {
+		return diagnose(diag, 2, fmt.Errorf("store requires a clean absolute path\n%s", usage))
+	}
+	if err := w.validateStorePath(); err != nil {
 		return diagnose(diag, 2, err)
 	}
 	if err := w.run(context.Background()); err != nil {
@@ -98,57 +110,16 @@ func diagnose(diag io.Writer, status int, err error) int {
 	return status
 }
 
-func (w *workload) parse(args []string) error {
-	f := flag.NewFlagSet("run", flag.ContinueOnError)
-	f.SetOutput(io.Discard)
-	f.StringVar(&w.scenario, "scenario", "", "workload")
-	f.StringVar(&w.dir, "dir", "", "absolute store directory")
-	f.StringVar(&w.journal, "journal", "", "journal mode")
-	f.StringVar(&w.syncMode, "sync", "", "synchronous mode")
-	f.IntVar(&w.commits, "commits", defaultCommits, "small transactions in the commit loop")
-	if err := f.Parse(args); err != nil {
-		return err
-	}
-	if f.NArg() != 0 {
-		return errors.New("unexpected positional argument")
-	}
-	if !directorySyntax.MatchString(w.dir) || filepath.Clean(w.dir) != w.dir {
-		return errors.New("-dir requires a clean absolute directory path")
-	}
-	if w.commits < 1 || w.commits > maxCommits {
-		return fmt.Errorf("-commits must be between 1 and %d", maxCommits)
-	}
-	if err := w.validateModes(); err != nil {
-		return err
-	}
-	return w.validateStorePath()
-}
-
 // strace -yy prints resolved paths. Require the same spelling for the store argument.
 func (w *workload) validateStorePath() error {
 	path := filepath.Dir(w.dir)
 	if w.scenario == "recover" {
 		path = w.dir
 	}
-	resolved, err := filepath.EvalSymlinks(path)
-	if err != nil {
-		return fmt.Errorf("-dir: %w", err)
-	}
-	if resolved != path {
-		return errors.New("-dir must not contain a symlink; use the resolved path")
-	}
-	return nil
-}
-
-func (w *workload) validateModes() error {
-	if !slices.Contains(scenarios, w.scenario) {
-		return errors.New("-scenario requires commit, interrupt, recover or privacy")
-	}
-	if !slices.Contains(journalModes, w.journal) {
-		return errors.New("-journal requires DELETE or WAL")
-	}
-	if !slices.Contains(syncModes, w.syncMode) {
-		return errors.New("-sync requires EXTRA or FULL")
+	if resolved, err := filepath.EvalSymlinks(path); err != nil {
+		return fmt.Errorf("store: %w", err)
+	} else if resolved != path {
+		return errors.New("store must not contain a symlink; use the resolved path")
 	}
 	return nil
 }
@@ -156,57 +127,23 @@ func (w *workload) validateModes() error {
 func (w *workload) run(ctx context.Context) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	if w.scenario == "recover" {
-		if err := w.step("before-open", func() error { return w.snapshot("before-open") }); err != nil {
-			return err
-		}
-	}
-	err := w.step(opSetup, func() error { return w.setup(ctx) })
+	err := step("setup", func() error { return w.setup(ctx) })
 	if err == nil {
-		err = w.execute(ctx)
+		switch w.scenario {
+		case "commit":
+			err = w.commit(ctx)
+		case "interrupt":
+			err = w.interrupt(ctx)
+		case "recover":
+			err = step("verify", func() error { return w.rows(ctx, "verify", interruptedRows, false) })
+		case "privacy":
+			err = w.privacy(ctx)
+		}
 	}
 	if w.pool != nil {
-		err = errors.Join(err, w.step(opClose, w.close))
-	}
-	if err == nil && w.scenario == "recover" {
-		return w.step("after-close", func() error { return w.snapshot("after-close") })
+		err = errors.Join(err, mark("close", edgeBegin), w.close(), mark("close", edgeEnd))
 	}
 	return err
-}
-
-func (w *workload) execute(ctx context.Context) error {
-	switch w.scenario {
-	case "commit":
-		return w.commit(ctx)
-	case "interrupt":
-		return w.interrupt(ctx)
-	case "privacy":
-		return w.privacy(ctx)
-	default:
-		if err := w.verify(ctx, interruptedRows); err != nil {
-			return err
-		}
-		return w.step("before-close", func() error { return w.snapshot("before-close") })
-	}
-}
-
-func (w *workload) step(name string, body func() error) error {
-	_, err := w.measure(name, body)
-	return err
-}
-
-func (w *workload) measure(name string, body func() error) (int64, error) {
-	if err := mark(name, edgeBegin); err != nil {
-		return 0, err
-	}
-	start := time.Now()
-	bodyErr := body()
-	ns := time.Since(start).Nanoseconds()
-	endErr := mark(name, edgeEnd)
-	w.report = fmt.Appendf(w.report, "op=%s ns=%d\n", name, ns)
-	_, writeErr := w.out.Write(w.report)
-	w.report = w.report[:0]
-	return ns, errors.Join(bodyErr, endErr, writeErr)
 }
 
 func createDatabase(dir string) error {
@@ -225,77 +162,101 @@ func createDatabase(dir string) error {
 }
 
 func (w *workload) setup(ctx context.Context) error {
-	if w.scenario != "recover" {
-		if err := createDatabase(w.dir); err != nil {
+	var before bytes.Buffer
+	if w.scenario == "recover" {
+		if err := w.scan("before-open", &before); err != nil {
 			return err
 		}
+	} else if err := createDatabase(w.dir); err != nil {
+		return err
 	}
 	// mode=rw prevents even a recovery with a missing database from creating a new file.
 	params := url.Values{
 		"mode":    {"rw"},
-		"_pragma": {"journal_mode=" + w.journal, "synchronous=" + w.syncMode},
+		"_pragma": {"journal_mode=" + w.journal, "synchronous=" + modes[w.journal].sync},
 	}
 	uri := url.URL{Scheme: "file", Path: filepath.Join(w.dir, databaseName), RawQuery: params.Encode()}
-	pool, err := sql.Open("sqlite", uri.String())
-	if err != nil {
+	var err error
+	if w.pool, err = sql.Open("sqlite", uri.String()); err != nil {
 		return err
 	}
-	w.pool = pool
-	w.conn, err = pool.Conn(ctx)
-	if err != nil {
+	if w.conn, err = w.pool.Conn(ctx); err != nil {
 		return err
 	}
-	if err := w.readPragmas(ctx); err != nil {
+	if err := w.readPragmas(ctx); err != nil || w.scenario == "recover" {
+		if err != nil {
+			return err
+		}
+		_, err = before.WriteTo(w.out)
 		return err
-	}
-	if w.scenario == "recover" {
-		return nil
 	}
 	return db.New(w.conn).CreateEvents(ctx)
 }
 
 // sqlc cannot express PRAGMA reads. Query the same connection that runs the workload.
 func (w *workload) readPragmas(ctx context.Context) error {
-	for _, query := range pragmaReads {
-		var value string
-		if err := w.conn.QueryRowContext(ctx, query).Scan(&value); err != nil {
+	var journalMode, synchronous, secureDelete string
+	for _, p := range []struct {
+		query string
+		dst   *string
+	}{{"PRAGMA journal_mode", &journalMode}, {"PRAGMA synchronous", &synchronous}, {"PRAGMA secure_delete", &secureDelete}} {
+		if err := w.conn.QueryRowContext(ctx, p.query).Scan(p.dst); err != nil {
 			return err
 		}
-		w.report = fmt.Appendf(w.report, "effective.%s=%s\n", strings.TrimPrefix(query, "PRAGMA "), value)
 	}
-	return nil
+	if want := strings.ToLower(w.journal); journalMode != want {
+		return fmt.Errorf("effective journal_mode=%q, want %q", journalMode, want)
+	}
+	if want := modes[w.journal].effective; synchronous != want {
+		return fmt.Errorf("effective synchronous=%q, want %q", synchronous, want)
+	}
+	_, err := fmt.Fprintf(w.out, "effective.journal_mode=%s\neffective.synchronous=%s\neffective.secure_delete=%s\n", journalMode, synchronous, secureDelete)
+	return err
 }
 
 func (w *workload) close() error {
-	var err error
-	if w.conn != nil {
-		err = w.conn.Close()
+	if w.conn == nil {
+		return w.pool.Close()
 	}
-	return errors.Join(err, w.pool.Close())
+	return errors.Join(w.conn.Close(), w.pool.Close())
 }
 
-func (w *workload) transaction(ctx context.Context, body func(*db.Queries) error) error {
+func (w *workload) markEdge(op, edge string) error {
+	if w.mark != nil {
+		return w.mark(op, edge)
+	}
+	return mark(op, edge)
+}
+
+func (w *workload) event(ctx context.Context, name string, apply func(*db.Queries) error) (int64, error) {
+	if err := w.markEdge(name, edgeBegin); err != nil {
+		return 0, err
+	}
+	start := time.Now()
 	tx, err := w.conn.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return 0, errors.Join(err, w.markEdge(name, edgeEnd))
 	}
-	if err := body(db.New(tx)); err != nil {
-		return errors.Join(err, tx.Rollback())
+	if err := apply(db.New(tx)); err != nil {
+		return 0, errors.Join(err, tx.Rollback(), w.markEdge(name, edgeEnd))
 	}
 	if err := tx.Commit(); err != nil {
-		return err
+		return 0, errors.Join(err, w.markEdge(name, edgeEnd))
 	}
-	// Count explicit event transactions only. Schema changes and VACUUM are separate operations.
-	w.report = append(w.report, "event_transactions=1\n"...)
-	return nil
+	ns := time.Since(start).Nanoseconds()
+	if err := w.markEdge(name, edgeCommit); err != nil {
+		return 0, err
+	}
+	timing := ""
+	if w.scenario == "commit" {
+		timing = fmt.Sprintf(" ns=%d", ns)
+	}
+	_, err = fmt.Fprintf(w.out, "op=%s event_transactions=1%s\n", name, timing)
+	return ns, err
 }
 
-func (w *workload) insert(ctx context.Context, count int, body []byte) error {
-	return w.transaction(ctx, func(q *db.Queries) error { return insertEvents(ctx, q, count, body) })
-}
-
-func insertEvents(ctx context.Context, q *db.Queries, count int, body []byte) error {
-	for range count {
+func insertBatch(ctx context.Context, q *db.Queries, body []byte) error {
+	for range batchEvents {
 		if err := q.InsertEvent(ctx, body); err != nil {
 			return err
 		}
@@ -304,88 +265,67 @@ func insertEvents(ctx context.Context, q *db.Queries, count int, body []byte) er
 }
 
 func (w *workload) commit(ctx context.Context) error {
-	small := make([]byte, smallBytes)
-	batch := make([]byte, batchBytes)
-	if err := w.step("single", func() error { return w.insert(ctx, 1, small) }); err != nil {
+	smallBody := make([]byte, smallBytes)
+	batchBody := make([]byte, batchBytes)
+	single := func(q *db.Queries) error { return q.InsertEvent(ctx, smallBody) }
+	if _, err := w.event(ctx, "single", single); err != nil {
 		return err
 	}
-	if err := w.step("batch", func() error { return w.insert(ctx, batchEvents, batch) }); err != nil {
+	if _, err := w.event(ctx, "batch", func(q *db.Queries) error { return insertBatch(ctx, q, batchBody) }); err != nil {
 		return err
 	}
-	times := make([]int64, 0, w.commits)
-	for n := range w.commits {
-		ns, err := w.measure(commitName(n+1), func() error { return w.insert(ctx, 1, small) })
+	times := make([]int64, w.commits)
+	for i := range w.commits {
+		ns, err := w.event(ctx, fmt.Sprintf("commit-%d", i+1), single)
 		if err != nil {
 			return err
 		}
-		times = append(times, ns)
+		times[i] = ns
 	}
 	if err := w.latency(times); err != nil {
 		return err
 	}
-	return w.verify(ctx, int64(1+batchEvents+w.commits))
+	return step("verify", func() error { return w.rows(ctx, "verify", int64(1+batchEvents+w.commits), true) })
 }
 
 func (w *workload) latency(times []int64) error {
-	const percent = 100
-	const p95 = 95
-	slices.Sort(times)
-	n := len(times)
-	_, err := fmt.Fprintf(w.out, "latency_ns count=%d min=%d p50=%d p95=%d max=%d\n", n, times[0], times[(n-1)/2], times[(p95*n-1)/percent], times[n-1])
+	sorted := slices.Clone(times)
+	slices.Sort(sorted)
+	n := len(sorted)
+	_, err := fmt.Fprintf(w.out, "latency_ns count=%d min=%d p50=%d p95=%d max=%d\n",
+		n, sorted[0], sorted[(n-1)/2], sorted[(95*n-1)/100], sorted[n-1])
 	return err
-}
-
-func (w *workload) verify(ctx context.Context, want int64) error {
-	return w.step(opVerify, func() error { return w.rows(ctx, opVerify, want) })
-}
-
-func (w *workload) rows(ctx context.Context, point string, want int64) error {
-	n, err := db.New(w.conn).CountEvents(ctx)
-	if err != nil {
-		return err
-	}
-	w.report = fmt.Appendf(w.report, "rows=%d point=%s\n", n, point)
-	if n != want {
-		return fmt.Errorf("%s: got %d rows, want %d", point, n, want)
-	}
-	return nil
 }
 
 func (w *workload) interrupt(ctx context.Context) error {
-	small := make([]byte, smallBytes)
-	for _, name := range []string{"single-1", "single-2"} {
-		if err := w.step(name, func() error { return w.insert(ctx, 1, small) }); err != nil {
-			return err
-		}
-	}
-	if err := w.verify(ctx, interruptedRows); err != nil {
+	smallBody := make([]byte, smallBytes)
+	single := func(q *db.Queries) error { return q.InsertEvent(ctx, smallBody) }
+	if _, err := w.event(ctx, "single-1", single); err != nil {
 		return err
 	}
-	var tx *sql.Tx
-	err := w.step("pending-batch", func() error {
-		var beginErr error
-		tx, beginErr = w.conn.BeginTx(ctx, nil)
-		if beginErr != nil {
-			return beginErr
-		}
-		return insertEvents(ctx, db.New(tx), batchEvents, make([]byte, batchBytes))
-	})
-	if err == nil {
-		err = killBeforeCommit()
+	if _, err := w.event(ctx, "single-2", single); err != nil {
+		return err
 	}
-	if tx != nil {
-		return errors.Join(err, w.step("rollback", tx.Rollback))
+	if err := step("verify", func() error { return w.rows(ctx, "verify", interruptedRows, false) }); err != nil {
+		return err
 	}
-	return err
+	return step("pending-batch", func() error { return w.pending(ctx) })
 }
 
-// Leave the transaction and the interrupt marker open. Recovery must see a process death, not a rollback.
-func killBeforeCommit() error {
-	if err := mark("interrupt", edgeBegin); err != nil {
+func (w *workload) pending(ctx context.Context) error {
+	tx, err := w.conn.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
+	if err := insertBatch(ctx, db.New(tx), make([]byte, batchBytes)); err != nil {
+		return errors.Join(err, tx.Rollback())
+	}
+	if _, err := fmt.Fprintf(w.out, "pending=%d\n", batchEvents); err != nil {
+		return errors.Join(err, tx.Rollback())
+	}
+	// Leave the transaction and pending-batch marker open. Recovery must see process death, not rollback.
 	if err := syscall.Kill(os.Getpid(), syscall.SIGKILL); err != nil {
-		return errors.Join(err, mark("interrupt", edgeEnd))
+		return errors.Join(err, tx.Rollback())
 	}
 	select {}
 }
@@ -393,31 +333,41 @@ func killBeforeCommit() error {
 func (w *workload) privacy(ctx context.Context) error {
 	body := make([]byte, batchBytes)
 	copy(body, sentinel)
-	steps := []struct {
-		operation string
-		sample    string
-		body      func() error
-	}{
-		{"populate", "baseline", func() error { return w.insert(ctx, batchEvents, body) }},
-		{"restrict", "after-restrict", func() error { return w.transaction(ctx, func(q *db.Queries) error { return q.ClearBodies(ctx) }) }},
-		// sqlc cannot express VACUUM.
-		{"rewrite", "after-rewrite", func() error { _, err := w.conn.ExecContext(ctx, "VACUUM"); return err }},
-		{"checkpoint", "after-checkpoint", func() error { return w.checkpoint(ctx) }},
+	sample := func(point string) error {
+		return step(point, func() error {
+			if err := w.rows(ctx, point, batchEvents, point == "baseline"); err != nil {
+				return err
+			}
+			return w.scan(point, w.out)
+		})
 	}
-	for _, s := range steps {
-		if err := w.step(s.operation, s.body); err != nil {
-			return err
-		}
-		if err := w.step(s.sample, func() error { return w.inspect(ctx, s.sample) }); err != nil {
-			return err
-		}
+	if _, err := w.event(ctx, "populate", func(q *db.Queries) error { return insertBatch(ctx, q, body) }); err != nil {
+		return err
 	}
-	return nil
+	if err := sample("baseline"); err != nil {
+		return err
+	}
+	if _, err := w.event(ctx, "restrict", func(q *db.Queries) error { return q.ClearBodies(ctx) }); err != nil {
+		return err
+	}
+	if err := sample("after-restrict"); err != nil {
+		return err
+	}
+	// sqlc cannot express VACUUM.
+	if err := step("rewrite", func() error { _, err := w.conn.ExecContext(ctx, "VACUUM"); return err }); err != nil {
+		return err
+	}
+	if err := sample("after-rewrite"); err != nil {
+		return err
+	}
+	if err := step("checkpoint", func() error { return w.checkpoint(ctx) }); err != nil {
+		return err
+	}
+	return sample("after-checkpoint")
 }
 
 func (w *workload) checkpoint(ctx context.Context) error {
 	if w.journal == "DELETE" {
-		w.report = append(w.report, "checkpoint=N/A journal=DELETE\n"...)
 		return nil
 	}
 	// sqlc cannot express the checkpoint PRAGMA.
@@ -428,51 +378,63 @@ func (w *workload) checkpoint(ctx context.Context) error {
 	if busy != 0 {
 		return fmt.Errorf("checkpoint busy: frames=%d checkpointed=%d", logFrames, doneFrames)
 	}
-	w.report = fmt.Appendf(w.report, "checkpoint=TRUNCATE frames=%d checkpointed=%d\n", logFrames, doneFrames)
 	return nil
 }
 
-func (w *workload) inspect(ctx context.Context, point string) error {
-	if err := w.rows(ctx, point, batchEvents); err != nil {
+func (w *workload) rows(ctx context.Context, point string, want int64, checkBatchBodies bool) error {
+	queries := db.New(w.conn)
+	n, err := queries.CountEvents(ctx)
+	if err != nil {
 		return err
 	}
-	return w.snapshot(point)
+	if n != want {
+		return fmt.Errorf("%s: got %d rows, want %d", point, n, want)
+	}
+	if checkBatchBodies {
+		if bodies, err := queries.CountBatchBodies(ctx); err != nil {
+			return err
+		} else if bodies != batchEvents {
+			return fmt.Errorf("%s: got %d batch bodies, want %d", point, bodies, batchEvents)
+		}
+	}
+	_, err = fmt.Fprintf(w.out, "rows=%d point=%s\n", n, point)
+	return err
 }
 
-func (w *workload) snapshot(point string) error {
+func (w *workload) scan(point string, out io.Writer) (err error) {
 	root, err := os.OpenRoot(w.dir)
 	if err != nil {
 		return err
 	}
+	defer func() { err = errors.Join(err, root.Close()) }()
 	entries, err := os.ReadDir(w.dir)
-	if err != nil {
-		return errors.Join(err, root.Close())
-	}
-	for _, entry := range entries {
-		if err := w.file(root, point, entry.Name()); err != nil {
-			return errors.Join(err, root.Close())
-		}
-	}
-	return root.Close()
-}
-
-func (w *workload) file(root *os.Root, point string, name string) error {
-	info, err := root.Lstat(name)
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Size() > maxSampleBytes {
-		return fmt.Errorf("%s is not a regular probe file within the size limit", name)
-	}
-	line := fmt.Sprintf("file point=%s path=%s present=true mode=%04o bytes=%d", point, name, info.Mode().Perm(), info.Size())
-	if w.scenario == "privacy" {
-		count, err := countSentinel(root, name)
+	for _, entry := range entries {
+		name := entry.Name()
+		info, err := root.Lstat(name)
 		if err != nil {
 			return err
 		}
-		line += fmt.Sprintf(" sentinel=%d", count)
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s is not a regular probe file", name)
+		}
+		if info.Size() > maxSampleBytes {
+			return fmt.Errorf("%s exceeds the %d-byte size limit", name, maxSampleBytes)
+		}
+		tail := "\n"
+		if w.scenario == "privacy" {
+			count, err := countSentinel(root, name)
+			if err != nil {
+				return err
+			}
+			tail = fmt.Sprintf(" sentinel=%d\n", count)
+		}
+		if _, err := fmt.Fprintf(out, "file point=%s path=%s mode=%04o bytes=%d%s", point, name, info.Mode().Perm(), info.Size(), tail); err != nil {
+			return err
+		}
 	}
-	w.report = fmt.Appendln(w.report, line)
 	return nil
 }
 

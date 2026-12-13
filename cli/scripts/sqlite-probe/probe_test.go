@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/url"
 	"os"
 	"os/exec"
@@ -21,193 +20,173 @@ import (
 	"actalog/scripts/sqlite-probe/db"
 )
 
-type probeTestMode struct {
-	journal       string
-	sync          string
-	effectiveSync string
-	sidecar       string
+var (
+	probeTestModes = []struct {
+		journal, sync, sidecar string
+		minSidecar             int64
+	}{{"DELETE", "3", "-journal", 1}, {"WAL", "2", "-wal", 1<<20 + 1}}
+	commitWantOps = []string{"single", "batch", "commit-1", "commit-2", "commit-3"}
+	privacyPoints = []string{"baseline", "after-restrict", "after-rewrite", "after-checkpoint"}
+)
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
 }
 
-var probeTestModes = []probeTestMode{
-	{journal: "DELETE", sync: "EXTRA", effectiveSync: "3", sidecar: "-journal"},
-	{journal: "WAL", sync: "FULL", effectiveSync: "2", sidecar: "-wal"},
+func expectReject(t *testing.T, want int, substr, absent string, args ...string) {
+	t.Helper()
+	var out, diag bytes.Buffer
+	if status := command(args, strings.NewReader(""), &out, &diag); status != want || out.Len() != 0 || diag.Len() == 0 || !strings.Contains(diag.String(), substr) {
+		t.Fatalf("exit=%d stdout=%q stderr=%q, want %d with %q", status, out.String(), diag.String(), want, substr)
+	}
+	if _, err := os.Lstat(absent); absent != "" && !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected path %s: %v", absent, err)
+	}
 }
 
 func TestProbe(t *testing.T) {
 	binary := buildProbe(t)
 	for _, mode := range probeTestModes {
-		t.Run(mode.journal+"_"+mode.sync, func(t *testing.T) {
-			t.Run("commit", func(t *testing.T) {
-				dir := probeTestStore(t)
-				const commits = 3
-				const wantRows = 1 + 64 + commits
-				report := runProbe(t, append(mode.args("commit", dir), "-commits", strconv.Itoa(commits)),
-					"effective.journal_mode="+strings.ToLower(mode.journal),
-					"effective.synchronous="+mode.effectiveSync,
-					fmt.Sprintf("rows=%d point=verify", wantRows),
-				)
-				checkCommitMeasurements(t, report, commits)
-				queries := closedProbeDB(t, dir)
-				checkProbeRows(t, queries, wantRows)
-				bodies, err := queries.CountBatchBodies(t.Context())
-				if err != nil || bodies != 64 {
-					t.Errorf("rows with 65536-byte bodies = %d, want 64 (error: %v)", bodies, err)
+		t.Run(mode.journal+"/commit", func(t *testing.T) {
+			dir := probeTestStore(t)
+			lines := runReport(t, binary, mode.journal, mode.sync, "commit", mode.journal, "3", dir)
+			if len(lines) != len(commitWantOps)+2 {
+				t.Fatalf("commit lines (%d) = %q", len(lines), lines)
+			}
+			var loopNS []int64
+			for i, op := range commitWantOps {
+				raw, ok := strings.CutPrefix(lines[i], fmt.Sprintf("op=%s event_transactions=1 ns=", op))
+				ns, err := strconv.ParseInt(raw, 10, 64)
+				if !ok || err != nil || ns < 0 {
+					t.Fatalf("commit op line = %q, want op=%s with nonnegative ns", lines[i], op)
 				}
-			})
-			t.Run("interrupt_recover", func(t *testing.T) { testProbeRecovery(t, binary, mode) })
-			t.Run("privacy", func(t *testing.T) { testProbePrivacy(t, mode) })
+				if i >= 2 {
+					loopNS = append(loopNS, ns)
+				}
+			}
+			slices.Sort(loopNS)
+			wantLat := fmt.Sprintf("latency_ns count=3 min=%d p50=%d p95=%d max=%d", loopNS[0], loopNS[1], loopNS[2], loopNS[2])
+			if lines[5] != wantLat || lines[6] != "rows=68 point=verify" {
+				t.Errorf("commit tail = %q, want [%q rows=68 point=verify]", lines[5:], wantLat)
+			}
+			q := closedProbeDB(t, dir)
+			checkProbeRows(t, q, 68)
+			if bodies, err := q.CountBatchBodies(t.Context()); err != nil || bodies != 64 {
+				t.Errorf("closed commit batch bodies = %d, want 64 (err: %v)", bodies, err)
+			}
+		})
+
+		t.Run(mode.journal+"/interrupt_recover", func(t *testing.T) {
+			dir := probeTestStore(t)
+			stdout, stderr, err := execProbe(t, binary, "interrupt", mode.journal, dir)
+			if exit, ok := errors.AsType[*exec.ExitError](err); !ok || stderr != "" {
+				t.Fatalf("interrupt err=%v stderr=%q\nstdout:\n%s", err, stderr, stdout)
+			} else if st, ok := exit.Sys().(syscall.WaitStatus); !ok || !st.Signaled() || st.Signal() != syscall.SIGKILL {
+				t.Fatalf("interrupt wait status = %v, want SIGKILL", exit.Sys())
+			}
+			if rest, want := reportBody(t, stdout, mode.journal, mode.sync), []string{"op=single-1 event_transactions=1", "op=single-2 event_transactions=1", "rows=2 point=verify", "pending=64"}; !slices.Equal(rest, want) {
+				t.Errorf("interrupt lines = %q, want %q", rest, want)
+			}
+			if info, err := os.Stat(filepath.Join(dir, databaseName+mode.sidecar)); err != nil || !info.Mode().IsRegular() || info.Size() < mode.minSidecar {
+				t.Fatalf("sidecar err=%v info=%v, want regular >= %d", err, info, mode.minSidecar)
+			}
+			must(t, os.Chmod(filepath.Join(dir, databaseName), 0o640))
+			entries, err := os.ReadDir(dir)
+			must(t, err)
+			wantRecover := make([]string, 0, len(entries)+1)
+			for _, e := range entries {
+				info, err := os.Lstat(filepath.Join(dir, e.Name()))
+				must(t, err)
+				wantRecover = append(wantRecover, fmt.Sprintf("file point=before-open path=%s mode=%04o bytes=%d", e.Name(), info.Mode().Perm(), info.Size()))
+			}
+			if rest := runReport(t, binary, mode.journal, mode.sync, "recover", mode.journal, dir); !slices.Equal(rest, append(wantRecover, "rows=2 point=verify")) {
+				t.Errorf("recover lines = %q, want %q", rest, wantRecover)
+			}
+			checkProbeRows(t, closedProbeDB(t, dir), 2)
+		})
+
+		t.Run(mode.journal+"/privacy", func(t *testing.T) {
+			dir := probeTestStore(t)
+			lines := runReport(t, binary, mode.journal, mode.sync, "privacy", mode.journal, dir)
+			seen, point, idx, baselineTotal := map[string]bool{}, "", 0, 0
+			var ops []string
+			for _, line := range lines {
+				switch {
+				case strings.HasPrefix(line, "op="):
+					ops = append(ops, line)
+					if idx > 1 {
+						t.Fatalf("unexpected op row %q after sample %d", line, idx)
+					}
+				case strings.HasPrefix(line, "rows="):
+					if idx >= len(privacyPoints) || line != "rows=64 point="+privacyPoints[idx] {
+						t.Fatalf("unexpected sample header %q", line)
+					}
+					point, idx = privacyPoints[idx], idx+1
+				default:
+					var name, fmode string
+					var size, count int64
+					if _, err := fmt.Sscanf(line, "file point="+point+" path=%s mode=%s bytes=%d sentinel=%d", &name, &fmode, &size, &count); err != nil ||
+						point == "" || fmode != "0600" || size < 0 || count < 0 || strings.Contains(name, "/") || seen[point+"/"+name] {
+						t.Fatalf("malformed or duplicate privacy line: %q", line)
+					}
+					seen[point+"/"+name] = true
+					if point == "baseline" {
+						baselineTotal += int(count)
+					} else if point == "after-checkpoint" && count != 0 {
+						t.Errorf("after-checkpoint %s sentinel = %d, want 0", name, count)
+					}
+				}
+			}
+			if want := []string{"op=populate event_transactions=1", "op=restrict event_transactions=1"}; !slices.Equal(ops, want) || idx != len(privacyPoints) || baselineTotal <= 0 || !seen["baseline/"+databaseName] || !seen["after-checkpoint/"+databaseName] {
+				t.Fatalf("ops=%q samples=%d baselineTotal=%d seen=%v", ops, idx, baselineTotal, seen)
+			}
+			if mode.journal == "WAL" && (!seen["baseline/"+databaseName+"-wal"] || !seen["after-rewrite/"+databaseName+"-wal"]) {
+				t.Errorf("WAL privacy missing -wal: %q", lines)
+			}
+			q := closedProbeDB(t, dir)
+			checkProbeRows(t, q, 64)
+			if bodies, err := q.CountBatchBodies(t.Context()); err != nil || bodies != 0 {
+				t.Errorf("closed privacy batch bodies = %d, want 0 (err: %v)", bodies, err)
+			}
 		})
 	}
 }
 
-func checkCommitMeasurements(t *testing.T, report string, commits int) {
+func runReport(t *testing.T, binary, journal, sync string, args ...string) []string {
 	t.Helper()
-	want := []string{"op=single transactions=1", "op=batch transactions=1"}
-	for i := 1; i <= commits; i++ {
-		want = append(want, "op=commit-"+strconv.Itoa(i)+" transactions=1")
+	stdout, stderr, err := execProbe(t, binary, args...)
+	if err != nil || stderr != "" {
+		t.Fatalf("probe %v err=%v stderr=%q\nstdout:\n%s", args, err, stderr, stdout)
 	}
-	var got []string
-	transactions := 0
-	for line := range strings.SplitSeq(report, "\n") {
-		op, _, measured := strings.Cut(line, " ns=")
-		switch {
-		case line == "event_transactions=1":
-			transactions++
-		case measured && isCommitMeasurement(op):
-			got = append(got, fmt.Sprintf("%s transactions=%d", op, transactions))
-			transactions = 0
-		}
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("measured commit operations = %v, want %v", got, want)
-	}
-	if !strings.Contains("\n"+report, fmt.Sprintf("\nlatency_ns count=%d ", commits)) {
-		t.Errorf("missing latency count %d:\n%s", commits, report)
-	}
+	return reportBody(t, stdout, journal, sync)
 }
 
-func isCommitMeasurement(op string) bool {
-	return op == "op=single" || op == "op=batch" || strings.HasPrefix(op, "op=commit-")
-}
-
-func testProbeRecovery(t *testing.T, binary string, mode probeTestMode) {
+func reportBody(t *testing.T, report, journal, sync string) []string {
 	t.Helper()
-	dir := probeTestStore(t)
-	interruptProbe(t, binary, dir, mode)
-	name := databaseName + mode.sidecar
-	info, err := os.Stat(filepath.Join(dir, name))
-	if err != nil {
-		t.Fatal(err)
+	lines := strings.Split(strings.TrimSuffix(report, "\n"), "\n")
+	if !strings.HasSuffix(report, "\n") || len(lines) < 3 ||
+		lines[0] != "effective.journal_mode="+strings.ToLower(journal) || lines[1] != "effective.synchronous="+sync {
+		t.Fatalf("unexpected report header:\n%s", report)
 	}
-	minSize := int64(1)
-	if mode.sidecar == "-wal" {
-		minSize = 1<<20 + 1
+	if v, ok := strings.CutPrefix(lines[2], "effective.secure_delete="); !ok || v == "" || strings.Trim(v, "0123456789") != "" {
+		t.Fatalf("unexpected secure_delete line: %q", lines[2])
 	}
-	if !info.Mode().IsRegular() || info.Size() < minSize {
-		t.Errorf("interrupted sidecar %s has mode %s and %d bytes, want a regular file with at least %d bytes", name, info.Mode(), info.Size(), minSize)
-	}
-
-	report := runProbe(t, mode.args("recover", dir), "rows=2 point=verify")
-	for sample, want := range map[string]bool{
-		"before-open path=" + name:                      true,
-		"before-close path=" + databaseName:             true,
-		"after-close path=" + databaseName + "-journal": false,
-		"after-close path=" + databaseName + "-wal":     false,
-		"after-close path=" + databaseName + "-shm":     false,
-	} {
-		if strings.Contains("\n"+report, "\nfile point="+sample+" present=true ") != want {
-			t.Errorf("recovery sample %q present=%t, want %t:\n%s", sample, !want, want, report)
-		}
-	}
-	checkProbeRows(t, closedProbeDB(t, dir), 2)
+	return lines[3:]
 }
 
-func interruptProbe(t *testing.T, binary string, dir string, mode probeTestMode) {
+func execProbe(t *testing.T, binary string, args ...string) (string, string, error) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	// exec replaces the shell so Wait reports the probe's signal, not a shell exit code.
-	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", `exec "$PROBE_BINARY" run -scenario interrupt -dir "$PROBE_DIR" -journal "$PROBE_JOURNAL" -sync "$PROBE_SYNC"`)
-	cmd.Env = append(cmd.Environ(), "PROBE_BINARY="+binary, "PROBE_DIR="+dir, "PROBE_JOURNAL="+mode.journal, "PROBE_SYNC="+mode.sync)
 	var stdout, stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, binary, args...)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
-	if ctx.Err() != nil {
-		t.Fatalf("interrupt did not finish before its deadline: %v\nstdout:\n%s\nstderr:\n%s", ctx.Err(), &stdout, &stderr)
-	}
-	var exit *exec.ExitError
-	if !errors.As(err, &exit) {
-		t.Fatalf("interrupt must die from signal 9: %v\nstdout:\n%s\nstderr:\n%s", err, &stdout, &stderr)
-	}
-	if status, ok := exit.Sys().(syscall.WaitStatus); !ok || !status.Signaled() || status.Signal() != syscall.SIGKILL {
-		t.Fatalf("interrupt wait status = %v, want signal 9\nstdout:\n%s\nstderr:\n%s", exit.Sys(), &stdout, &stderr)
-	}
-	if !slices.Contains(strings.Split(stdout.String(), "\n"), "rows=2 point=verify") {
-		t.Errorf("interrupt report missing verified rows:\n%s", &stdout)
-	}
-}
-
-func testProbePrivacy(t *testing.T, mode probeTestMode) {
-	t.Helper()
-	dir := probeTestStore(t)
-	report := runProbe(t, mode.args("privacy", dir),
-		"rows=64 point=baseline",
-		"rows=64 point=after-restrict",
-		"rows=64 point=after-rewrite",
-		"rows=64 point=after-checkpoint",
-	)
-	var baseline, final int
-	for line := range strings.SplitSeq(report, "\n") {
-		if !strings.Contains(line, " present=true ") {
-			continue
-		}
-		point, _, _ := strings.Cut(line, " path=")
-		switch {
-		case point == "file point=baseline" && baseline == 0:
-			baseline = sentinelCount(t, line)
-		case point == "file point=after-checkpoint":
-			final = max(final, sentinelCount(t, line))
-		}
-	}
-	if baseline == 0 {
-		t.Errorf("privacy report needs a positive baseline sentinel count:\n%s", report)
-	}
-	if final != 0 {
-		t.Errorf("sentinel remains at final snapshot:\n%s", report)
-	}
-	checkStoreSentinel(t, dir)
-	checkProbeRows(t, closedProbeDB(t, dir), 64)
-}
-
-func sentinelCount(t *testing.T, line string) int {
-	t.Helper()
-	_, value, _ := strings.Cut(line, " sentinel=")
-	count, err := strconv.Atoi(value)
-	if err != nil || count < 0 {
-		t.Fatalf("invalid sentinel count: %q", line)
-	}
-	return count
-}
-
-func checkStoreSentinel(t *testing.T, dir string) {
-	t.Helper()
-	store := os.DirFS(dir)
-	files, err := fs.ReadDir(store, ".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, file := range files {
-		if !file.Type().IsRegular() {
-			t.Fatalf("unexpected non-regular store file %q", file.Name())
-		}
-		data, err := fs.ReadFile(store, file.Name())
-		if err != nil {
-			t.Fatal(err)
-		}
-		if bytes.Contains(data, []byte(sentinel)) {
-			t.Errorf("sentinel remains in %q after close", file.Name())
-		}
-	}
+	must(t, ctx.Err())
+	return stdout.String(), stderr.String(), err
 }
 
 func buildProbe(t *testing.T) string {
@@ -224,75 +203,116 @@ func buildProbe(t *testing.T) string {
 func probeTestStore(t *testing.T) string {
 	t.Helper()
 	parent, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	must(t, err)
 	return filepath.Join(parent, "store")
-}
-
-func (mode probeTestMode) args(scenario string, dir string) []string {
-	return []string{"run", "-scenario", scenario, "-dir", dir, "-journal", mode.journal, "-sync", mode.sync}
-}
-
-func runProbe(t *testing.T, args []string, wantLines ...string) string {
-	t.Helper()
-	var stdout, stderr bytes.Buffer
-	if status := command(args, strings.NewReader(""), &stdout, &stderr); status != 0 || stderr.Len() != 0 {
-		t.Fatalf("probe exit: %d\nstdout:\n%s\nstderr:\n%s", status, &stdout, &stderr)
-	}
-	report := stdout.String()
-	lines := strings.Split(report, "\n")
-	for _, want := range wantLines {
-		if !slices.Contains(lines, want) {
-			t.Errorf("probe report missing %q:\n%s", want, report)
-		}
-	}
-	return report
 }
 
 func closedProbeDB(t *testing.T, dir string) *db.Queries {
 	t.Helper()
-	// Read the closed database image without creating or changing sidecar files.
-	dsn := url.URL{Scheme: "file", Path: filepath.Join(dir, databaseName), RawQuery: "mode=ro&immutable=1"}
-	pool, err := sql.Open("sqlite", dsn.String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := pool.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	pool, err := sql.Open("sqlite", (&url.URL{Scheme: "file", Path: filepath.Join(dir, databaseName), RawQuery: "mode=ro&immutable=1"}).String())
+	must(t, err)
+	t.Cleanup(func() { must(t, pool.Close()) })
 	return db.New(pool)
 }
 
 func checkProbeRows(t *testing.T, queries *db.Queries, want int64) {
 	t.Helper()
-	rows, err := queries.CountEvents(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rows != want {
-		t.Errorf("store rows = %d, want %d", rows, want)
+	if rows, err := queries.CountEvents(t.Context()); err != nil || rows != want {
+		t.Fatalf("store rows = %d, want %d (err: %v)", rows, want, err)
 	}
 }
 
-func TestRejectStoreAlias(t *testing.T) {
-	parent, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
+func TestLatency(t *testing.T) {
+	var out bytes.Buffer
+	w := workload{out: &out}
+	must(t, errors.Join(w.latency([]int64{20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1}), w.latency([]int64{42})))
+	if want := "latency_ns count=20 min=1 p50=10 p95=19 max=20\nlatency_ns count=1 min=42 p50=42 p95=42 max=42\n"; out.String() != want {
+		t.Fatalf("latency = %q, want %q", out.String(), want)
 	}
-	alias := filepath.Join(t.TempDir(), "alias")
-	if err := os.Symlink(parent, alias); err != nil {
-		t.Fatal(err)
+}
+
+func TestEventRollback(t *testing.T) {
+	dir := probeTestStore(t)
+	must(t, createDatabase(dir))
+	pool, err := sql.Open("sqlite", filepath.Join(dir, databaseName))
+	must(t, err)
+	conn, err := pool.Conn(t.Context())
+	must(t, err)
+	t.Cleanup(func() { must(t, errors.Join(conn.Close(), pool.Close())) })
+	must(t, db.New(conn).CreateEvents(t.Context()))
+	var out bytes.Buffer
+	var edges []string
+	sentinelErr := errors.New("abort transaction")
+	w := &workload{scenario: "commit", conn: conn, out: &out, mark: func(op, edge string) error {
+		edges = append(edges, op+"/"+edge)
+		return mark(op, edge)
+	}}
+	_, err = w.event(t.Context(), "single", func(q *db.Queries) error {
+		return errors.Join(q.InsertEvent(t.Context(), []byte("row")), sentinelErr)
+	})
+	if !errors.Is(err, sentinelErr) || out.Len() != 0 || !slices.Equal(edges, []string{"single/begin", "single/end"}) {
+		t.Fatalf("event err=%v stdout=%q edges=%q, want %v, empty, [single/begin single/end]", err, out.String(), edges, sentinelErr)
 	}
-	dir := filepath.Join(alias, "store")
-	var stdout, stderr bytes.Buffer
-	status := command(probeTestModes[0].args("commit", dir), strings.NewReader(""), &stdout, &stderr)
-	if status != 2 || !strings.Contains(stderr.String(), "symlink") {
-		t.Fatalf("alias: exit=%d stderr=%q", status, &stderr)
+	checkProbeRows(t, db.New(conn), 0)
+}
+
+func TestUsage(t *testing.T) {
+	dir := probeTestStore(t)
+	for _, tc := range []struct {
+		name, substr, path string
+		args               []string
+	}{
+		{"missing_workload_arg", "usage:", "", []string{"interrupt", "DELETE"}},
+		{"unknown_scenario", "usage:", dir, []string{"unknown", "DELETE", dir}},
+		{"commit_missing_n", "usage:", dir, []string{"commit", "DELETE", dir}},
+		{"commit_nondecimal", "usage:", dir, []string{"commit", "DELETE", "abc", dir}},
+		{"commit_zero", "usage:", dir, []string{"commit", "DELETE", "0", dir}},
+		{"commit_over_max", "usage:", dir, []string{"commit", "DELETE", "4097", dir}},
+		{"commit_max_missing_parent", "store:", dir, []string{"commit", "DELETE", "4096", filepath.Join(dir, "missing", "store")}},
+		{"unknown_journal", "usage:", dir, []string{"privacy", "OTHER", dir}},
+		{"relative_path", "usage:", "", []string{"privacy", "DELETE", "relative/store"}},
+		{"unclean_path", "usage:", dir, []string{"privacy", "DELETE", dir + "/."}},
+		{"missing_summary_store", "usage:", "", []string{"summarize"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) { expectReject(t, 2, tc.substr, tc.path, tc.args...) })
 	}
-	if _, err := os.Lstat(dir); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("alias created store: %v", err)
+}
+
+func TestRejectStore(t *testing.T) {
+	seed := func(t *testing.T) string {
+		dir := probeTestStore(t)
+		must(t, createDatabase(dir))
+		pool, err := sql.Open("sqlite", filepath.Join(dir, databaseName))
+		must(t, err)
+		q := db.New(pool)
+		must(t, errors.Join(q.CreateEvents(t.Context()), q.InsertEvent(t.Context(), []byte("row")), q.InsertEvent(t.Context(), []byte("row")), pool.Close()))
+		return dir
 	}
+	alias := filepath.Join(filepath.Dir(probeTestStore(t)), "alias")
+	must(t, os.Symlink(filepath.Dir(probeTestStore(t)), alias))
+	t.Run("privacy_alias", func(t *testing.T) {
+		expectReject(t, 2, "symlink", filepath.Join(alias, "store"), "privacy", "DELETE", filepath.Join(alias, "store"))
+	})
+	t.Run("recover_alias", func(t *testing.T) { expectReject(t, 2, "symlink", "", "recover", "DELETE", alias) })
+	t.Run("recover_missing_db", func(t *testing.T) {
+		dir := filepath.Dir(probeTestStore(t))
+		expectReject(t, 1, "", filepath.Join(dir, databaseName), "recover", "DELETE", dir)
+	})
+	t.Run("recover_symlink_sidecar", func(t *testing.T) {
+		dir, external := seed(t), filepath.Join(t.TempDir(), "outside")
+		link := filepath.Join(dir, databaseName+"-journal")
+		must(t, errors.Join(os.WriteFile(external, []byte("untouched"), 0o600), os.Symlink(external, link)))
+		expectReject(t, 1, "regular", "", "recover", "DELETE", dir)
+		if gotLink, err := os.Readlink(link); err != nil || gotLink != external {
+			t.Fatalf("link=%q (%v)", gotLink, err)
+		}
+		if gotBody, err := os.ReadFile(external); err != nil || string(gotBody) != "untouched" {
+			t.Fatalf("body=%q (%v)", gotBody, err)
+		}
+	})
+	t.Run("recover_oversized_sidecar", func(t *testing.T) {
+		p := filepath.Join(seed(t), databaseName+"-journal")
+		must(t, errors.Join(os.WriteFile(p, nil, 0o600), os.Truncate(p, (80<<20)+1)))
+		expectReject(t, 1, "size limit", "", "recover", "DELETE", filepath.Dir(p))
+	})
 }
