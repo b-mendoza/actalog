@@ -131,8 +131,7 @@ export const sourceRules = defineConfig(
       "src/**/*.mod.server.test.ts",
     ],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/require-module-file-name`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/require-module-file-name": "error",
     },
   },
   {
