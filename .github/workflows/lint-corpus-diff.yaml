@@ -24,7 +24,7 @@ defaults:
 jobs:
   corpus-diff:
     name: Compare custom analyzer findings
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +37,28 @@ jobs:
         with:
           go-version-file: ./cli/go.mod
           cache: false
+
+      - name: Resolve the Go cache paths
+        id: go-cache-paths
+        run: |
+          echo "modcache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+          echo "buildcache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          bucket=$(( $(date -u +%s) / 172800 ))
+          echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
+
+      # The backend quality checks on main save this cache. This job only reads it.
+      # Keep the paths equal to the saved paths, or the restore does not match.
+      - name: Restore the Go module and build caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go-cache-paths.outputs.modcache }}
+            ${{ steps.go-cache-paths.outputs.buildcache }}
+            ~/.cache/golangci-lint
+          key: go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-${{ steps.go-cache-paths.outputs.bucket }}
+          restore-keys: |
+            go-main-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('cli/go.mod', 'cli/go.sum') }}-
+            go-main-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Run the corpus differential
         env:
