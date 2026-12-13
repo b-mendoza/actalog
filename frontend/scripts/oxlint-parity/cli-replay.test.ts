@@ -45,6 +45,12 @@ const FINAL_DEDUP_CUSTOM_PARSER_FILES = {
       'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const ok = 1;", languageOptions: { parser: { parse() { return {}; } } } }, { code: "const ok = 1;", languageOptions: { ecmaVersion: 2015 } }], invalid: [] });',
   },
 };
+const ORDER_CUSTOM_A_B_STANDARD_A_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const a = 1;", languageOptions: { parser: { parse() { return {}; } } } }, "const b = 1;", { code: "const a = 1;", languageOptions: { ecmaVersion: 2015 } }], invalid: [] });',
+  },
+};
 const NO_REDECLARE_FILES = {
   eslint: {
     "tests/lib/rules/no-redeclare.js": `
@@ -296,5 +302,27 @@ describe("oxlint-parity replay behavior", () => {
       ["var unexpected = 1;", "const ok = 1;"],
     ]);
     expect(observed.compared).toEqual([]);
+  });
+
+  it("keeps the custom parser hash slot when a later standard edition twin replaces it", async () => {
+    const read = observeReplay();
+    const report = await runInProcessParity({
+      filesByPlugin: ORDER_CUSTOM_A_B_STANDARD_A_FILES,
+      rules: NO_VAR_CONFIG,
+    });
+
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.groups.map((group) => codesOf(group))).toEqual([
+      ["const a = 1;", "const b = 1;"],
+    ]);
+    expect(observed.groups[0]?.map((item) => item.hasCustomParser)).toEqual([
+      false,
+      false,
+    ]);
+    expect(codesOf(observed.compared)).toEqual([
+      "const a = 1;",
+      "const b = 1;",
+    ]);
   });
 });
