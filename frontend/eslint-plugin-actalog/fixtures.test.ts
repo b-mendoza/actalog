@@ -26,6 +26,10 @@ const fixtureRuleIds = Object.keys(actalog.rules).filter(
 const rules = Object.fromEntries(
   fixtureRuleIds.map((ruleId) => [`actalog/${ruleId}`, "error"] as const),
 );
+const plugins: Record<string, ESLint.Plugin> = {
+  // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
+  actalog,
+};
 
 const lintOptions: ESLint.Options = {
   overrideConfigFile: true,
@@ -39,10 +43,7 @@ const lintOptions: ESLint.Options = {
           tsconfigRootDir: frontendDirectory,
         },
       },
-      plugins: {
-        // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
-        actalog,
-      },
+      plugins,
       rules,
     },
   ],
@@ -146,10 +147,7 @@ it("lints JavaScript files with the default parser without fatal errors", async 
             ecmaFeatures: { jsx: true },
           },
         },
-        plugins: {
-          // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
-          actalog,
-        },
+        plugins,
         rules,
       },
     ],
@@ -185,10 +183,7 @@ it("reports network mocking with the TypeScript parser and no program", async ()
       {
         files: ["e2e/**/*.ts"],
         languageOptions: { parser: tseslint.parser },
-        plugins: {
-          // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
-          actalog,
-        },
+        plugins,
         rules: { "actalog/no-e2e-network-mock": "error" },
       },
     ],
