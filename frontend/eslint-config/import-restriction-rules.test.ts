@@ -6,6 +6,7 @@ const resultImport = 'import { ResultAsync } from "neverthrow";';
 const deepResultImport =
   'import { ResultAsync } from "neverthrow/dist/index.cjs.js";';
 const expectTypeImport = 'import { expectTypeOf } from "vitest";';
+const expectTypeCall = 'expectTypeOf("value");';
 
 const expectTypeImportPaths = [
   "e2e/policy.test.ts",
@@ -14,6 +15,12 @@ const expectTypeImportPaths = [
   "scripts/policy.test.ts",
   "src/policy.mod.server.test.ts",
   "src/routes/-policy.test.tsx",
+];
+
+const expectTypeGlobalPaths = [
+  "src/policy.mod.test.ts",
+  "eslint-config/policy.test.ts",
+  "src/policy.test.mts",
 ];
 
 describe("effective import restrictions after the Oxlint bridge", () => {
@@ -193,21 +200,11 @@ export type { BridgedTypeAssertion, TypeAssertion, TypeNamespace };`,
       expectTypeImport,
       ["no-restricted-imports"],
     ]),
-    [
-      "src/policy.mod.test.ts",
-      'expectTypeOf("value");',
+    ...expectTypeGlobalPaths.map((filePath): [string, string, string[]] => [
+      filePath,
+      expectTypeCall,
       ["no-restricted-globals"],
-    ],
-    [
-      "eslint-config/policy.test.ts",
-      'expectTypeOf("value");',
-      ["no-restricted-globals"],
-    ],
-    [
-      "src/policy.test.mts",
-      'expectTypeOf("value");',
-      ["no-restricted-globals"],
-    ],
+    ]),
     ["src/policy.mod.ts", expectTypeImport, []],
   ])(
     "checks static type assertions in %s: %s",
