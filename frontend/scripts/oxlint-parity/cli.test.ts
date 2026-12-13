@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { getAdapterById } from "./adapters.ts";
+import { getAdapterById, shouldSkipImportCase } from "./adapters.ts";
 import { formatParityOutput, loadAcceptedDifferences } from "./comparator.ts";
 import type { ParityRunOutput } from "./engine.ts";
 import { runParityHarness } from "./engine.ts";
@@ -75,9 +75,7 @@ describe("oxlint-parity engine and configuration", () => {
   });
 
   it("does not compare import cases configured for a different resolver", () => {
-    const adapter = getAdapterById("import-x");
-    expect.assert(adapter?.shouldSkipCase != null);
-    const testCase = {
+    const base = {
       caseHash: "webpack-query-import",
       code: `import x from "./bar?x"; import y from "./bar?y";`,
       hasCustomParser: false,
@@ -85,35 +83,27 @@ describe("oxlint-parity engine and configuration", () => {
       options: [],
       rule: "import/no-duplicates",
     };
-
-    expect(adapter.shouldSkipCase(testCase, "/upstream")).toBeNull();
-    const webpackCase = {
-      ...testCase,
-      settings: { "import-x/resolver": "webpack" },
-    };
-    const nextResolverCase = {
-      ...testCase,
-      settings: { "import-x/resolver-next": [] },
-    };
-    expect(adapter.shouldSkipCase(webpackCase, "/upstream")).not.toBeNull();
-    expect(
-      adapter.shouldSkipCase(nextResolverCase, "/upstream"),
-    ).not.toBeNull();
+    const webpack = { ...base, settings: { "import-x/resolver": "webpack" } };
+    const next = { ...base, settings: { "import-x/resolver-next": [] } };
+    expect([
+      shouldSkipImportCase(base),
+      shouldSkipImportCase(webpack),
+      shouldSkipImportCase(next),
+    ]).toEqual([false, true, true]);
   });
 
   it("compares import order even when a fixture sets a resolver", () => {
-    const adapter = getAdapterById("import-x");
-    expect.assert(adapter?.shouldSkipCase != null);
-    const orderCase = {
-      caseHash: "import-order",
-      code: `statement(); import "./module";`,
-      hasCustomParser: false,
-      kind: "invalid" as const,
-      options: [],
-      rule: "import/first",
-      settings: { "import-x/resolver": "webpack" },
-    };
-    expect(adapter.shouldSkipCase(orderCase, "/upstream")).toBeNull();
+    expect(
+      shouldSkipImportCase({
+        caseHash: "import-order",
+        code: `statement(); import "./module";`,
+        hasCustomParser: false,
+        kind: "invalid",
+        options: [],
+        rule: "import/first",
+        settings: { "import-x/resolver": "webpack" },
+      }),
+    ).toBe(false);
   });
 
   it("loads pinned SHA-256 hashes for all upstream sources", () => {
