@@ -8,10 +8,8 @@ import {
   getStaticPropertyName,
 } from "./utilities.ts";
 
-type Reference = TSESTree.Identifier | TSESTree.JSXIdentifier;
-
 export const resolveBinding = <Kind extends string>(
-  node: Reference,
+  node: TSESLint.Scope.Reference["identifier"],
   {
     sourceCode,
     seen,
