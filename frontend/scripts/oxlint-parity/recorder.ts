@@ -17,7 +17,7 @@ interface CaptureOptions {
 }
 
 const parseWorkerOutput = (
-  code: unknown,
+  code: number | null,
   stdout: string,
   stderr: string,
 ): CaptureBatchResult => {
@@ -56,12 +56,10 @@ export const captureFromFiles = async (
   });
   child.stdin.end(JSON.stringify(request));
 
-  const waitClose = async (): Promise<unknown[]> => once(child, "close");
-  const [stdout, stderr, closeEvents] = await Promise.all([
+  const [stdout, stderr] = await Promise.all([
     stdoutPromise,
     stderrPromise,
-    waitClose(),
+    once(child, "close"),
   ]);
-  const [exitCode] = closeEvents;
-  return parseWorkerOutput(exitCode, stdout.trim(), stderr.trim());
+  return parseWorkerOutput(child.exitCode, stdout.trim(), stderr.trim());
 };
