@@ -11,7 +11,7 @@ import {
   isTransparentExpression,
   unwrapExpression,
 } from "../eslint-plugin-actalog/utilities.ts";
-import { PLUGIN_NAMES, SEVERITY_LEVELS, testFiles } from "./constants.ts";
+import { serverFiles, sourceFiles, testFiles } from "./constants.ts";
 
 const sourceTypeScriptFiles = ["src/**/*.{ts,tsx,mts,cts}"];
 
@@ -185,7 +185,7 @@ export const sourceRules = defineConfig(
   // Source files can mix browser and Node code. shared-node-browser omits window and process.
   // Oxlint needs explicit globs because it does not support extglobs.
   {
-    files: ["src/**/*.ts", "src/**/*.tsx"],
+    files: sourceFiles,
     languageOptions: {
       globals: {
         ...globals.browser,
@@ -203,14 +203,13 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    files: ["src/**/*.server.ts"],
+    files: serverFiles,
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/no-server-try-catch`]: SEVERITY_LEVELS.Error,
+      "actalog/no-server-try-catch": "error",
       // actalog/no-server-try-catch rejects every catch clause in these files.
       // The repairs of these two rules keep the catch clause, so they cannot pass.
-      "preserve-caught-error": SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.Unicorn}/prefer-optional-catch-binding`]:
-        SEVERITY_LEVELS.Off,
+      "preserve-caught-error": "off",
+      "unicorn/prefer-optional-catch-binding": "off",
     },
   },
 );
