@@ -35,12 +35,6 @@ const acceptedDifferenceGroupSchema = z.object({
   reason: z.string().trim().min(1),
   rule: z.string().trim().min(1),
 });
-export interface AcceptedDifferenceEntry {
-  readonly caseHash: string;
-  readonly reason: string;
-  readonly rule: string;
-}
-
 export const acceptedDifferencesSchema = z.object({
   entries: z.array(acceptedDifferenceGroupSchema),
   pinnedCounts: z.record(z.string().min(1), z.int().nonnegative()),
