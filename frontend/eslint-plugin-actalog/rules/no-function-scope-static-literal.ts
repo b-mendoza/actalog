@@ -87,18 +87,6 @@ const isJsxThisRead = (node: TSESTree.JSXIdentifier) => {
         parent.type === AST_NODE_TYPES.JSXClosingElement;
 };
 
-const hasStaticAncestor = (
-  node: Literal,
-  staticNodes: ReadonlySet<TSESTree.Node>,
-) => {
-  let current = node.parent;
-  while (current.type !== AST_NODE_TYPES.Program) {
-    if (staticNodes.has(current)) return true;
-    current = current.parent;
-  }
-  return false;
-};
-
 export default defineRule({
   meta: {
     docs: {
@@ -111,7 +99,7 @@ export default defineRule({
   },
   create(context) {
     const open = new Set<Literal>();
-    const staticNodes = new Set<Literal>();
+    const staticNodes = new Set<TSESTree.Node>();
     const enter = (node: Literal) => {
       if (isCandidate(node)) open.add(node);
     };
@@ -159,7 +147,13 @@ export default defineRule({
       "Program:exit"() {
         // An enclosing literal can still read a local after its static child ends.
         for (const node of staticNodes) {
-          if (hasStaticAncestor(node, staticNodes)) continue;
+          if (
+            context.sourceCode
+              .getAncestors(node)
+              .some((ancestor) => staticNodes.has(ancestor))
+          ) {
+            continue;
+          }
           const source = context.sourceCode
             .getText(node)
             .replaceAll(/\s+/gv, (whitespace) =>
