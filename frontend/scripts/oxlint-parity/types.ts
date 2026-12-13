@@ -274,15 +274,6 @@ export const captureRequestSchema = z.object({
 export type CaptureRequest = z.output<typeof captureRequestSchema>;
 
 export const capturedCasesSchema = z.array(capturedCaseSchema);
-const captureFailureKindSchema = z.enum(["load-error", "unsupported-options"]);
-
-const captureFailureSchema = z.object({
-  error: z.string().trim().min(1),
-  filePath: z.string().trim().min(1),
-  kind: captureFailureKindSchema.optional(),
-  ruleName: z.string().trim().min(1),
-});
-export type CaptureFailure = z.output<typeof captureFailureSchema>;
 
 export interface ParityFinding {
   readonly caseHash: string;
