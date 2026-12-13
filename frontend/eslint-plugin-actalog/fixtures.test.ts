@@ -217,3 +217,28 @@ it.each(BACKEND_SCOPE_RULES)(
     ).toEqual([]);
   },
 );
+
+it("checks render namespaces without a program", async () => {
+  const linter = new ESLint({
+    cwd: frontendDirectory,
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ["**/*.ts"],
+        languageOptions: { parser: tseslint.parser },
+        plugins,
+        rules: { "actalog/use-shared-render-helper": "error" },
+      },
+    ],
+  });
+  const [result] = await linter.lintText(
+    `import fallback, * as rtl from "@testing-library/react";
+import type * as types from "@testing-library/react";
+import * as other from "other";
+rtl.render(null); types.render(null); other.render(null); fallback.render(null);`,
+    { filePath: "render.test.ts" },
+  );
+  expect(result?.messages).toMatchObject([
+    { ruleId: "actalog/use-shared-render-helper", column: 1 },
+  ]);
+});
