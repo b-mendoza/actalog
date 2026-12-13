@@ -1,5 +1,3 @@
-import { PLUGIN_NAMES } from "./constants.ts";
-
 export const addOxlintAliasDisables = (
   rules: Readonly<Partial<Record<string, "off">>>,
 ) => {
@@ -9,10 +7,9 @@ export const addOxlintAliasDisables = (
       continue;
     }
     if (rule.startsWith("jsx-a11y/")) {
-      disables[`${PLUGIN_NAMES.JSXA11yX}/${rule.slice("jsx-a11y/".length)}`] =
-        severity;
+      disables[`jsx-a11y-x/${rule.slice("jsx-a11y/".length)}`] = severity;
     } else if (rule === "no-unused-private-class-members") {
-      disables[`${PLUGIN_NAMES.TypescriptESLint}/${rule}`] = severity;
+      disables[`@typescript-eslint/${rule}`] = severity;
     }
   }
   return disables;
