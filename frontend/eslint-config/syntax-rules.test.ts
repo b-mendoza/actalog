@@ -35,6 +35,17 @@ const moduleFileNamePaths = [
   ["rejects CJS names without mod", "src/policy.cts"],
   ["rejects ESM names without mod", "src/policy.mts"],
 ] as const;
+const kebabCasePaths = [
+  [
+    "rejects deep PascalCase folder names",
+    "src/shared/libs/BadFolder/nested/good-file.mod.ts",
+  ],
+  [
+    "rejects PascalCase folder names outside src",
+    "eslint-config/BadFolder/good-file.ts",
+  ],
+  ["rejects non-route PascalCase file names", "src/good-folder/BadName.mod.ts"],
+] as const;
 
 const cases: readonly SyntaxCase[] = [
   ...globalSyntaxCases,
@@ -170,21 +181,11 @@ const cases: readonly SyntaxCase[] = [
     filePath,
     [RULE_IDS.ModuleFileName],
   ]),
-  [
-    "rejects deep PascalCase folder names",
-    "src/shared/libs/BadFolder/nested/good-file.mod.ts",
+  ...kebabCasePaths.map(([name, filePath]): SyntaxCase => [
+    name,
+    filePath,
     [RULE_IDS.FilenameCase],
-  ],
-  [
-    "rejects PascalCase folder names outside src",
-    "eslint-config/BadFolder/good-file.ts",
-    [RULE_IDS.FilenameCase],
-  ],
-  [
-    "rejects non-route PascalCase file names",
-    "src/good-folder/BadName.mod.ts",
-    [RULE_IDS.FilenameCase],
-  ],
+  ]),
 ];
 
 describe("effective syntax and filename policies after the Oxlint bridge", () => {
