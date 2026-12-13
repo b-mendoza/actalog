@@ -100,12 +100,8 @@ const REPLAY_SCOPE_SCENARIOS = [
     eslintRuleId: "no-var",
     filesByPlugin: {
       eslint: {
-        "tests/lib/rules/no-var.js": `
-          const { RuleTester } = require("eslint");
-          new RuleTester().run("no-var", {}, {
-            valid: [{ filename: "fixture.cjs", code: "return 1;" }],
-            invalid: [],
-          });`,
+        "tests/lib/rules/no-var.js":
+          'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ filename: "fixture.cjs", code: "return 1;" }], invalid: [] });',
       },
     },
     label:
@@ -121,15 +117,8 @@ const REPLAY_SCOPE_SCENARIOS = [
     eslintRuleId: "no-var",
     filesByPlugin: {
       eslint: {
-        "tests/lib/rules/no-var.js": `
-          const { RuleTester } = require("eslint");
-          new RuleTester().run("no-var", {}, {
-            valid: [
-              { filename: "fixture.cjs", code: "export {};", languageOptions: { sourceType: "module" } },
-              { filename: "omitted-mode.cjs", code: "export const ok = 1;" },
-            ],
-            invalid: [],
-          });`,
+        "tests/lib/rules/no-var.js":
+          'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ filename: "fixture.cjs", code: "export {};", languageOptions: { sourceType: "module" } }, { filename: "omitted-mode.cjs", code: "export const ok = 1;" }], invalid: [] });',
       },
     },
     label:
