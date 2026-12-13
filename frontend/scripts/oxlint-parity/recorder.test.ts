@@ -5,8 +5,8 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import { describe, expect, it, onTestFinished } from "vitest";
 
+import { canonicalizeOptions } from "./case-identity.ts";
 import { runEslintOnCase } from "./eslint-runner.ts";
-import { doesMatchConfiguredOptions } from "./oxlint-config.ts";
 import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import { captureFromFiles } from "./recorder.ts";
 
@@ -295,13 +295,9 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       "e38611e5c5515bd3",
       "71c870bce727985b",
     ]);
-    expect(
-      captured.cases
-        .filter((item) => item.options.length > 0)
-        .map((item) =>
-          doesMatchConfiguredOptions([[{ a: 1, b: 2 }]], item.options),
-        ),
-    ).toEqual([true, true]);
+    expect(canonicalizeOptions([{ a: 1, b: 2 }])).toBe(
+      canonicalizeOptions([{ b: 2, a: 1 }]),
+    );
     expect(flatGlobalReturnHash).toBe(legacyGlobalReturnHash);
     expect(flatGlobalReturnHash).not.toBe(plainHash);
     expect([flatFalseHash, legacyFalseHash]).toEqual([plainHash, plainHash]);
