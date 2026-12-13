@@ -118,20 +118,12 @@ const isRuleImplementationPath = (
   adapter: string,
 ): boolean => {
   const normalized = specifier.replaceAll("\\", "/");
-  if (NON_RULE_HELPER_SEGMENTS.some((part) => normalized.includes(part))) {
-    return false;
-  }
-  const hasRulesSegment =
-    normalized.includes("/lib/rules/") ||
-    normalized.includes("/src/rules/") ||
-    normalized.includes("/rules/");
-  if (!hasRulesSegment) {
-    return false;
-  }
-  if (adapter === "import-x" && normalized.includes("test/rules/")) {
-    return false;
-  }
-  return TEST_DIRECTORY_SEGMENTS.every((part) => !normalized.includes(part));
+  return (
+    normalized.includes("/rules/") &&
+    NON_RULE_HELPER_SEGMENTS.every((part) => !normalized.includes(part)) &&
+    !(adapter === "import-x" && normalized.includes("test/rules/")) &&
+    TEST_DIRECTORY_SEGMENTS.every((part) => !normalized.includes(part))
+  );
 };
 
 const inferStubRuleName = (specifier: string, fallback: string): string => {
