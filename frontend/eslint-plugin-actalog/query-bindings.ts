@@ -1,5 +1,5 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
+import type { TSESTree } from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint } from "@typescript-eslint/utils";
 
 import { resolveBinding } from "./binding-resolution.ts";
 import {
@@ -137,4 +137,59 @@ export const getQueryBindingKind = (
       return null;
     }
   }
+};
+
+export type Loader =
+  | TSESTree.ArrowFunctionExpression
+  | TSESTree.FunctionDeclaration
+  | TSESTree.FunctionExpression;
+
+interface ContextPathOptions {
+  loader: Loader;
+  sourceCode: TSESLint.SourceCode;
+  seen: Set<TSESLint.Scope.Variable>;
+}
+
+const appendPath = (
+  source: string | null,
+  keys: readonly string[] | null,
+): string | null =>
+  source == null || keys == null ? null : [source, ...keys].join(".");
+
+export const getContextPath = (
+  expression: TSESTree.Node,
+  options: ContextPathOptions,
+): string | null => {
+  const node = unwrapHttpExpression(expression);
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
+    const source = getContextPath(node.object, options);
+    const key = getStaticPropertyName(node);
+    return key == null ? null : appendPath(source, [key]);
+  }
+  return node.type === AST_NODE_TYPES.Identifier
+    ? resolveBinding(
+        node,
+        options,
+        (definition) => getDefinitionPath(definition, options) ?? undefined,
+      )
+    : null;
+};
+
+const getDefinitionPath = (
+  definition: TSESLint.Scope.Definition,
+  options: ContextPathOptions,
+): string | null => {
+  if (
+    definition.type === TSESLint.Scope.DefinitionType.Parameter &&
+    definition.node === options.loader
+  ) {
+    const [parameter] = options.loader.params;
+    return parameter == null
+      ? null
+      : appendPath("input", getPatternPath(definition.name, parameter));
+  }
+  const declaration = getConstDeclarator(definition);
+  if (declaration?.init == null) return null;
+  const source = getContextPath(declaration.init, options);
+  return appendPath(source, getPatternPath(definition.name, declaration.id));
 };
