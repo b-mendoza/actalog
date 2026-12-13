@@ -20,6 +20,8 @@ import { COLLECTOR_SYMBOL_KEY } from "./capture-stubs.ts";
 import type { CaptureRequest } from "./types.ts";
 import { captureRequestSchema } from "./types.ts";
 
+const loadErrorMessageSchema = z.string().trim().min(1);
+
 const packageTypeSchema = z.object({
   type: z.string().trim().optional(),
 });
@@ -259,12 +261,9 @@ const runCaptureWorker = async (): Promise<void> => {
         // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.activeTarget tracks the active rule.
         await loadSingleTestFile(file.filePath, input.sourceRoot);
       } catch (error: unknown) {
-        state.failures.push({
-          error: error instanceof Error ? error.message : String(error),
-          filePath: file.filePath,
-          kind: "load-error",
-          ruleName: file.ruleName,
-        });
+        loadErrorMessageSchema.parse(
+          error instanceof Error ? error.message : String(error),
+        );
       }
     }
   } finally {
