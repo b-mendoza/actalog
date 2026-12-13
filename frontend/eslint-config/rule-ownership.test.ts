@@ -203,6 +203,7 @@ it("returns the file extension", ${options}() => {
       expect.assert(result != null);
       expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
     },
+    CONFIG_LOAD_TIMEOUT_MS,
   );
 
   it("does not enable ESLint-only rules in the generated Oxlint config", () => {
