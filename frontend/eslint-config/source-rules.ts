@@ -143,8 +143,7 @@ export const sourceRules = defineConfig(
   {
     files: ["src/**/*.server.{ts,tsx}", "src/routes/api/**/*.{ts,tsx}"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/require-fetch-body-handling`]:
-        SEVERITY_LEVELS.Error,
+      "actalog/require-fetch-body-handling": "error",
     },
   },
   {
