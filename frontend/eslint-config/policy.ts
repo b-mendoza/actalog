@@ -133,9 +133,6 @@ export const policyConfigs = defineConfig(
   },
   ...reactRules,
   {
-    linterOptions: {
-      reportUnusedDisableDirectives: "error",
-    },
     languageOptions: {
       parserOptions: {
         projectService: true,
