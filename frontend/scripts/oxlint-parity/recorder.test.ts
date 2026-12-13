@@ -405,6 +405,15 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     );
   });
 
+  it("rejects blank file load errors from the worker", async () => {
+    await expect(
+      captureSingleTestFile({
+        ruleName: "demo-rule",
+        source: 'throw new Error("");',
+      }),
+    ).rejects.toThrow("Capture worker exited with code");
+  });
+
   it("rejects nonzero worker exits, noisy stdout, and worker timeouts", async () => {
     const fixtureDirectory = await createFixtureDirectory();
     const nonzeroFile = path.join(fixtureDirectory, "nonzero.test.mjs");

@@ -358,6 +358,7 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
     const fixtureDirectory = await createFixtureDirectory();
     const setupFile = path.join(fixtureDirectory, "setup.mjs");
     const firstTestFile = path.join(fixtureDirectory, "first.test.mjs");
+    const missingTestFile = path.join(fixtureDirectory, "missing.test.mjs");
     const secondTestFile = path.join(fixtureDirectory, "second.test.mjs");
     await writeFile(
       setupFile,
@@ -368,7 +369,12 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
     );
     await writeFile(
       firstTestFile,
-      'import "./setup.mjs";\nimport { RuleTester } from "eslint";\nnew RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var first = 1;" }], invalid: [] });',
+      [
+        'import "./setup.mjs";',
+        'import { RuleTester } from "eslint";',
+        'new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var first = 1;" }], invalid: [] });',
+        'throw new Error("after first run");',
+      ].join("\n"),
     );
     await writeFile(
       secondTestFile,
@@ -379,6 +385,7 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       adapter: "eslint",
       files: [
         { filePath: firstTestFile, ruleName: "no-redeclare" },
+        { filePath: missingTestFile, ruleName: "no-redeclare" },
         { filePath: secondTestFile, ruleName: "no-redeclare" },
       ],
       sourceRoot: fixtureDirectory,
