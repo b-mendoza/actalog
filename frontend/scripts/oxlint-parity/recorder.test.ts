@@ -384,13 +384,13 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     expect(captured[0]?.code.length).toBeGreaterThan(LARGE_OUTPUT_REPEAT_COUNT);
   });
 
-  it("rejects blank file load errors from the worker", async () => {
-    await expect(
-      captureSingleTestFile({
-        ruleName: "demo-rule",
-        source: 'throw new Error("");',
-      }),
-    ).rejects.toThrow("Capture worker exited with code");
+  it("keeps captured cases when a file throws a blank load error", async () => {
+    const captured = await captureSingleTestFile({
+      ruleName: "demo-rule",
+      source:
+        'import { RuleTester } from "eslint"; new RuleTester().run("demo-rule", {}, { valid: ["x;"], invalid: [] }); throw new Error("");',
+    });
+    expect(captured.map((item) => item.code)).toStrictEqual(["x;"]);
   });
 
   it("rejects nonzero worker exits, noisy stdout, and worker timeouts", async () => {
