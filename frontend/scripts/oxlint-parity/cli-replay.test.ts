@@ -51,6 +51,12 @@ const ORDER_CUSTOM_A_B_STANDARD_A_FILES = {
       'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const a = 1;", languageOptions: { parser: { parse() { return {}; } } } }, "const b = 1;", { code: "const a = 1;", languageOptions: { ecmaVersion: 2015 } }], invalid: [] });',
   },
 };
+const ORDER_FAILED_2018_A_B_LATEST_A_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const a = 1n;", languageOptions: { ecmaVersion: 2018 } }, "const b = 1;", "const a = 1n;"], invalid: [] });',
+  },
+};
 const NO_REDECLARE_FILES = {
   eslint: {
     "tests/lib/rules/no-redeclare.js": `
@@ -323,6 +329,24 @@ describe("oxlint-parity replay behavior", () => {
     expect(codesOf(observed.compared)).toEqual([
       "const a = 1;",
       "const b = 1;",
+    ]);
+  });
+
+  it("does not reserve a hash slot for a failed 2018 edition probe before a later latest twin", async () => {
+    const read = observeReplay();
+    const report = await runInProcessParity({
+      filesByPlugin: ORDER_FAILED_2018_A_B_LATEST_A_FILES,
+      rules: NO_VAR_CONFIG,
+    });
+
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.groups.map((group) => codesOf(group))).toEqual([
+      ["const b = 1;", "const a = 1n;"],
+    ]);
+    expect(codesOf(observed.compared)).toEqual([
+      "const b = 1;",
+      "const a = 1n;",
     ]);
   });
 });
