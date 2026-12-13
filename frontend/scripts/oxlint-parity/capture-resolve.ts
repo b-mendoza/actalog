@@ -5,15 +5,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
-  createCjsRuleTesterSource,
   createCustomParserStubSource,
-  createEsmRuleTesterSource,
   createImportXPluginStubSource,
   createImportXUtilitiesSource,
   createNodeTestStubSource,
   createOutdentSource,
   createReactPluginStubSource,
   createRuleStubSource,
+  createRuleTesterSource,
   createTestRunnerStubSource,
   createTsParserStubSource,
   createUnicornTesterSource,
@@ -173,60 +172,41 @@ interface VirtualModule {
   readonly source: string;
 }
 
-const VIRTUAL_STUB_LOADERS: Readonly<
-  Record<string, (isCjs: boolean, slug: string) => VirtualModule>
-> = {
-  "custom-parser": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createCustomParserStubSource(isCjs),
-  }),
-  "import-x-plugin": () => ({
-    format: "module",
-    source: createImportXPluginStubSource(),
-  }),
-  "import-x-utils": () => ({
-    format: "module",
-    source: createImportXUtilitiesSource(),
-  }),
-  "node-test": () => ({
-    format: "module",
-    source: createNodeTestStubSource(),
-  }),
-  outdent: () => ({ format: "module", source: createOutdentSource() }),
-  "react-plugin": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createReactPluginStubSource(isCjs),
-  }),
-  "rule-tester": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: isCjs ? createCjsRuleTesterSource() : createEsmRuleTesterSource(),
-  }),
-  "test-runner": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createTestRunnerStubSource(isCjs),
-  }),
-  "ts-parser": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createTsParserStubSource(isCjs),
-  }),
-  "unicorn-tester": () => ({
-    format: "module",
-    source: createUnicornTesterSource(),
-  }),
-};
+const MODULE_STUB_FACTORIES: ReadonlyMap<string, () => string> = new Map([
+  ["import-x-plugin", createImportXPluginStubSource],
+  ["import-x-utils", createImportXUtilitiesSource],
+  ["node-test", createNodeTestStubSource],
+  ["outdent", createOutdentSource],
+  ["unicorn-tester", createUnicornTesterSource],
+]);
+
+const FORMAT_AWARE_STUB_FACTORIES: ReadonlyMap<
+  string,
+  (isCjs: boolean) => string
+> = new Map([
+  ["custom-parser", createCustomParserStubSource],
+  ["react-plugin", createReactPluginStubSource],
+  ["rule-tester", createRuleTesterSource],
+  ["test-runner", createTestRunnerStubSource],
+  ["ts-parser", createTsParserStubSource],
+]);
 
 export const loadVirtualStub = (url: string): VirtualModule => {
   const parts = url.slice(STUB_PREFIX.length).split("/");
   const kind = parts[0] ?? "";
   const isCjs = parts[1] === "cjs";
   const slug = decodeURIComponent(parts.slice(SLUG_START_INDEX).join("/"));
-  const loader = VIRTUAL_STUB_LOADERS[kind];
-  if (loader != null) {
-    return loader(isCjs, slug);
+  const moduleFactory = MODULE_STUB_FACTORIES.get(kind);
+  if (moduleFactory != null) {
+    return { format: "module", source: moduleFactory() };
   }
+  const formatAwareFactory = FORMAT_AWARE_STUB_FACTORIES.get(kind);
   return {
     format: isCjs ? "commonjs" : "module",
-    source: createRuleStubSource(slug, isCjs),
+    source:
+      formatAwareFactory == null
+        ? createRuleStubSource(slug, isCjs)
+        : formatAwareFactory(isCjs),
   };
 };
 
