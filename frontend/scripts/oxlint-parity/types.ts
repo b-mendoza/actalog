@@ -282,14 +282,6 @@ export interface ParityFinding {
   readonly rule: string;
 }
 
-export interface UnsupportedOptionGroup {
-  readonly caseCount: number;
-  readonly errorMessage: string;
-  readonly matchesConfigOptions: boolean;
-  readonly options: readonly unknown[];
-  readonly rule: string;
-}
-
 export interface UnsupportedScopeSkip {
   readonly caseCount: number;
   readonly reason: string;
