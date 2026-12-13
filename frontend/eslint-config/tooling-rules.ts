@@ -14,7 +14,7 @@ export const toolingRules = defineConfig(
   {
     files: ["eslint-plugin-actalog/rules/*.ts"],
     rules: {
-      [`${PLUGIN_NAMES.Actalog}/require-rule-contract`]: SEVERITY_LEVELS.Error,
+      "actalog/require-rule-contract": "error",
     },
   },
   {
