@@ -189,8 +189,6 @@ export const policyConfigs = defineConfig(
       [`${PLUGIN_NAMES.SonarJS}/no-commented-code`]: SEVERITY_LEVELS.Error,
       ...unicornRules,
       [`${PLUGIN_NAMES.Promise}/prefer-catch`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.Unicorn}/no-array-callback-reference`]:
-        SEVERITY_LEVELS.Error,
       "no-misleading-character-class": SEVERITY_LEVELS.Error,
       [`${PLUGIN_NAMES.Unicorn}/prefer-regexp-test`]: SEVERITY_LEVELS.Error,
       complexity: [
