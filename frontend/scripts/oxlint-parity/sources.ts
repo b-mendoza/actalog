@@ -179,7 +179,6 @@ export const prepareUpstreamSource = async (
   const cleanup = async (): Promise<void> => {
     await rm(cleanupPath, { force: true, recursive: true });
   };
-  let didHandOff = false;
   try {
     const privateDirectory = await realpath(rawPrivateDirectory);
     cleanupPath = privateDirectory;
@@ -189,11 +188,9 @@ export const prepareUpstreamSource = async (
     if (cached == null) {
       await publishVerifiedTarball(tarballPath, buffer);
     }
-    didHandOff = true;
     return { cleanup, sourceRoot };
-  } finally {
-    if (!didHandOff) {
-      await cleanup();
-    }
+  } catch (error: unknown) {
+    await cleanup();
+    throw error;
   }
 };
