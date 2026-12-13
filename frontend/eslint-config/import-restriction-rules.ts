@@ -2,7 +2,12 @@ import type { Linter } from "eslint";
 import { defineConfig } from "eslint/config";
 import type { ESLintRules } from "eslint/rules";
 
-import { SEVERITY_LEVELS, testFiles } from "./constants.ts";
+import {
+  serverFiles,
+  sourceFiles,
+  sourceTestFiles,
+  testFiles,
+} from "./constants.ts";
 
 // Each query API needs its own repair message, including source re-exports.
 const restrictedQueryImports = [
@@ -115,7 +120,7 @@ const restrictedImports = (
   patterns: NonNullable<RestrictedImportOptions["patterns"]>,
 ) =>
   ({
-    "no-restricted-imports": [SEVERITY_LEVELS.Error, { paths, patterns }],
+    "no-restricted-imports": ["error", { paths, patterns }],
   }) satisfies Linter.RulesRecord;
 
 export const importRestrictionRules = defineConfig(
@@ -127,7 +132,7 @@ export const importRestrictionRules = defineConfig(
   },
   {
     // Source imports keep the global bans and use the stable #/ alias.
-    files: ["src/**/*.ts", "src/**/*.tsx"],
+    files: sourceFiles,
     rules: restrictedImports(
       restrictedQueryImports,
       nonServerSourceRestrictedImportPatterns,
@@ -135,7 +140,7 @@ export const importRestrictionRules = defineConfig(
   },
   {
     // Server boundaries use ResultAsync and the source alias.
-    files: ["src/**/*.server.ts"],
+    files: serverFiles,
     rules: restrictedImports(
       restrictedQueryImports,
       sourceRestrictedImportPatterns,
@@ -144,7 +149,7 @@ export const importRestrictionRules = defineConfig(
   {
     // Route tests do not read route data. Route components use their context.
     files: ["src/routes/**/*.ts", "src/routes/**/*.tsx"],
-    ignores: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    ignores: sourceTestFiles,
     rules: restrictedImports(
       [...restrictedQueryImports, ...restrictedRouteContextImports],
       nonServerSourceRestrictedImportPatterns,
@@ -195,14 +200,14 @@ export const importRestrictionRules = defineConfig(
     files: testFiles,
     rules: {
       "no-restricted-globals": [
-        SEVERITY_LEVELS.Error,
+        "error",
         { name: "expectTypeOf", message: staticTypeAssertionMessage },
       ],
     },
   },
   {
     // Rule options replace the base test array. Keep both sets of restrictions.
-    files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    files: sourceTestFiles,
     rules: restrictedImports(
       testRestrictedImports,
       nonServerSourceRestrictedImportPatterns,
