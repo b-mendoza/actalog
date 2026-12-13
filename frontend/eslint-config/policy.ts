@@ -26,7 +26,7 @@ import unicorn from "eslint-plugin-unicorn";
 import eslintPluginZod from "eslint-plugin-zod";
 import tseslint from "typescript-eslint";
 
-import { actalogRules } from "./actalog-rules.ts";
+import actalog from "../eslint-plugin-actalog/index.ts";
 import { PLUGIN_NAMES, SEVERITY_LEVELS } from "./constants.ts";
 import { directiveCommentRules } from "./directive-comment-rules.ts";
 import { importRestrictionRules } from "./import-restriction-rules.ts";
@@ -65,7 +65,26 @@ export const policyConfigs = defineConfig(
   unicorn.configs.recommended,
   e18e.configs.recommended,
   sonarjsConfigs.recommended,
-  ...actalogRules,
+  {
+    plugins: {
+      // @ts-expect-error TS2322: The @typescript-eslint/utils rule context has members that the ESLint 10 rule context lacks, such as parserOptions and getAncestors.
+      actalog,
+    },
+    rules: {
+      "actalog/no-late-request-body-read": "error",
+      "actalog/no-module-scope-http-client": "error",
+      "actalog/no-query-client-props": "error",
+      "actalog/no-silent-test-prerequisite": "error",
+      "actalog/prefetch-route-data-without-waiting": "error",
+      "actalog/require-backend-request-signal": "error",
+      "actalog/require-colocated-test": "error",
+      "actalog/require-ky-json-schema": "error",
+      "actalog/require-relative-backend-path": "error",
+      "actalog/require-strict-msw-server": "error",
+      "actalog/use-effect-in-custom-hook": "error",
+      "actalog/use-shared-render-helper": "error",
+    },
+  },
   eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
   reactYouMightNotNeedAnEffect.configs.strict,
@@ -100,7 +119,6 @@ export const policyConfigs = defineConfig(
     },
   },
   {
-    // @ts-expect-error TS2322: eslint-plugin-no-unsanitized configs use @types/eslint 9 LanguageOptions without a string index signature.
     plugins: {
       [PLUGIN_NAMES.NoUnsanitized]: noUnsanitized,
     },
