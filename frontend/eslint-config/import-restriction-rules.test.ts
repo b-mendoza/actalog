@@ -2,6 +2,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
+const resultImport = 'import { ResultAsync } from "neverthrow";';
+const deepResultImport =
+  'import { ResultAsync } from "neverthrow/dist/index.cjs.js";';
+
 describe("effective import restrictions after the Oxlint bridge", () => {
   const linter = createSyntaxLinter(
     new Set(["no-restricted-imports", "no-restricted-globals"]),
@@ -19,33 +23,21 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       'import { useInfiniteQuery } from "@tanstack/react-query";',
     ],
     ["vite.config.ts", 'import * as z from "zod/v4";'],
-    ["vitest.config.ts", 'import { ResultAsync } from "neverthrow";'],
-    [
-      "vitest.config.ts",
-      'import { ResultAsync } from "neverthrow/dist/index.cjs.js";',
-    ],
+    ["vitest.config.ts", resultImport],
+    ["vitest.config.ts", deepResultImport],
     [
       "playwright.config.ts",
       'import { useQuery } from "@tanstack/react-query";',
     ],
-    [
-      "eslint-plugin-actalog/index.ts",
-      'import { ResultAsync } from "neverthrow";',
-    ],
+    ["eslint-plugin-actalog/index.ts", resultImport],
     ["src/shared/utils/invariant/invariant.mod.ts", 'import "./other.mod";'],
-    [
-      "src/shared/utils/invariant/invariant.mod.ts",
-      'import { ResultAsync } from "neverthrow";',
-    ],
+    ["src/shared/utils/invariant/invariant.mod.ts", resultImport],
     ["src/shared/libs/ky/http-client.mod.server.ts", 'import "../other.mod";'],
     [
       "src/shared/libs/ky/http-client.mod.server.ts",
       'import { useQueries } from "@tanstack/react-query";',
     ],
-    [
-      "src/shared/libs/ky/http-client.mod.server.test.ts",
-      'import { ResultAsync } from "neverthrow";',
-    ],
+    ["src/shared/libs/ky/http-client.mod.server.test.ts", resultImport],
     [
       "src/shared/libs/trpc/client/client-runtime.mod.test.ts",
       'import "./other.mod";',
@@ -59,7 +51,7 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
     ],
     ["src/routes/index.tsx", 'import * as z from "zod/v4";'],
-    ["src/routes/index.tsx", 'import { ResultAsync } from "neverthrow";'],
+    ["src/routes/index.tsx", resultImport],
     [
       "src/routes/policy.server.ts",
       'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
@@ -73,12 +65,12 @@ describe("effective import restrictions after the Oxlint bridge", () => {
       'import { useQuery } from "@tanstack/react-query";',
     ],
     ["src/routes/policy.server.ts", 'import "./other.mod";'],
-    ["src/routes/-root.test.tsx", 'import { ResultAsync } from "neverthrow";'],
+    ["src/routes/-root.test.tsx", resultImport],
     [
       "scripts/check.ts",
       'import { useInfiniteQuery } from "@tanstack/react-query";',
     ],
-    ["scripts/check.test.ts", 'import { ResultAsync } from "neverthrow";'],
+    ["scripts/check.test.ts", resultImport],
     ["scripts/hard-clean.ts", 'import { rm } from "fs/promises";'],
     ["scripts/soft-clean.ts", 'import path from "path";'],
     ["e2e/home.test.ts", 'import { http } from "msw";'],
@@ -96,20 +88,11 @@ describe("effective import restrictions after the Oxlint bridge", () => {
   });
 
   it.each([
-    [
-      "src/shared/libs/ky/http-client.mod.server.ts",
-      'import { ResultAsync } from "neverthrow";',
-    ],
-    [
-      "src/routes/policy.server.ts",
-      'import { ResultAsync } from "neverthrow";',
-    ],
-    ["scripts/check.ts", 'import { ResultAsync } from "neverthrow";'],
-    ["scripts/check.test.mts", 'import { ResultAsync } from "neverthrow";'],
-    [
-      "scripts/check.ts",
-      'import { ResultAsync } from "neverthrow/dist/index.cjs.js";',
-    ],
+    ["src/shared/libs/ky/http-client.mod.server.ts", resultImport],
+    ["src/routes/policy.server.ts", resultImport],
+    ["scripts/check.ts", resultImport],
+    ["scripts/check.test.mts", resultImport],
+    ["scripts/check.ts", deepResultImport],
     ["scripts/hard-clean.ts", 'import { rm } from "node:fs/promises";'],
     ["scripts/soft-clean.ts", 'import path from "node:path";'],
     [
