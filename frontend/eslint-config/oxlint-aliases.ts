@@ -8,10 +8,7 @@ export const addOxlintAliasDisables = (
     if (severity !== "off") {
       continue;
     }
-    if (rule.startsWith("import/")) {
-      disables[`${PLUGIN_NAMES.ImportX}/${rule.slice("import/".length)}`] =
-        severity;
-    } else if (rule.startsWith("jsx-a11y/")) {
+    if (rule.startsWith("jsx-a11y/")) {
       disables[`${PLUGIN_NAMES.JSXA11yX}/${rule.slice("jsx-a11y/".length)}`] =
         severity;
     } else if (rule === "no-unused-private-class-members") {
