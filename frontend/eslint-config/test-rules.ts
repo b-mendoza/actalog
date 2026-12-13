@@ -82,19 +82,18 @@ export const testRules = defineConfig(
       [`${PLUGIN_NAMES.Vitest}/prefer-to-have-length`]: SEVERITY_LEVELS.Error,
 
       // These rules conflict with query-only assertions and the test skip ban.
-      [`${PLUGIN_NAMES.SonarJS}/assertions-in-tests`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/explicit-test-skip`]: SEVERITY_LEVELS.Off,
+      "sonarjs/assertions-in-tests": "off",
+      "sonarjs/explicit-test-skip": "off",
 
       // The enabled Vitest rules already check these test errors.
-      [`${PLUGIN_NAMES.SonarJS}/no-exclusive-tests`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/no-skipped-tests`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/no-duplicate-test-title`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/no-empty-test-title`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/no-incomplete-assertions`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/assertions-in-test-cases`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/async-test-assertions`]: SEVERITY_LEVELS.Off,
-      [`${PLUGIN_NAMES.SonarJS}/prefer-specific-assertions`]:
-        SEVERITY_LEVELS.Off,
+      "sonarjs/no-exclusive-tests": "off",
+      "sonarjs/no-skipped-tests": "off",
+      "sonarjs/no-duplicate-test-title": "off",
+      "sonarjs/no-empty-test-title": "off",
+      "sonarjs/no-incomplete-assertions": "off",
+      "sonarjs/assertions-in-test-cases": "off",
+      "sonarjs/async-test-assertions": "off",
+      "sonarjs/prefer-specific-assertions": "off",
     },
   },
 );
