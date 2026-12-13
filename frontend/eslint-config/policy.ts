@@ -53,11 +53,11 @@ export const policyConfigs = defineConfig(
   ...tseslint.configs.stylisticTypeChecked,
   {
     plugins: {
-      [PLUGIN_NAMES.SimpleImportSort]: simpleImportSort,
+      "simple-import-sort": simpleImportSort,
     },
     rules: {
-      [`${PLUGIN_NAMES.SimpleImportSort}/exports`]: SEVERITY_LEVELS.Error,
-      [`${PLUGIN_NAMES.SimpleImportSort}/imports`]: SEVERITY_LEVELS.Error,
+      "simple-import-sort/exports": "error",
+      "simple-import-sort/imports": "error",
     },
   },
   ...loveConfigs,
