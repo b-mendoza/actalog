@@ -2,9 +2,7 @@ import process from "node:process";
 
 import { ESLint } from "eslint";
 
-import { PLUGIN_NAMES } from "../eslint-config/constants.ts";
-
-const RULE_ID = `${PLUGIN_NAMES.Actalog}/require-colocated-test`;
+const RULE_ID = "actalog/require-colocated-test";
 
 // The rule reads other files. The ESLint cache checks only the linted file and its configuration.
 const eslint = new ESLint({
