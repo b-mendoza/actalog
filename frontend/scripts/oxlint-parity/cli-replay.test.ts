@@ -52,16 +52,8 @@ const NO_REDECLARE_FILES = {
 };
 const NO_REDECLARE_PARSER_EDITION_FILES = {
   eslint: {
-    "tests/lib/rules/no-redeclare.js": `
-      const { RuleTester } = require("eslint");
-      const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
-      tester.run("no-redeclare", {}, {
-        valid: [],
-        invalid: [
-          { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] },
-          { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] },
-        ],
-      });`,
+    "tests/lib/rules/no-redeclare.js":
+      'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] }, { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] }] });',
   },
 };
 const NO_REDECLARE_PARSER_ONLY_2018_FILES = {
