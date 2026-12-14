@@ -273,6 +273,8 @@ func TestUsage(t *testing.T) {
 		{"relative_path", "usage:", "", []string{"privacy", "DELETE", "relative/store"}},
 		{"unclean_path", "usage:", dir, []string{"privacy", "DELETE", dir + "/."}},
 		{"missing_summary_store", "usage:", "", []string{"summarize"}},
+		{"summary_relative_path", "usage:", "", []string{"summarize", "relative/store"}},
+		{"summary_unclean_path", "usage:", "", []string{"summarize", dir + "/."}},
 	} {
 		t.Run(tc.name, func(t *testing.T) { expectReject(t, 2, tc.substr, tc.path, tc.args...) })
 	}
