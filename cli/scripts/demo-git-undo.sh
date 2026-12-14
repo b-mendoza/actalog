@@ -23,8 +23,19 @@ git add notes.txt
 printf 'unstaged version\n' > notes.txt
 printf 'untracked work\n' > draft.txt
 
+record_state() {
+  git status --short --branch | tee "$1"
+  {
+    git diff --cached --binary
+    printf '%s\n' 'notes.txt:'
+    cat notes.txt
+    printf '\ndraft.txt:\n'
+    cat draft.txt
+  } >> "$1"
+}
+
 echo '=== Save staged, unstaged, and untracked work ==='
-git status --short --branch | tee "$demo_dir/before"
+record_state "$demo_dir/before"
 "$demo_dir/actalog" snapshot | tee "$demo_dir/snapshot.json"
 snapshot_id="$(sed -n 's/.*"snapshot_id":"\([a-f0-9-]*\)".*/\1/p' "$demo_dir/snapshot.json")"
 test -n "$snapshot_id"
@@ -35,6 +46,6 @@ git clean -fd
 
 echo '=== Restore the saved work ==='
 "$demo_dir/actalog" rollback "$snapshot_id"
-git status --short --branch | tee "$demo_dir/after"
+record_state "$demo_dir/after"
 diff -u "$demo_dir/before" "$demo_dir/after"
 echo 'PASS: Rollback restored the branch and the staged, unstaged and untracked work.'
