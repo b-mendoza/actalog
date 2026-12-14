@@ -1,220 +1,149 @@
-import { doesMatchLatestEslintEdition } from "./eslint-runner.ts";
+import * as z from "zod";
+
+import { shouldSkipImportCase } from "./adapters.ts";
+import { hashCase } from "./case-identity.ts";
+import { runEslintOnCase } from "./eslint-runner.ts";
+import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { hasMixedCaseKnownExtension } from "./replay-scope.ts";
-import type { CapturedCase, UnsupportedScopeSkip } from "./types.ts";
-import { UNSUPPORTED_OPTIONS_CAPTURE_REASON } from "./types.ts";
+import type { CapturedCase } from "./types.ts";
 
-const UNSUPPORTED_GLOBAL_RETURN_REASON =
-  "Oxlint does not support ecmaFeatures.globalReturn";
-const UNSUPPORTED_FILENAME_REASON =
-  "Oxlint directory selection ignores mixed-case fixture extensions";
+const ANCHOR_HAS_CONTENT_RULE_ID = "jsx-a11y/anchor-has-content";
 
-export type SkipReasonLookup = (
-  testCase: CapturedCase,
-  sourceRoot: string,
-) => string | null;
+const anchorComponentsOptionSchema = z.object({
+  components: z.array(z.string().trim().min(1)),
+});
 
-interface CaseReplayOptions {
-  readonly eslintRuleId: string;
-  readonly getSkipReason?: SkipReasonLookup;
-  readonly isTypeAware: boolean;
-  readonly ruleId: string;
-  readonly sourceRoot: string;
-  readonly unsupportedOptionsCaptureFailures: number;
+interface FocusedCasePayload {
+  readonly code: string;
+  readonly jsx: true;
+  readonly kind: CapturedCase["kind"];
+  readonly options: CapturedCase["options"];
+  readonly rule: string;
 }
 
-type PreflightSkipKind = "other" | "globalReturn" | "filename";
-
-interface PreflightCandidate {
-  readonly skip: PreflightSkipKind | null;
-  readonly testCase: CapturedCase;
-}
-
-export const deduplicateByPreference = <TItem extends object>(
-  items: readonly TItem[],
-  getKey: (item: TItem) => string,
-  hasCustomParser: (item: TItem) => boolean,
-): readonly TItem[] => {
-  const deduped = new Map<string, TItem>();
-  for (const item of items) {
-    const key = getKey(item);
-    const existing = deduped.get(key);
-    if (
-      existing == null ||
-      (hasCustomParser(existing) && !hasCustomParser(item))
-    ) {
-      deduped.set(key, item);
-    }
+const preferStandard = (
+  index: Map<string, CapturedCase>,
+  key: string,
+  item: CapturedCase,
+): void => {
+  const existing = index.get(key);
+  if (existing == null || (existing.hasCustomParser && !item.hasCustomParser)) {
+    index.set(key, item);
   }
-  return Array.from(deduped, ([, value]) => value);
 };
 
-const getPreflightSkip = (
-  testCase: CapturedCase,
-  options: CaseReplayOptions,
-): PreflightSkipKind | null => {
-  if (
-    testCase.hasCustomParser ||
-    options.getSkipReason?.(testCase, options.sourceRoot) != null
-  ) {
-    return "other";
+const isExcluded = (rule: EnabledNativeRule, item: CapturedCase): boolean =>
+  item.hasCustomParser ||
+  (rule.plugin === "import-x" && shouldSkipImportCase(item)) ||
+  item.globalReturn === true ||
+  hasMixedCaseKnownExtension(item.filename);
+
+const resolveEditionCandidate = (
+  rule: EnabledNativeRule,
+  item: CapturedCase,
+  isTypeAware: boolean,
+): CapturedCase | undefined => {
+  if (isExcluded(rule, item)) {
+    return item;
   }
-  if (testCase.globalReturn === true) {
-    return "globalReturn";
+  if (item.ecmaVersion == null && item.parserEcmaVersion == null) {
+    return item;
   }
-  return hasMixedCaseKnownExtension(testCase.filename) ? "filename" : null;
+  if (isTypeAware) {
+    return undefined;
+  }
+  const latest: CapturedCase = {
+    ...item,
+    ecmaVersion: undefined,
+    parserEcmaVersion: undefined,
+  };
+  return runEslintOnCase({
+    eslintRuleId: rule.eslintRuleId,
+    testCase: item,
+  }) === runEslintOnCase({ eslintRuleId: rule.eslintRuleId, testCase: latest })
+    ? latest
+    : undefined;
 };
 
-const formatEditionSkipKey = (
-  ecmaVersion: number | undefined,
-  parserEcmaVersion: CapturedCase["parserEcmaVersion"],
-): string => {
-  if (parserEcmaVersion == null) {
-    return String(ecmaVersion);
-  }
-  const languageLabel = ecmaVersion == null ? "latest" : String(ecmaVersion);
-  return `${languageLabel} (parser ${String(parserEcmaVersion)})`;
-};
-
-const collectEditionCandidates = (
-  editionCases: readonly CapturedCase[],
-  options: CaseReplayOptions,
-): {
-  readonly candidates: readonly PreflightCandidate[];
-  readonly editionSkipCounts: ReadonlyMap<string, number>;
-  readonly editionSkippedCount: number;
-} => {
-  const candidates: PreflightCandidate[] = [];
-  const editionSkipCounts = new Map<string, number>();
-  let editionSkippedCount = 0;
-
-  for (const item of editionCases) {
-    const skip = getPreflightSkip(item, options);
-    const hasEdition =
-      item.ecmaVersion != null || item.parserEcmaVersion != null;
-    if (skip != null || !hasEdition) {
-      candidates.push({ skip, testCase: item });
-      continue;
-    }
-    if (
-      options.isTypeAware ||
-      !doesMatchLatestEslintEdition(options.eslintRuleId, item)
-    ) {
-      const editionKey = formatEditionSkipKey(
-        item.ecmaVersion,
-        item.parserEcmaVersion,
-      );
-      editionSkipCounts.set(
-        editionKey,
-        (editionSkipCounts.get(editionKey) ?? 0) + 1,
-      );
-      editionSkippedCount += 1;
-      continue;
-    }
-    candidates.push({
-      skip: null,
-      testCase: {
-        ...item,
-        ecmaVersion: undefined,
-        parserEcmaVersion: undefined,
-      },
+const insertFocusedCase = (
+  winners: Map<string, CapturedCase>,
+  payload: FocusedCasePayload,
+): void => {
+  const caseHash = hashCase(payload);
+  if (!winners.has(caseHash)) {
+    winners.set(caseHash, {
+      ...payload,
+      caseHash,
+      hasCustomParser: false,
     });
   }
-
-  return { candidates, editionSkipCounts, editionSkippedCount };
 };
 
-const buildPreflightScopeSkips = (
-  options: CaseReplayOptions,
-  counts: {
-    readonly editionSkipCounts: ReadonlyMap<string, number>;
-    readonly filenameSkipCount: number;
-    readonly globalReturnSkipCount: number;
-  },
-): readonly UnsupportedScopeSkip[] => [
-  ...(counts.globalReturnSkipCount > 0
-    ? [
-        {
-          caseCount: counts.globalReturnSkipCount,
-          reason: UNSUPPORTED_GLOBAL_RETURN_REASON,
-          rule: options.ruleId,
-          scope: "globalReturn" as const,
-        },
-      ]
-    : []),
-  ...(counts.filenameSkipCount > 0
-    ? [
-        {
-          caseCount: counts.filenameSkipCount,
-          reason: UNSUPPORTED_FILENAME_REASON,
-          rule: options.ruleId,
-          scope: "filename" as const,
-        },
-      ]
-    : []),
-  ...Array.from(counts.editionSkipCounts, ([edition, caseCount]) => ({
-    caseCount,
-    reason: options.isTypeAware
-      ? `Type-aware ESLint replay cannot verify ecmaVersion ${edition}`
-      : `ESLint verdict differs from latest under ecmaVersion ${edition}`,
-    rule: options.ruleId,
-    scope: "ecmaVersion" as const,
-  })),
-  ...(options.unsupportedOptionsCaptureFailures > 0
-    ? [
-        {
-          caseCount: options.unsupportedOptionsCaptureFailures,
-          reason: UNSUPPORTED_OPTIONS_CAPTURE_REASON,
-          rule: options.ruleId,
-          scope: "unsupportedOptions" as const,
-        },
-      ]
-    : []),
-];
+const appendFocusedCases = (
+  rule: EnabledNativeRule,
+  winners: Map<string, CapturedCase>,
+): void => {
+  if (rule.oxlintRuleId !== ANCHOR_HAS_CONTENT_RULE_ID) {
+    return;
+  }
 
-export const filterComparableCases = (
+  for (const options of rule.configuredOptions.values()) {
+    const parsedFirstOption = anchorComponentsOptionSchema.safeParse(
+      options[0],
+    );
+    if (!parsedFirstOption.success) {
+      continue;
+    }
+
+    const uniqueComponents = new Set(parsedFirstOption.data.components);
+    for (const component of uniqueComponents) {
+      insertFocusedCase(winners, {
+        code: `<${component} />`,
+        jsx: true,
+        kind: "invalid",
+        options,
+        rule: rule.oxlintRuleId,
+      });
+      insertFocusedCase(winners, {
+        code: `<${component}>Content</${component}>`,
+        jsx: true,
+        kind: "valid",
+        options,
+        rule: rule.oxlintRuleId,
+      });
+    }
+  }
+};
+
+export const selectReplayCases = (
+  rule: EnabledNativeRule,
   rawCases: readonly CapturedCase[],
-  options: CaseReplayOptions,
-): {
-  readonly comparableCases: readonly CapturedCase[];
-  readonly skippedCount: number;
-  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
-} => {
+  isTypeAware: boolean,
+): readonly CapturedCase[] => {
   // Keep distinct editions until each verdict is known. Findings keep the stable approval hash.
-  const editionCases = deduplicateByPreference(
-    rawCases,
-    (item) =>
+  const byEdition = new Map<string, CapturedCase>();
+  for (const item of rawCases) {
+    preferStandard(
+      byEdition,
       `${item.caseHash}:${String(item.ecmaVersion)}:${String(item.parserEcmaVersion)}`,
-    (item) => item.hasCustomParser,
-  );
-  const { candidates, editionSkipCounts, editionSkippedCount } =
-    collectEditionCandidates(editionCases, options);
-  const finalCandidates = deduplicateByPreference(
-    candidates,
-    (candidate) => candidate.testCase.caseHash,
-    (candidate) => candidate.testCase.hasCustomParser,
-  );
+      item,
+    );
+  }
 
-  const comparableCases: CapturedCase[] = [];
-  let globalReturnSkipCount = 0;
-  let filenameSkipCount = 0;
-  for (const candidate of finalCandidates) {
-    if (candidate.skip === "globalReturn") {
-      globalReturnSkipCount += 1;
-    } else if (candidate.skip === "filename") {
-      filenameSkipCount += 1;
-    } else if (candidate.skip == null) {
-      comparableCases.push(candidate.testCase);
+  const winners = new Map<string, CapturedCase>();
+  for (const item of byEdition.values()) {
+    const candidate = resolveEditionCandidate(rule, item, isTypeAware);
+    if (candidate != null) {
+      preferStandard(winners, candidate.caseHash, candidate);
     }
   }
 
-  return {
-    comparableCases,
-    skippedCount:
-      editionSkippedCount + finalCandidates.length - comparableCases.length,
-    unsupportedScopeSkips: buildPreflightScopeSkips(options, {
-      editionSkipCounts,
-      filenameSkipCount,
-      globalReturnSkipCount,
-    }),
-  };
+  for (const [caseHash, winner] of winners) {
+    if (isExcluded(rule, winner)) {
+      winners.delete(caseHash);
+    }
+  }
+
+  appendFocusedCases(rule, winners);
+  return Array.from(winners, ([, value]) => value);
 };

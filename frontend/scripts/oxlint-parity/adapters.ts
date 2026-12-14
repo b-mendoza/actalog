@@ -9,10 +9,6 @@ interface PluginAdapterSpec {
   readonly findTestFiles: (sourceRoot: string, shortName: string) => string[];
   readonly fixturesSubpath?: string;
   readonly id: PluginAdapterId;
-  readonly shouldSkipCase?: (
-    testCase: CapturedCase,
-    sourceRoot: string,
-  ) => string | null;
 }
 
 const existingSingleFile = (candidate: string): string[] =>
@@ -21,7 +17,7 @@ const existingSingleFile = (candidate: string): string[] =>
 const singleFileAdapter = (
   id: PluginAdapterId,
   pathParts: readonly [prefix: string, suffix: string],
-  extra: Pick<PluginAdapterSpec, "fixturesSubpath" | "shouldSkipCase"> = {},
+  extra: Pick<PluginAdapterSpec, "fixturesSubpath"> = {},
 ): PluginAdapterSpec => ({
   ...extra,
   findTestFiles: (sourceRoot, shortName) =>
@@ -58,22 +54,15 @@ const REACT_HOOKS_TEST_FILES: Readonly<Record<string, string>> = {
     "packages/eslint-plugin-react-hooks/__tests__/ESLintRulesOfHooks-test.js",
 };
 
-const getImportXFixtureSkipReason = (testCase: CapturedCase): string | null => {
+export const shouldSkipImportCase = (testCase: CapturedCase): boolean => {
   // Duplicate import cases depend on resolvers that Oxlint cannot use.
   const settings = testCase.settings ?? {};
-  if (
-    testCase.rule === "import/no-duplicates" &&
-    (settings["import-x/resolver"] != null ||
-      settings["import-x/resolver-next"] != null)
-  ) {
-    return "case configures an upstream import-x resolver";
-  }
-  if (
+  return (
+    (testCase.rule === "import/no-duplicates" &&
+      (settings["import-x/resolver"] != null ||
+        settings["import-x/resolver-next"] != null)) ||
     testCase.filename?.replaceAll("\\", "/").includes("test/fixtures") === true
-  ) {
-    return "filename points into upstream import-x test fixtures";
-  }
-  return null;
+  );
 };
 
 // Adapter order matches the approved design.
@@ -91,7 +80,6 @@ export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
   },
   singleFileAdapter("import-x", ["test/rules/", ".spec.ts"], {
     fixturesSubpath: "test/fixtures",
-    shouldSkipCase: getImportXFixtureSkipReason,
   }),
   {
     findTestFiles: (sourceRoot, shortName) => {

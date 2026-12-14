@@ -64,11 +64,6 @@ const isMissingFileError = (error: unknown): boolean =>
   "code" in error &&
   error.code === "ENOENT";
 
-interface VerifiedTarball {
-  readonly buffer: Buffer;
-  readonly fromCache: boolean;
-}
-
 const readCachedTarball = async (
   entry: SourceEntry,
   tarballPath: string,
@@ -100,15 +95,7 @@ const readCachedTarball = async (
   }
 };
 
-const loadVerifiedTarball = async (
-  entry: SourceEntry,
-  tarballPath: string,
-  isOffline: boolean,
-): Promise<VerifiedTarball> => {
-  const cached = await readCachedTarball(entry, tarballPath, isOffline);
-  if (cached != null) {
-    return { buffer: cached, fromCache: true };
-  }
+const downloadVerifiedTarball = async (entry: SourceEntry): Promise<Buffer> => {
   const url = buildCodeloadUrl(entry);
   const response = await fetch(url);
   if (!response.ok) {
@@ -118,7 +105,7 @@ const loadVerifiedTarball = async (
   }
   const buffer = Buffer.from(await response.arrayBuffer());
   verifyTarballHash(entry, buffer);
-  return { buffer, fromCache: false };
+  return buffer;
 };
 
 const publishVerifiedTarball = async (
@@ -158,13 +145,11 @@ const extractTarball = async (
     }
   });
   const stderrPromise = text(child.stderr);
-  const waitClose = async (): Promise<unknown[]> => once(child, "close");
   child.stdin.end(buffer);
-  const [stderr, closeEvents] = await Promise.all([stderrPromise, waitClose()]);
-  const [exitCode] = closeEvents;
-  if (exitCode !== 0) {
+  const [stderr] = await Promise.all([stderrPromise, once(child, "close")]);
+  if (child.exitCode !== 0) {
     throw new Error(
-      `tar extraction failed (${String(exitCode)}): ${stderr.trim()}`,
+      `tar extraction failed (${String(child.exitCode)}): ${stderr.trim()}`,
     );
   }
   const [firstStdinError] = stdinErrors;
@@ -183,11 +168,8 @@ export const prepareUpstreamSource = async (
   const cacheKey = `${entry.id}-${entry.sha256}`;
   const tarballPath = path.join(cacheRoot, "tarballs", `${cacheKey}.tar.gz`);
 
-  const { buffer, fromCache } = await loadVerifiedTarball(
-    entry,
-    tarballPath,
-    isOffline,
-  );
+  const cached = await readCachedTarball(entry, tarballPath, isOffline);
+  const buffer = cached ?? (await downloadVerifiedTarball(entry));
 
   await mkdir(stagingRoot, { recursive: true });
   const rawPrivateDirectory = await mkdtemp(
@@ -197,21 +179,18 @@ export const prepareUpstreamSource = async (
   const cleanup = async (): Promise<void> => {
     await rm(cleanupPath, { force: true, recursive: true });
   };
-  let didHandOff = false;
   try {
     const privateDirectory = await realpath(rawPrivateDirectory);
     cleanupPath = privateDirectory;
     const sourceRoot = path.join(privateDirectory, "source");
     await mkdir(sourceRoot);
     await extractTarball(buffer, sourceRoot);
-    if (!fromCache) {
+    if (cached == null) {
       await publishVerifiedTarball(tarballPath, buffer);
     }
-    didHandOff = true;
     return { cleanup, sourceRoot };
-  } finally {
-    if (!didHandOff) {
-      await cleanup();
-    }
+  } catch (error: unknown) {
+    await cleanup();
+    throw error;
   }
 };

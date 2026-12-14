@@ -1,15 +1,37 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { formatParityOutput } from "./comparator.ts";
+import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import {
+  clean,
   createOxlintLauncher,
+  observeReplay,
   runInProcessParity,
 } from "./parity-test-helpers.ts";
-import type { AcceptedDifferences } from "./types.ts";
+import type { AcceptedDifferences, CapturedCase } from "./types.ts";
 
 // These tests run real capture workers and linters as child processes.
 const PARITY_TEST_TIMEOUT_MS = 30_000;
 vi.setConfig({ testTimeout: PARITY_TEST_TIMEOUT_MS });
+
+const EXPECTED_PAIR_COUNT = 2;
+const EDITION_RAW_COUNT = 6;
+const ES2017 = 2017;
+const ES2018 = 2018;
+const EXPECTED_FOCUSED_HASHES = [
+  "e20eb90c3c0d0a60",
+  "c6ed76fdce3ec061",
+  "efe400aed4faff7a",
+  "3b979e9b03c1b234",
+];
+
+const codesOf = (cases: readonly CapturedCase[]) =>
+  cases.map((item) => item.code);
+const editionsOf = (cases: readonly CapturedCase[]) =>
+  cases.map(({ code, ecmaVersion, parserEcmaVersion }) => [
+    code,
+    ecmaVersion,
+    parserEcmaVersion,
+  ]);
 
 const VALID_NO_VAR_FILES = {
   eslint: {
@@ -26,15 +48,20 @@ const WRONG_EXPECTATION_NO_VAR_FILES = {
 };
 const FINAL_DEDUP_CUSTOM_PARSER_FILES = {
   eslint: {
-    "tests/lib/rules/no-var.js": `
-      const { RuleTester } = require("eslint");
-      new RuleTester().run("no-var", {}, {
-        valid: [
-          { code: "const ok = 1;", languageOptions: { parser: { parse() { return {}; } } } },
-          { code: "const ok = 1;", languageOptions: { ecmaVersion: 2015 } },
-        ],
-        invalid: [],
-      });`,
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const ok = 1;", languageOptions: { parser: { parse() { return {}; } } } }, { code: "const ok = 1;", languageOptions: { ecmaVersion: 2015 } }], invalid: [] });',
+  },
+};
+const ORDER_CUSTOM_A_B_STANDARD_A_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const a = 1;", languageOptions: { parser: { parse() { return {}; } } } }, "const b = 1;", { code: "const a = 1;", languageOptions: { ecmaVersion: 2015 } }], invalid: [] });',
+  },
+};
+const ORDER_FAILED_2018_A_B_LATEST_A_FILES = {
+  eslint: {
+    "tests/lib/rules/no-var.js":
+      'const { RuleTester } = require("eslint"); new RuleTester().run("no-var", {}, { valid: [{ code: "const a = 1n;", languageOptions: { ecmaVersion: 2018 } }, "const b = 1;", "const a = 1n;"], invalid: [] });',
   },
 };
 const NO_REDECLARE_FILES = {
@@ -58,16 +85,8 @@ const NO_REDECLARE_FILES = {
 };
 const NO_REDECLARE_PARSER_EDITION_FILES = {
   eslint: {
-    "tests/lib/rules/no-redeclare.js": `
-      const { RuleTester } = require("eslint");
-      const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
-      tester.run("no-redeclare", {}, {
-        valid: [],
-        invalid: [
-          { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] },
-          { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] },
-        ],
-      });`,
+    "tests/lib/rules/no-redeclare.js":
+      'const { RuleTester } = require("eslint"); new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [], invalid: [{ code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018 }, errors: [{ messageId: "redeclared" }] }, { code: "var a = 1n; var a = 2n;", languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors: [{ messageId: "redeclared" }] }] });',
   },
 };
 const NO_REDECLARE_PARSER_ONLY_2018_FILES = {
@@ -83,12 +102,7 @@ const NO_REDECLARE_DEFAULT_CONFIG_FILES = {
       RuleTester.setDefaultConfig({ languageOptions: { ecmaVersion: 2017 } });
       const tester = new RuleTester({ languageOptions: { sourceType: "script" } });
       RuleTester.resetDefaultConfig();
-      tester.run("no-redeclare", {}, {
-        valid: [
-          { code: "var globalThis = foo", options: [{ builtinGlobals: true }] },
-        ],
-        invalid: [],
-      });`,
+      tester.run("no-redeclare", {}, { valid: [{ code: "var globalThis = foo", options: [{ builtinGlobals: true }] }], invalid: [] });`,
   },
 };
 const MAX_DEPTH_LOSSY_OPTIONS_FILES = {
@@ -98,11 +112,7 @@ const MAX_DEPTH_LOSSY_OPTIONS_FILES = {
       const cyclic = {};
       cyclic.self = cyclic;
       new RuleTester().run("max-depth", {}, {
-        valid: [
-          { code: "if (a) { if (b) {} }", options: [Infinity] },
-          { code: "if (a) {}", options: [cyclic] },
-          { code: "if (a) {}", options: [1] },
-        ],
+        valid: [{ code: "if (a) { if (b) {} }", options: [Infinity] }, { code: "if (a) {}", options: [cyclic] }, { code: "if (a) {}", options: [1] }],
         invalid: [],
       });`,
   },
@@ -120,28 +130,6 @@ const STALE_GROUPS: AcceptedDifferences["entries"] = [
   },
   {
     caseHashes: ["old-await-thenable"],
-    reason: "Accepted difference for another plugin",
-    rule: "typescript/await-thenable",
-  },
-];
-const EXPECTED_STALE_ENTRIES = [
-  {
-    caseHash: "old-no-var",
-    reason: "Accepted no-var difference",
-    rule: "no-var",
-  },
-  {
-    caseHash: "old-no-var-2",
-    reason: "Accepted no-var difference",
-    rule: "no-var",
-  },
-  {
-    caseHash: "old-no-redeclare",
-    reason: "Accepted no-redeclare difference",
-    rule: "no-redeclare",
-  },
-  {
-    caseHash: "old-await-thenable",
     reason: "Accepted difference for another plugin",
     rule: "typescript/await-thenable",
   },
@@ -177,219 +165,224 @@ describe("oxlint-parity replay behavior", () => {
   );
 
   it("skips only cases whose verdict depends on the edition before deduplication", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
+      acceptedDifferences: {
+        entries: [],
+        pinnedCounts: { eslint: EDITION_RAW_COUNT },
+      },
       filesByPlugin: NO_REDECLARE_FILES,
       rules: { "no-redeclare": ["error", { builtinGlobals: true }] },
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 6, compared: 2, plugin: "eslint", skipped: 3 },
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(EDITION_RAW_COUNT);
+    expect(observed.groups.map((group) => editionsOf(group))).toEqual([
+      [
+        ["var control = foo", undefined, undefined],
+        ["var oldOnly = foo", undefined, undefined],
+      ],
     ]);
-    expect(report.ruleResults).toEqual([
-      {
-        comparedCount: 2,
-        eslintRuleId: "no-redeclare",
-        findings: [],
-        matchingOptionComparedCount: 2,
-        oxlintRuleId: "no-redeclare",
-        plugin: "eslint",
-        skippedCount: 3,
-        unsupportedOptionGroups: [],
-        unsupportedScopeSkips: [
-          {
-            caseCount: 1,
-            reason: "ESLint verdict differs from latest under ecmaVersion 2015",
-            rule: "no-redeclare",
-            scope: "ecmaVersion",
-          },
-          {
-            caseCount: 1,
-            reason: "ESLint verdict differs from latest under ecmaVersion 2017",
-            rule: "no-redeclare",
-            scope: "ecmaVersion",
-          },
-          {
-            caseCount: 1,
-            reason: "ESLint verdict differs from latest under ecmaVersion 2018",
-            rule: "no-redeclare",
-            scope: "ecmaVersion",
-          },
-        ],
-      },
+    expect(codesOf(observed.compared)).toEqual([
+      "var control = foo",
+      "var oldOnly = foo",
     ]);
   });
 
   it("compares a language-2018 / parser-2020 BigInt case even when an unparseable language-2018 twin precedes it", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: NO_REDECLARE_PARSER_EDITION_FILES,
       rules: { "no-redeclare": "error" },
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 2, compared: 1, plugin: "eslint", skipped: 1 },
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(EXPECTED_PAIR_COUNT);
+    expect(observed.groups.map((group) => editionsOf(group))).toEqual([
+      [["var a = 1n; var a = 2n;", undefined, undefined]],
     ]);
-    expect(report.ruleResults[0]).toMatchObject({
-      comparedCount: 1,
-      findings: [],
-      matchingOptionComparedCount: 1,
-      skippedCount: 1,
-      unsupportedScopeSkips: [
-        {
-          caseCount: 1,
-          reason: "ESLint verdict differs from latest under ecmaVersion 2018",
-          rule: "no-redeclare",
-          scope: "ecmaVersion",
-        },
-      ],
-    });
+    expect(codesOf(observed.compared)).toEqual(["var a = 1n; var a = 2n;"]);
   });
 
-  it("clears parserEcmaVersion on latest replay so a parser-2018 BigInt case reports one edition skip", async () => {
+  it("clears parserEcmaVersion on latest replay so a parser-2018 BigInt case is excluded", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: NO_REDECLARE_PARSER_ONLY_2018_FILES,
       rules: { "no-redeclare": "error" },
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 1, compared: 0, plugin: "eslint", skipped: 1 },
+    const observed = read();
+    expect(report).toEqual(clean(1));
+    expect(editionsOf(observed.raw)).toEqual([
+      ["var a = 1n; var a = 2n;", undefined, ES2018],
     ]);
-    expect(report.ruleResults[0]).toMatchObject({
-      comparedCount: 0,
-      skippedCount: 1,
-      unsupportedScopeSkips: [
-        {
-          caseCount: 1,
-          reason:
-            "ESLint verdict differs from latest under ecmaVersion latest (parser 2018)",
-          rule: "no-redeclare",
-          scope: "ecmaVersion",
-        },
-      ],
-    });
+    expect(observed.groups).toEqual([]);
+    expect(observed.compared).toEqual([]);
   });
 
-  it("reports an edition skip instead of a generic verdict mismatch when RuleTester inherits an ES2017 default", async () => {
+  it("excludes an ES2017 inherited-default case whose verdict differs from latest", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: NO_REDECLARE_DEFAULT_CONFIG_FILES,
       rules: { "no-redeclare": ["error", { builtinGlobals: true }] },
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.ruleResults[0]).toMatchObject({
-      comparedCount: 0,
-      findings: [],
-      skippedCount: 1,
-      unsupportedScopeSkips: [
-        {
-          caseCount: 1,
-          reason: "ESLint verdict differs from latest under ecmaVersion 2017",
-          rule: "no-redeclare",
-          scope: "ecmaVersion",
-        },
-      ],
-    });
+    const observed = read();
+    expect(report).toEqual(clean(1));
+    expect(editionsOf(observed.raw)).toEqual([
+      ["var globalThis = foo", ES2017, undefined],
+    ]);
+    expect(observed.groups).toEqual([]);
+    expect(observed.compared).toEqual([]);
   });
 
-  it("rejects lossy and unserializable options with a distinct scope skip while comparing the finite control", async () => {
+  it("excludes lossy and unserializable options while comparing the finite control", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: MAX_DEPTH_LOSSY_OPTIONS_FILES,
       rules: { "max-depth": ["error", 1] },
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 1, compared: 1, plugin: "eslint", skipped: 0 },
-    ]);
-    expect(report.ruleResults[0]).toMatchObject({
-      comparedCount: 1,
-      findings: [],
-      matchingOptionComparedCount: 1,
-      skippedCount: 0,
-      unsupportedScopeSkips: [
-        {
-          caseCount: 2,
-          reason:
-            "RuleTester case options cannot be represented losslessly in JSON",
-          rule: "max-depth",
-          scope: "unsupportedOptions",
-        },
-      ],
-    });
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(1);
+    expect(observed.groups).toHaveLength(1);
+    expect(
+      observed.groups[0]?.map(({ code, options }) => [code, options]),
+    ).toEqual([["if (a) {}", [1]]]);
+    expect(
+      observed.compared.map(({ code, options }) => [code, options]),
+    ).toEqual([["if (a) {}", [1]]]);
   });
 
-  it("reports stale accepted-difference entries without failing", async () => {
+  it("reports stale accepted-difference entries in original order without failing", async () => {
     const report = await runInProcessParity({
       acceptedDifferences: { entries: STALE_GROUPS, pinnedCounts: {} },
       filesByPlugin: VALID_NO_VAR_FILES,
       rules: { ...NO_VAR_CONFIG, "no-redeclare": "error" },
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.evaluation.staleEntries).toEqual(EXPECTED_STALE_ENTRIES);
-    const output = formatParityOutput(report.evaluation);
-    expect(output).toContain(
-      `Stale accepted-difference entries: ${String(EXPECTED_STALE_ENTRIES.length)}`,
-    );
-    expect(
-      output.split("\n").filter((line) => line.includes("STALE ENTRY:")),
-    ).toEqual(
-      EXPECTED_STALE_ENTRIES.map(
-        ({ rule, caseHash, reason }) =>
-          `  STALE ENTRY: ${rule} [${caseHash}] ${reason}`,
-      ),
-    );
+    expect(report).toEqual({
+      shouldFail: false,
+      text: [
+        "Stale accepted-difference entries: 4",
+        "  STALE ENTRY: no-var [old-no-var] Accepted no-var difference",
+        "  STALE ENTRY: no-var [old-no-var-2] Accepted no-var difference",
+        "  STALE ENTRY: no-redeclare [old-no-redeclare] Accepted no-redeclare difference",
+        "  STALE ENTRY: typescript/await-thenable [old-await-thenable] Accepted difference for another plugin",
+        "Rules with zero matching-option coverage: 1",
+      ].join("\n"),
+    });
   });
 
   it("prefers a non-custom edition twin over an earlier custom-parser case at final hash dedup", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: FINAL_DEDUP_CUSTOM_PARSER_FILES,
       rules: NO_VAR_CONFIG,
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 2, compared: 1, plugin: "eslint", skipped: 0 },
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.raw).toHaveLength(EXPECTED_PAIR_COUNT);
+    expect(observed.groups.map((group) => editionsOf(group))).toEqual([
+      [["const ok = 1;", undefined, undefined]],
     ]);
-    expect(report.ruleResults).toEqual([
-      {
-        comparedCount: 1,
-        eslintRuleId: "no-var",
-        findings: [],
-        matchingOptionComparedCount: 1,
-        oxlintRuleId: "no-var",
-        plugin: "eslint",
-        skippedCount: 0,
-        unsupportedOptionGroups: [],
-        unsupportedScopeSkips: [],
-      },
+    expect(observed.groups[0]?.map((item) => item.hasCustomParser)).toEqual([
+      false,
     ]);
+    expect(
+      observed.compared.map(({ code, hasCustomParser }) => [
+        code,
+        hasCustomParser,
+      ]),
+    ).toEqual([["const ok = 1;", false]]);
   });
 
-  it("skips cases where ESLint contradicts the RuleTester expectation instead of reporting findings", async () => {
+  it("excludes cases where ESLint contradicts the RuleTester expectation", async () => {
+    const read = observeReplay();
     const report = await runInProcessParity({
       filesByPlugin: WRONG_EXPECTATION_NO_VAR_FILES,
       rules: NO_VAR_CONFIG,
     });
 
-    expect(report.evaluation.shouldFail).toBe(false);
-    expect(report.pluginCoverage).toEqual([
-      { captured: 2, compared: 0, plugin: "eslint", skipped: 2 },
+    const observed = read();
+    expect(report).toEqual(clean(1));
+    expect(observed.raw).toHaveLength(EXPECTED_PAIR_COUNT);
+    expect(observed.groups.map((group) => codesOf(group))).toEqual([
+      ["var unexpected = 1;", "const ok = 1;"],
     ]);
-    expect(report.ruleResults).toEqual([
-      {
-        comparedCount: 0,
-        eslintRuleId: "no-var",
-        findings: [],
-        matchingOptionComparedCount: 0,
-        oxlintRuleId: "no-var",
-        plugin: "eslint",
-        skippedCount: 2,
-        unsupportedOptionGroups: [],
-        unsupportedScopeSkips: [],
-      },
+    expect(observed.compared).toEqual([]);
+  });
+
+  it("keeps the custom parser hash slot when a later standard edition twin replaces it", async () => {
+    const read = observeReplay();
+    const report = await runInProcessParity({
+      filesByPlugin: ORDER_CUSTOM_A_B_STANDARD_A_FILES,
+      rules: NO_VAR_CONFIG,
+    });
+
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.groups.map((group) => codesOf(group))).toEqual([
+      ["const a = 1;", "const b = 1;"],
     ]);
+    expect(observed.groups[0]?.map((item) => item.hasCustomParser)).toEqual([
+      false,
+      false,
+    ]);
+    expect(codesOf(observed.compared)).toEqual([
+      "const a = 1;",
+      "const b = 1;",
+    ]);
+  });
+
+  it("does not reserve a hash slot for a failed 2018 edition probe before a later latest twin", async () => {
+    const read = observeReplay();
+    const report = await runInProcessParity({
+      filesByPlugin: ORDER_FAILED_2018_A_B_LATEST_A_FILES,
+      rules: NO_VAR_CONFIG,
+    });
+
+    const observed = read();
+    expect(report).toEqual(clean(0));
+    expect(observed.groups.map((group) => codesOf(group))).toEqual([
+      ["const b = 1;", "const a = 1n;"],
+    ]);
+    expect(codesOf(observed.compared)).toEqual([
+      "const b = 1;",
+      "const a = 1n;",
+    ]);
+  });
+
+  it("does not count focused anchor cases toward the pinned raw capture count", async () => {
+    const anchorRule = loadEnabledNativeRules().find(
+      (rule) => rule.oxlintRuleId === "jsx-a11y/anchor-has-content",
+    );
+    expect.assert(anchorRule != null);
+    const anchorOptions = anchorRule.configuredOptions.values().next().value;
+    expect.assert(anchorOptions != null);
+
+    const read = observeReplay();
+    const report = await runInProcessParity({
+      acceptedDifferences: { entries: [], pinnedCounts: { "jsx-a11y-x": 1 } },
+      rules: { "jsx-a11y/anchor-has-content": ["error", ...anchorOptions] },
+    });
+
+    const observed = read();
+    expect(observed.raw).toEqual([]);
+    expect(observed.compared.map((item) => item.caseHash)).toEqual(
+      EXPECTED_FOCUSED_HASHES,
+    );
+    expect(report).toEqual({
+      shouldFail: true,
+      text: [
+        "PINNED DROP: jsx-a11y-x captured 0 < pinned 1",
+        "Stale accepted-difference entries: 0",
+        "Rules with zero matching-option coverage: 0",
+      ].join("\n"),
+    });
   });
 });

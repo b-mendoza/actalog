@@ -11,21 +11,16 @@ import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 
-import {
-  classifyEslintMessages,
-  runTypeAwareEslintGroup,
-} from "./eslint-type-aware.ts";
+import { classifyEslintMessages } from "./eslint-type-aware.ts";
 import {
   buildErrorRuleEntry,
   normalizeRuleGlobals,
 } from "./fixture-workspace.ts";
-import { shouldEnableJsx, shouldUseTsParser } from "./replay-scope.ts";
+import { resolveEslintLanguage } from "./replay-scope.ts";
 import type {
   CapturedCase,
   EslintCaseVerdict,
-  EslintGroupCaseVerdict,
-  NonEmptyCapturedCases,
-  OxlintCaseOutcome,
+  ObservedPlainJsSourceMode,
 } from "./types.ts";
 import { isUsableVerdict } from "./types.ts";
 
@@ -93,7 +88,7 @@ export const hasInstalledEslintRule = (eslintRuleId: string): boolean => {
   return INSTALLED_PLUGINS[pluginName]?.rules?.[ruleName] != null;
 };
 
-const getRulePluginMap = (
+export const getRulePluginMap = (
   eslintRuleId: string,
 ): Record<string, ESLint.Plugin> => {
   const slashIndex = eslintRuleId.indexOf("/");
@@ -109,19 +104,6 @@ interface EslintCaseInput {
   readonly eslintRuleId: string;
   readonly testCase: CapturedCase;
 }
-
-const resolveCaseFilename = (
-  filename: string | undefined,
-  flags: { readonly isJsx: boolean; readonly isTs: boolean },
-): string => {
-  if (filename != null) {
-    return filename;
-  }
-  if (flags.isTs) {
-    return flags.isJsx ? "case.tsx" : "case.ts";
-  }
-  return flags.isJsx ? "case.jsx" : "case.js";
-};
 
 const buildCaseLanguageOptions = (
   testCase: CapturedCase,
@@ -147,13 +129,14 @@ const buildCaseLanguageOptions = (
   };
 };
 
-const verifyCaseSync = (
-  eslintRuleId: string,
-  testCase: CapturedCase,
-): EslintCaseVerdict => {
-  const isTs = shouldUseTsParser(eslintRuleId, testCase.filename);
-  const isJsx = shouldEnableJsx(eslintRuleId, testCase);
-  const filename = resolveCaseFilename(testCase.filename, { isJsx, isTs });
+export const runEslintOnCase = ({
+  eslintRuleId,
+  testCase,
+}: EslintCaseInput): EslintCaseVerdict => {
+  const { filename, isJsx, isTs } = resolveEslintLanguage(
+    eslintRuleId,
+    testCase,
+  );
 
   const config: Linter.Config = {
     files: ["**", "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
@@ -178,75 +161,27 @@ const verifyCaseSync = (
   }
 };
 
-export const runEslintOnCase = ({
-  eslintRuleId,
-  testCase,
-}: EslintCaseInput): EslintCaseVerdict =>
-  verifyCaseSync(eslintRuleId, testCase);
-
-export const doesMatchLatestEslintEdition = (
+export const runPlainReplay = (
   eslintRuleId: string,
-  recorded: CapturedCase,
-): boolean =>
-  verifyCaseSync(eslintRuleId, recorded) ===
-  verifyCaseSync(eslintRuleId, {
-    ...recorded,
-    ecmaVersion: undefined,
-    parserEcmaVersion: undefined,
-  });
-
-interface EslintGroupInput {
-  readonly cases: NonEmptyCapturedCases;
-  readonly eslintRuleId: string;
-  readonly oxlintOutcomes: readonly OxlintCaseOutcome[];
-  readonly typeAware: boolean;
-}
-
-const reconcileCaseSourceMode = (
-  baseline: EslintCaseVerdict,
-  context: {
-    readonly eslintRuleId: string;
-    readonly oxlintOutcome: OxlintCaseOutcome;
-    readonly testCase: CapturedCase;
-  },
-): EslintGroupCaseVerdict => {
-  const { observedSourceMode, verdict } = context.oxlintOutcome;
-  if (observedSourceMode == null || !isUsableVerdict(baseline)) {
+  testCase: CapturedCase,
+  observedMode: ObservedPlainJsSourceMode | undefined,
+): EslintCaseVerdict | undefined => {
+  const baseline = runEslintOnCase({ eslintRuleId, testCase });
+  if (observedMode == null || !isUsableVerdict(baseline)) {
     return baseline;
   }
-  if (observedSourceMode === "missing") {
-    return verdict === "parse-error" ? baseline : "source-type-skip";
+  if (observedMode === "missing") {
+    return undefined;
   }
-  if (observedSourceMode === (context.testCase.sourceType ?? "module")) {
+  if (observedMode === (testCase.sourceType ?? "module")) {
     return baseline;
   }
-  const alternate = verifyCaseSync(context.eslintRuleId, {
-    ...context.testCase,
-    sourceType: observedSourceMode,
+  const alternate = runEslintOnCase({
+    eslintRuleId,
+    testCase: {
+      ...testCase,
+      sourceType: observedMode,
+    },
   });
-  return alternate === baseline ? alternate : "source-type-skip";
-};
-
-export const runEslintOnGroup = async (
-  input: EslintGroupInput,
-): Promise<readonly EslintGroupCaseVerdict[]> => {
-  if (input.typeAware) {
-    return runTypeAwareEslintGroup({
-      cases: input.cases,
-      eslintRuleId: input.eslintRuleId,
-      plugins: getRulePluginMap(input.eslintRuleId),
-    });
-  }
-
-  return input.cases.map((testCase, index) => {
-    const baseline = verifyCaseSync(input.eslintRuleId, testCase);
-    const oxlintOutcome = input.oxlintOutcomes[index];
-    return oxlintOutcome == null
-      ? baseline
-      : reconcileCaseSourceMode(baseline, {
-          eslintRuleId: input.eslintRuleId,
-          oxlintOutcome,
-          testCase,
-        });
-  });
+  return alternate === baseline ? baseline : undefined;
 };

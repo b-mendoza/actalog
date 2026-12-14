@@ -4,8 +4,8 @@ import process from "node:process";
 import { text } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 
-import type { CaptureBatchResult, CaptureRequest } from "./types.ts";
-import { captureBatchResultSchema } from "./types.ts";
+import type { CapturedCase, CaptureRequest } from "./types.ts";
+import { capturedCasesSchema } from "./types.ts";
 
 const WORKER_TIMEOUT_MS = 120_000;
 const CAPTURE_WORKER_FILENAME = fileURLToPath(
@@ -17,10 +17,10 @@ interface CaptureOptions {
 }
 
 const parseWorkerOutput = (
-  code: unknown,
+  code: number | null,
   stdout: string,
   stderr: string,
-): CaptureBatchResult => {
+): readonly CapturedCase[] => {
   if (code !== 0) {
     const detail = stderr.length > 0 ? stderr : stdout;
     throw new Error(
@@ -28,15 +28,15 @@ const parseWorkerOutput = (
     );
   }
   const parsedJson: unknown = JSON.parse(stdout);
-  return captureBatchResultSchema.parse(parsedJson);
+  return capturedCasesSchema.parse(parsedJson);
 };
 
 export const captureFromFiles = async (
   request: CaptureRequest,
   options: CaptureOptions = {},
-): Promise<CaptureBatchResult> => {
+): Promise<readonly CapturedCase[]> => {
   if (request.files.length === 0) {
-    return { cases: [], failures: [] };
+    return [];
   }
 
   const child = spawn(
@@ -56,12 +56,10 @@ export const captureFromFiles = async (
   });
   child.stdin.end(JSON.stringify(request));
 
-  const waitClose = async (): Promise<unknown[]> => once(child, "close");
-  const [stdout, stderr, closeEvents] = await Promise.all([
+  const [stdout, stderr] = await Promise.all([
     stdoutPromise,
     stderrPromise,
-    waitClose(),
+    once(child, "close"),
   ]);
-  const [exitCode] = closeEvents;
-  return parseWorkerOutput(exitCode, stdout.trim(), stderr.trim());
+  return parseWorkerOutput(child.exitCode, stdout.trim(), stderr.trim());
 };

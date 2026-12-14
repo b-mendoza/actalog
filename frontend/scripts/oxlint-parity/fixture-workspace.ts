@@ -2,17 +2,16 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+import type { FixtureTarget } from "./replay-scope.ts";
 import type { CapturedCase, NonEmptyCapturedCases } from "./types.ts";
 
 type NormalizedGlobalAccess = "writable" | "readonly" | "off";
 
-interface StagedFixtureRow {
+interface StagedFixtureRow extends FixtureTarget {
   readonly caseDirectoryName: string;
   readonly fullPath: string;
   readonly index: number;
   readonly realPath: string;
-  readonly relativePath: string;
-  readonly testCase: CapturedCase;
 }
 
 export interface FixtureWorkspace {
@@ -93,7 +92,7 @@ export const createFixtureWorkspace = async (options: {
   readonly compilerOptions?: Readonly<Record<string, unknown>>;
   readonly parentDirectory?: string;
   readonly prefix: string;
-  readonly resolveRelativePath: (testCase: CapturedCase) => string;
+  readonly resolveFixture: (testCase: CapturedCase) => FixtureTarget;
   readonly typeAware: boolean;
 }): Promise<FixtureWorkspace> => {
   const directory = await mkdtemp(
@@ -128,7 +127,8 @@ export const createFixtureWorkspace = async (options: {
     const rows = await Promise.all(
       options.cases.map(async (testCase, index): Promise<StagedFixtureRow> => {
         const caseDirectoryName = `case-${String(index)}`;
-        const relativePath = options.resolveRelativePath(testCase);
+        const target = options.resolveFixture(testCase);
+        const { relativePath } = target;
         const fullPath = path.join(directory, caseDirectoryName, relativePath);
         const realPath = path.join(
           realDirectory,
@@ -139,12 +139,11 @@ export const createFixtureWorkspace = async (options: {
         await writeFile(fullPath, testCase.code, "utf-8");
 
         const row: StagedFixtureRow = {
+          ...target,
           caseDirectoryName,
           fullPath,
           index,
           realPath,
-          relativePath,
-          testCase,
         };
         rowByPath.set(realPath, row);
         rowByPath.set(fullPath, row);

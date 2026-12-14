@@ -35,19 +35,13 @@ const acceptedDifferenceGroupSchema = z.object({
   reason: z.string().trim().min(1),
   rule: z.string().trim().min(1),
 });
-export interface AcceptedDifferenceEntry {
-  readonly caseHash: string;
-  readonly reason: string;
-  readonly rule: string;
-}
-
 export const acceptedDifferencesSchema = z.object({
   entries: z.array(acceptedDifferenceGroupSchema),
   pinnedCounts: z.record(z.string().min(1), z.int().nonnegative()),
 });
 export type AcceptedDifferences = z.output<typeof acceptedDifferencesSchema>;
 
-const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
+export const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
 const parserEcmaVersionSchema = z.union([z.int(), z.literal("latest")]);
 const jsonArraySchema = z.array(z.json());
 const jsonRecordSchema = z.record(z.string().min(1), z.json());
@@ -73,13 +67,8 @@ const capturedCaseSchema = z.object({
 export type CapturedCase = z.output<typeof capturedCaseSchema>;
 export type NonEmptyCapturedCases = readonly [CapturedCase, ...CapturedCase[]];
 export type PlainJsSourceType = z.output<typeof sourceTypeSchema>;
-export type EslintCaseVerdict =
-  | "clean"
-  | "report"
-  | "parse-error"
-  | "config-error";
-export type EslintGroupCaseVerdict = EslintCaseVerdict | "source-type-skip";
 export type OxlintCaseVerdict = "clean" | "report" | "parse-error";
+export type EslintCaseVerdict = OxlintCaseVerdict | "config-error";
 export type ObservedPlainJsSourceMode = PlainJsSourceType | "missing";
 
 export interface OxlintCaseOutcome {
@@ -88,7 +77,7 @@ export interface OxlintCaseOutcome {
 }
 
 export const isUsableVerdict = (
-  verdict: EslintGroupCaseVerdict | OxlintCaseVerdict | undefined,
+  verdict: EslintCaseVerdict | undefined,
 ): verdict is "clean" | "report" => verdict === "clean" || verdict === "report";
 
 const roundTripJson = (value: unknown): unknown => {
@@ -100,12 +89,9 @@ const roundTripJson = (value: unknown): unknown => {
   }
 };
 
-export const parseJsonRecord = (
-  value: Readonly<Record<string, unknown>> | undefined,
+const parseJsonRecord = (
+  value: Readonly<Record<string, unknown>>,
 ): CapturedCase["globals"] => {
-  if (value == null) {
-    return undefined;
-  }
   const parsed = jsonRecordSchema.safeParse(roundTripJson(value));
   return parsed.success && Object.keys(parsed.data).length > 0
     ? parsed.data
@@ -165,7 +151,7 @@ const mergeConfigRecords = (
 export const mergeRecordLayers = (
   layers: readonly UnknownRecord[],
   read: (layer: UnknownRecord) => UnknownRecord | undefined,
-): UnknownRecord | undefined => {
+): CapturedCase["globals"] => {
   let merged: UnknownRecord | null = null;
   for (const layer of layers) {
     const record = read(layer);
@@ -174,40 +160,8 @@ export const mergeRecordLayers = (
     }
     merged = mergeConfigRecords(merged ?? {}, record, new WeakMap());
   }
-  return merged ?? undefined;
+  return merged == null ? undefined : parseJsonRecord(merged);
 };
-
-export const parseJsonSettings = (
-  layers: readonly UnknownRecord[],
-): CapturedCase["settings"] =>
-  parseJsonRecord(
-    mergeRecordLayers(layers, (layer) => readRecordProperty(layer, "settings")),
-  );
-
-export const sortKeysDeep = (
-  value: unknown,
-  compareKeys: (left: string, right: string) => number,
-): unknown => {
-  if (Array.isArray(value)) {
-    return value.map((item) => sortKeysDeep(item, compareKeys));
-  }
-  if (isRecord(value)) {
-    const sorted: Record<string, unknown> = {};
-    const entries = Object.entries(value).toSorted(([left], [right]) =>
-      compareKeys(left, right),
-    );
-    for (const [key, item] of entries) {
-      if (item !== undefined) {
-        sorted[key] = sortKeysDeep(item, compareKeys);
-      }
-    }
-    return sorted;
-  }
-  return value;
-};
-
-export const UNSUPPORTED_OPTIONS_CAPTURE_REASON =
-  "RuleTester case options cannot be represented losslessly in JSON";
 
 const isPlainJsonPrimitive = (value: unknown): boolean =>
   (value !== undefined && value == null) ||
@@ -310,82 +264,4 @@ export const captureRequestSchema = z.object({
 });
 export type CaptureRequest = z.output<typeof captureRequestSchema>;
 
-const captureFailureKindSchema = z.enum(["load-error", "unsupported-options"]);
-
-const captureFailureSchema = z.object({
-  error: z.string().trim().min(1),
-  filePath: z.string().trim().min(1),
-  kind: captureFailureKindSchema.optional(),
-  ruleName: z.string().trim().min(1),
-});
-export type CaptureFailure = z.output<typeof captureFailureSchema>;
-
-export const captureBatchResultSchema = z.object({
-  cases: z.array(capturedCaseSchema),
-  failures: z.array(captureFailureSchema),
-});
-export type CaptureBatchResult = z.output<typeof captureBatchResultSchema>;
-
-export interface ParityFinding {
-  readonly caseHash: string;
-  readonly code: string;
-  readonly filename?: string;
-  readonly kind: "miss" | "false-positive";
-  readonly matchesConfigOptions: boolean;
-  readonly options: readonly unknown[];
-  readonly rule: string;
-}
-
-export interface UnsupportedOptionGroup {
-  readonly caseCount: number;
-  readonly errorMessage: string;
-  readonly matchesConfigOptions: boolean;
-  readonly options: readonly unknown[];
-  readonly rule: string;
-}
-
-export interface UnsupportedScopeSkip {
-  readonly caseCount: number;
-  readonly reason: string;
-  readonly rule: string;
-  readonly scope:
-    | "ecmaVersion"
-    | "filename"
-    | "globalReturn"
-    | "sourceType"
-    | "unsupportedOptions";
-}
-
-export interface RuleParityResult {
-  readonly comparedCount: number;
-  readonly eslintRuleId: string;
-  readonly findings: readonly ParityFinding[];
-  readonly matchingOptionComparedCount: number;
-  readonly oxlintRuleId: string;
-  readonly plugin: PluginAdapterId;
-  readonly skippedCount: number;
-  readonly unsupportedOptionGroups: readonly UnsupportedOptionGroup[];
-  readonly unsupportedScopeSkips: readonly UnsupportedScopeSkip[];
-}
-
-export interface PluginCoverage {
-  readonly captured: number;
-  readonly compared: number;
-  readonly plugin: PluginAdapterId;
-  readonly skipped: number;
-}
-
-export interface PinnedCountDrop {
-  readonly actual: number;
-  readonly expected: number;
-  readonly plugin: string;
-}
-
-export interface ParityEvaluation {
-  readonly acceptedCount: number;
-  readonly countedFindings: readonly ParityFinding[];
-  readonly pinnedCountDrops: readonly PinnedCountDrop[];
-  readonly shouldFail: boolean;
-  readonly staleEntries: readonly AcceptedDifferenceEntry[];
-  readonly zeroMatchingOptionCoverageRules: readonly string[];
-}
+export const capturedCasesSchema = z.array(capturedCaseSchema);

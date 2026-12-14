@@ -2,126 +2,50 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type {
-  AcceptedDifferenceEntry,
   AcceptedDifferences,
-  ParityEvaluation,
-  ParityFinding,
-  PinnedCountDrop,
+  CapturedCase,
+  EslintCaseVerdict,
+  OxlintCaseVerdict,
 } from "./types.ts";
-import { acceptedDifferencesSchema } from "./types.ts";
+import { acceptedDifferencesSchema, isUsableVerdict } from "./types.ts";
 
 const ACCEPTED_PATH = path.join(
   import.meta.dirname,
   "accepted-differences.json",
 );
 const MAX_SNIPPET_LENGTH = 100;
-const STRING_COLLATOR = new Intl.Collator("en");
+
+export interface ParityFinding {
+  readonly matchesConfigOptions: boolean;
+  readonly testCase: CapturedCase;
+}
+
+export interface ParityReport {
+  readonly shouldFail: boolean;
+  readonly text: string;
+}
+
+interface EvaluateParityInput {
+  readonly acceptedDifferences: AcceptedDifferences;
+  readonly capturedByPlugin: ReadonlyMap<string, number>;
+  readonly findings: readonly ParityFinding[];
+  readonly uncoveredCount: number;
+}
 
 export const loadAcceptedDifferences = (): AcceptedDifferences => {
   const raw = readFileSync(ACCEPTED_PATH, "utf-8");
   return acceptedDifferencesSchema.parse(JSON.parse(raw));
 };
 
+export const canCompareCase = (
+  testCase: CapturedCase,
+  eslint: EslintCaseVerdict | undefined,
+  oxlint: OxlintCaseVerdict | undefined,
+): boolean =>
+  eslint === (testCase.kind === "invalid" ? "report" : "clean") &&
+  isUsableVerdict(oxlint);
+
 const entryKey = (rule: string, caseHash: string) => `${rule}::${caseHash}`;
-
-const expandAcceptedEntries = (
-  acceptedDifferences: AcceptedDifferences,
-): AcceptedDifferenceEntry[] =>
-  acceptedDifferences.entries.flatMap((group) =>
-    group.caseHashes.map((caseHash) => ({
-      caseHash,
-      reason: group.reason,
-      rule: group.rule,
-    })),
-  );
-
-interface PluginCapturedCount {
-  readonly captured: number;
-  readonly plugin: string;
-}
-
-interface RuleEvaluationSummary {
-  readonly findings: readonly ParityFinding[];
-  readonly matchingOptionComparedCount: number;
-  readonly oxlintRuleId: string;
-}
-
-const findPinnedCountDrops = (
-  pinnedCounts: Readonly<Record<string, number>>,
-  pluginCoverage: readonly PluginCapturedCount[],
-): PinnedCountDrop[] => {
-  const coverageByPlugin = new Map<string, number>(
-    pluginCoverage.map((item) => [item.plugin, item.captured]),
-  );
-  const drops: PinnedCountDrop[] = [];
-  for (const [plugin, expected] of Object.entries(pinnedCounts)) {
-    const actual = coverageByPlugin.get(plugin) ?? 0;
-    if (actual < expected) {
-      drops.push({ actual, expected, plugin });
-    }
-  }
-  return drops;
-};
-
-interface EvaluateParityInput {
-  readonly acceptedDifferences: AcceptedDifferences;
-  readonly comparableRuleIds: readonly string[];
-  readonly pluginCoverage: readonly PluginCapturedCount[];
-  readonly ruleResults: readonly RuleEvaluationSummary[];
-}
-
-export const evaluateParityResults = ({
-  acceptedDifferences,
-  comparableRuleIds,
-  pluginCoverage,
-  ruleResults,
-}: EvaluateParityInput): ParityEvaluation => {
-  const flatEntries = expandAcceptedEntries(acceptedDifferences);
-  const acceptedKeys = new Set(
-    flatEntries.map((entry) => entryKey(entry.rule, entry.caseHash)),
-  );
-  const matchedKeys = new Set<string>();
-  const countedFindings: ParityFinding[] = [];
-  let acceptedCount = 0;
-
-  for (const result of ruleResults) {
-    for (const finding of result.findings) {
-      const key = entryKey(finding.rule, finding.caseHash);
-      if (acceptedKeys.has(key)) {
-        matchedKeys.add(key);
-        acceptedCount += 1;
-      } else if (finding.matchesConfigOptions) {
-        countedFindings.push(finding);
-      }
-    }
-  }
-
-  const staleEntries = flatEntries.filter(
-    (entry) => !matchedKeys.has(entryKey(entry.rule, entry.caseHash)),
-  );
-  const pinnedCountDrops = findPinnedCountDrops(
-    acceptedDifferences.pinnedCounts,
-    pluginCoverage,
-  );
-  const comparedByRule = new Map(
-    ruleResults.map((result) => [
-      result.oxlintRuleId,
-      result.matchingOptionComparedCount,
-    ]),
-  );
-  const zeroMatchingOptionCoverageRules = comparableRuleIds
-    .filter((ruleId) => (comparedByRule.get(ruleId) ?? 0) === 0)
-    .toSorted((left, right) => STRING_COLLATOR.compare(left, right));
-
-  return {
-    acceptedCount,
-    countedFindings,
-    pinnedCountDrops,
-    shouldFail: countedFindings.length > 0 || pinnedCountDrops.length > 0,
-    staleEntries,
-    zeroMatchingOptionCoverageRules,
-  };
-};
 
 const truncateSnippet = (code: string): string => {
   const singleLine = code.replaceAll(/\s+/gv, " ").trim();
@@ -130,33 +54,78 @@ const truncateSnippet = (code: string): string => {
     : `${singleLine.slice(0, MAX_SNIPPET_LENGTH)}...`;
 };
 
-export const formatParityOutput = (evaluation: ParityEvaluation): string => {
+const formatFinding = ({ testCase }: ParityFinding): string => {
+  const kind = testCase.kind === "invalid" ? "MISS" : "FALSE POSITIVE";
+  const snippet = JSON.stringify(truncateSnippet(testCase.code));
+  const clue =
+    testCase.filename == null ? snippet : `${testCase.filename} ${snippet}`;
+  return `${kind}: ${testCase.rule} [${testCase.caseHash}] opts=${JSON.stringify(testCase.options)} ${clue}`;
+};
+
+const staleLines = (
+  entries: AcceptedDifferences["entries"],
+  seen: ReadonlyMap<string, boolean>,
+): string[] => {
+  const details: string[] = [];
+  for (const group of entries) {
+    for (const caseHash of group.caseHashes) {
+      if (seen.get(entryKey(group.rule, caseHash)) !== true) {
+        details.push(
+          `  STALE ENTRY: ${group.rule} [${caseHash}] ${group.reason}`,
+        );
+      }
+    }
+  }
+  return [
+    `Stale accepted-difference entries: ${String(details.length)}`,
+    ...details,
+  ];
+};
+
+export const evaluateParityResults = ({
+  acceptedDifferences,
+  capturedByPlugin,
+  findings,
+  uncoveredCount,
+}: EvaluateParityInput): ParityReport => {
+  const seen = new Map<string, boolean>(
+    acceptedDifferences.entries.flatMap((group) =>
+      group.caseHashes.map((caseHash): [string, boolean] => [
+        entryKey(group.rule, caseHash),
+        false,
+      ]),
+    ),
+  );
+
   const lines: string[] = [];
-  for (const finding of evaluation.countedFindings) {
-    const kind = finding.kind === "miss" ? "MISS" : "FALSE POSITIVE";
-    const clue =
-      finding.filename == null
-        ? JSON.stringify(truncateSnippet(finding.code))
-        : `${finding.filename} ${JSON.stringify(truncateSnippet(finding.code))}`;
-    lines.push(
-      `${kind}: ${finding.rule} [${finding.caseHash}] opts=${JSON.stringify(finding.options)} ${clue}`,
-    );
+  for (const finding of findings) {
+    const key = entryKey(finding.testCase.rule, finding.testCase.caseHash);
+    if (seen.has(key)) {
+      seen.set(key, true);
+    } else if (finding.matchesConfigOptions) {
+      lines.push(formatFinding(finding));
+    }
   }
-  for (const drop of evaluation.pinnedCountDrops) {
-    lines.push(
-      `PINNED DROP: ${drop.plugin} captured ${String(drop.actual)} < pinned ${String(drop.expected)}`,
-    );
+
+  for (const [plugin, expected] of Object.entries(
+    acceptedDifferences.pinnedCounts,
+  )) {
+    const actual = capturedByPlugin.get(plugin) ?? 0;
+    if (actual < expected) {
+      lines.push(
+        `PINNED DROP: ${plugin} captured ${String(actual)} < pinned ${String(expected)}`,
+      );
+    }
   }
+
+  const shouldFail = lines.length > 0;
   lines.push(
-    `Stale accepted-difference entries: ${String(evaluation.staleEntries.length)}`,
+    ...staleLines(acceptedDifferences.entries, seen),
+    `Rules with zero matching-option coverage: ${String(uncoveredCount)}`,
   );
-  for (const stale of evaluation.staleEntries) {
-    lines.push(
-      `  STALE ENTRY: ${stale.rule} [${stale.caseHash}] ${stale.reason}`,
-    );
-  }
-  lines.push(
-    `Rules with zero matching-option coverage: ${String(evaluation.zeroMatchingOptionCoverageRules.length)}`,
-  );
-  return lines.join("\n");
+
+  return {
+    shouldFail,
+    text: lines.join("\n"),
+  };
 };

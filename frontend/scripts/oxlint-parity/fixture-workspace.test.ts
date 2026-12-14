@@ -10,7 +10,7 @@ import {
 } from "./fixture-workspace.ts";
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
 import { createTemporaryDirectory } from "./parity-test-helpers.ts";
-import { sanitizeRelativeFixturePath } from "./replay-scope.ts";
+import { resolveTypedFixture } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 
 const RECOGNIZED_GLOBAL_ALIAS_CASE: CapturedCase = {
@@ -78,8 +78,7 @@ describe("fixture workspace and runner helpers", () => {
       ],
       parentDirectory: linkedParent,
       prefix: "workspace-",
-      resolveRelativePath: (testCase) =>
-        sanitizeRelativeFixturePath(testCase.filename, "case.ts", ".ts"),
+      resolveFixture: resolveTypedFixture,
       typeAware: false,
     });
     onTestFinished(async () => workspace.cleanup());
@@ -115,13 +114,10 @@ describe("fixture workspace and runner helpers", () => {
     expect(
       await runOxlintOnGroup({
         cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
-        oxlintRuleId: "no-undef",
+        eslintRuleId: "no-undef",
         typeAware: false,
       }),
-    ).toEqual({
-      outcomes: [{ observedSourceMode: "script", verdict: "clean" }],
-      status: "ok",
-    });
+    ).toEqual([{ observedSourceMode: "script", verdict: "clean" }]);
 
     expect(
       runEslintOnCase({
@@ -132,12 +128,9 @@ describe("fixture workspace and runner helpers", () => {
     expect(
       await runOxlintOnGroup({
         cases: [DISABLED_GLOBAL_CASE],
-        oxlintRuleId: "no-undef",
+        eslintRuleId: "no-undef",
         typeAware: false,
       }),
-    ).toEqual({
-      outcomes: [{ observedSourceMode: "script", verdict: "report" }],
-      status: "ok",
-    });
+    ).toEqual([{ observedSourceMode: "script", verdict: "report" }]);
   });
 });

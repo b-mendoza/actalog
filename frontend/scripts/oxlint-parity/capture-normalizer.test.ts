@@ -9,7 +9,6 @@ import { captureFromFiles } from "./recorder.ts";
 
 const ES_2017 = 2017;
 const ES_2018 = 2018;
-const EXPECTED_LOSSY_FAILURE_COUNT = 9;
 const DEFAULT_CONFIG_MODULE_FORMATS = [
   {
     extension: "mjs",
@@ -75,8 +74,7 @@ describe("RuleTester capture normalization and defaults", () => {
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.failures).toEqual([]);
-    expect(captured.cases).toEqual([
+    expect(captured).toEqual([
       {
         caseHash: "0acc3fecf165674f",
         code: "const x = 1;",
@@ -135,6 +133,7 @@ describe("RuleTester capture normalization and defaults", () => {
         "  invalid: [],",
         "});",
         'if (getterCalls !== 0) { throw new Error("getter was invoked"); }',
+        'new RuleTester().run("max-depth", {}, { valid: [{ code: "getter-check;", options: [getterCalls] }], invalid: [] });',
       ].join("\n"),
     );
 
@@ -144,24 +143,11 @@ describe("RuleTester capture normalization and defaults", () => {
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.cases.map((item) => [item.code, item.options])).toEqual([
+    expect(captured.map((item) => [item.code, item.options])).toEqual([
       ["if (f) {}", [1]],
       ["if (shared) {}", [{ max: 1 }, { max: 1 }]],
+      ["getter-check;", [0]],
     ]);
-    expect(captured.failures).toHaveLength(EXPECTED_LOSSY_FAILURE_COUNT);
-    expect(
-      captured.failures.map((item) => [
-        item.filePath,
-        item.kind,
-        item.ruleName,
-      ]),
-    ).toEqual(
-      Array.from({ length: EXPECTED_LOSSY_FAILURE_COUNT }, () => [
-        testFile,
-        "unsupported-options",
-        "max-depth",
-      ]),
-    );
   });
 
   it.each([
@@ -203,6 +189,7 @@ describe("RuleTester capture normalization and defaults", () => {
         "let reads = 0;",
         `new RuleTester().run("demo-rule", {}, { valid: [${testCase}, "y;"], invalid: [] });`,
         'if (reads !== 0) throw new Error("the options getter or proxy trap was called");',
+        'new RuleTester().run("demo-rule", {}, { valid: [{ code: "reads-check;", options: [reads] }], invalid: [] });',
       ].join("\n"),
     );
 
@@ -212,15 +199,16 @@ describe("RuleTester capture normalization and defaults", () => {
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.failures.map((item) => item.kind)).toEqual(
-      unsupported ? ["unsupported-options"] : [],
-    );
-    expect(captured.cases.map((item) => [item.code, item.options])).toEqual(
+    expect(captured.map((item) => [item.code, item.options])).toEqual(
       unsupported
-        ? [["y;", []]]
+        ? [
+            ["y;", []],
+            ["reads-check;", [0]],
+          ]
         : [
             ["x;", []],
             ["y;", []],
+            ["reads-check;", [0]],
           ],
     );
   });
@@ -242,10 +230,9 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       files: [{ filePath: testFile, ruleName: "demo-rule" }],
       sourceRoot: fixtureDirectory,
     });
-    expect([
-      captured.failures.map((item) => item.kind),
-      captured.cases.map((item) => [item.code, item.options]),
-    ]).toEqual([["unsupported-options", "unsupported-options"], [["y;", [0]]]]);
+    expect(captured.map((item) => [item.code, item.options])).toEqual([
+      ["y;", [0]],
+    ]);
   });
 
   it("keeps earlier globals and settings on undefined, overrides with off/false/null, and deep-merges nested settings", async () => {
@@ -272,9 +259,8 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.failures).toEqual([]);
     expect(
-      captured.cases.map((item) => [item.code, item.globals, item.settings]),
+      captured.map((item) => [item.code, item.globals, item.settings]),
     ).toEqual([
       [
         "x;",
@@ -340,9 +326,8 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
         sourceRoot: fixtureDirectory,
       });
 
-      expect(captured.failures).toEqual([]);
       expect(
-        captured.cases.map((item) => [
+        captured.map((item) => [
           item.code,
           item.ecmaVersion,
           item.jsx,
@@ -358,6 +343,7 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
     const fixtureDirectory = await createFixtureDirectory();
     const setupFile = path.join(fixtureDirectory, "setup.mjs");
     const firstTestFile = path.join(fixtureDirectory, "first.test.mjs");
+    const missingTestFile = path.join(fixtureDirectory, "missing.test.mjs");
     const secondTestFile = path.join(fixtureDirectory, "second.test.mjs");
     await writeFile(
       setupFile,
@@ -368,7 +354,12 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
     );
     await writeFile(
       firstTestFile,
-      'import "./setup.mjs";\nimport { RuleTester } from "eslint";\nnew RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var first = 1;" }], invalid: [] });',
+      [
+        'import "./setup.mjs";',
+        'import { RuleTester } from "eslint";',
+        'new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var first = 1;" }], invalid: [] });',
+        'throw new Error("after first run");',
+      ].join("\n"),
     );
     await writeFile(
       secondTestFile,
@@ -379,18 +370,16 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       adapter: "eslint",
       files: [
         { filePath: firstTestFile, ruleName: "no-redeclare" },
+        { filePath: missingTestFile, ruleName: "no-redeclare" },
         { filePath: secondTestFile, ruleName: "no-redeclare" },
       ],
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.failures).toEqual([]);
-    expect(captured.cases.map((item) => [item.code, item.ecmaVersion])).toEqual(
-      [
-        ["var first = 1;", ES_2017],
-        ["var second = 1;", ES_2017],
-      ],
-    );
+    expect(captured.map((item) => [item.code, item.ecmaVersion])).toEqual([
+      ["var first = 1;", ES_2017],
+      ["var second = 1;", ES_2017],
+    ]);
   });
 
   it("rejects non-object default configs and reflects default config updates in replay verdicts", async () => {
@@ -418,8 +407,7 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       sourceRoot: fixtureDirectory,
     });
 
-    expect(captured.failures).toEqual([]);
-    const [capturedCase] = captured.cases;
+    const [capturedCase] = captured;
     expect.assert(capturedCase != null);
     expect(capturedCase.ecmaVersion).toBe(ES_2018);
     expect(capturedCase.settings).toEqual({
@@ -455,8 +443,7 @@ tester.run("demo-rule", {}, { valid: [{ code: "y;", options: [traps] }], invalid
       ],
       sourceRoot: fixtureDirectory,
     });
-    expect(captured.failures).toEqual([]);
-    expect(captured.cases.map((item) => [item.code, item.sourceType])).toEqual([
+    expect(captured.map((item) => [item.code, item.sourceType])).toEqual([
       ["var x = 1;", "script"],
       ['const x = "from-global";', undefined],
     ]);

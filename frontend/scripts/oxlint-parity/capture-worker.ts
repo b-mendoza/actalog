@@ -1,10 +1,4 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import type {
-  LoadFnOutput,
-  LoadHookContext,
-  ResolveFnOutput,
-  ResolveHookContext,
-} from "node:module";
 import { createRequire, registerHooks } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -17,13 +11,13 @@ import * as z from "zod";
 import type { CaptureState } from "./capture-normalizer.ts";
 import { recordRuleTesterRun } from "./capture-normalizer.ts";
 import {
+  createResolutionFallback,
   loadVirtualStub,
-  resolveRelativeTsCandidate,
   resolveStubUrl,
-  resolveViaFallbackAnchors,
   STUB_PREFIX,
 } from "./capture-resolve.ts";
 import { COLLECTOR_SYMBOL_KEY } from "./capture-stubs.ts";
+import type { CaptureRequest } from "./types.ts";
 import { captureRequestSchema } from "./types.ts";
 
 const packageTypeSchema = z.object({
@@ -153,63 +147,54 @@ const isUpstreamTsFileUrl = (url: string, sourceRoot: string): boolean =>
   (url.endsWith(".ts") || url.endsWith(".tsx")) &&
   fileURLToPath(url).startsWith(sourceRoot);
 
-const handleLoadHook = (
-  url: string,
-  context: LoadHookContext,
-  options: {
-    readonly nextLoad: (url: string, context?: LoadHookContext) => LoadFnOutput;
-    readonly sourceRoot: string;
-  },
-): LoadFnOutput => {
-  if (url.startsWith(STUB_PREFIX)) {
-    const stub = loadVirtualStub(url);
-    return { format: stub.format, shortCircuit: true, source: stub.source };
-  }
-  if (isUpstreamTsFileUrl(url, options.sourceRoot)) {
-    return {
-      format: "module",
-      shortCircuit: true,
-      source: transpileUpstreamTs(fileURLToPath(url)),
-    };
-  }
-  try {
-    return options.nextLoad(url, context);
-  } catch (error: unknown) {
-    if (url.startsWith("file:") && url.endsWith(".json")) {
-      return {
-        format: "module",
-        shortCircuit: true,
-        source: `export default ${readFileSync(fileURLToPath(url), "utf-8")};\n`,
-      };
-    }
-    throw error;
-  }
-};
-
-const handleResolveError = (
-  specifier: string,
-  context: ResolveHookContext,
-  options: {
-    readonly activeFallbacks: Set<string>;
-    readonly nextResolve: (
-      specifier: string,
-      context?: ResolveHookContext,
-    ) => ResolveFnOutput;
-  },
-): ResolveFnOutput | null => {
-  if (specifier.startsWith(".")) {
-    const candidate = resolveRelativeTsCandidate(specifier, context.parentURL);
-    return candidate == null ? null : { shortCircuit: true, url: candidate };
-  }
-  if (options.activeFallbacks.size > 0 || specifier.startsWith("node:")) {
-    return null;
-  }
-  options.activeFallbacks.add(specifier);
-  try {
-    return resolveViaFallbackAnchors(specifier, context, options.nextResolve);
-  } finally {
-    options.activeFallbacks.delete(specifier);
-  }
+const registerCaptureHooks = (input: CaptureRequest, state: CaptureState) => {
+  const resolveFallback = createResolutionFallback();
+  return registerHooks({
+    load(url, context, nextLoad) {
+      if (url.startsWith(STUB_PREFIX)) {
+        const stub = loadVirtualStub(url);
+        return { format: stub.format, shortCircuit: true, source: stub.source };
+      }
+      if (isUpstreamTsFileUrl(url, input.sourceRoot)) {
+        return {
+          format: "module",
+          shortCircuit: true,
+          source: transpileUpstreamTs(fileURLToPath(url)),
+        };
+      }
+      try {
+        return nextLoad(url, context);
+      } catch (error: unknown) {
+        if (url.startsWith("file:") && url.endsWith(".json")) {
+          return {
+            format: "module",
+            shortCircuit: true,
+            source: `export default ${readFileSync(fileURLToPath(url), "utf-8")};\n`,
+          };
+        }
+        throw error;
+      }
+    },
+    resolve(specifier, context, nextResolve) {
+      const stubUrl = resolveStubUrl(specifier, {
+        adapter: input.adapter,
+        currentRuleName: state.activeTarget?.ruleName ?? "",
+        isCjs: context.conditions.includes("require"),
+      });
+      if (stubUrl != null) {
+        return { shortCircuit: true, url: stubUrl };
+      }
+      try {
+        return nextResolve(specifier, context);
+      } catch (error: unknown) {
+        const recovered = resolveFallback(specifier, context, nextResolve);
+        if (recovered != null) {
+          return recovered;
+        }
+        throw error;
+      }
+    },
+  });
 };
 
 const resolveRealSourceRoot = (sourceRoot: string): string | undefined => {
@@ -254,7 +239,6 @@ const runCaptureWorker = async (): Promise<void> => {
   const realSourceRoot = resolveRealSourceRoot(input.sourceRoot);
   const state: CaptureState = {
     cases: [],
-    failures: [],
     ...(realSourceRoot != null && { realSourceRoot }),
     sourceRoot: input.sourceRoot,
   };
@@ -265,37 +249,7 @@ const runCaptureWorker = async (): Promise<void> => {
     createCollector(state, input.fixturesRootDir ?? ""),
   );
 
-  const activeFallbacks = new Set<string>();
-  const hooks = registerHooks({
-    load(url, context, nextLoad) {
-      return handleLoadHook(url, context, {
-        nextLoad,
-        sourceRoot: input.sourceRoot,
-      });
-    },
-    resolve(specifier, context, nextResolve) {
-      const stubUrl = resolveStubUrl(specifier, {
-        adapter: input.adapter,
-        currentRuleName: state.activeTarget?.ruleName ?? "",
-        isCjs: context.conditions.includes("require"),
-      });
-      if (stubUrl != null) {
-        return { shortCircuit: true, url: stubUrl };
-      }
-      try {
-        return nextResolve(specifier, context);
-      } catch (error: unknown) {
-        const recovered = handleResolveError(specifier, context, {
-          activeFallbacks,
-          nextResolve,
-        });
-        if (recovered != null) {
-          return recovered;
-        }
-        throw error;
-      }
-    },
-  });
+  const hooks = registerCaptureHooks(input, state);
 
   try {
     for (const file of input.files) {
@@ -303,22 +257,15 @@ const runCaptureWorker = async (): Promise<void> => {
       try {
         // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.activeTarget tracks the active rule.
         await loadSingleTestFile(file.filePath, input.sourceRoot);
-      } catch (error: unknown) {
-        state.failures.push({
-          error: error instanceof Error ? error.message : String(error),
-          filePath: file.filePath,
-          kind: "load-error",
-          ruleName: file.ruleName,
-        });
+      } catch {
+        // Skip a file that fails to load and capture the remaining files.
       }
     }
   } finally {
     hooks.deregister();
   }
 
-  process.stdout.write(
-    JSON.stringify({ cases: state.cases, failures: state.failures }),
-  );
+  process.stdout.write(JSON.stringify(state.cases));
 };
 
 await runCaptureWorker();

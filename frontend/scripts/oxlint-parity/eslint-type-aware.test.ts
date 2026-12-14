@@ -1,8 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runTypeAwareEslintGroup } from "./eslint-type-aware.ts";
-import { runInProcessParity } from "./parity-test-helpers.ts";
-import type { NonEmptyCapturedCases } from "./types.ts";
+import {
+  clean,
+  observeReplay,
+  runInProcessParity,
+} from "./parity-test-helpers.ts";
+import type { CapturedCase, NonEmptyCapturedCases } from "./types.ts";
 
 // This test runs both type-aware linters as child processes.
 const TYPE_AWARE_TIMEOUT_MS = 30_000;
@@ -10,6 +14,17 @@ vi.setConfig({ testTimeout: TYPE_AWARE_TIMEOUT_MS });
 
 const TYPED_JS_RULE = "typescript/await-thenable";
 const TYPED_JS_CONFIG = { [TYPED_JS_RULE]: "error" };
+const EXPECTED_TYPED_FILENAMES = [
+  "fixture.mts",
+  "fixture.cts",
+  "fixture.js",
+  "fixture.jsx",
+  "fixture.mjs",
+  "fixture.cjs",
+];
+const filenamesOf = (cases: readonly CapturedCase[]) =>
+  cases.map((item) => item.filename);
+
 const TYPED_JS_FILES = {
   "typescript-eslint": {
     "packages/eslint-plugin/tests/rules/await-thenable.test.ts": `
@@ -53,9 +68,9 @@ describe("oxlint-parity typed JavaScript replay", () => {
       eslintRuleId: "no-undef",
       plugins: {},
     });
-
     expect(verdicts).toEqual(["report"]);
   });
+
   it.each(ENVIRONMENTS)(
     "compares type-aware diagnostics for .js, .jsx, .mjs, .cjs, .mts, and .cts under $label",
     async ({ ciValue }) => {
@@ -64,28 +79,22 @@ describe("oxlint-parity typed JavaScript replay", () => {
         vi.unstubAllEnvs();
       });
 
+      const read = observeReplay();
       const report = await runInProcessParity({
         filesByPlugin: TYPED_JS_FILES,
         rules: TYPED_JS_CONFIG,
       });
 
-      expect(report.evaluation.shouldFail).toBe(false);
-      expect(report.pluginCoverage).toEqual([
-        { captured: 6, compared: 6, plugin: "typescript-eslint", skipped: 0 },
+      const observed = read();
+      expect(report).toEqual(clean(0));
+      expect(observed.raw).toHaveLength(EXPECTED_TYPED_FILENAMES.length);
+      expect(observed.groups.map((group) => filenamesOf(group))).toEqual([
+        EXPECTED_TYPED_FILENAMES,
       ]);
-      expect(report.ruleResults).toEqual([
-        {
-          comparedCount: 6,
-          eslintRuleId: "@typescript-eslint/await-thenable",
-          findings: [],
-          matchingOptionComparedCount: 6,
-          oxlintRuleId: TYPED_JS_RULE,
-          plugin: "typescript-eslint",
-          skippedCount: 0,
-          unsupportedOptionGroups: [],
-          unsupportedScopeSkips: [],
-        },
+      expect(observed.outcomes).toEqual([
+        EXPECTED_TYPED_FILENAMES.map(() => ({ verdict: "report" })),
       ]);
+      expect(filenamesOf(observed.compared)).toEqual(EXPECTED_TYPED_FILENAMES);
     },
   );
 });

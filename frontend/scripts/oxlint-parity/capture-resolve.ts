@@ -5,15 +5,14 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
-  createCjsRuleTesterSource,
   createCustomParserStubSource,
-  createEsmRuleTesterSource,
   createImportXPluginStubSource,
   createImportXUtilitiesSource,
   createNodeTestStubSource,
   createOutdentSource,
   createReactPluginStubSource,
   createRuleStubSource,
+  createRuleTesterSource,
   createTestRunnerStubSource,
   createTsParserStubSource,
   createUnicornTesterSource,
@@ -37,8 +36,6 @@ const RULE_TESTER_SPECIFIERS = new Set([
 const RULE_TESTER_SUFFIXES = [
   "/rule-tester",
   "/rule-tester.js",
-  "/rule-tester/rule-tester",
-  "/rule-tester/rule-tester.js",
   "/ruleTester",
   "/ruleTester.ts",
   "/ruleTester.js",
@@ -120,20 +117,12 @@ const isRuleImplementationPath = (
   adapter: string,
 ): boolean => {
   const normalized = specifier.replaceAll("\\", "/");
-  if (NON_RULE_HELPER_SEGMENTS.some((part) => normalized.includes(part))) {
-    return false;
-  }
-  const hasRulesSegment =
-    normalized.includes("/lib/rules/") ||
-    normalized.includes("/src/rules/") ||
-    normalized.includes("/rules/");
-  if (!hasRulesSegment) {
-    return false;
-  }
-  if (adapter === "import-x" && normalized.includes("test/rules/")) {
-    return false;
-  }
-  return TEST_DIRECTORY_SEGMENTS.every((part) => !normalized.includes(part));
+  return (
+    normalized.includes("/rules/") &&
+    NON_RULE_HELPER_SEGMENTS.every((part) => !normalized.includes(part)) &&
+    !(adapter === "import-x" && normalized.includes("test/rules/")) &&
+    TEST_DIRECTORY_SEGMENTS.every((part) => !normalized.includes(part))
+  );
 };
 
 const inferStubRuleName = (specifier: string, fallback: string): string => {
@@ -149,7 +138,7 @@ const isRegularFile = (candidate: string): boolean => {
   }
 };
 
-export const resolveRelativeTsCandidate = (
+const resolveRelativeTsCandidate = (
   specifier: string,
   parentURL: string | undefined,
 ): string | null => {
@@ -183,68 +172,46 @@ interface VirtualModule {
   readonly source: string;
 }
 
-const VIRTUAL_STUB_LOADERS: Readonly<
-  Record<string, (isCjs: boolean, slug: string) => VirtualModule>
-> = {
-  "custom-parser": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createCustomParserStubSource(isCjs),
-  }),
-  "import-x-plugin": () => ({
-    format: "module",
-    source: createImportXPluginStubSource(),
-  }),
-  "import-x-utils": () => ({
-    format: "module",
-    source: createImportXUtilitiesSource(),
-  }),
-  "node-test": () => ({
-    format: "module",
-    source: createNodeTestStubSource(),
-  }),
-  outdent: () => ({ format: "module", source: createOutdentSource() }),
-  "react-plugin": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createReactPluginStubSource(isCjs),
-  }),
-  "rule-tester": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: isCjs ? createCjsRuleTesterSource() : createEsmRuleTesterSource(),
-  }),
-  "test-runner": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createTestRunnerStubSource(isCjs),
-  }),
-  "ts-parser": (isCjs) => ({
-    format: isCjs ? "commonjs" : "module",
-    source: createTsParserStubSource(isCjs),
-  }),
-  "unicorn-tester": () => ({
-    format: "module",
-    source: createUnicornTesterSource(),
-  }),
-};
+const MODULE_STUB_FACTORIES: ReadonlyMap<string, () => string> = new Map([
+  ["import-x-plugin", createImportXPluginStubSource],
+  ["import-x-utils", createImportXUtilitiesSource],
+  ["node-test", createNodeTestStubSource],
+  ["outdent", createOutdentSource],
+  ["unicorn-tester", createUnicornTesterSource],
+]);
+
+const FORMAT_AWARE_STUB_FACTORIES: ReadonlyMap<
+  string,
+  (isCjs: boolean) => string
+> = new Map([
+  ["custom-parser", createCustomParserStubSource],
+  ["react-plugin", createReactPluginStubSource],
+  ["rule-tester", createRuleTesterSource],
+  ["test-runner", createTestRunnerStubSource],
+  ["ts-parser", createTsParserStubSource],
+]);
 
 export const loadVirtualStub = (url: string): VirtualModule => {
   const parts = url.slice(STUB_PREFIX.length).split("/");
   const kind = parts[0] ?? "";
   const isCjs = parts[1] === "cjs";
   const slug = decodeURIComponent(parts.slice(SLUG_START_INDEX).join("/"));
-  const loader = VIRTUAL_STUB_LOADERS[kind];
-  if (loader != null) {
-    return loader(isCjs, slug);
+  const moduleFactory = MODULE_STUB_FACTORIES.get(kind);
+  if (moduleFactory != null) {
+    return { format: "module", source: moduleFactory() };
   }
+  const formatAwareFactory = FORMAT_AWARE_STUB_FACTORIES.get(kind);
   return {
     format: isCjs ? "commonjs" : "module",
-    source: createRuleStubSource(slug, isCjs),
+    source:
+      formatAwareFactory == null
+        ? createRuleStubSource(slug, isCjs)
+        : formatAwareFactory(isCjs),
   };
 };
 
 const resolveUnicornStub = (specifier: string): string | null => {
-  if (
-    specifier.endsWith("/utils/test.js") ||
-    specifier.endsWith("./utils/test.js")
-  ) {
+  if (specifier.endsWith("/utils/test.js")) {
     return `${STUB_PREFIX}unicorn-tester/esm/unicorn`;
   }
   return specifier === "../index.js"
@@ -342,13 +309,15 @@ export const resolveStubUrl = (
   return null;
 };
 
-export const resolveViaFallbackAnchors = (
+type NextResolve = (
+  specifier: string,
+  context?: ResolveHookContext,
+) => ResolveFnOutput;
+
+const resolveViaFallbackAnchors = (
   specifier: string,
   context: ResolveHookContext,
-  nextResolve: (
-    specifier: string,
-    context?: ResolveHookContext,
-  ) => ResolveFnOutput,
+  nextResolve: NextResolve,
 ): ResolveFnOutput | null => {
   for (const anchor of FALLBACK_ANCHOR_URLS) {
     try {
@@ -368,4 +337,30 @@ export const resolveViaFallbackAnchors = (
     }
   }
   return null;
+};
+
+export const createResolutionFallback = () => {
+  let isResolvingFallback = false;
+  return (
+    specifier: string,
+    context: ResolveHookContext,
+    nextResolve: NextResolve,
+  ): ResolveFnOutput | null => {
+    if (specifier.startsWith(".")) {
+      const candidate = resolveRelativeTsCandidate(
+        specifier,
+        context.parentURL,
+      );
+      return candidate == null ? null : { shortCircuit: true, url: candidate };
+    }
+    if (isResolvingFallback || specifier.startsWith("node:")) {
+      return null;
+    }
+    isResolvingFallback = true;
+    try {
+      return resolveViaFallbackAnchors(specifier, context, nextResolve);
+    } finally {
+      isResolvingFallback = false;
+    }
+  };
 };
