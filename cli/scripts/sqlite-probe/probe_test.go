@@ -102,7 +102,8 @@ func TestProbe(t *testing.T) {
 				must(t, err)
 				wantRecover = append(wantRecover, fmt.Sprintf("file point=before-open path=%s mode=%04o bytes=%d", e.Name(), info.Mode().Perm(), info.Size()))
 			}
-			if rest := runReport(t, binary, mode.journal, mode.sync, "recover", mode.journal, dir); !slices.Equal(rest, append(wantRecover, "rows=2 point=verify")) {
+			wantRecover = append(wantRecover, "rows=2 point=verify")
+			if rest := runReport(t, binary, mode.journal, mode.sync, "recover", mode.journal, dir); !slices.Equal(rest, wantRecover) {
 				t.Errorf("recover lines = %q, want %q", rest, wantRecover)
 			}
 			checkProbeRows(t, closedProbeDB(t, dir), 2)
