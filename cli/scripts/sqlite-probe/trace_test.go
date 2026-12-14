@@ -125,6 +125,10 @@ func TestSummary(t *testing.T) {
 		"file=/store/probe.db scope=inside opens=2 o_creat=1 unlinks=0 requested_modes=0600:1 peak_bytes=49496\n" +
 		"op=setup event_transactions=0 file_syncs=0 dir_syncs=0\nop=close event_transactions=0 file_syncs=0 dir_syncs=0\n"
 
+	failedRuntimeOpens := `123   open("/sys/kernel/mm/transparent_hugepage/hpage_pmd_size", O_RDONLY) = -1 ENOENT (No such file or directory)` + "\n" +
+		`123   openat(AT_FDCWD</work>, "/proc/self/cgroup", O_RDONLY|O_CLOEXEC) = -1 EACCES (Permission denied)` + "\n" +
+		`123   openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/session@1.scope/cpu.max", O_RDONLY|O_CLOEXEC) = -1 ENOENT` + "\n"
+
 	for _, tc := range []struct{ name, input, want string }{
 		{"committed_and_open", committedAndOpen, wantCommittedAndOpen},
 		{"aliases", aliases, wantAliases},
@@ -132,6 +136,7 @@ func TestSummary(t *testing.T) {
 		{"x86_64_open_unlink", x86OpenUnlink, wantX86OpenUnlink},
 		{"split_records", splitRecords, wantSplitRecords},
 		{"outside_nonexclusive", outsideNonexclusive, wantOutsideNonexclusive},
+		{"failed_runtime_opens", failedRuntimeOpens + preexisting, wantPreexisting},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, diag bytes.Buffer
@@ -207,6 +212,12 @@ func TestSummary(t *testing.T) {
 		{"open_foreign_recover", recoverOp, "123   openat(" + cwd + `, "/tmp/foreign", O_RDONLY|O_CLOEXEC) = 8</tmp/foreign>` + "\n", reasonTarget},
 		{"unlink_dir", inOp, "123   unlinkat(" + cwd + `, "/store", 0) = 0` + "\n", reasonTarget},
 		{"resize_dir", inOp, "123   ftruncate(4</store>, 10) = 0\n", reasonTarget},
+		{"failed_store_open", "", `123   open("/store/probe.db", O_RDONLY) = -1 ENOENT (No such file or directory)` + "\n" + preexisting, reasonUnexpected},
+		{"failed_runtime_write", "", `123   open("/proc/self/cgroup", O_RDWR) = -1 EACCES (Permission denied)` + "\n" + preexisting, reasonUnexpected},
+		{"failed_runtime_create", "", `123   open("/sys/fs/cgroup/cpu.max", O_RDONLY|O_CREAT, 0600) = -1 EROFS (Read-only file system)` + "\n" + preexisting, reasonUnexpected},
+		{"failed_runtime_truncate", "", `123   open("/sys/fs/cgroup/cpu.max", O_RDONLY|O_TRUNC) = -1 EROFS (Read-only file system)` + "\n" + preexisting, reasonUnexpected},
+		{"failed_runtime_unclean", "", `123   open("/proc/../store/probe.db", O_RDONLY) = -1 ENOENT (No such file or directory)` + "\n" + preexisting, reasonUnexpected},
+		{"failed_runtime_between_ops", freshSetup, `123   open("/proc/self/cgroup", O_RDONLY) = -1 EACCES (Permission denied)` + "\n", reasonUnexpected},
 	} {
 		t.Run("reject_"+tc.name, func(t *testing.T) {
 			var out, diag bytes.Buffer

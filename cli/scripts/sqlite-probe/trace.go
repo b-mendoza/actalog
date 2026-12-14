@@ -27,15 +27,16 @@ const (
 )
 
 var (
-	markerPathRE = regexp.MustCompile(`^` + markerRoot + `/([a-z0-9][a-z0-9-]*)/(begin|end|commit)$`)
-	accessRE     = regexp.MustCompile(`^(\d+)\s+(?:faccessat\(AT_FDCWD(?:<[^<>]+>)?,\s*|access\()"((?:\\.|[^"\\])*)", ([A-Z0-9_|]+)\)\s+=\s+(0|-1 [A-Z0-9_]+)(?: \([^)]+\))?$`)
-	openRE       = regexp.MustCompile(`^(\d+)\s+(?:openat\((?:AT_FDCWD(?:<[^<>]+>)?|(\d+)<(/[^<>]+)>),\s*|open\()"([^"\\]+)",\s*((?:O_RDONLY|O_WRONLY|O_RDWR)(?:\|(?:O_CREAT|O_EXCL|O_LARGEFILE|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY))*)(?:,\s*(0[0-7]{3,4}))?\)\s+=\s+` + fdArgPat + `$`)
-	pathCallRE   = regexp.MustCompile(`^(\d+)\s+(?:mkdirat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0700|unlinkat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0|unlink\("(/[^"\\]+)")\)\s+=\s+0$`)
-	fdCallRE     = regexp.MustCompile(`^(\d+)\s+(?:(close|fsync|fdatasync)\(` + fdArgPat + `\)\s+=\s+0|(ftruncate)\(` + fdArgPat + `,\s*(\d+)\)\s+=\s+0|(pwrite64)\(` + fdArgPat + `,\s*""\.\.\.,\s*(\d+),\s*(\d+)\)\s+=\s+(\d+))$`)
-	writeRE      = regexp.MustCompile(`^\d+\s+write\((?:1<(/[^<>]+)>|(\d+)<\{eventfd-[^<>]+\}>),\s*""\.\.\.,\s*\d+\)\s+=\s+\d+$`)
-	unfinishedRE = regexp.MustCompile(`^(\d+)\s+(([a-z][a-z0-9_]*)\(.*) <unfinished \.\.\.>$`)
-	resumedRE    = regexp.MustCompile(`^(\d+)\s+<\.\.\. ([a-z][a-z0-9_]*) resumed>(.*)$`)
-	detachedRE   = regexp.MustCompile(`^(\d+)\s+(?:\?\?\?\((?: <(?:detached|unfinished) \.\.\.>|\)\s+= \?)|<\.\.\. \?\?\? resumed>\)\s+= \?)$`)
+	markerPathRE        = regexp.MustCompile(`^` + markerRoot + `/([a-z0-9][a-z0-9-]*)/(begin|end|commit)$`)
+	accessRE            = regexp.MustCompile(`^(\d+)\s+(?:faccessat\(AT_FDCWD(?:<[^<>]+>)?,\s*|access\()"((?:\\.|[^"\\])*)", ([A-Z0-9_|]+)\)\s+=\s+(0|-1 [A-Z0-9_]+)(?: \([^)]+\))?$`)
+	openRE              = regexp.MustCompile(`^(\d+)\s+(?:openat\((?:AT_FDCWD(?:<[^<>]+>)?|(\d+)<(/[^<>]+)>),\s*|open\()"([^"\\]+)",\s*((?:O_RDONLY|O_WRONLY|O_RDWR)(?:\|(?:O_CREAT|O_EXCL|O_LARGEFILE|O_NOFOLLOW|O_CLOEXEC|O_DIRECTORY))*)(?:,\s*(0[0-7]{3,4}))?\)\s+=\s+` + fdArgPat + `$`)
+	failedRuntimeOpenRE = regexp.MustCompile(`^\d+\s+(?:openat\(AT_FDCWD(?:<[^<>]+>)?,\s*|open\()"(/[^"\\<>]+)",\s*O_RDONLY(?:\|O_CLOEXEC)?\)\s+=\s+-1 [A-Z][A-Z0-9_]*(?: \([^)]+\))?$`)
+	pathCallRE          = regexp.MustCompile(`^(\d+)\s+(?:mkdirat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0700|unlinkat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0|unlink\("(/[^"\\]+)")\)\s+=\s+0$`)
+	fdCallRE            = regexp.MustCompile(`^(\d+)\s+(?:(close|fsync|fdatasync)\(` + fdArgPat + `\)\s+=\s+0|(ftruncate)\(` + fdArgPat + `,\s*(\d+)\)\s+=\s+0|(pwrite64)\(` + fdArgPat + `,\s*""\.\.\.,\s*(\d+),\s*(\d+)\)\s+=\s+(\d+))$`)
+	writeRE             = regexp.MustCompile(`^\d+\s+write\((?:1<(/[^<>]+)>|(\d+)<\{eventfd-[^<>]+\}>),\s*""\.\.\.,\s*\d+\)\s+=\s+\d+$`)
+	unfinishedRE        = regexp.MustCompile(`^(\d+)\s+(([a-z][a-z0-9_]*)\(.*) <unfinished \.\.\.>$`)
+	resumedRE           = regexp.MustCompile(`^(\d+)\s+<\.\.\. ([a-z][a-z0-9_]*) resumed>(.*)$`)
+	detachedRE          = regexp.MustCompile(`^(\d+)\s+(?:\?\?\?\((?: <(?:detached|unfinished) \.\.\.>|\)\s+= \?)|<\.\.\. \?\?\? resumed>\)\s+= \?)$`)
 )
 
 type pendingCall struct {
@@ -148,6 +149,10 @@ func (t *trace) consume(line int, text string) error {
 			return nil
 		}
 		return errors.New(reasonUnexpected)
+	}
+	// The Go runtime tolerates these failed startup reads.
+	if m := failedRuntimeOpenRE.FindStringSubmatch(text); m != nil && t.tid == "" && isRuntimePath(m[1]) {
+		return nil
 	}
 	if m := openRE.FindStringSubmatch(text); m != nil {
 		tid, dirFD, dirPath, argPath, flags, mode, fd, retPath := m[1], m[2], stripDeleted(m[3]), m[4], m[5], m[6], m[7], stripDeleted(m[8])
