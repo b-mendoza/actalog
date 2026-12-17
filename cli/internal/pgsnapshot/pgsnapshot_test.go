@@ -140,9 +140,11 @@ func acceptOneConnection(t *testing.T, listener net.Listener) bool {
 
 func TestRecordMustMatchTarget(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		mutate func(*record)
+		name        string
+		mutate      func(*record)
+		wantConnect bool
 	}{
+		{name: "matching record", mutate: func(*record) {}, wantConnect: true},
 		{name: "host", mutate: func(r *record) { r.Host = "other" }},
 		{name: "port", mutate: func(r *record) { r.Port++ }},
 		{name: "database", mutate: func(r *record) { r.Database = "actalog_demo_other" }},
@@ -159,7 +161,7 @@ func TestRecordMustMatchTarget(t *testing.T) {
 			result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/actalog_demo_fixture?sslmode=disable", store, id)
 
 			require.NoError(t, listener.Close())
-			require.False(t, <-connected, "a mismatched record must not connect to Postgres")
+			require.Equal(t, tc.wantConnect, <-connected, "only a matching record may connect to Postgres")
 			require.False(t, result.OK)
 			require.NotNil(t, result.Error)
 			require.Equal(t, "OPERATION_FAILED", result.Error.Code)
