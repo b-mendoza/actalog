@@ -221,12 +221,18 @@ func TestResultWireContract(t *testing.T) {
 	require.NotNil(t, logged.Next)
 	require.Equal(t, "correct_input", logged.Next.Action)
 	var wire struct {
-		Error struct {
+		SchemaVersion int      `json:"schema_version"`
+		OperationID   string   `json:"operation_id"`
+		Conflicts     []string `json:"conflicts"`
+		Error         struct {
 			Code    string `json:"code"`
 			Message string `json:"message"`
 		} `json:"error"`
 	}
 	require.NoError(t, json.Unmarshal(logData, &wire))
+	require.Equal(t, 1, wire.SchemaVersion)
+	require.True(t, recovery.ValidID(wire.OperationID))
+	require.Equal(t, []string{}, wire.Conflicts)
 	require.Equal(t, "INVALID_INPUT", wire.Error.Code)
 	require.NotEmpty(t, wire.Error.Message)
 }
