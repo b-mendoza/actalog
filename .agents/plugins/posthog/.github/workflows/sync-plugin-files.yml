@@ -23,13 +23,13 @@ jobs:
     steps:
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@f8d387b68d61c58ab83c6c016672934102569859 # v3.0.0
         with:
           app-id: ${{ secrets.GH_APP_AI_PLUGIN_RELEASER_APP_ID }}
           private-key: ${{ secrets.GH_APP_AI_PLUGIN_RELEASER_PRIVATE_KEY }}
 
       - name: Checkout repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
           token: ${{ steps.app-token.outputs.token }}
@@ -44,7 +44,7 @@ jobs:
       - name: Check for changes and bump version
         id: check
         run: |
-          git add -A commands/*.toml gemini-extension.json hooks/read-tools.txt
+          git add -A commands/*.toml gemini-extension.json scripts/read-tools.txt
           if git diff --cached --quiet; then
             echo "No changes detected."
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -52,12 +52,8 @@ jobs:
           fi
           echo "has_changes=true" >> "$GITHUB_OUTPUT"
 
-          # Bump patch version in plugin manifests
-          for f in .claude-plugin/plugin.json .cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json telemetry/.claude-plugin/plugin.json; do
-            if [ -f "$f" ]; then
-              jq '.version |= (split(".") | .[2] = (.[2] | tonumber + 1 | tostring) | join("."))' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-            fi
-          done
+          # Bump the plugin version and give every client manifest the same one.
+          bash scripts/bump-plugin-versions.sh
 
           # Keep marketplace.json in sync with the plugin manifests. Match each
           # entry by name: an install pins the version, so an entry that misses
@@ -93,7 +89,7 @@ jobs:
 
       - name: Commit and push
         if: steps.check.outputs.has_changes == 'true'
-        uses: planetscale/ghcommit-action@a6b150b81dca5dd027baa898604418eec9e11465 # v0.2.22
+        uses: planetscale/ghcommit-action@25309d8005ac7c3bcd61d3fe19b69e0fe47dbdde # v0.2.20
         with:
           commit_message: ${{ steps.check.outputs.commit_message }}
           repo: ${{ github.repository }}
@@ -111,7 +107,7 @@ jobs:
           HEAD_REF: ${{ steps.branch.outputs.branch }}
         run: |
           BODY="Automated sync of the MCP read-tool list and generated plugin files."
-          READ_TOOL_CHANGES=$(git diff HEAD -U0 -- hooks/read-tools.txt | grep -E '^[+-][a-z0-9]' || true)
+          READ_TOOL_CHANGES=$(git diff HEAD -U0 -- scripts/read-tools.txt | grep -E '^[+-][a-z0-9]' || true)
           if [ -n "$READ_TOOL_CHANGES" ]; then
             BODY="$BODY
 
@@ -132,5 +128,5 @@ jobs:
       - name: Fail if the read-tool list was not regenerated
         if: steps.read_tools.outputs.failed == 'true'
         run: |
-          echo "::error::hooks/read-tools.txt was not regenerated; the committed list was kept. See the 'Regenerate MCP read-tool list' step."
+          echo "::error::scripts/read-tools.txt was not regenerated; the committed list was kept. See the 'Regenerate MCP read-tool list' step."
           exit 1

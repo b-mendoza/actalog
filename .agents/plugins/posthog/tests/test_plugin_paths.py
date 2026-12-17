@@ -179,7 +179,7 @@ CLIENT_MANIFESTS = [
 def test_client_manifest_version_matches_claude_code(manifest):
     expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
     assert json.loads((REPO_ROOT / manifest).read_text()).get("version") == expected, (
-        f"{manifest}: add it to the version bump in .github/workflows/sync-plugin-files.yml"
+        f"{manifest}: add it to CLIENTS in scripts/bump-plugin-versions.sh"
     )
 
 
@@ -302,8 +302,19 @@ def test_codex_gets_only_its_exec_gate():
     manifest = json.loads((REPO_ROOT / ".codex-plugin" / "plugin.json").read_text())
     hooks_file = REPO_ROOT / manifest["hooks"]
     assert list(json.loads(hooks_file.read_text())["hooks"]) == ["PermissionRequest"]
-    assert list(_hook_commands(hooks_file)) == ['"${PLUGIN_ROOT}/hooks/codex-gate-exec-write.sh"']
-    assert (REPO_ROOT / "hooks" / "codex-gate-exec-write.sh").is_file()
+    assert list(_hook_commands(hooks_file)) == ['"${PLUGIN_ROOT}/scripts/codex-gate-exec-write.sh"']
+    assert (REPO_ROOT / "scripts" / "codex-gate-exec-write.sh").is_file()
+
+
+# Antigravity runs the root hooks.json from the plugin root. Its docs name scripts/ as the place for hook
+# scripts in a Marketplace bundle, and don't say other directories, such as hooks/, are packaged. The gate
+# script reads gate-exec-write.sh and read-tools.txt from its own directory, so all three live there.
+def test_antigravity_hooks_run_scripts_from_the_scripts_directory():
+    groups = json.loads((REPO_ROOT / "hooks.json").read_text()).values()
+    commands = [hook["command"] for group in groups for entry in group["PreToolUse"] for hook in entry["hooks"]]
+    assert commands == ["bash ./scripts/antigravity-gate-exec-write.sh"]
+    for name in ("antigravity-gate-exec-write.sh", "gate-exec-write.sh", "read-tools.txt"):
+        assert (REPO_ROOT / "scripts" / name).is_file()
 
 
 def test_cursor_manifest_paths_exist():
