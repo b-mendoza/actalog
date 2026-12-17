@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -38,50 +39,44 @@ func TestLogRejectsSymlinkedDataDirectory(t *testing.T) {
 }
 
 func TestFinishRetainsCleanupErrorWithCommandError(t *testing.T) {
-	store := filepath.Join(t.TempDir(), "git")
 	primary := errors.New("stash apply failed")
-	cleanup := errors.New("remove operation.lock: permission denied")
-	attempt := New("git.rollback").Fail("MERGE_CONFLICTS", primary)
-	attempt.Next = &Next{Action: "resolve_conflicts", Message: "Inspect conflicts before retrying."}
+	cleanup := errors.New("cleanup failed: permission denied")
+	for _, tc := range []struct {
+		name         string
+		operationErr error
+		joined       bool
+	}{
+		{name: "same-error", operationErr: primary},
+		{name: "joined-error", operationErr: errors.Join(primary, cleanup), joined: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := filepath.Join(t.TempDir(), "git")
+			attempt := New("git.rollback").Fail("MERGE_CONFLICTS", primary)
+			attempt.Next = &Next{Action: "resolve_conflicts", Message: "Inspect conflicts before retrying."}
 
-	result := Finish(store, attempt, errors.Join(primary, cleanup))
+			result := Finish(store, attempt, tc.operationErr)
 
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "MERGE_CONFLICTS", result.Error.Code)
-	require.Contains(t, result.Error.Message, primary.Error())
-	require.Contains(t, result.Error.Message, cleanup.Error())
-	require.Equal(t, attempt.Next, result.Next)
-	require.Equal(t, "written", result.Log)
-	root, err := os.OpenRoot(store)
-	require.NoError(t, err)
-	data, err := root.ReadFile("log.jsonl")
-	require.NoError(t, root.Close())
-	require.NoError(t, err)
-	var logged Result
-	require.NoError(t, json.Unmarshal(data, &logged))
-	require.Equal(t, result, logged)
-}
-
-func TestFinishDoesNotDuplicateRecordedError(t *testing.T) {
-	store := filepath.Join(t.TempDir(), "git")
-	primary := errors.New("stash apply failed")
-	attempt := New("git.rollback").Fail("MERGE_CONFLICTS", primary)
-
-	result := Finish(store, attempt, primary)
-
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, primary.Error(), result.Error.Message)
-	require.Equal(t, "written", result.Log)
-	root, err := os.OpenRoot(store)
-	require.NoError(t, err)
-	data, err := root.ReadFile("log.jsonl")
-	require.NoError(t, root.Close())
-	require.NoError(t, err)
-	var logged Result
-	require.NoError(t, json.Unmarshal(data, &logged))
-	require.Equal(t, result, logged)
+			require.False(t, result.OK)
+			require.NotNil(t, result.Error)
+			require.Equal(t, "MERGE_CONFLICTS", result.Error.Code)
+			if tc.joined {
+				require.Equal(t, 1, strings.Count(result.Error.Message, primary.Error()))
+				require.Contains(t, result.Error.Message, cleanup.Error())
+			} else {
+				require.Equal(t, primary.Error(), result.Error.Message)
+			}
+			require.Equal(t, attempt.Next, result.Next)
+			require.Equal(t, "written", result.Log)
+			root, err := os.OpenRoot(store)
+			require.NoError(t, err)
+			data, err := root.ReadFile("log.jsonl")
+			require.NoError(t, root.Close())
+			require.NoError(t, err)
+			var logged Result
+			require.NoError(t, json.Unmarshal(data, &logged))
+			require.Equal(t, result, logged)
+		})
+	}
 }
 
 func TestCompletedOperationAndLogSucceed(t *testing.T) {
