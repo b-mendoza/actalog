@@ -211,7 +211,6 @@ func TestSnapshotRemovesTemporaryBundleWhenGitFails(t *testing.T) {
 	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
 
 	bundle := savedBundle(data, result.OperationID)
-	requireAbsent(t, bundle)
 	entries, err := os.ReadDir(filepath.Dir(bundle))
 	require.NoError(t, err)
 	require.Empty(t, entries)
