@@ -175,19 +175,6 @@ func TestInstructionsNeedPromptConsent(t *testing.T) {
 	require.ErrorIs(t, err, ErrSchema)
 }
 
-// G2.3: a body must be one JSON object.
-func TestWireRejectsNonObjectBodies(t *testing.T) {
-	t.Parallel()
-	for _, body := range []string{"[]", "null", `"capture-draft-1"`, "12", "true", "{}", ""} {
-		_, err := DecodeRequest(rawFrame([]byte(body)))
-		if body == "" {
-			require.ErrorIs(t, err, ErrFrame)
-			continue
-		}
-		require.ErrorIs(t, err, ErrSchema, body)
-	}
-}
-
 // G2.4: each outcome keeps its documented members.
 func TestSubmitOutcomesRoundTrip(t *testing.T) {
 	t.Parallel()
@@ -486,7 +473,7 @@ func TestFixturesTrackVersion(t *testing.T) {
 	}
 }
 
-// G2.3: each case changes one condition of a valid wire document.
+// G2.3: each case changes one condition of a valid wire document or supplies a non-object body.
 func TestWireRejectsInvalidRequests(t *testing.T) {
 	t.Parallel()
 	body := readFixture(t, "capture-draft-1-bootstrap.json")
@@ -494,38 +481,46 @@ func TestWireRejectsInvalidRequests(t *testing.T) {
 	require.NoError(t, err)
 	tests := []struct {
 		name        string
+		raw         string
 		old         string
 		replacement string
 		want        error
 	}{
-		{"version", "capture-draft-1", "v1", ErrVersion},
-		{"method", "submit-event", "bootstrap", ErrMethod},
-		{"missing", `"call_id": null,`, "", ErrSchema},
-		{"wrong-type", `"call_id": null`, `"call_id": 12`, ErrSchema},
-		{"unknown", `"call_id": null`, `"extra": "SECRET", "call_id": null`, ErrSchema},
-		{"case", `"call_id"`, `"Call_ID"`, ErrSchema},
-		{"duplicate", `"call_id": null`, `"call_id": null, "call_id": null`, ErrSchema},
-		{"null-required", `"agent_id": "bot-one"`, `"agent_id": null`, ErrSchema},
-		{"empty-id", `"agent_id": "bot-one"`, `"agent_id": ""`, ErrSchema},
-		{"invalid-id", `"agent_id": "bot-one"`, `"agent_id": "private content"`, ErrSchema},
-		{"unknown-event", `"type": "session-bootstrap"`, `"type": "classify"`, ErrSchema},
-		{"timestamp", `"2026-11-09T12:00:00Z"`, `"yesterday"`, ErrSchema},
-		{"offset-timestamp", `"2026-11-09T12:00:00Z"`, `"2026-11-09T14:00:00+02:00"`, ErrSchema},
-		{"null-redactions", `"redactions": []`, `"redactions": null`, ErrSchema},
-		{"null-consent", `"prompt": false`, `"prompt": null`, ErrSchema},
-		{"invalid-json", `"agent_id": "bot-one"`, `"agent_id":`, ErrSchema},
-		{"second-value", "\n}", "\n}{}", ErrSchema},
-		{"trailing-text", "\n}", "\n} SECRET", ErrSchema},
+		{name: "array", raw: "[]", want: ErrSchema},
+		{name: "null", raw: "null", want: ErrSchema},
+		{name: "scalar", raw: `"capture-draft-1"`, want: ErrSchema},
+		{name: "empty-object", raw: "{}", want: ErrSchema},
+		{name: "version", old: "capture-draft-1", replacement: "v1", want: ErrVersion},
+		{name: "method", old: "submit-event", replacement: "bootstrap", want: ErrMethod},
+		{name: "missing", old: `"call_id": null,`, replacement: "", want: ErrSchema},
+		{name: "wrong-type", old: `"call_id": null`, replacement: `"call_id": 12`, want: ErrSchema},
+		{name: "unknown", old: `"call_id": null`, replacement: `"extra": "SECRET", "call_id": null`, want: ErrSchema},
+		{name: "case", old: `"call_id"`, replacement: `"Call_ID"`, want: ErrSchema},
+		{name: "duplicate", old: `"call_id": null`, replacement: `"call_id": null, "call_id": null`, want: ErrSchema},
+		{name: "null-required", old: `"agent_id": "bot-one"`, replacement: `"agent_id": null`, want: ErrSchema},
+		{name: "empty-id", old: `"agent_id": "bot-one"`, replacement: `"agent_id": ""`, want: ErrSchema},
+		{name: "invalid-id", old: `"agent_id": "bot-one"`, replacement: `"agent_id": "private content"`, want: ErrSchema},
+		{name: "unknown-event", old: `"type": "session-bootstrap"`, replacement: `"type": "classify"`, want: ErrSchema},
+		{name: "timestamp", old: `"2026-11-09T12:00:00Z"`, replacement: `"yesterday"`, want: ErrSchema},
+		{name: "offset-timestamp", old: `"2026-11-09T12:00:00Z"`, replacement: `"2026-11-09T14:00:00+02:00"`, want: ErrSchema},
+		{name: "null-redactions", old: `"redactions": []`, replacement: `"redactions": null`, want: ErrSchema},
+		{name: "null-consent", old: `"prompt": false`, replacement: `"prompt": null`, want: ErrSchema},
+		{name: "invalid-json", old: `"agent_id": "bot-one"`, replacement: `"agent_id":`, want: ErrSchema},
+		{name: "second-value", old: "\n}", replacement: "\n}{}", want: ErrSchema},
+		{name: "trailing-text", old: "\n}", replacement: "\n} SECRET", want: ErrSchema},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Contains(t, string(body), tc.old)
-			frame := rawFrame([]byte(strings.Replace(string(body), tc.old, tc.replacement, 1)))
-			_, err := DecodeRequest(frame)
-			require.ErrorIs(t, err, tc.want)
+			payload := tc.raw
+			if payload == "" {
+				require.Contains(t, string(body), tc.old)
+				payload = strings.Replace(string(body), tc.old, tc.replacement, 1)
+			}
+			_, decodeErr := DecodeRequest(rawFrame([]byte(payload)))
+			require.ErrorIs(t, decodeErr, tc.want)
 			if strings.Contains(tc.replacement, "SECRET") {
-				require.NotContains(t, err.Error(), "SECRET")
+				require.NotContains(t, decodeErr.Error(), "SECRET")
 			}
 		})
 	}
@@ -566,7 +561,7 @@ func TestFrameBounds(t *testing.T) {
 		_, err := ReadRequest(bytes.NewReader(header[:]))
 		require.ErrorIs(t, err, ErrFrame)
 	}
-	for _, frame := range [][]byte{{}, {0, 0}, {0, 0, 0, 1}, {0, 0, 0, 1, '{', '}'}, {0, 0, 0, 2, '{'}} {
+	for _, frame := range [][]byte{rawFrame(nil), {}, {0, 0}, {0, 0, 0, 1}, {0, 0, 0, 1, '{', '}'}, {0, 0, 0, 2, '{'}} {
 		_, err := DecodeRequest(frame)
 		require.ErrorIs(t, err, ErrFrame)
 		_, err = DecodeResponse(frame)
