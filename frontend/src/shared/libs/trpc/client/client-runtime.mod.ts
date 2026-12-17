@@ -2,7 +2,11 @@ import { QueryClient } from "@tanstack/react-query";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import type { TRPCClient } from "@trpc/client";
-import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
+import {
+  createTRPCClient,
+  httpBatchStreamLink,
+  routerType,
+} from "@trpc/client";
 import {
   createTRPCContext,
   createTRPCOptionsProxy,
@@ -54,7 +58,7 @@ export const getBaseTRPCURL = createIsomorphicFn()
 const TRPC_TRANSFORMER = { deserialize: parse, serialize: stringify };
 
 export const initializeTRPCClient = (trpcURL: URL) => {
-  return createTRPCClient<AppRouter>({
+  return createTRPCClient({
     links: [
       httpBatchStreamLink({
         headers() {
@@ -72,6 +76,7 @@ export const initializeTRPCClient = (trpcURL: URL) => {
         url: trpcURL,
       }),
     ],
+    router: routerType<AppRouter>(),
   });
 };
 
