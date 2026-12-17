@@ -182,8 +182,6 @@ func reviewReport(results report, sourceRoot string, expected map[string]bool) e
 		return fmt.Errorf("Gremlins report is missing mutations: %s", strings.Join(missing, ", "))
 	}
 
-	// Gremlins v0.7.0 discards go test output and maps exit 1 to KILLED.
-	// The report has no separate build result, so failed builds count as completed tests.
 	if statusCounts["KILLED"]+statusCounts["LIVED"] == 0 {
 		reviewErrors = append(reviewErrors, errors.New("No mutant test finished. Check the Gremlins report."))
 	}
