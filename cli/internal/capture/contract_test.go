@@ -131,11 +131,23 @@ func readFixture(t *testing.T, name string) []byte {
 	return body
 }
 
-// G2.1: every event type is a submit-event variant. The table must cover every rule.
+// G2.1: every event type is a submit-event variant, and consented content round-trips. The table must cover every rule.
 func TestLifecycleVariantsRoundTrip(t *testing.T) {
 	t.Parallel()
 	covered := make(map[EventType]bool)
-	cases := lifecycleCases()
+	start := lifecycleEvent(EventTaskStart)
+	start.Task.Instructions = new("Summarize the synthetic report")
+	start.Data.Class = ClassContent
+	start.Data.Consents.Prompt = true
+	masked := actionFixture()
+	masked.Data.Class = ClassContent
+	masked.Data.Consents.Command = true
+	masked.Data.Content.Command = new("echo [masked]")
+	masked.Data.Redactions = []Redaction{{Field: FieldCommand, Action: RedactionMasked}}
+	cases := append(lifecycleCases(),
+		lifecycleCase{name: "prompt-instructions", event: start},
+		lifecycleCase{name: "masked-command", event: masked},
+	)
 	for index := range cases {
 		tc := &cases[index]
 		covered[tc.event.Type] = true
@@ -154,29 +166,6 @@ func TestLifecycleVariantsRoundTrip(t *testing.T) {
 		require.True(t, covered[eventType], "no lifecycle case for %s", eventType)
 	}
 	require.Len(t, covered, len(eventRules))
-}
-
-// G3.3: trigger metadata needs no consent. Instructions and other content need their own consent.
-func TestConsentedContentRoundTrips(t *testing.T) {
-	t.Parallel()
-	start := lifecycleEvent(EventTaskStart)
-	start.Task.Instructions = new("Summarize the synthetic report")
-	start.Data.Class = ClassContent
-	start.Data.Consents.Prompt = true
-	masked := actionFixture()
-	masked.Data.Class = ClassContent
-	masked.Data.Consents.Command = true
-	masked.Data.Content.Command = new("echo [masked]")
-	masked.Data.Redactions = []Redaction{{Field: FieldCommand, Action: RedactionMasked}}
-	events := []Event{start, masked}
-	for index := range events {
-		request := Request{Version: Version, Method: MethodSubmitEvent, Event: &events[index]}
-		frame, err := EncodeRequest(request)
-		require.NoError(t, err)
-		got, err := DecodeRequest(frame)
-		require.NoError(t, err)
-		require.Equal(t, request, got)
-	}
 }
 
 // G3.3: task instructions are prompt content, so they need prompt consent.
