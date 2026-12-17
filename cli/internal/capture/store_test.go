@@ -49,6 +49,14 @@ func boundAction(start Event, issued *IssuedResult) Event {
 	return e
 }
 
+func TestStoreCloseTwice(t *testing.T) {
+	t.Parallel()
+	store, err := OpenStore(privateStorePath(t))
+	require.NoError(t, err)
+	require.NoError(t, store.Close())
+	require.NoError(t, store.Close())
+}
+
 // G6.1/G6.2/G4.4: lost replies return the same complete durable transition after restart.
 func TestStoreRestartAndReplyLoss(t *testing.T) {
 	t.Parallel()
