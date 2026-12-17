@@ -88,6 +88,7 @@ func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 			require.False(t, result.OK)
 			require.Equal(t, "pg.rollback", result.Operation)
 			require.Equal(t, "none", result.Effect)
+			require.NotNil(t, result.SnapshotID)
 			require.Equal(t, id, *result.SnapshotID)
 			require.NotNil(t, result.Error)
 			require.Contains(t, result.Error.Message, "database name must start with actalog_demo_")
