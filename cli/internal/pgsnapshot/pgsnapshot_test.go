@@ -163,26 +163,33 @@ func TestRecordMustMatchTarget(t *testing.T) {
 }
 
 func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
-	listener, _, connected := listenForConnections(t, "actalog_demo_fixture")
-	store := filepath.Join(t.TempDir(), "data", "postgres")
-	result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
+	for _, storeExists := range []bool{false, true} {
+		t.Run(fmt.Sprintf("store exists %t", storeExists), func(t *testing.T) {
+			listener, _, connected := listenForConnections(t, "actalog_demo_fixture")
+			store := filepath.Join(t.TempDir(), "data", "postgres")
+			if storeExists {
+				require.NoError(t, os.MkdirAll(store, 0o700))
+			}
+			result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
 
-	require.NoError(t, listener.Close())
-	require.False(t, <-connected, "unknown snapshot must not connect to Postgres")
-	require.Equal(t, "none", result.Effect)
-	//nolint:gosec // Read only a record or log in the temporary test store.
-	data, err := os.ReadFile(filepath.Join(store, "log.jsonl"))
-	require.NoError(t, err)
-	var logged recovery.Result
-	require.NoError(t, json.Unmarshal(data, &logged))
-	require.False(t, logged.OK)
-	require.Equal(t, result, logged)
-	require.Equal(t, "written", logged.Log)
-	require.Equal(t, "pg.rollback", logged.Operation)
-	require.NotNil(t, logged.Error)
-	require.Equal(t, "SNAPSHOT_NOT_FOUND", logged.Error.Code)
-	require.NotNil(t, logged.Next)
-	require.Equal(t, "inspect_state", logged.Next.Action)
+			require.NoError(t, listener.Close())
+			require.False(t, <-connected, "unknown snapshot must not connect to Postgres")
+			require.Equal(t, "none", result.Effect)
+			//nolint:gosec // Read only a record or log in the temporary test store.
+			data, err := os.ReadFile(filepath.Join(store, "log.jsonl"))
+			require.NoError(t, err)
+			var logged recovery.Result
+			require.NoError(t, json.Unmarshal(data, &logged))
+			require.False(t, logged.OK)
+			require.Equal(t, result, logged)
+			require.Equal(t, "written", logged.Log)
+			require.Equal(t, "pg.rollback", logged.Operation)
+			require.NotNil(t, logged.Error)
+			require.Equal(t, "SNAPSHOT_NOT_FOUND", logged.Error.Code)
+			require.NotNil(t, logged.Next)
+			require.Equal(t, "inspect_state", logged.Next.Action)
+		})
+	}
 }
 
 func TestResultWireContract(t *testing.T) {
