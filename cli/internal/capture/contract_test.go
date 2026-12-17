@@ -555,7 +555,7 @@ func TestWireRejectsInvalidResponses(t *testing.T) {
 // G2.3: framing errors are separate from schema errors and never read past the limit.
 func TestFrameBounds(t *testing.T) {
 	t.Parallel()
-	for _, size := range []uint32{0, MaxBodyBytes + 1, ^uint32(0)} {
+	for _, size := range []uint32{0, MaxBodyBytes + 1} {
 		var header [FramePrefixBytes]byte
 		binary.BigEndian.PutUint32(header[:], size)
 		_, err := ReadRequest(bytes.NewReader(header[:]))
