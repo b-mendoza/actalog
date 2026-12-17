@@ -2,14 +2,6 @@
 
 version: "3.51.1"
 
-vars:
-  # These tests use the most CI time or run external tools (Gremlins, Task, Bash, Git).
-  # The network-free Linux test image must skip the external tool tests.
-  # `test` leaves these tests out, and `test:expensive` runs only them.
-  # CI runs `test` only. Do not add `test:expensive` to CI, because CI minutes are limited.
-  # A test that this list does not name runs in `test`.
-  EXPENSIVE_TESTS: "^(TestAnalyzers|TestLintCorpusDiffPublishesTestOnlyFinding|TestLintCorpusDiffRejectsAnalyzerError|TestLintCorpusDiffRejectsInvalidBase|TestLintMutationRejectsMissingMutant|TestLintMutationRejectsRestoreFailure|TestLintMutationRunsGremlinsWithProjectSettings|TestStoreCapacity|TestStorePendingCountLimit|TestStoreSeparateBotProcesses|TestStoreSubmitLatencyDoesNotScanHistory)$"
-
 tasks:
   demo:
     desc: Show local Git snapshot and rollback in a temporary repository
@@ -32,9 +24,9 @@ tasks:
       - go run . serve
 
   test:
-    desc: Run the test suite with the race detector and coverage, without the expensive tests
+    desc: Run the test suite with the race detector and coverage
     cmds:
-      - go test -race -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
+      - go test -race -cover ./...
 
   verify:linux:
     desc: Test the project on Linux, then build and run the production image
@@ -42,7 +34,7 @@ tasks:
       - docker build -f Dockerfile.test -t actalog-verify-linux-test .
       # The test image has the compiler and headers that the race detector needs.
       # The handoff tests leave orphan processes that need an init process to reap them.
-      - docker run --rm --init --network none actalog-verify-linux-test go test -race -count=1 -cover -skip '{{.EXPENSIVE_TESTS}}' ./...
+      - docker run --rm --init --network none actalog-verify-linux-test go test -race -count=1 -cover ./...
       - docker run --rm --init --network none actalog-verify-linux-test sh -c 'go test -race -c -tags isolatedroot -o /tmp/capture.test ./internal/capture && cd /app/internal/capture && /tmp/capture.test -test.v -test.count=1 -test.run "^TestLiveDifferentUIDPrivatePathDenial$"'
       - docker build -f Dockerfile -t actalog-verify-linux .
       - docker rm --force actalog-verify-linux-run
@@ -55,11 +47,6 @@ tasks:
           sleep 1
         done
         docker logs actalog-verify-linux-run 2>&1 | grep '"msg":"actalog listening"'
-
-  test:expensive:
-    desc: Run only the expensive tests with the race detector (CI does not run them)
-    cmds:
-      - go test -race -run '{{.EXPENSIVE_TESTS}}' ./...
 
   test:coverage:
     desc: Run the full suite writing a coverage profile, then print the per-function summary
