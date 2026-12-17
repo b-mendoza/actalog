@@ -46,7 +46,7 @@ func TestInvalidTargetsAreRejected(t *testing.T) {
 func TestSnapshotRejectsNamesOutsideDemoBoundary(t *testing.T) {
 	for _, database := range []string{"demo", "actalog_demo", "other_actalog_demo_fixture", "Actalog_demo_fixture"} {
 		t.Run(database, func(t *testing.T) {
-			listener, connected := listenForConnections(t)
+			listener, _, connected := listenForConnections(t, database)
 			store := t.TempDir()
 
 			result := Snapshot(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store)
@@ -74,14 +74,9 @@ func TestSnapshotRejectsNamesOutsideDemoBoundary(t *testing.T) {
 func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 	for _, database := range []string{"demo", "actalog_demo", "other_actalog_demo_fixture", "Actalog_demo_fixture"} {
 		t.Run(database, func(t *testing.T) {
-			listener, connected := listenForConnections(t)
+			listener, saved, connected := listenForConnections(t, database)
 			store := t.TempDir()
 			id := "01234567-89ab-4def-8123-456789abcdef"
-			host, port, err := net.SplitHostPort(listener.Addr().String())
-			require.NoError(t, err)
-			portNumber, err := strconv.ParseUint(port, 10, 16)
-			require.NoError(t, err)
-			saved := record{Host: host, Port: uint16(portNumber), Database: database}
 			data, err := json.Marshal(saved)
 			require.NoError(t, err)
 			require.NoError(t, os.WriteFile(filepath.Join(store, id+".json"), data, 0o600))
@@ -111,7 +106,7 @@ func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 	}
 }
 
-func listenForConnections(t *testing.T) (net.Listener, <-chan bool) {
+func listenForConnections(t *testing.T, database string) (net.Listener, record, <-chan bool) {
 	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -120,11 +115,15 @@ func listenForConnections(t *testing.T) (net.Listener, <-chan bool) {
 			t.Error(closeErr)
 		}
 	})
+	host, port, err := net.SplitHostPort(listener.Addr().String())
+	require.NoError(t, err)
+	portNumber, err := strconv.ParseUint(port, 10, 16)
+	require.NoError(t, err)
 	connected := make(chan bool, 1)
 	go func() {
 		connected <- acceptOneConnection(t, listener)
 	}()
-	return listener, connected
+	return listener, record{Host: host, Port: uint16(portNumber), Database: database}, connected
 }
 
 func acceptOneConnection(t *testing.T, listener net.Listener) bool {
