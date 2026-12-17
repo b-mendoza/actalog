@@ -40,6 +40,7 @@
   "jsx-a11y/aria-proptypes": "Oxlint misses a bare aria-label attribute.",
   "jsx-a11y/aria-role": "Oxlint reports valid document header and footer roles.",
   "jsx-a11y/autocomplete-valid": "Oxlint reports empty autocomplete attributes.",
+  "jsx-a11y/control-has-associated-label": "Oxlint misses unlabeled progress bars and reports noninteractive separators.",
   "jsx-a11y/interactive-supports-focus": "Oxlint misses non-focusable progress bars with click handlers.",
   "jsx-a11y/no-interactive-element-to-noninteractive-role": "Oxlint misses table rows with a presentation role.",
   "jsx-a11y/no-noninteractive-element-interactions": "Oxlint reports click handlers on progress bars.",
