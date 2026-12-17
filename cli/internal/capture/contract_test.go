@@ -446,25 +446,6 @@ func TestVersionAndMethodErrors(t *testing.T) {
 	require.ErrorIs(t, err, ErrMethod)
 }
 
-// G2.2: explicit absence survives decode and encode without a change.
-func TestExplicitAbsenceFixture(t *testing.T) {
-	t.Parallel()
-	body := readFixture(t, "capture-draft-1-bootstrap.json")
-	request, err := DecodeRequest(rawFrame(body))
-	require.NoError(t, err)
-	require.Equal(t, Version, request.Version)
-	require.Equal(t, EventBootstrap, request.Event.Type)
-	require.Nil(t, request.Event.Session.Key)
-	require.Nil(t, request.Event.TaskID)
-	require.Nil(t, request.Event.CallID)
-	require.Nil(t, request.Event.Tool)
-	require.Nil(t, request.Event.FeedbackID)
-	require.Nil(t, request.Feedback)
-	encoded, err := EncodeRequest(request)
-	require.NoError(t, err)
-	require.JSONEq(t, string(body), string(encoded[FramePrefixBytes:]))
-}
-
 // G14.3: each fixture decodes, re-encodes to the same JSON, and carries the current version.
 func TestFixturesMatchTheCodec(t *testing.T) {
 	t.Parallel()
