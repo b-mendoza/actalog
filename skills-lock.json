@@ -36,7 +36,7 @@
       "sourceType": "github"
     },
     "domain-modeling": {
-      "commit": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+      "commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
       "computedHash": "0309daaa3e5520b6a1d9c8496bb20284c478748148910730294311ee5690e364",
       "skillPath": "skills/engineering/domain-modeling/SKILL.md",
       "source": "mattpocock/skills",
