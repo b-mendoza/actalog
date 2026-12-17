@@ -254,21 +254,27 @@ func TestHeldRecoveryBoundsControlAndSkipsActionReadiness(t *testing.T) {
 }
 
 // G12.3/G15.4: unsafe existing objects fail closed without touching a target.
-func TestControlObjectsRejectSymlinksAndSpecialFiles(t *testing.T) {
+func TestControlObjectsRejectSymlinks(t *testing.T) {
 	for _, name := range []string{controlName, fenceName, ownerName} {
 		t.Run(name, func(t *testing.T) {
 			dir := runtimeDirectory(t)
 			require.NoError(t, Setup(dir, true))
+			objectPath := filepath.Join(dir, name)
 			target := filepath.Join(filepath.Dir(dir), "sentinel")
-			require.NoError(t, os.WriteFile(target, []byte("unchanged"), 0o600))
-			require.NoError(t, os.Remove(filepath.Join(dir, name)))
-			require.NoError(t, os.Symlink(target, filepath.Join(dir, name)))
+			require.NoError(t, os.Rename(objectPath, target))
+			//nolint:gosec // This target is a fixture-owned sentinel under the private temporary parent.
+			before, err := os.ReadFile(target)
+			require.NoError(t, err)
+			require.NoError(t, os.Symlink(target, objectPath))
+			claim, err := claimLaunch(dir)
+			require.Nil(t, claim)
+			require.ErrorIs(t, err, errUnsafe)
 			result := (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 			require.Equal(t, OutcomeRejected, result.Outcome)
 			//nolint:gosec // This target is a fixture-owned sentinel under the private temporary parent.
 			actual, err := os.ReadFile(target)
 			require.NoError(t, err)
-			require.Equal(t, []byte("unchanged"), actual)
+			require.Equal(t, before, actual)
 		})
 	}
 }
