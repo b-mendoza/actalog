@@ -98,7 +98,7 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), change).Outcome)
 	waitForValue(t, finished)
 	release <- struct{}{}
-	require.NotEqual(t, FeedbackAvailable, waitForValue(t, done).Status)
+	require.Equal(t, FeedbackAbsent, waitForValue(t, done).Status)
 	waitForValue(t, finished)
 	owner.stop(t)
 	// An absent result from a timed-out or failed exchange is not revocation.
