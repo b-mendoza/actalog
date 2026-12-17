@@ -33,7 +33,7 @@ var (
 	failedRuntimeOpenRE = regexp.MustCompile(`^\d+\s+(?:openat\(AT_FDCWD(?:<[^<>]+>)?,\s*|open\()"(/[^"\\<>]+)",\s*O_RDONLY(?:\|O_CLOEXEC)?\)\s+=\s+-1 [A-Z][A-Z0-9_]*(?: \([^)]+\))?$`)
 	pathCallRE          = regexp.MustCompile(`^(\d+)\s+(?:mkdirat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0700|unlinkat\(AT_FDCWD(?:<[^<>]+>)?,\s*"(/[^"\\]+)",\s*0|unlink\("(/[^"\\]+)")\)\s+=\s+0$`)
 	fdCallRE            = regexp.MustCompile(`^(\d+)\s+(?:(close|fsync|fdatasync)\(` + fdArgPat + `\)\s+=\s+0|(ftruncate)\(` + fdArgPat + `,\s*(\d+)\)\s+=\s+0|(pwrite64)\(` + fdArgPat + `,\s*""\.\.\.,\s*(\d+),\s*(\d+)\)\s+=\s+(\d+))$`)
-	writeRE             = regexp.MustCompile(`^\d+\s+write\((?:1<(/[^<>]+)>|(\d+)<\{eventfd-[^<>]+\}>),\s*""\.\.\.,\s*\d+\)\s+=\s+\d+$`)
+	writeRE             = regexp.MustCompile(`^\d+\s+write\((?:1<(/[^<>]+)>|(\d+)<(?:\{eventfd-[^<>]+\}|anon_inode:\[eventfd\])>),\s*""\.\.\.,\s*\d+\)\s+=\s+\d+$`)
 	unfinishedRE        = regexp.MustCompile(`^(\d+)\s+(([a-z][a-z0-9_]*)\(.*) <unfinished \.\.\.>$`)
 	resumedRE           = regexp.MustCompile(`^(\d+)\s+<\.\.\. ([a-z][a-z0-9_]*) resumed>(.*)$`)
 	detachedRE          = regexp.MustCompile(`^(\d+)\s+(?:\?\?\?\((?: <(?:detached|unfinished) \.\.\.>|\)\s+= \?)|<\.\.\. \?\?\? resumed>\)\s+= \?)$`)
