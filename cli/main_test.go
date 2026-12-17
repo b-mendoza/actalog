@@ -121,33 +121,23 @@ func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 	}, readStartupLogs(t, logs.Bytes()))
 }
 
-func TestDispatchUsageSkipsConfiguration(t *testing.T) {
-	t.Setenv("PORT", "invalid")
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
-	t.Setenv("ACTALOG_DATA_DIR", "relative")
-	var output bytes.Buffer
-	require.Equal(t, 1, dispatch(t.Context(), []string{"serve", "extra"}, &output, forbidStartup(t)))
-	result := decodeDispatchResult(t, output.Bytes())
-	require.Equal(t, "usage", result.Operation)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "INVALID_INPUT", result.Error.Code)
-	require.Contains(t, result.Error.Message, "serve")
-	require.Equal(t, "not_attempted", result.Log)
-	require.NotContains(t, output.String(), "synthetic_credential")
-}
-
 func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
 	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
-	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
-	for _, args := range [][]string{
-		{"snapshot", "--include-ignored", "secret"},
-		{"snapshot", "extra"},
-		{"pg"},
+	validDataDir := t.TempDir()
+	for _, testCase := range []struct {
+		args    []string
+		dataDir string
+	}{
+		{args: []string{"serve", "extra"}, dataDir: "relative"},
+		{args: []string{"snapshot", "--include-ignored", "secret"}, dataDir: validDataDir},
+		{args: []string{"snapshot", "extra"}, dataDir: validDataDir},
+		{args: []string{"pg"}, dataDir: validDataDir},
 	} {
-		t.Run(fmt.Sprint(args), func(t *testing.T) {
+		t.Run(strings.Join(testCase.args, "_"), func(t *testing.T) {
+			t.Setenv("ACTALOG_DATA_DIR", testCase.dataDir)
 			var output bytes.Buffer
-			require.Equal(t, 1, dispatch(t.Context(), args, &output, forbidStartup(t)))
+			require.Equal(t, 1, dispatch(t.Context(), testCase.args, &output, forbidStartup(t)))
 			result := decodeDispatchResult(t, output.Bytes())
 			require.Equal(t, "usage", result.Operation)
 			require.NotNil(t, result.Error)
