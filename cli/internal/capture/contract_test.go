@@ -131,30 +131,6 @@ func readFixture(t *testing.T, name string) []byte {
 	return body
 }
 
-// G2.1: only the two methods exist, and each round-trips through the frame codec.
-func TestRequestRoundTrips(t *testing.T) {
-	t.Parallel()
-	event := actionFixture()
-	request := Request{Version: Version, Method: MethodSubmitEvent, Event: &event}
-	frame, err := EncodeRequest(request)
-	require.NoError(t, err)
-	decoded, err := DecodeRequest(frame)
-	require.NoError(t, err)
-	require.Equal(t, request, decoded)
-	streamed, err := ReadRequest(bytes.NewReader(frame))
-	require.NoError(t, err)
-	require.Equal(t, request, streamed)
-
-	feedback := Request{Version: Version, Method: MethodGetFeedback, Feedback: &FeedbackQuery{
-		SessionKey: "native-session", AgentID: "agent-1", TaskID: "task-1", BindingID: "binding-1",
-	}}
-	frame, err = EncodeRequest(feedback)
-	require.NoError(t, err)
-	decoded, err = DecodeRequest(frame)
-	require.NoError(t, err)
-	require.Equal(t, feedback, decoded)
-}
-
 // G2.1: every event type is a submit-event variant. The table must cover every rule.
 func TestLifecycleVariantsRoundTrip(t *testing.T) {
 	t.Parallel()
@@ -656,26 +632,28 @@ func TestReadFailureIsTransportError(t *testing.T) {
 	require.ErrorIs(t, err, ErrTransport)
 }
 
-// G2.3: a stream read takes one frame and leaves the next frame unread.
+// G2.1 and G2.3: a stream read takes one complete request and leaves the next frame unread.
 func TestReadLeavesNextFrame(t *testing.T) {
 	t.Parallel()
-	first := lifecycleEvent(EventSessionEnd)
-	second := lifecycleEvent(EventSessionEnd)
-	second.ID = "e4385625-73ae-4db9-b5ac-b8193d61bc02"
+	event := actionFixture()
+	first := Request{Version: Version, Method: MethodSubmitEvent, Event: &event}
+	second := Request{Version: Version, Method: MethodGetFeedback, Feedback: &FeedbackQuery{
+		SessionKey: "native-session", AgentID: "agent-1", TaskID: "task-1", BindingID: "binding-1",
+	}}
 	var stream bytes.Buffer
-	events := []Event{first, second}
-	for index := range events {
-		frame, err := EncodeRequest(Request{Version: Version, Method: MethodSubmitEvent, Event: &events[index]})
+	requests := []Request{first, second}
+	for index := range requests {
+		frame, err := EncodeRequest(requests[index])
 		require.NoError(t, err)
 		_, err = stream.Write(frame)
 		require.NoError(t, err)
 	}
 	request, err := ReadRequest(&stream)
 	require.NoError(t, err)
-	require.Equal(t, first.ID, request.Event.ID)
+	require.Equal(t, first, request)
 	request, err = ReadRequest(&stream)
 	require.NoError(t, err)
-	require.Equal(t, second.ID, request.Event.ID)
+	require.Equal(t, second, request)
 	_, err = ReadRequest(&stream)
 	require.ErrorIs(t, err, ErrFrame)
 }
