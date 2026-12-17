@@ -468,6 +468,7 @@ func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 		var output bytes.Buffer
 		require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, test.input}, &output, forbidStartup(t)))
 		result := decodeDispatchResult(t, output.Bytes())
+		require.False(t, result.OK)
 		require.Equal(t, "git.rollback", result.Operation)
 		require.NotNil(t, result.Error)
 		require.Equal(t, test.code, result.Error.Code)
