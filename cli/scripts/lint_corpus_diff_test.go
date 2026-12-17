@@ -112,7 +112,8 @@ func runCorpusDiff(t *testing.T, dir string, base string) (stdout string, stderr
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), "go", "tool", "task", "--dir", dir, corpusTaskName) //nolint:gosec // G204: The directory comes from t.TempDir.
 	cmd.Dir = ".."
-	cmd.Env = append(cmd.Environ(), "BASE="+base, "GOWORK=off", "GOFLAGS=", "LC_ALL=C")
+	// Under GitHub Actions, Task writes a failure annotation to stdout. Turn it off so stdout holds only the diff.
+	cmd.Env = append(cmd.Environ(), "BASE="+base, "GITHUB_ACTIONS=false", "GOWORK=off", "GOFLAGS=", "LC_ALL=C")
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf
