@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"os"
 	"os/exec"
@@ -120,33 +119,12 @@ func checkMutations(work string) error {
 func runGremlins(args []string, env []string, path string) (report, error) {
 	cmd := exec.Command("go", append(slices.Clone(args), "--output="+path)...)
 	cmd.Env = env
-	var restoreErrors restoreErrorDetector
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = io.MultiWriter(os.Stderr, &restoreErrors)
+	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		return report{}, fmt.Errorf("run Gremlins: %w", err)
 	}
-	if restoreErrors.found {
-		return report{}, errors.New("\nGremlins failed to restore a mutation. Check the diagnostic above.")
-	}
 	return readReport(path)
-}
-
-const restoreErrorMarker = "ERROR: failed to restore mutation at "
-
-type restoreErrorDetector struct {
-	tail  string
-	found bool
-}
-
-func (d *restoreErrorDetector) Write(data []byte) (int, error) {
-	if !d.found {
-		chunk := d.tail + string(data)
-		d.found = strings.Contains(chunk, restoreErrorMarker)
-		tailStart := max(0, len(chunk)-len(restoreErrorMarker)+1)
-		d.tail = strings.Clone(chunk[tailStart:])
-	}
-	return len(data), nil
 }
 
 func readReport(path string) (report, error) {

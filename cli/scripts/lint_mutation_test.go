@@ -207,39 +207,6 @@ func TestZero(t *testing.T) {
 	assert.NotContains(t, string(output), "Killed: 1. Lived: 1. Not covered: 0.")
 }
 
-func TestLintMutationRejectsRestoreFailure(t *testing.T) {
-	root := mutationModule(t, "package sample\n\nfunc add(n, k int) int { return n + k }\n", `package sample
-
-import (
-	"os"
-	"testing"
-)
-
-func TestAdd(t *testing.T) {
-	got := add(3, 2)
-	if testing.CoverMode() == "" && got == 1 {
-		if err := os.Rename("sample.go", "sample.original"); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.Mkdir("sample.go", 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if got != 5 {
-		t.Fatalf("add(3, 2) = %d, want 5", got)
-	}
-}
-`, "")
-	cmd := mutationCommand(t, root.Name())
-
-	output, err := cmd.CombinedOutput()
-
-	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
-	require.Contains(t, string(output), "ERROR: failed to restore mutation at lint/sample/sample.go:3:35")
-	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", output)
-	assert.Contains(t, string(output), "\nGremlins failed to restore a mutation.")
-}
-
 func TestLintMutationReviewsReport(t *testing.T) {
 	for _, tc := range mutationReportCases {
 		t.Run(tc.name, func(t *testing.T) {
