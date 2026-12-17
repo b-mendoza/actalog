@@ -10,22 +10,11 @@ import { evaluateRuleCases } from "./evaluate-rule.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import { captureFromFiles } from "./recorder.ts";
-import type { PreparedUpstreamSource } from "./sources.ts";
 import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
-import type {
-  AcceptedDifferences,
-  CapturedCase,
-  SourceEntry,
-} from "./types.ts";
+import type { CapturedCase, SourceEntry } from "./types.ts";
 
 interface ParityRunOptions {
-  readonly acceptedDifferences?: AcceptedDifferences;
   readonly onProgress?: (message: string) => void;
-  readonly oxlintBin?: string;
-  readonly prepareSource?: (
-    entry: SourceEntry,
-  ) => Promise<PreparedUpstreamSource>;
-  readonly rules?: readonly EnabledNativeRule[];
 }
 
 const captureAdapterRules = async (
@@ -72,14 +61,11 @@ const getSourceEntry = (
 export const runParityHarness = async (
   options: ParityRunOptions = {},
 ): Promise<ParityReport> => {
-  const allRules = options.rules ?? loadEnabledNativeRules();
+  const allRules = loadEnabledNativeRules();
   const rulesByPlugin = Map.groupBy(allRules, (rule) => rule.plugin);
   const sourcesById = new Map(
     loadSourcesConfig().map((entry) => [entry.id, entry]),
   );
-  const prepareSource =
-    options.prepareSource ??
-    (async (entry: SourceEntry) => prepareUpstreamSource(entry, false));
 
   const capturedByPlugin = new Map<string, number>();
   const findings: ParityFinding[] = [];
@@ -95,7 +81,6 @@ export const runParityHarness = async (
       const result = await evaluateRuleCases(
         rule,
         casesByRule.get(rule.oxlintRuleId) ?? [],
-        options.oxlintBin,
       );
       findings.push(...result.findings);
       if (result.covered) {
@@ -110,7 +95,7 @@ export const runParityHarness = async (
   ): Promise<void> => {
     const sourceEntry = getSourceEntry(sourcesById, adapter.id);
     options.onProgress?.(`[${adapter.id}] ensuring upstream source...`);
-    const preparedSource = await prepareSource(sourceEntry);
+    const preparedSource = await prepareUpstreamSource(sourceEntry, false);
     try {
       const cases = await captureAdapterRules(adapter, rules, {
         onProgress: options.onProgress,
@@ -132,8 +117,7 @@ export const runParityHarness = async (
   }
 
   return evaluateParityResults({
-    acceptedDifferences:
-      options.acceptedDifferences ?? loadAcceptedDifferences(),
+    acceptedDifferences: loadAcceptedDifferences(),
     capturedByPlugin,
     findings,
     uncoveredCount,
