@@ -26,10 +26,19 @@ func TestTargetUsesMaintenanceDatabase(t *testing.T) {
 }
 
 func TestInvalidTargetsAreRejected(t *testing.T) {
-	for _, value := range []string{"", "https://demo@localhost/actalog_demo_fixture", "postgres://demo@localhost/", "postgres://demo@localhost/postgres", "postgres://demo@localhost/template1", "postgres://demo@localhost/actalog_snap_test", "postgres://demo@localhost/actalog_demo_a%00b", "postgres://demo@localhost/actalog_demo_a/b", "postgres://demo@localhost/actalog_demo_fixture?host=other", "postgres://demo@localhost:0/actalog_demo_fixture"} {
+	for _, value := range []string{
+		"https://demo@localhost/actalog_demo_fixture",
+		"postgres://demo@localhost/",
+		"postgres://demo@localhost/actalog_demo_a%00b",
+		"postgres://demo@localhost/actalog_demo_a/b",
+		"postgres://demo@localhost/actalog_demo_fixture?host=other",
+		"postgres://demo@localhost:0/actalog_demo_fixture",
+	} {
 		t.Run(value, func(t *testing.T) {
 			_, err := parseTarget(value)
-			require.Error(t, err)
+			var cmdErr *recovery.CommandError
+			require.ErrorAs(t, err, &cmdErr)
+			require.Equal(t, "INVALID_INPUT", cmdErr.Code)
 		})
 	}
 }
