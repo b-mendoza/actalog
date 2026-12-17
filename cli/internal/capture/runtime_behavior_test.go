@@ -41,7 +41,7 @@ func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 }
 
 // G10.1/G10.2/G10.3: production transport rechecks after the producer has waited.
-func TestFeedbackNonConsumingAndClosureDuringDelivery(t *testing.T) {
+func TestFeedbackRevocationDuringDelivery(t *testing.T) {
 	for _, kind := range []EventType{EventTaskClose, EventKeyRetire, EventSessionEnd, EventBind} {
 		t.Run(string(kind), func(t *testing.T) { feedbackRevocationDuringDelivery(t, kind) })
 	}
@@ -77,12 +77,6 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *task.Durable.Issued.TaskID, BindingID: *task.Durable.Issued.BindingID}
 	first := client.GetFeedback(context.Background(), query)
 	require.Equal(t, FeedbackAvailable, first.Status)
-	waitForValue(t, finished)
-	require.Equal(t, first, client.GetFeedback(context.Background(), query))
-	waitForValue(t, finished)
-	wrong := query
-	wrong.AgentID = "other"
-	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), wrong).Status)
 	waitForValue(t, finished)
 	blocking.Store(true)
 	done := make(chan FeedbackResult, 1)
@@ -185,24 +179,38 @@ func mismatchedPeer(connection *net.UnixConn) (uint32, error) {
 	return uid ^ 1, err
 }
 
-// G5.5: feedback control reads share one descriptor reservation with admission.
-func TestFeedbackControlDescriptorReservation(t *testing.T) {
+// G5.5/G10.1: feedback reads are non-consuming, scoped by agent, and share one control-read reservation.
+func TestFeedbackReadsAndControlReservation(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	held, release := make(chan struct{}), make(chan struct{})
+	finished := make(chan struct{}, MaxConnections)
 	var enabled atomic.Bool
 	var reads atomic.Int32
-	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait, before: func(stage string) error {
-		if stage == "control-read" && enabled.Load() && reads.Add(1) == 1 {
-			close(held)
-			return receiveSignal(release)
-		}
-		return nil
-	}})
+	owner := startInProcessOwner(t, dir, RuntimeOptions{
+		FakeFeedback: true, waits: patientWait, handled: func() { finished <- struct{}{} },
+		before: func(stage string) error {
+			if stage == "control-read" && enabled.Load() && reads.Add(1) == 1 {
+				close(held)
+				return receiveSignal(release)
+			}
+			return nil
+		},
+	})
 	client := Client{Directory: dir, waits: patientWait}
 	start := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, start.Outcome)
+	waitForValue(t, finished)
 	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *start.Durable.Issued.TaskID, BindingID: *start.Durable.Issued.BindingID}
+	first := client.GetFeedback(context.Background(), query)
+	require.Equal(t, FeedbackAvailable, first.Status)
+	waitForValue(t, finished)
+	require.Equal(t, first, client.GetFeedback(context.Background(), query))
+	waitForValue(t, finished)
+	wrong := query
+	wrong.AgentID = "other"
+	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), wrong).Status)
+	waitForValue(t, finished)
 	enabled.Store(true)
 	results := make(chan FeedbackResult, 8)
 	for range 8 {
