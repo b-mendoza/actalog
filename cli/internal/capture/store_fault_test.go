@@ -147,26 +147,30 @@ func changeCompletion(done Event, change string) Event {
 	return done
 }
 
+func seedPerformanceHistory(t *testing.T, store *Store, history int) EventID {
+	t.Helper()
+	var oldest EventID
+	require.NoError(t, store.update(func(state *storeState) error {
+		for i := range history {
+			event := storeEvent(EventMetadata, "native", "main")
+			event.ID = EventID(fmt.Sprintf("%08x-1234-4234-8234-123456789abc", i))
+			if i == 0 {
+				oldest = event.ID
+			}
+			if _, err := state.submit(event, store.random, testTime()); err != nil {
+				return err
+			}
+		}
+		return nil
+	}))
+	return oldest
+}
+
 // G5.5/G7.4: both accepted history and pending capacity fail visibly without eviction.
 func TestStoreCapacity(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
-	// Seed through one real transaction to exercise the production maximum without
-	// thousands of full-image fsyncs. Each row still uses the public acceptance rule.
-	var oldest EventID
-	err := s.update(func(state *storeState) error {
-		for i := range MaxStoreRecords {
-			e := storeEvent(EventMetadata, "native", "main")
-			if i == 0 {
-				oldest = e.ID
-			}
-			if _, submitErr := state.submit(e, s.random, testTime()); submitErr != nil {
-				return submitErr
-			}
-		}
-		return nil
-	})
-	require.NoError(t, err)
+	oldest := seedPerformanceHistory(t, s, MaxStoreRecords)
 	rejected := s.Submit(storeEvent(EventMetadata, "native", "main"))
 	require.Equal(t, GapCapacity, rejected.Gap.Reason)
 	_, found, err := s.Lookup(oldest)
