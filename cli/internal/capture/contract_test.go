@@ -191,19 +191,21 @@ func TestWireRejectsNonObjectBodies(t *testing.T) {
 // G2.4: each outcome keeps its documented members.
 func TestSubmitOutcomesRoundTrip(t *testing.T) {
 	t.Parallel()
-	for _, outcome := range []Outcome{
-		OutcomePending, OutcomeUnknown, OutcomeSpooled, OutcomeRecorded, OutcomeExisting, OutcomeRejected,
-	} {
-		t.Run(string(outcome), func(t *testing.T) {
+	event := actionFixture()
+	durable := &DurableResult{Record: Record{Event: event, RecordedAt: event.Timestamp, Late: false}}
+	gap := &Gap{Reason: GapCapacity, Remedy: RemedyRetry}
+	tests := []SubmitResult{
+		{EventID: event.ID, Outcome: OutcomePending},
+		{EventID: event.ID, Outcome: OutcomeUnknown},
+		{EventID: event.ID, Outcome: OutcomeSpooled},
+		{EventID: event.ID, Outcome: OutcomeRecorded, Durable: durable},
+		{EventID: event.ID, Outcome: OutcomeExisting, Durable: durable},
+		{EventID: event.ID, Outcome: OutcomeRejected, Gap: gap},
+	}
+	for index := range tests {
+		result := tests[index]
+		t.Run(string(result.Outcome), func(t *testing.T) {
 			t.Parallel()
-			event := actionFixture()
-			result := SubmitResult{EventID: event.ID, Outcome: outcome}
-			if outcome == OutcomeRecorded || outcome == OutcomeExisting {
-				result.Durable = &DurableResult{Record: Record{Event: event, RecordedAt: event.Timestamp, Late: false}}
-			}
-			if outcome == OutcomeRejected {
-				result.Gap = &Gap{Reason: GapCapacity, Remedy: RemedyRetry}
-			}
 			response := Response{Version: Version, Method: MethodSubmitEvent, Submit: &result}
 			frame, err := EncodeResponse(response)
 			require.NoError(t, err)
