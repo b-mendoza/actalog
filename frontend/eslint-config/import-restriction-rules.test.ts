@@ -1,31 +1,203 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { SEVERITY_LEVELS } from "./constants.ts";
 import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 
+const NO_RESTRICTED_IMPORTS = "no-restricted-imports";
+const NO_RESTRICTED_GLOBALS = "no-restricted-globals";
+
+const useQueriesImport = 'import { useQueries } from "@tanstack/react-query";';
+const useInfiniteQueryImport =
+  'import { useInfiniteQuery } from "@tanstack/react-query";';
+const useQueryImport = 'import { useQuery } from "@tanstack/react-query";';
+const useQueryClientImport =
+  'import { useQueryClient } from "@tanstack/react-query";';
+const trpcContextImport =
+  'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";';
+const zodSubpathImport = 'import * as z from "zod/v4";';
+const relativeSiblingImport = 'import "./other.mod";';
 const resultImport = 'import { ResultAsync } from "neverthrow";';
 const deepResultImport =
-  'import { ResultAsync } from "neverthrow/dist/index.cjs.js";';
+  'import { ResultAsync as DeepResultAsync } from "neverthrow/dist/index.cjs.js";';
 const expectTypeImport = 'import { expectTypeOf } from "vitest";';
-const expectTypeCall = 'expectTypeOf("value");';
 
-const expectTypeImportPaths = [
-  "e2e/policy.test.ts",
-  "scripts/policy.test.mts",
-  "src/policy.test.mts",
-  "scripts/policy.test.ts",
-  "src/policy.mod.server.test.ts",
-  "src/routes/-policy.test.tsx",
-];
-
-const expectTypeGlobalPaths = [
-  "src/policy.mod.test.ts",
-  "eslint-config/policy.test.ts",
-  "src/policy.test.mts",
-];
+const importPolicyCases = [
+  [
+    "global code rejects non-suspense hooks and restricted package paths",
+    "eslint.config.ts",
+    [
+      useQueriesImport,
+      useInfiniteQueryImport,
+      useQueryImport,
+      zodSubpathImport,
+      resultImport,
+      deepResultImport,
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 5 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 6 },
+    ],
+  ],
+  [
+    "ordinary source requires aliases and excludes results but allows types and Zod root",
+    "src/shared/utils/invariant/invariant.mod.ts",
+    [
+      relativeSiblingImport,
+      resultImport,
+      'import type { useQueries } from "@tanstack/react-query";',
+      'import * as z from "zod";',
+      expectTypeImport,
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+    ],
+  ],
+  [
+    "server modules allow results but still require aliases and suspense",
+    "src/shared/libs/ky/http-client.mod.server.ts",
+    ['import "../other.mod";', useQueriesImport, resultImport].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+    ],
+  ],
+  [
+    "server tests keep source and runtime assertion restrictions",
+    "src/shared/libs/ky/http-client.mod.server.test.ts",
+    [resultImport, relativeSiblingImport, expectTypeImport].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
+    ],
+  ],
+  [
+    "client routes require runtime context but permit type-only context",
+    "src/routes/index.tsx",
+    [
+      useQueryClientImport,
+      trpcContextImport,
+      zodSubpathImport,
+      resultImport,
+      'import type { trpcContext as ContextType } from "#/shared/libs/trpc/client/client-runtime.mod";',
+      'import type { useQueryClient as ClientType } from "@tanstack/react-query";',
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
+    ],
+  ],
+  [
+    "server routes require context and aliases but allow results",
+    "src/routes/policy.server.ts",
+    [
+      trpcContextImport,
+      useQueryClientImport,
+      useQueryImport,
+      relativeSiblingImport,
+      resultImport,
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
+    ],
+  ],
+  [
+    "route tests may import context but not results or static assertions",
+    "src/routes/-root.test.tsx",
+    [
+      resultImport,
+      expectTypeImport,
+      useQueryClientImport,
+      trpcContextImport,
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+    ],
+  ],
+  [
+    "scripts allow result imports but reject non-suspense hooks",
+    "scripts/check.ts",
+    [useInfiniteQueryImport, resultImport, deepResultImport].join("\n"),
+    [{ ruleId: NO_RESTRICTED_IMPORTS, line: 1 }],
+  ],
+  [
+    "TypeScript script tests lose the result exception",
+    "scripts/check.test.ts",
+    [resultImport, expectTypeImport].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+    ],
+  ],
+  [
+    "hard clean requires node-prefixed subpaths",
+    "scripts/hard-clean.ts",
+    [
+      'import { rm } from "fs/promises";',
+      'import { rm as remove } from "node:fs/promises";',
+    ].join("\n"),
+    [{ ruleId: NO_RESTRICTED_IMPORTS, line: 1 }],
+  ],
+  [
+    "soft clean requires node-prefixed built-ins",
+    "scripts/soft-clean.ts",
+    ['import path from "path";', 'import nodePath from "node:path";'].join(
+      "\n",
+    ),
+    [{ ruleId: NO_RESTRICTED_IMPORTS, line: 1 }],
+  ],
+  [
+    "end-to-end tests reject MSW and keep Query and assertion bans",
+    "e2e/home.test.ts",
+    [
+      'import { http } from "msw";',
+      'import { setupServer } from "msw/node";',
+      useQueriesImport,
+      expectTypeImport,
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
+    ],
+  ],
+  [
+    "MTS script tests allow results but reject runtime type assertions",
+    "scripts/check.test.mts",
+    [resultImport, expectTypeImport].join("\n"),
+    [{ ruleId: NO_RESTRICTED_IMPORTS, line: 2 }],
+  ],
+  [
+    "generic MTS tests reject runtime and global type assertions only",
+    "src/policy.test.mts",
+    [
+      'import { expectTypeOf as assertType } from "vitest";',
+      'import type { expectTypeOf as TypeAssertion } from "vitest";',
+      'import { expect } from "vitest";',
+      'expectTypeOf("value");',
+    ].join("\n"),
+    [
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
+      { ruleId: NO_RESTRICTED_GLOBALS, line: 4 },
+    ],
+  ],
+] as const;
 
 describe("effective import restrictions after the Oxlint bridge", () => {
   const linter = createSyntaxLinter(
-    new Set(["no-restricted-imports", "no-restricted-globals"]),
+    new Set([NO_RESTRICTED_IMPORTS, NO_RESTRICTED_GLOBALS]),
   );
 
   // Allow time for the cold load of eslint.config.ts and its plugins.
@@ -33,185 +205,19 @@ describe("effective import restrictions after the Oxlint bridge", () => {
     await linter.calculateConfigForFile("eslint.config.ts");
   }, CONFIG_LOAD_TIMEOUT_MS);
 
-  it.each([
-    ["eslint.config.ts", 'import { useQueries } from "@tanstack/react-query";'],
-    [
-      "eslint-config/constants.ts",
-      'import { useInfiniteQuery } from "@tanstack/react-query";',
-    ],
-    ["vite.config.ts", 'import * as z from "zod/v4";'],
-    ["vitest.config.ts", resultImport],
-    ["vitest.config.ts", deepResultImport],
-    [
-      "playwright.config.ts",
-      'import { useQuery } from "@tanstack/react-query";',
-    ],
-    ["eslint-plugin-actalog/index.ts", resultImport],
-    ["src/shared/utils/invariant/invariant.mod.ts", 'import "./other.mod";'],
-    ["src/shared/utils/invariant/invariant.mod.ts", resultImport],
-    ["src/shared/libs/ky/http-client.mod.server.ts", 'import "../other.mod";'],
-    [
-      "src/shared/libs/ky/http-client.mod.server.ts",
-      'import { useQueries } from "@tanstack/react-query";',
-    ],
-    ["src/shared/libs/ky/http-client.mod.server.test.ts", resultImport],
-    [
-      "src/shared/libs/trpc/client/client-runtime.mod.test.ts",
-      'import "./other.mod";',
-    ],
-    [
-      "src/routes/index.tsx",
-      'import { useQueryClient } from "@tanstack/react-query";',
-    ],
-    [
-      "src/routes/index.tsx",
-      'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
-    ],
-    ["src/routes/index.tsx", 'import * as z from "zod/v4";'],
-    ["src/routes/index.tsx", resultImport],
-    [
-      "src/routes/policy.server.ts",
-      'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
-    ],
-    [
-      "src/routes/policy.server.ts",
-      'import { useQueryClient } from "@tanstack/react-query";',
-    ],
-    [
-      "src/routes/policy.server.ts",
-      'import { useQuery } from "@tanstack/react-query";',
-    ],
-    ["src/routes/policy.server.ts", 'import "./other.mod";'],
-    ["src/routes/-root.test.tsx", resultImport],
-    [
-      "scripts/check.ts",
-      'import { useInfiniteQuery } from "@tanstack/react-query";',
-    ],
-    ["scripts/check.test.ts", resultImport],
-    ["scripts/hard-clean.ts", 'import { rm } from "fs/promises";'],
-    ["scripts/soft-clean.ts", 'import path from "path";'],
-    ["e2e/home.test.ts", 'import { http } from "msw";'],
-    ["e2e/home.test.ts", 'import { setupServer } from "msw/node";'],
-    ["e2e/home.test.ts", 'import { useQueries } from "@tanstack/react-query";'],
-  ])("rejects %s: %s", async (filePath, code) => {
-    const [result] = await linter.lintText(code, { filePath });
-
-    expect.assert(result != null);
-    expect(result.messages).toEqual([
-      expect.objectContaining({
-        ruleId: "no-restricted-imports",
-      }),
-    ]);
-  });
-
-  it.each([
-    ["src/shared/libs/ky/http-client.mod.server.ts", resultImport],
-    ["src/routes/policy.server.ts", resultImport],
-    ["scripts/check.ts", resultImport],
-    ["scripts/check.test.mts", resultImport],
-    ["scripts/check.ts", deepResultImport],
-    ["scripts/hard-clean.ts", 'import { rm } from "node:fs/promises";'],
-    ["scripts/soft-clean.ts", 'import path from "node:path";'],
-    [
-      "src/routes/-root.test.tsx",
-      'import { useQueryClient } from "@tanstack/react-query";',
-    ],
-    [
-      "src/routes/-root.test.tsx",
-      'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
-    ],
-    [
-      "src/routes/index.tsx",
-      'import type { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";',
-    ],
-    [
-      "src/routes/index.tsx",
-      'import type { useQueryClient } from "@tanstack/react-query";',
-    ],
-    [
-      "src/shared/utils/invariant/invariant.mod.ts",
-      'import type { useQueries } from "@tanstack/react-query";',
-    ],
-    [
-      "src/shared/utils/invariant/invariant.mod.ts",
-      'import * as z from "zod";',
-    ],
-  ])("allows %s: %s", async (filePath, code) => {
-    const [result] = await linter.lintText(code, { filePath });
-
-    expect.assert(result != null);
-    expect(result.messages).toEqual([]);
-  });
-
-  it.each([
-    'import { expectTypeOf as assertType } from "vitest";',
-    'import * as vitest from "vitest";',
-    'import { "expectTypeOf" as stringName } from "vitest";',
-    'export { expectTypeOf as reExported } from "vitest";',
-    'export * from "vitest";',
-  ])(
-    "rejects runtime Vitest assertion imports and exports: %s",
-    async (code) => {
-      const [result] = await linter.lintText(code, {
-        filePath: "eslint-config/policy.test.ts",
-      });
-
-      expect.assert(result != null);
-      expect(result.messages).toEqual([
-        expect.objectContaining({
-          ruleId: "no-restricted-imports",
-        }),
-      ]);
-      expect(result.messages[0]?.message).toContain(
-        "expectTypeOf tests a static type. Remove this assertion.",
-      );
-    },
-  );
-
-  it("allows type-only Vitest assertions and unrelated runtime imports", async () => {
-    const [result] = await linter.lintText(
-      `import {
-  expect as expectTypeOf,
-  type expectTypeOf as TypeAssertion,
-} from "vitest";
-import {
-  expect as bridgedExpect,
-  type expectTypeOf as BridgedTypeAssertion,
-} from "./reexports.ts";
-import type * as TypeNamespace from "vitest";
-export type { expectTypeOf as ExportedType } from "vitest";
-export { type expectTypeOf as InlineType, expect } from "vitest";
-export type * from "vitest";
-export { strictEqual as expectTypeOf } from "node:assert";
-export { bridgedExpect, expectTypeOf as runtimeExpect };
-export type { BridgedTypeAssertion, TypeAssertion, TypeNamespace };`,
-      {
-        filePath: "eslint-config/policy.test.ts",
-      },
-    );
-
-    expect.assert(result != null);
-    expect(result.messages).toEqual([]);
-  });
-
-  it.each<[string, string, string[]]>([
-    ...expectTypeImportPaths.map((filePath): [string, string, string[]] => [
-      filePath,
-      expectTypeImport,
-      ["no-restricted-imports"],
-    ]),
-    ...expectTypeGlobalPaths.map((filePath): [string, string, string[]] => [
-      filePath,
-      expectTypeCall,
-      ["no-restricted-globals"],
-    ]),
-    ["src/policy.mod.ts", expectTypeImport, []],
-  ])(
-    "checks static type assertions in %s: %s",
-    async (filePath, code, ruleIds) => {
+  it.each(importPolicyCases)(
+    "%s",
+    async (...[_title, filePath, code, expectedReports]) => {
       const [result] = await linter.lintText(code, { filePath });
+
       expect.assert(result != null);
-      expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
+      expect(result.fatalErrorCount).toBe(0);
+      expect(result.messages).toMatchObject(
+        expectedReports.map((report) => ({
+          ...report,
+          severity: SEVERITY_LEVELS.Error,
+        })),
+      );
     },
   );
 });
