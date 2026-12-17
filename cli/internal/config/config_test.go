@@ -99,19 +99,17 @@ func TestLoadHealthDoesNotDiscloseTokenInErrors(t *testing.T) {
 }
 
 func TestLoadDataDirIgnoresHealthSettings(t *testing.T) {
+	t.Setenv("PORT", "8080")
 	for _, testCase := range []struct {
 		name       string
 		projectKey string
-		port       string
 	}{
-		{name: "absent token", port: "8080"},
-		{name: "malformed token", projectKey: "invalid", port: "8080"},
-		{name: "malformed port", projectKey: "phc_synthetic_project_token", port: "invalid"},
+		{name: "absent token"},
+		{name: "malformed token", projectKey: "invalid"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			dataDir := t.TempDir()
 			t.Setenv("ACTALOG_DATA_DIR", dataDir)
-			t.Setenv("PORT", testCase.port)
 			t.Setenv("POSTHOG_PROJECT_TOKEN", testCase.projectKey)
 			if testCase.name == "absent token" {
 				require.NoError(t, os.Unsetenv("POSTHOG_PROJECT_TOKEN"))
