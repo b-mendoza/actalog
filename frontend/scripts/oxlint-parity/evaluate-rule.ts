@@ -92,23 +92,19 @@ const compareGroup = (
 const evaluateCaseGroup = async (
   rule: EnabledNativeRule,
   group: NonEmptyCapturedCases,
-  context: {
-    readonly isTypeAware: boolean;
-    readonly oxlintBin: string | undefined;
-  },
+  isTypeAware: boolean,
 ): Promise<ReplayResult> => {
   const outcomes = await runOxlintOnGroup({
     cases: group,
     eslintRuleId: rule.eslintRuleId,
-    ...(context.oxlintBin != null && { oxlintBin: context.oxlintBin }),
-    typeAware: context.isTypeAware,
+    typeAware: isTypeAware,
   });
 
   if (outcomes == null) {
     return { covered: false, findings: [] };
   }
 
-  const typedVerdicts = context.isTypeAware
+  const typedVerdicts = isTypeAware
     ? await runTypeAwareEslintGroup({
         cases: group,
         eslintRuleId: rule.eslintRuleId,
@@ -128,7 +124,6 @@ const evaluateCaseGroup = async (
 export const evaluateRuleCases = async (
   rule: EnabledNativeRule,
   rawCases: readonly CapturedCase[],
-  oxlintBin?: string,
 ): Promise<ReplayResult> => {
   const isTypeAware = isTypeAwareEslintRule(rule.eslintRuleId);
   const groups = groupCases(selectReplayCases(rule, rawCases, isTypeAware));
@@ -142,10 +137,11 @@ export const evaluateRuleCases = async (
       const group = groups[currentIndex];
       if (group != null) {
         // oxlint-disable-next-line no-await-in-loop -- Worker pool intentionally processes queued groups sequentially per worker slot.
-        results[currentIndex] = await evaluateCaseGroup(rule, group, {
+        results[currentIndex] = await evaluateCaseGroup(
+          rule,
+          group,
           isTypeAware,
-          oxlintBin,
-        });
+        );
       }
     }
   };
