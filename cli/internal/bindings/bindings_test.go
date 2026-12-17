@@ -44,30 +44,58 @@ func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *te
 func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
 	t.Parallel()
 
+	maxValidID := " " + strings.Repeat("a", 198) + "~"
+
 	for _, testCase := range []struct {
-		name  string
-		value string
-		want  string
+		name           string
+		distinctID     string
+		sessionID      string
+		wantDistinctID string
+		wantSessionID  string
 	}{
-		{name: "first printable character", value: " ", want: " "},
-		{name: "last printable character", value: "~", want: "~"},
-		{name: "maximum length", value: strings.Repeat("a", 200), want: strings.Repeat("a", 200)},
-		{name: "too long", value: strings.Repeat("a", 201)},
-		{name: "control character", value: "id\x1fvalue"},
-		{name: "delete character", value: "id\x7f"},
-		{name: "non ASCII", value: "id-é"},
+		{
+			name:           "valid printable ASCII boundaries and maximum length",
+			distinctID:     maxValidID,
+			sessionID:      "anonymous-session-id",
+			wantDistinctID: maxValidID,
+			wantSessionID:  "anonymous-session-id",
+		},
+		{
+			name:          "too long",
+			distinctID:    strings.Repeat("a", 201),
+			sessionID:     "anonymous-session-id",
+			wantSessionID: "anonymous-session-id",
+		},
+		{
+			name:           "control character",
+			distinctID:     "anonymous-browser-id",
+			sessionID:      "id\x1fvalue",
+			wantDistinctID: "anonymous-browser-id",
+		},
+		{
+			name:          "delete character",
+			distinctID:    "id\x7f",
+			sessionID:     "anonymous-session-id",
+			wantSessionID: "anonymous-session-id",
+		},
+		{
+			name:           "non ASCII",
+			distinctID:     "anonymous-browser-id",
+			sessionID:      "id-é",
+			wantDistinctID: "anonymous-browser-id",
+		},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
 			request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
-			request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.value)
-			request.Header.Set("X-POSTHOG-SESSION-ID", testCase.value)
+			request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.distinctID)
+			request.Header.Set("X-POSTHOG-SESSION-ID", testCase.sessionID)
 			handler := bindings.Inject(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				got, ok := bindings.FromContext(r.Context())
 				assert.True(t, ok)
-				assert.Equal(t, testCase.want, got.PostHogDistinctID)
-				assert.Equal(t, testCase.want, got.PostHogSessionID)
+				assert.Equal(t, testCase.wantDistinctID, got.PostHogDistinctID)
+				assert.Equal(t, testCase.wantSessionID, got.PostHogSessionID)
 				w.WriteHeader(http.StatusCreated)
 			}))
 			response := httptest.NewRecorder()
