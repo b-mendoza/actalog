@@ -168,7 +168,7 @@ func TestDispatchReportsLocalConfigurationFailure(t *testing.T) {
 }
 
 func TestDispatchPostgresCommandsStayLocal(t *testing.T) {
-	t.Setenv("PORT", "invalid")
+	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "invalid_synthetic_credential")
 	t.Setenv("ACTALOG_DATA_DIR", t.TempDir())
 	for _, testCase := range []struct {
