@@ -122,17 +122,24 @@ func listenForConnections(t *testing.T) (net.Listener, <-chan bool) {
 	})
 	connected := make(chan bool, 1)
 	go func() {
-		connection, acceptErr := listener.Accept()
-		if acceptErr != nil {
-			connected <- false
-			return
-		}
-		if closeErr := connection.Close(); closeErr != nil {
-			t.Error(closeErr)
-		}
-		connected <- true
+		connected <- acceptOneConnection(t, listener)
 	}()
 	return listener, connected
+}
+
+func acceptOneConnection(t *testing.T, listener net.Listener) bool {
+	t.Helper()
+	connection, acceptErr := listener.Accept()
+	if acceptErr != nil {
+		if !errors.Is(acceptErr, net.ErrClosed) {
+			t.Error(acceptErr)
+		}
+		return false
+	}
+	if closeErr := connection.Close(); closeErr != nil {
+		t.Error(closeErr)
+	}
+	return true
 }
 
 func TestRecordMustMatchTarget(t *testing.T) {
