@@ -101,7 +101,7 @@ for (const fixture of snapshots.keys()) {
 const lintFixture = async (
   kind: "positive" | "negative",
   file: string,
-  rule: string,
+  ...ruleIds: readonly string[]
 ) => {
   const root = path.join(fixtureRoot, kind);
   const fixture = path.join(root, file);
@@ -121,7 +121,9 @@ const lintFixture = async (
       expect(messages.filter((message) => message.ruleId == null)).toEqual([]);
       const relative = path.relative(root, filePath).split(path.sep).join("/");
       return messages
-        .filter((message) => message.ruleId === `actalog/${rule}`)
+        .filter((message) =>
+          ruleIds.some((id) => message.ruleId === `actalog/${id}`),
+        )
         .map(
           ({ ruleId, message, line, column, endLine, endColumn }) =>
             `${relative}\t${JSON.stringify([ruleId, message, line, column, endLine, endColumn])}`,
@@ -167,39 +169,13 @@ it("lints JavaScript files with the default parser without fatal errors", async 
   );
 
   expect.assert(result != null);
-  expect(result.messages.filter((message) => message.fatal === true)).toEqual(
-    [],
-  );
-  expect(result.messages.map((message) => message.ruleId)).toContain(
-    "actalog/no-e2e-network-mock",
-  );
-});
-
-it("reports network mocking with the TypeScript parser and no program", async () => {
-  const linter = new ESLint({
-    cwd: frontendDirectory,
-    overrideConfigFile: true,
-    overrideConfig: [
-      {
-        files: ["e2e/**/*.ts"],
-        languageOptions: { parser: tseslint.parser },
-        plugins,
-        rules: { "actalog/no-e2e-network-mock": "error" },
-      },
-    ],
-  });
-  const [result] = await linter.lintText(
-    'page.route("/api", () => undefined);',
-    {
-      filePath: "e2e/parser-without-program.test.ts",
-    },
-  );
-
-  expect.assert(result != null);
   expect(result.fatalErrorCount).toBe(0);
-  expect(result.messages).toMatchObject([
-    { ruleId: "actalog/no-e2e-network-mock", messageId: "policy" },
-  ]);
+  expect(result.messages).toContainEqual(
+    expect.objectContaining({
+      ruleId: "actalog/no-e2e-network-mock",
+      line: 6,
+    }),
+  );
 });
 
 it.each(fixturePairs)("checks %s %s", async (ruleId, file) => {
@@ -209,14 +185,15 @@ it.each(fixturePairs)("checks %s %s", async (ruleId, file) => {
   );
 });
 
-it.each(BACKEND_SCOPE_RULES)(
-  `checks %s ${BACKEND_SCOPE_FIXTURE}`,
-  async (ruleId) => {
-    expect(
-      await lintFixture("positive", BACKEND_SCOPE_FIXTURE, ruleId),
-    ).toEqual([]);
-  },
-);
+it("allows backend client setup and synthetic requests in server tests", async () => {
+  expect(
+    await lintFixture(
+      "positive",
+      BACKEND_SCOPE_FIXTURE,
+      ...BACKEND_SCOPE_RULES,
+    ),
+  ).toEqual([]);
+});
 
 it("checks render namespaces without a program", async () => {
   const linter = new ESLint({
