@@ -315,18 +315,10 @@ func TestStoreSeparateBotProcesses(t *testing.T) {
 	}
 }
 
-func TestStoreRetryRedactionAndResponseBound(t *testing.T) {
+func TestStoreRequestAndReceiptBounds(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
 	require.NoError(t, s.SetConsents(Consents{Prompt: true}))
-	e := storeEvent(EventMetadata, "native", "main")
-	e.Data.Class, e.Data.Consents.Prompt, e.Data.Content.Prompt = ClassContent, true, new("original")
-	require.Equal(t, OutcomeRecorded, s.Submit(e).Outcome)
-	e.Data.Content.Prompt, e.Data.Class = nil, ClassMetadata
-	e.Data.Redactions = []Redaction{{Field: FieldPrompt, Action: RedactionRemoved}}
-	restricted := s.Submit(e)
-	require.Equal(t, OutcomeExisting, restricted.Outcome)
-	require.Nil(t, restricted.Durable.Record.Event.Data.Content.Prompt)
 	large := storeEvent(EventTaskStart, "native", "main")
 	large.Data.Class, large.Data.Consents.Prompt, large.Data.Content.Prompt = ClassContent, true, new("")
 	raw, err := json.Marshal(Request{Version: Version, Method: MethodSubmitEvent, Event: &large})
@@ -424,6 +416,14 @@ func TestStoreFirstContentAndPendingBounds(t *testing.T) {
 	require.Equal(t, OutcomeExisting, s.Submit(e).Outcome)
 	e.Data.Class, e.Data.Consents.Prompt, e.Data.Content.Prompt = ClassContent, true, new("third")
 	require.Nil(t, s.Submit(e).Durable.Record.Event.Data.Content.Prompt)
+	redacted := storeEvent(EventMetadata, "native", "main")
+	redacted.Data.Class, redacted.Data.Consents.Prompt, redacted.Data.Content.Prompt = ClassContent, true, new("original")
+	require.Equal(t, OutcomeRecorded, s.Submit(redacted).Outcome)
+	redacted.Data.Content.Prompt, redacted.Data.Class = nil, ClassMetadata
+	redacted.Data.Redactions = []Redaction{{Field: FieldPrompt, Action: RedactionRemoved}}
+	restricted := s.Submit(redacted)
+	require.Equal(t, OutcomeExisting, restricted.Outcome)
+	require.Nil(t, restricted.Durable.Record.Event.Data.Content.Prompt)
 }
 
 // G9.6: injected time is not a session lease; only an explicit end changes liveness.
