@@ -75,8 +75,6 @@ func TestAdmissionEncodedByteLimit(t *testing.T) {
 	require.Len(t, frame, MaxBodyBytes+FramePrefixBytes)
 	reservations := MaxQueuedBytes / len(frame)
 	require.Less(t, reservations, MaxQueuedWork)
-	require.LessOrEqual(t, reservations*len(frame), MaxQueuedBytes)
-	require.Greater(t, (reservations+1)*len(frame), MaxQueuedBytes)
 	for range reservations {
 		event.ID = storeEvent(EventTaskStart, "native", "main").ID
 		ctx, cancel := context.WithCancel(t.Context())
