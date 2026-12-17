@@ -164,14 +164,12 @@ func TestLintMutationRunsGremlinsWithProjectSettings(t *testing.T) {
 }
 
 func TestLintMutationRejectsMissingMutant(t *testing.T) {
-	if os.Geteuid() == 0 {
-		t.Skip("root can write to the locked fixture source")
-	}
 	root := mutationModule(t, sampleSource, mutationSampleTest, reviewedBoundary)
 	mutationWriteFile(t, root, "lint/sample/locked.go", "package sample\n\nfunc zero(n int) bool { return n == 0 }\n")
 	mutationWriteFile(t, root, "lint/sample/locked_test.go", `package sample
 
 import (
+	"errors"
 	"os"
 	"testing"
 )
@@ -180,10 +178,22 @@ func TestZero(t *testing.T) {
 	if !zero(0) {
 		t.Fatal("zero does not match")
 	}
-	if testing.CoverMode() != "" {
-		if err := os.Chmod("locked.go", 0o400); err != nil {
+	if testing.CoverMode() == "" {
+		return
+	}
+	_, err := os.Stat("coverage-ran")
+	if errors.Is(err, os.ErrNotExist) {
+		if err := os.WriteFile("coverage-ran", nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Keep zero callable but exclude it from mutation after the dry run.
+	if err := os.Rename("locked.go", "zero_test.go"); err != nil {
+		t.Fatal(err)
 	}
 }
 `)
@@ -192,7 +202,6 @@ func TestZero(t *testing.T) {
 	output, err := cmd.CombinedOutput()
 
 	require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
-	require.Contains(t, string(output), "failed to apply mutation at lint/sample/locked.go:3:34")
 	assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", output)
 	assert.Contains(t, string(output), "Gremlins report is missing mutations: lint/sample/locked.go:3:34:CONDITIONALS_NEGATION")
 	assert.NotContains(t, string(output), "Killed: 1. Lived: 1. Not covered: 0.")
