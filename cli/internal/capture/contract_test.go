@@ -221,30 +221,6 @@ func TestSubmitOutcomesRoundTrip(t *testing.T) {
 	}
 }
 
-func TestFeedbackResponsesRoundTrip(t *testing.T) {
-	t.Parallel()
-	for _, status := range []FeedbackStatus{FeedbackAbsent, FeedbackAvailable, FeedbackGap} {
-		t.Run(string(status), func(t *testing.T) {
-			t.Parallel()
-			result := FeedbackResult{Status: status}
-			if status == FeedbackAvailable {
-				result.Item = &Feedback{ID: "feedback-1", Binding: FeedbackQuery{
-					SessionKey: "session-1", AgentID: "agent-1", TaskID: "task-1", BindingID: "binding-1",
-				}, Text: "Synthetic feedback"}
-			}
-			if status == FeedbackGap {
-				result.Gap = &Gap{Reason: GapUnavailable, Remedy: RemedySetup}
-			}
-			response := Response{Version: Version, Method: MethodGetFeedback, Feedback: &result}
-			frame, err := EncodeResponse(response)
-			require.NoError(t, err)
-			got, err := DecodeResponse(frame)
-			require.NoError(t, err)
-			require.Equal(t, response, got)
-		})
-	}
-}
-
 // G2.2: the relay returns the issued identifiers with the durable record, for each issuing event.
 func TestIssuedResultMatchesEventType(t *testing.T) {
 	t.Parallel()
@@ -389,24 +365,36 @@ func TestFeedbackStatusMatchesMembers(t *testing.T) {
 	tests := []struct {
 		name   string
 		result FeedbackResult
+		valid  bool
 	}{
-		{"absent-with-item", FeedbackResult{Status: FeedbackAbsent, Item: item}},
-		{"absent-with-gap", FeedbackResult{Status: FeedbackAbsent, Gap: gap}},
-		{"available-without-item", FeedbackResult{Status: FeedbackAvailable}},
-		{"available-with-gap", FeedbackResult{Status: FeedbackAvailable, Item: item, Gap: gap}},
-		{"gap-without-gap", FeedbackResult{Status: FeedbackGap}},
-		{"gap-with-item", FeedbackResult{Status: FeedbackGap, Item: item, Gap: gap}},
-		{"empty-text", FeedbackResult{Status: FeedbackAvailable, Item: &Feedback{ID: "feedback-1", Binding: item.Binding}}},
+		{string(FeedbackAbsent), FeedbackResult{Status: FeedbackAbsent}, true},
+		{string(FeedbackAvailable), FeedbackResult{Status: FeedbackAvailable, Item: item}, true},
+		{string(FeedbackGap), FeedbackResult{Status: FeedbackGap, Gap: gap}, true},
+		{"absent-with-item", FeedbackResult{Status: FeedbackAbsent, Item: item}, false},
+		{"absent-with-gap", FeedbackResult{Status: FeedbackAbsent, Gap: gap}, false},
+		{"available-without-item", FeedbackResult{Status: FeedbackAvailable}, false},
+		{"available-with-gap", FeedbackResult{Status: FeedbackAvailable, Item: item, Gap: gap}, false},
+		{"gap-without-gap", FeedbackResult{Status: FeedbackGap}, false},
+		{"gap-with-item", FeedbackResult{Status: FeedbackGap, Item: item, Gap: gap}, false},
+		{"empty-text", FeedbackResult{Status: FeedbackAvailable, Item: &Feedback{ID: "feedback-1", Binding: item.Binding}}, false},
 		{"partial-binding", FeedbackResult{Status: FeedbackAvailable, Item: &Feedback{
 			ID: "feedback-1", Text: "Synthetic feedback", Binding: partialBinding,
-		}}},
-		{"unknown-status", FeedbackResult{Status: "pending"}},
+		}}, false},
+		{"unknown-status", FeedbackResult{Status: "pending"}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := EncodeResponse(Response{Version: Version, Method: MethodGetFeedback, Feedback: &tc.result})
-			require.ErrorIs(t, err, ErrSchema)
+			response := Response{Version: Version, Method: MethodGetFeedback, Feedback: &tc.result}
+			frame, err := EncodeResponse(response)
+			if !tc.valid {
+				require.ErrorIs(t, err, ErrSchema)
+				return
+			}
+			require.NoError(t, err)
+			got, err := DecodeResponse(frame)
+			require.NoError(t, err)
+			require.Equal(t, response, got)
 		})
 	}
 }
