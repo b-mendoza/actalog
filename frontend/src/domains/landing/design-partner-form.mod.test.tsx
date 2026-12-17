@@ -109,7 +109,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
     email: "private-partner@company.test",
     form: "design_partner",
     framework: "PrivatePartnerFramework",
-    companyWebsite: "bot",
+    companyWebsite: "",
     incident: "Private partner incident: deleted the payroll table.",
   };
   const { user } = renderComponent(
@@ -123,10 +123,6 @@ test("pending design-partner edits cannot change the saved values", async () => 
   await user.type(email, input.email);
   await user.type(framework, ` ${input.framework} `);
   await user.type(incident, ` ${input.incident} `);
-  await user.type(
-    screen.getByLabelText("Leave this field empty"),
-    input.companyWebsite,
-  );
   const form = screen.getByRole("form", { name: "Help shape it" });
   expect.assert(form instanceof HTMLFormElement);
   act(() => {
@@ -191,94 +187,115 @@ test("pending design-partner edits cannot change the saved values", async () => 
   ).toHaveLength(1);
 });
 
-test("the design-partner honeypot stays out of the accessibility tree and tab order", () => {
-  renderComponent(
+test("design-partner failures report each category and allow a successful retry", async () => {
+  const serverResponse = Promise.withResolvers<EarlyAccessResult>();
+  const request = vi
+    .mocked(requestEarlyAccess)
+    .mockResolvedValueOnce({ reason: "invalid", stored: false })
+    .mockReturnValueOnce(serverResponse.promise)
+    .mockResolvedValueOnce({ reason: "network", stored: false })
+    .mockResolvedValueOnce({ stored: true });
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const bot: EarlyAccessInput = {
+    email: "name@company.com",
+    form: "design_partner",
+    framework: "Claude Code",
+    companyWebsite: "bot",
+    incident: "The agent dropped a staging table.",
+  };
+  const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
+  const saveError =
+    "We could not save that. Try again, or reach us on X or LinkedIn.";
+  const { user } = renderComponent(
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
-
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
   ).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Leave this field empty")).toHaveAttribute(
-    "tabindex",
-    "-1",
-  );
-  expect(screen.getByLabelText("Leave this field empty")).toHaveAttribute(
-    "name",
-    "companyWebsite",
-  );
-});
+  const companyWebsite = screen.getByLabelText("Leave this field empty");
+  expect(companyWebsite).toHaveAttribute("tabindex", "-1");
 
-test.each([
-  { reason: "invalid", errorType: "validation" },
-  { reason: "server", errorType: "server" },
-  { reason: "network", errorType: "network" },
-] as const)(
-  "a $reason design-partner failure remains visible during retry",
-  async ({ reason, errorType }) => {
-    const response = Promise.withResolvers<EarlyAccessResult>();
-    vi.mocked(requestEarlyAccess)
-      .mockResolvedValueOnce({ reason, stored: false })
-      .mockReturnValueOnce(response.promise);
-    const capture = vi
-      .spyOn(posthog, "capture")
-      .mockImplementation(vi.fn<typeof posthog.capture>());
-    const input: EarlyAccessInput = {
-      email: "name@company.com",
-      form: "design_partner",
-      framework: "Claude Code",
-      companyWebsite: "",
-      incident: "The agent dropped a staging table.",
-    };
-    const { user } = renderComponent(
-      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
-    );
-    const email = screen.getByRole("textbox", { name: "Email (required)" });
-    await user.type(email, input.email);
-    await user.type(
-      screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
-      input.framework,
-    );
-    await user.type(
-      screen.getByRole("textbox", {
-        name: "What was the last agent mistake that cost you time? (required)",
-      }),
-      input.incident,
-    );
-    const submit = screen.getByRole("button", {
-      name: "Talk about your last incident",
-    });
-    await user.click(submit);
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const submit = screen.getByRole("button", {
+    name: "Talk about your last incident",
+  });
+  await user.type(email, bot.email);
+  await user.type(
+    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+    bot.framework,
+  );
+  await user.type(
+    screen.getByRole("textbox", {
+      name: "What was the last agent mistake that cost you time? (required)",
+    }),
+    bot.incident,
+  );
+  await user.type(companyWebsite, bot.companyWebsite);
+
+  async function expectRecoverableFailure(errorTypes: readonly string[]) {
+    expect(screen.getByRole("status")).toHaveTextContent(saveError);
     expect(email).not.toHaveAttribute("readonly");
     expect(submit).toHaveAttribute("aria-disabled", "false");
-    expect(capture).toHaveBeenCalledWith("form_error", {
-      error_type: errorType,
-      form: "design_partner",
-    });
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveFocus();
-    });
-    await user.click(submit);
-    expect(submit).toHaveTextContent("Sending…");
-    expect(submit).toHaveAttribute("aria-disabled", "true");
-    expect(email).toHaveAttribute("readonly");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "We could not save that. Try again, or reach us on X or LinkedIn.",
+    expect(
+      capture.mock.calls.filter(([name]) => name === "form_error"),
+    ).toStrictEqual(
+      errorTypes.map((errorType) => [
+        "form_error",
+        { error_type: errorType, form: "design_partner" },
+      ]),
     );
     expect(capture).not.toHaveBeenCalledWith(
       "form_submitted",
       expect.anything(),
     );
-    await act(async () => {
-      response.resolve({ stored: true });
-      await response.promise;
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveFocus();
     });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Thanks. We stored this on the early access list.",
-    );
-    expect(vi.mocked(requestEarlyAccess).mock.calls).toStrictEqual([
-      [input],
-      [input],
-    ]);
-  },
-);
+  }
+
+  await user.click(submit);
+  expect(request).toHaveBeenCalledExactlyOnceWith(bot);
+  await expectRecoverableFailure(["validation"]);
+
+  await user.clear(companyWebsite);
+  await user.click(submit);
+  expect(request.mock.calls).toStrictEqual([[bot], [clean]]);
+  expect(submit).toHaveTextContent("Sending…");
+  expect(submit).toHaveAttribute("aria-disabled", "true");
+  expect(email).toHaveAttribute("readonly");
+  expect(screen.getByRole("status")).toHaveTextContent(saveError);
+  expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
+
+  await act(async () => {
+    serverResponse.resolve({ reason: "server", stored: false });
+    await serverResponse.promise;
+  });
+  await expectRecoverableFailure(["validation", "server"]);
+
+  await user.click(submit);
+  expect(request.mock.calls).toStrictEqual([[bot], [clean], [clean]]);
+  await expectRecoverableFailure(["validation", "server", "network"]);
+
+  await user.click(submit);
+  expect(request.mock.calls).toStrictEqual([[bot], [clean], [clean], [clean]]);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Thanks. We stored this on the early access list.",
+  );
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "validation", form: "design_partner" }],
+    ["form_error", { error_type: "server", form: "design_partner" }],
+    ["form_error", { error_type: "network", form: "design_partner" }],
+  ]);
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_submitted"),
+  ).toStrictEqual([
+    ["form_submitted", { form: "design_partner", framework: "claude_code" }],
+  ]);
+  await waitFor(() => {
+    expect(screen.getByRole("status")).toHaveFocus();
+  });
+});
