@@ -89,7 +89,6 @@ export const buildErrorRuleEntry = (
 
 export const createFixtureWorkspace = async (options: {
   readonly cases: NonEmptyCapturedCases;
-  readonly compilerOptions?: Readonly<Record<string, unknown>>;
   readonly parentDirectory?: string;
   readonly prefix: string;
   readonly resolveFixture: (testCase: CapturedCase) => FixtureTarget;
@@ -111,12 +110,7 @@ export const createFixtureWorkspace = async (options: {
       await writeFile(
         tsconfigPath,
         JSON.stringify({
-          compilerOptions: {
-            ...DEFAULT_TYPE_AWARE_COMPILER_OPTIONS,
-            ...options.compilerOptions,
-            allowJs: true,
-            moduleDetection: "force",
-          },
+          compilerOptions: DEFAULT_TYPE_AWARE_COMPILER_OPTIONS,
           include: TYPE_AWARE_PROJECT_INCLUDE,
         }),
         "utf-8",
