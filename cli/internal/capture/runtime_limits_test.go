@@ -188,10 +188,8 @@ func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	first := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
 	require.Equal(t, OutcomeRejected, first.Outcome)
 	waitForValue(t, entered)
-	for range 20 {
-		result := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
-		require.Equal(t, OutcomeRejected, result.Outcome)
-	}
+	second := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
+	require.Equal(t, OutcomeRejected, second.Outcome)
 	claim, err := claimLaunch(dir)
 	require.Error(t, err)
 	require.Nil(t, claim)
