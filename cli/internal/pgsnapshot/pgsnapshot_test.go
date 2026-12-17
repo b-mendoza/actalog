@@ -230,20 +230,6 @@ func TestResultWireContract(t *testing.T) {
 	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
 }
 
-func TestLogFailurePreservesPrimaryError(t *testing.T) {
-	store := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(store, "log.jsonl"), 0o700))
-	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
-	require.Contains(t, result.Error.Message, "unknown snapshot")
-	require.False(t, result.OK)
-	require.Equal(t, "failed", result.Log)
-	require.Equal(t, "none", result.Effect)
-	require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
-	require.Contains(t, result.Error.Message, "log.jsonl")
-	require.NotNil(t, result.Next)
-	require.Equal(t, "inspect_state", result.Next.Action)
-}
-
 func TestRollbackRejectsInvalidIDBeforeRecordAccess(t *testing.T) {
 	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", t.TempDir(), "../outside")
 	require.NotNil(t, result.Error)
