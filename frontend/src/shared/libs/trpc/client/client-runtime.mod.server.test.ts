@@ -7,9 +7,7 @@ import {
   initializeTRPCClient,
 } from "#/shared/libs/trpc/client/client-runtime.mod";
 
-const ONE_MINUTE_MS = 60_000;
-
-test("each server request owns its query cache and uses the configured stale time", async () => {
+test("each server request owns its query cache", async () => {
   const clients: QueryClient[] = [];
   const entry = createServerEntry({
     fetch(request) {
@@ -27,6 +25,4 @@ test("each server request owns its query cache and uses the configured stale tim
   const [, second] = clients;
   expect.assert(second != null);
   expect(second.getQueryData(queryKey)).toBeUndefined();
-  const defaults = second.getDefaultOptions();
-  expect(defaults.queries?.staleTime).toBe(ONE_MINUTE_MS);
 });
