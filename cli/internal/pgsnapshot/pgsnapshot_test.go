@@ -163,9 +163,12 @@ func TestRecordMustMatchTarget(t *testing.T) {
 }
 
 func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
+	listener, _, connected := listenForConnections(t, "actalog_demo_fixture")
 	store := filepath.Join(t.TempDir(), "data", "postgres")
-	result := Rollback(t.Context(), "postgres://demo@localhost:1/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
-	require.Contains(t, result.Error.Message, "unknown snapshot")
+	result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/actalog_demo_fixture?sslmode=disable", store, "01234567-89ab-4def-8123-456789abcdef")
+
+	require.NoError(t, listener.Close())
+	require.False(t, <-connected, "unknown snapshot must not connect to Postgres")
 	require.Equal(t, "none", result.Effect)
 	//nolint:gosec // Read only a record or log in the temporary test store.
 	data, err := os.ReadFile(filepath.Join(store, "log.jsonl"))
