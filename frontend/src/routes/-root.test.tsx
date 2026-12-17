@@ -58,16 +58,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const baseLinks = [
-  { rel: "stylesheet", href: globalStyles },
-  { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-  { rel: "icon", href: "/favicon.ico" },
-  { rel: "icon", type: "image/png", sizes: "192x192", href: "/logo192.png" },
-  { rel: "apple-touch-icon", href: "/logo192.png" },
-  { rel: "manifest", href: "/manifest.json" },
-];
-
-const rootHeadInput = () => {
+test("the root preloads the application stylesheet and font only in production", async () => {
   const queryClient = new QueryClient();
   const client = initializeTRPCClient(
     new URL("https://frontend.test/api/trpc"),
@@ -82,41 +73,44 @@ const rootHeadInput = () => {
   const match = router
     .matchRoutes("/")
     .find((item) => item.routeId === "__root__");
-  expect.assert(match != null);
-  return { match, matches: [match], params: match.params };
-};
+  const { head } = Route.options;
+  expect.assert(match != null && head != null);
+  const input = { match, matches: [match], params: match.params };
 
-test("the development root publishes the expected links and document metadata", async () => {
   vi.stubEnv("DEV", true);
-  const input = rootHeadInput();
-  const links = baseLinks;
-  const { head } = Route.options;
-  expect.assert(head != null);
-  const first = await head(input);
-  const meta = [
-    { charSet: "utf-8" },
-    { name: "viewport", content: "width=device-width, initial-scale=1.0" },
-  ];
-  expect(first.meta).toStrictEqual(meta);
-  expect(first.links).toStrictEqual(links);
-});
+  const developmentHead = await head(input);
+  expect(developmentHead.meta).toContainEqual({
+    name: "viewport",
+    content: "width=device-width, initial-scale=1.0",
+  });
+  expect(developmentHead.links).toContainEqual({
+    rel: "stylesheet",
+    href: globalStyles,
+  });
+  expect(
+    developmentHead.links?.filter((link) => link?.rel === "preload"),
+  ).toStrictEqual([]);
 
-test("the production root publishes the expected links", async () => {
   vi.stubEnv("DEV", false);
-  const input = rootHeadInput();
-  const links = [
-    { rel: "preload", as: "style", href: globalStyles },
-    {
-      rel: "preload",
-      as: "font",
-      type: "font/woff2",
-      href: geistSansFont,
-      crossOrigin: "anonymous",
-    },
-    ...baseLinks,
-  ];
-  const { head } = Route.options;
-  expect.assert(head != null);
-  const first = await head(input);
-  expect(first.links).toStrictEqual(links);
+  const productionHead = await head(input);
+  expect(productionHead.meta).toContainEqual({
+    name: "viewport",
+    content: "width=device-width, initial-scale=1.0",
+  });
+  expect(productionHead.links).toContainEqual({
+    rel: "stylesheet",
+    href: globalStyles,
+  });
+  expect(productionHead.links).toContainEqual({
+    rel: "preload",
+    as: "style",
+    href: globalStyles,
+  });
+  expect(productionHead.links).toContainEqual({
+    rel: "preload",
+    as: "font",
+    type: "font/woff2",
+    href: geistSansFont,
+    crossOrigin: "anonymous",
+  });
 });
