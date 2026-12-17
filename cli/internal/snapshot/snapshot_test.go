@@ -167,6 +167,8 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	require.NoError(t, os.WriteFile(excludes, []byte("private.txt\n"), 0o600))
 	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(t.TempDir(), "gitconfig"))
 	runGit(t, path, "config", "--global", "core.excludesFile", excludes)
+	runGit(t, path, "config", "--unset", "user.name")
+	runGit(t, path, "config", "--unset", "user.email")
 	require.NoError(t, os.WriteFile(filepath.Join(path, "private.txt"), []byte("private\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("ignored\n"), 0o600))
@@ -175,6 +177,7 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	require.Nil(t, result.Error)
 	require.NotNil(t, result.SnapshotID)
 	ref := "refs/actalog/snapshots/" + *result.SnapshotID
+	require.Equal(t, "Actalog <actalog@localhost>", strings.TrimSpace(runGit(t, path, "show", "-s", "--format=%an <%ae>", ref)))
 	bundle := savedBundle(dataDir, *result.SnapshotID)
 	heads := strings.Fields(runGit(t, path, "bundle", "list-heads", bundle, ref))
 	require.Equal(t, []string{strings.TrimSpace(runGit(t, path, "rev-parse", ref)), ref}, heads)
@@ -431,17 +434,6 @@ func TestBundleReportsMissingRemotePrerequisite(t *testing.T) {
 	require.Contains(t, result.Error.Message, head)
 	require.Contains(t, result.Error.Message, "from the remote")
 	require.NoFileExists(t, filepath.Join(other, "file.txt"))
-}
-
-func TestCaptureWorksWithoutUserIdentity(t *testing.T) {
-	path := newTestRepo(t)
-	runGit(t, path, "config", "--unset", "user.name")
-	runGit(t, path, "config", "--unset", "user.email")
-	require.NoError(t, os.WriteFile(filepath.Join(path, "file.txt"), []byte("saved\n"), 0o600))
-	saved := Snapshot(t.Context(), path, t.TempDir())
-	require.True(t, saved.OK, "%+v", saved.Error)
-	ref := "refs/actalog/snapshots/" + *saved.SnapshotID
-	require.Equal(t, "Actalog <actalog@localhost>", strings.TrimSpace(runGit(t, path, "show", "-s", "--format=%an <%ae>", ref)))
 }
 
 func TestLocalRefusalCanRestoreUntrackedFiles(t *testing.T) {
