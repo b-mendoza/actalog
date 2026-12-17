@@ -647,7 +647,6 @@ func TestStructuralBindingAndPrivacyRules(t *testing.T) {
 		{"binding-required", func(e *Event) { e.BindingID = nil }},
 		{"call-required", func(e *Event) { e.CallID = nil }},
 		{"session-required", func(e *Event) { e.Session.Key = nil }},
-		{"unconsented", func(e *Event) { e.Data.Content.Command = new("private") }},
 		{"unknown-phase", func(e *Event) { e.Action.Phase = "guess" }},
 		{"extra-variant", func(e *Event) { e.Bootstrap = &Bootstrap{CooperativeName: "bot-one"} }},
 		{"missing-variant", func(e *Event) { e.Action = nil }},
@@ -716,6 +715,10 @@ func TestDataRules(t *testing.T) {
 	}{
 		{"content-class-without-content", func(e *Event) { e.Data.Class = ClassContent }},
 		{"unknown-class", func(e *Event) { e.Data.Class = "secret" }},
+		{"unconsented-command", func(e *Event) {
+			e.Data.Class = ClassContent
+			e.Data.Content.Command = new("private")
+		}},
 		{"command-with-prompt-consent", func(e *Event) {
 			e.Data.Class = ClassContent
 			e.Data.Consents.Prompt = true
