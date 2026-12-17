@@ -383,6 +383,8 @@ func TestFeedbackStatusMatchesMembers(t *testing.T) {
 	item := &Feedback{ID: "feedback-1", Binding: FeedbackQuery{
 		SessionKey: "session-1", AgentID: "agent-1", TaskID: "task-1", BindingID: "binding-1",
 	}, Text: "Synthetic feedback"}
+	partialBinding := item.Binding
+	partialBinding.BindingID = ""
 	gap := &Gap{Reason: GapUnavailable, Remedy: RemedySetup}
 	tests := []struct {
 		name   string
@@ -396,7 +398,7 @@ func TestFeedbackStatusMatchesMembers(t *testing.T) {
 		{"gap-with-item", FeedbackResult{Status: FeedbackGap, Item: item, Gap: gap}},
 		{"empty-text", FeedbackResult{Status: FeedbackAvailable, Item: &Feedback{ID: "feedback-1", Binding: item.Binding}}},
 		{"partial-binding", FeedbackResult{Status: FeedbackAvailable, Item: &Feedback{
-			ID: "feedback-1", Text: "Synthetic feedback", Binding: FeedbackQuery{SessionKey: "session-1"},
+			ID: "feedback-1", Text: "Synthetic feedback", Binding: partialBinding,
 		}}},
 		{"unknown-status", FeedbackResult{Status: "pending"}},
 	}
