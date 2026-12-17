@@ -26,8 +26,8 @@
   {
     "id": "jsx-a11y-x",
     "repo": "es-tooling/eslint-plugin-jsx-a11y-x",
-    "ref": "refs/tags/v0.2.0",
-    "sha256": "2aaa8fc0eb759cf82de6c8776cfa2c8ce880cf5867d5aa897b638b2b8ff60a30"
+    "ref": "refs/tags/v0.2.1",
+    "sha256": "c9a9442451f42f0f3c3fab07c05ec306b3b21e2ff7c625364314a8ac482c1be5"
   },
   {
     "id": "unicorn",
