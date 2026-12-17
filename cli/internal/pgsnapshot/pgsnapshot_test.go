@@ -139,18 +139,28 @@ func acceptOneConnection(t *testing.T, listener net.Listener) bool {
 }
 
 func TestRecordMustMatchTarget(t *testing.T) {
-	for _, saved := range []record{
-		{Host: "other", Port: 5544, Database: "actalog_demo_fixture"},
-		{Host: "localhost", Port: 5545, Database: "actalog_demo_fixture"},
-		{Host: "localhost", Port: 5544, Database: "other"},
+	for _, tc := range []struct {
+		name   string
+		mutate func(*record)
+	}{
+		{name: "host", mutate: func(r *record) { r.Host = "other" }},
+		{name: "port", mutate: func(r *record) { r.Port++ }},
+		{name: "database", mutate: func(r *record) { r.Database = "actalog_demo_other" }},
 	} {
-		t.Run(fmt.Sprintf("%s-%d-%s", saved.Host, saved.Port, saved.Database), func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
+			listener, saved, connected := listenForConnections(t, "actalog_demo_fixture")
+			tc.mutate(&saved)
 			store := t.TempDir()
 			id := "01234567-89ab-4def-8123-456789abcdef"
 			data, err := json.Marshal(saved)
 			require.NoError(t, err)
 			require.NoError(t, os.WriteFile(filepath.Join(store, id+".json"), data, 0o600))
-			result := Rollback(t.Context(), "postgres://demo@localhost:5544/actalog_demo_fixture?sslmode=disable", store, id)
+
+			result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/actalog_demo_fixture?sslmode=disable", store, id)
+
+			require.NoError(t, listener.Close())
+			require.False(t, <-connected, "a mismatched record must not connect to Postgres")
+			require.False(t, result.OK)
 			require.NotNil(t, result.Error)
 			require.Contains(t, result.Error.Message, "snapshot record does not match")
 			require.Equal(t, "none", result.Effect)
