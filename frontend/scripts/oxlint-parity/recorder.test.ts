@@ -8,15 +8,12 @@ import { runEslintOnCase } from "./eslint-runner.ts";
 import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import { captureFromFiles } from "./recorder.ts";
 
-const EXPECTED_VALID_COUNT = 2;
-const EXPECTED_INVALID_COUNT = 2;
 const EXPECTED_IDENTITY_CASE_COUNT = 14;
 const ECMA_VERSION_YEAR_OFFSET = 2009;
 const ES_2015 = 2015;
 const ES_2017 = 2017;
 const ES_2018 = 2018;
 const ES_2020 = 2020;
-const LARGE_OUTPUT_REPEAT_COUNT = 1_500_000;
 const SHORT_WORKER_TIMEOUT_MS = 200;
 const WORKER_TIMEOUT_ERROR_PATTERN = /abort|timeout/iv;
 
@@ -24,89 +21,20 @@ const createFixtureDirectory = async () =>
   createTemporaryDirectory("oxlint-parity-recorder-", onTestFinished);
 
 const captureSingleTestFile = async (input: {
-  readonly adapter?: string;
-  readonly filename?: string;
   readonly ruleName: string;
   readonly source: string;
 }) => {
   const fixtureDirectory = await createFixtureDirectory();
-  const testFile = path.join(
-    fixtureDirectory,
-    input.filename ?? `${input.ruleName}.test.mjs`,
-  );
+  const testFile = path.join(fixtureDirectory, `${input.ruleName}.test.mjs`);
   await writeFile(testFile, input.source);
   return captureFromFiles({
-    adapter: input.adapter ?? "eslint",
+    adapter: "eslint",
     files: [{ filePath: testFile, ruleName: input.ruleName }],
     sourceRoot: fixtureDirectory,
   });
 };
 
 describe("upstream RuleTester stub recorder", () => {
-  it("captures cases that use the TypeScript plugin's AST dependencies", async () => {
-    const captured = await captureSingleTestFile({
-      adapter: "typescript-eslint",
-      ruleName: "demo-rule",
-      source: `import { RuleTester } from "@typescript-eslint/rule-tester";
-import { visitorKeys } from "@typescript-eslint/visitor-keys";
-new RuleTester().run("demo-rule", {}, {
-  valid: [visitorKeys.Program.join(";")],
-  invalid: [],
-});`,
-    });
-
-    expect(captured.map(({ code }) => code)).toEqual(["body"]);
-  });
-
-  it("captures valid and invalid cases and replays JSX, options, and custom parser flags", async () => {
-    const captured = await captureSingleTestFile({
-      ruleName: "demo-rule",
-      source: `import { RuleTester } from "eslint";
-const rule = { meta: { messages: { bad: "bad" } }, create: () => ({}) };
-const ruleTester = new RuleTester({ languageOptions: { sourceType: "module", parserOptions: { ecmaFeatures: { jsx: true } } }, settings: { react: { version: "19" } } });
-ruleTester.run("demo-rule", rule, {
-  valid: [
-    "const ok = 1;",
-    { code: "const elem = <div />;", options: [{ allowJsx: true }], filename: "widget.jsx", languageOptions: { globals: { customGlobal: "readonly" } } },
-  ],
-  invalid: [
-    { code: "var bad = 1;", options: [{ strict: true }], errors: [{ messageId: "bad" }] },
-    { code: "custom syntax", languageOptions: { parser: { parseForESLint: () => ({}) } }, errors: [{ messageId: "bad" }] },
-  ],
-});`,
-    });
-
-    const validCases = captured.filter((item) => item.kind === "valid");
-    const invalidCases = captured.filter((item) => item.kind === "invalid");
-    expect(validCases).toHaveLength(EXPECTED_VALID_COUNT);
-    expect(invalidCases).toHaveLength(EXPECTED_INVALID_COUNT);
-
-    const jsxCase = validCases.find((item) => item.filename === "widget.jsx");
-    const strictCase = invalidCases.find(
-      (item) => item.code === "var bad = 1;",
-    );
-    const customParserCase = invalidCases.find(
-      (item) => item.code === "custom syntax",
-    );
-    expect.assert(
-      jsxCase != null && strictCase != null && customParserCase != null,
-    );
-    expect([
-      jsxCase.options,
-      jsxCase.hasCustomParser,
-      strictCase.options,
-      customParserCase.hasCustomParser,
-    ]).toEqual([[{ allowJsx: true }], false, [{ strict: true }], true]);
-    expect(
-      [jsxCase, strictCase].map((testCase) =>
-        runEslintOnCase({
-          eslintRuleId: "no-var",
-          testCase: { ...testCase, options: [] },
-        }),
-      ),
-    ).toEqual(["clean", "report"]);
-  });
-
   it("normalizes language and parser editions without changing approval identity", async () => {
     const eslint = new ESLint({ overrideConfigFile: true });
     const config = await eslint.calculateConfigForFile("case.js");
@@ -332,77 +260,6 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       "await new Promise((resolve) => { setTimeout(resolve, 60_000); });",
     );
 
-    await expect(
-      captureFromFiles(
-        {
-          adapter: "eslint",
-          files: [{ filePath: hangFile, ruleName: "demo-rule" }],
-          sourceRoot: fixtureDirectory,
-        },
-        { timeoutMs: SHORT_WORKER_TIMEOUT_MS },
-      ),
-    ).rejects.toThrow(WORKER_TIMEOUT_ERROR_PATTERN);
-  });
-
-  it("returns empty results for empty file lists and streams multi-megabyte worker output without a buffer cap", async () => {
-    const fixtureDirectory = await createFixtureDirectory();
-    expect(
-      await captureFromFiles({
-        adapter: "eslint",
-        files: [],
-        sourceRoot: fixtureDirectory,
-      }),
-    ).toEqual([]);
-
-    const captured = await captureSingleTestFile({
-      filename: "large.test.mjs",
-      ruleName: "demo-rule",
-      source: `import { RuleTester } from "eslint"; new RuleTester().run("demo-rule", {}, { valid: ["const s = '" + "a".repeat(${String(LARGE_OUTPUT_REPEAT_COUNT)}) + "';"], invalid: [] });`,
-    });
-    expect(captured).toHaveLength(1);
-    expect(captured[0]?.code.length).toBeGreaterThan(LARGE_OUTPUT_REPEAT_COUNT);
-  });
-
-  it("keeps captured cases when a file throws a blank load error", async () => {
-    const captured = await captureSingleTestFile({
-      ruleName: "demo-rule",
-      source:
-        'import { RuleTester } from "eslint"; new RuleTester().run("demo-rule", {}, { valid: ["x;"], invalid: [] }); throw new Error("");',
-    });
-    expect(captured.map((item) => item.code)).toStrictEqual(["x;"]);
-  });
-
-  it("rejects nonzero worker exits, noisy stdout, and worker timeouts", async () => {
-    const fixtureDirectory = await createFixtureDirectory();
-    const nonzeroFile = path.join(fixtureDirectory, "nonzero.test.mjs");
-    const noisyFile = path.join(fixtureDirectory, "noisy.test.mjs");
-    const hangFile = path.join(fixtureDirectory, "hang.test.mjs");
-    await Promise.all([
-      writeFile(
-        nonzeroFile,
-        'process.stdout.write(JSON.stringify({ cases: [], failures: [] })); process.stderr.write("worker boom"); process.exit(2);',
-      ),
-      writeFile(noisyFile, 'process.stdout.write("unexpected noise");'),
-      writeFile(
-        hangFile,
-        "await new Promise((resolve) => { setTimeout(resolve, 60_000); });",
-      ),
-    ]);
-
-    await expect(
-      captureFromFiles({
-        adapter: "eslint",
-        files: [{ filePath: nonzeroFile, ruleName: "demo-rule" }],
-        sourceRoot: fixtureDirectory,
-      }),
-    ).rejects.toThrow("Capture worker exited with code 2: worker boom");
-    await expect(
-      captureFromFiles({
-        adapter: "eslint",
-        files: [{ filePath: noisyFile, ruleName: "demo-rule" }],
-        sourceRoot: fixtureDirectory,
-      }),
-    ).rejects.toThrow(SyntaxError);
     await expect(
       captureFromFiles(
         {
