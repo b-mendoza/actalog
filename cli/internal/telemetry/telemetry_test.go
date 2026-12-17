@@ -191,11 +191,12 @@ func TestPostHogClosePreservesClientFailure(t *testing.T) {
 	closeErr := errors.New("close failed")
 	client := &blockedCloseClient{err: closeErr, release: make(chan struct{}), finished: make(chan struct{})}
 	close(client.release)
+	runtime := &Runtime{
+		client: client,
+		logs:   sdklog.NewLoggerProvider(),
+	}
 
-	err := closePostHog(context.Background(), client)
-
-	require.ErrorIs(t, err, closeErr)
-	<-client.finished
+	require.ErrorIs(t, runtime.Shutdown(), closeErr)
 }
 
 type blockedCloseClient struct {
