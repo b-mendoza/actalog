@@ -22,6 +22,8 @@ afterEach(() => {
 });
 
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
+const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
+const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
 
 test("design-partner validation focuses the first error and reports one category per submit", async () => {
   const capture = vi
@@ -44,9 +46,7 @@ test("design-partner validation focuses the first error and reports one category
 
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(
-    expect.stringContaining("Enter an email address."),
-  );
+  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
   expect(framework).toHaveAccessibleDescription(
     "Say which agent or framework you use.",
   );
@@ -65,9 +65,7 @@ test("design-partner validation focuses the first error and reports one category
   await user.type(email, "name@@company.com");
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(
-    expect.stringContaining("That email looks off."),
-  );
+  expect(email).toHaveAccessibleDescription(INVALID_EMAIL_DESCRIPTION);
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "invalid_email",
     form: "design_partner",
