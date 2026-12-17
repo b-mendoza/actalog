@@ -262,6 +262,7 @@ func TestStoreRejectsInvalidBShape(t *testing.T) {
 			case "redactions":
 				event.Data.Redactions = nil
 			case "consent":
+				event.Data.Class = ClassContent
 				event.Data.Content.Command = new("forbidden")
 			}
 			result := store.Submit(event)
