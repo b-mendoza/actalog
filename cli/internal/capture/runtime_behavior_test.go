@@ -40,6 +40,17 @@ func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 	require.Equal(t, OutcomeExisting, client.Submit(context.Background(), start).Outcome)
 }
 
+func TestSubmitReportsDisabledAfterCancellation(t *testing.T) {
+	dir := runtimeDirectory(t)
+	require.NoError(t, Setup(dir, false))
+	client := Client{Directory: dir}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	result := client.Submit(ctx, storeEvent(EventTaskStart, "native", "main"))
+	require.Equal(t, &Gap{Reason: GapDisabled, Remedy: RemedyEnable}, result.Gap)
+}
+
 // G10.1/G10.2/G10.3: production transport rechecks after the producer has waited.
 func TestFeedbackRevocationDuringDelivery(t *testing.T) {
 	for _, kind := range []EventType{EventTaskClose, EventKeyRetire, EventSessionEnd, EventBind} {
