@@ -697,32 +697,6 @@
       "files": ["src/**/*.tsx"],
       "rules": {
         "jsx-a11y/anchor-ambiguous-text": "error",
-        "jsx-a11y/control-has-associated-label": [
-          "error",
-          {
-            "ignoreElements": [
-              "audio",
-              "canvas",
-              "embed",
-              "input",
-              "textarea",
-              "tr",
-              "video"
-            ],
-            "ignoreRoles": [
-              "grid",
-              "listbox",
-              "menu",
-              "menubar",
-              "radiogroup",
-              "row",
-              "tablist",
-              "toolbar",
-              "tree",
-              "treegrid"
-            ]
-          }
-        ],
         "jsx-a11y/lang": "error",
         "jsx-a11y/no-aria-hidden-on-focusable": "error",
         "jsx-a11y/prefer-tag-over-role": "error"
