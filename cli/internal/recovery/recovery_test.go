@@ -18,29 +18,23 @@ func TestInvalidIDsAreRejected(t *testing.T) {
 	require.True(t, ValidID("01234567-89ab-4def-8123-456789abcdef"))
 }
 
-func TestLogFailureReportsCompletedChange(t *testing.T) {
-	store := t.TempDir()
-	require.NoError(t, os.Mkdir(filepath.Join(store, "log.jsonl"), 0o700))
-	result := Finish(store, Result{Operation: "snapshot", Effect: "completed"}, nil)
-	require.NotNil(t, result.Error)
-	require.Contains(t, result.Error.Message, "local log failed")
-	require.Equal(t, "failed", result.Log)
-	require.False(t, result.OK)
-	require.Equal(t, "LOG_FAILED", result.Error.Code)
-	require.Equal(t, "completed", result.Effect)
-}
-
 func TestLogRejectsSymlinkedDataDirectory(t *testing.T) {
 	base := t.TempDir()
 	target := filepath.Join(base, "target")
 	require.NoError(t, os.Mkdir(target, 0o700))
 	dataDir := filepath.Join(base, "data")
 	require.NoError(t, os.Symlink(target, dataDir))
-	result := Finish(filepath.Join(dataDir, "git"), New("git.rollback"), nil)
+	attempt := New("git.rollback")
+	attempt.Effect = "completed"
+
+	result := Finish(filepath.Join(dataDir, "git"), attempt, nil)
+
 	require.False(t, result.OK)
 	require.Equal(t, "failed", result.Log)
+	require.Equal(t, "completed", result.Effect)
 	require.NotNil(t, result.Error)
 	require.Equal(t, "LOG_FAILED", result.Error.Code)
+	require.Contains(t, result.Error.Message, "local log failed")
 	require.NoDirExists(t, filepath.Join(target, "git"))
 }
 
