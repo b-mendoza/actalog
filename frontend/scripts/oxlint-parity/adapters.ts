@@ -91,8 +91,3 @@ export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
     id: "react-hooks",
   },
 ];
-
-export const getAdapterById = (
-  id: PluginAdapterId,
-): PluginAdapterSpec | undefined =>
-  PLUGIN_ADAPTERS.find((adapter) => adapter.id === id);
