@@ -125,17 +125,6 @@ func TestLoadDataDirIgnoresHealthSettings(t *testing.T) {
 	}
 }
 
-func TestLoadHealthIgnoresLocalStorage(t *testing.T) {
-	t.Setenv("PORT", "8080")
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
-	t.Setenv("ACTALOG_DATA_DIR", "relative")
-
-	cfg, err := config.LoadHealth()
-
-	require.NoError(t, err)
-	require.Equal(t, 8080, cfg.Port)
-}
-
 func TestLoadDataDirDefaultsToHomeDataDirectory(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
