@@ -556,10 +556,13 @@ func TestWireRejectsInvalidResponses(t *testing.T) {
 func TestFrameBounds(t *testing.T) {
 	t.Parallel()
 	for _, size := range []uint32{0, MaxBodyBytes + 1} {
-		var header [FramePrefixBytes]byte
-		binary.BigEndian.PutUint32(header[:], size)
-		_, err := ReadRequest(bytes.NewReader(header[:]))
+		var header [FramePrefixBytes + 1]byte
+		binary.BigEndian.PutUint32(header[:FramePrefixBytes], size)
+		header[FramePrefixBytes] = '{'
+		reader := bytes.NewReader(header[:])
+		_, err := ReadRequest(reader)
 		require.ErrorIs(t, err, ErrFrame)
+		require.Equal(t, 1, reader.Len())
 	}
 	for _, frame := range [][]byte{rawFrame(nil), {}, {0, 0}, {0, 0, 0, 1}, {0, 0, 0, 1, '{', '}'}, {0, 0, 0, 2, '{'}} {
 		_, err := DecodeRequest(frame)
