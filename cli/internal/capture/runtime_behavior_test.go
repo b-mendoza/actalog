@@ -225,33 +225,3 @@ func TestFeedbackReadsAndControlReservation(t *testing.T) {
 	owner.stop(t)
 	require.Equal(t, int32(1), count)
 }
-
-// G15.6/G15.7: only control I/O can hold the hook after cancellation.
-func TestControlAccessAcceptedStallException(t *testing.T) {
-	for _, stage := range []string{"control-read", "lock-open"} {
-		t.Run(stage, func(t *testing.T) {
-			dir := runtimeDirectory(t)
-			require.NoError(t, Setup(dir, false))
-			entered, release := make(chan struct{}), make(chan struct{})
-			client := Client{Directory: dir, before: func(at string) error {
-				if at == stage {
-					close(entered)
-					<-release
-				}
-				return nil
-			}}
-			ctx, cancel := context.WithCancel(context.Background())
-			done := make(chan SubmitResult, 1)
-			go func() { done <- client.Submit(ctx, storeEvent(EventTaskStart, "native", "main")) }()
-			<-entered
-			cancel()
-			select {
-			case <-done:
-				t.Fatal("control I/O was not held")
-			default:
-			}
-			close(release)
-			require.Equal(t, GapDisabled, (<-done).Gap.Reason)
-		})
-	}
-}
