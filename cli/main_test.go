@@ -122,19 +122,22 @@ func TestReachabilityLogsResponseWriteFailure(t *testing.T) {
 }
 
 func TestDispatchUsageRejectsUnsupportedSignatures(t *testing.T) {
-	t.Setenv("PORT", "8080")
 	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
 	validDataDir := t.TempDir()
 	for _, testCase := range []struct {
+		suffix  string
 		args    []string
+		port    string
 		dataDir string
 	}{
-		{args: []string{"serve", "extra"}, dataDir: "relative"},
-		{args: []string{"snapshot", "--include-ignored", "secret"}, dataDir: validDataDir},
-		{args: []string{"snapshot", "extra"}, dataDir: validDataDir},
-		{args: []string{"pg"}, dataDir: validDataDir},
+		{suffix: "_invalid_port", args: []string{"serve", "extra"}, port: "invalid", dataDir: validDataDir},
+		{args: []string{"serve", "extra"}, port: "8080", dataDir: "relative"},
+		{args: []string{"snapshot", "--include-ignored", "secret"}, port: "8080", dataDir: validDataDir},
+		{args: []string{"snapshot", "extra"}, port: "8080", dataDir: validDataDir},
+		{args: []string{"pg"}, port: "8080", dataDir: validDataDir},
 	} {
-		t.Run(strings.Join(testCase.args, "_"), func(t *testing.T) {
+		t.Run(strings.Join(testCase.args, "_")+testCase.suffix, func(t *testing.T) {
+			t.Setenv("PORT", testCase.port)
 			t.Setenv("ACTALOG_DATA_DIR", testCase.dataDir)
 			var output bytes.Buffer
 			require.Equal(t, 1, dispatch(t.Context(), testCase.args, &output, forbidStartup(t)))
