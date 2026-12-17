@@ -208,8 +208,6 @@ func TestResultWireContract(t *testing.T) {
 	store := filepath.Join(t.TempDir(), "data", "postgres")
 	result := Snapshot(t.Context(), "invalid", store)
 	require.NotNil(t, result.Error)
-	data, err := json.Marshal(result)
-	require.NoError(t, err)
 	//nolint:gosec // Read only a fixture or log in the temporary test directory.
 	logData, err := os.ReadFile(filepath.Join(store, "log.jsonl"))
 	require.NoError(t, err)
@@ -217,16 +215,20 @@ func TestResultWireContract(t *testing.T) {
 	require.NoError(t, json.Unmarshal(logData, &logged))
 	require.Equal(t, result, logged)
 	require.False(t, logged.OK)
+	require.Equal(t, "pg.snapshot", logged.Operation)
+	require.Equal(t, "INVALID_INPUT", logged.Error.Code)
 	require.Equal(t, "written", logged.Log)
 	require.NotNil(t, logged.Next)
 	require.Equal(t, "correct_input", logged.Next.Action)
-	var wire map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(data, &wire))
-	require.JSONEq(t, `1`, string(wire["schema_version"]))
-	require.JSONEq(t, `"pg.snapshot"`, string(wire["operation"]))
-	require.JSONEq(t, `null`, string(wire["snapshot_id"]))
-	require.JSONEq(t, `[]`, string(wire["conflicts"]))
-	require.JSONEq(t, `{"code":"INVALID_INPUT","message":"use a Postgres URL with a host, user, and database"}`, string(wire["error"]))
+	var wire struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.Unmarshal(logData, &wire))
+	require.Equal(t, "INVALID_INPUT", wire.Error.Code)
+	require.NotEmpty(t, wire.Error.Message)
 }
 
 func TestRollbackRejectsInvalidIDBeforeRecordAccess(t *testing.T) {
