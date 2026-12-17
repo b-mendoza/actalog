@@ -200,7 +200,7 @@ func TestSummary(t *testing.T) {
 		{"open_bad_dir_fd", inOp, `123   openat(99</store>, "probe.db", O_RDWR|O_CLOEXEC) = 8</store/probe.db>` + "\n", reasonDescriptor},
 		{"fsync_nonzero", inOp, "123   fsync(7</store/probe.db>) = 1\n", reasonUnexpected},
 		{"pwrite64_bad_off", inOp, `123   pwrite64(7</store/probe.db>, ""..., 1, 99999999999999999999) = 0` + "\n", reasonNumber},
-		{"pwrite64_bad_ret", inOp, `123   pwrite64(7</store/probe.db>, ""..., 99999999999999999999, 0) = 99999999999999999999` + "\n", reasonNumber},
+		{"pwrite64_bad_ret", inOp, `123   pwrite64(7</store/probe.db>, ""..., 9223372036854775807, 0) = 99999999999999999999` + "\n", reasonNumber},
 		{"marker_bad_mode", freshSetup, "123   faccessat(" + cwd + `, "` + markerRoot + `/sample/begin", R_OK) = -1 ENOTDIR` + "\n", reasonMarker},
 		{"marker_bad_result", freshSetup, "123   faccessat(" + cwd + `, "` + markerRoot + `/sample/begin", F_OK) = 0` + "\n", reasonMarker},
 		{"dup_live_fd", inOp, "123   openat(" + cwd + `, "/store/other.db", O_RDWR|O_CREAT|O_CLOEXEC, 0600) = 7</store/other.db>` + "\n", reasonDescriptor},
