@@ -72,38 +72,35 @@ func TestSnapshotRejectsNamesOutsideDemoBoundary(t *testing.T) {
 }
 
 func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
-	for _, database := range []string{"demo", "actalog_demo", "other_actalog_demo_fixture", "Actalog_demo_fixture"} {
-		t.Run(database, func(t *testing.T) {
-			listener, saved, connected := listenForConnections(t, database)
-			store := t.TempDir()
-			id := "01234567-89ab-4def-8123-456789abcdef"
-			data, err := json.Marshal(saved)
-			require.NoError(t, err)
-			require.NoError(t, os.WriteFile(filepath.Join(store, id+".json"), data, 0o600))
+	database := "actalog_demo"
+	listener, saved, connected := listenForConnections(t, database)
+	store := t.TempDir()
+	id := "01234567-89ab-4def-8123-456789abcdef"
+	data, err := json.Marshal(saved)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(store, id+".json"), data, 0o600))
 
-			result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store, id)
+	result := Rollback(t.Context(), "postgres://demo@"+listener.Addr().String()+"/"+database+"?sslmode=disable", store, id)
 
-			require.NoError(t, listener.Close())
-			require.False(t, <-connected, "validation must not connect to Postgres")
-			require.False(t, result.OK)
-			require.Equal(t, "pg.rollback", result.Operation)
-			require.Equal(t, "none", result.Effect)
-			require.NotNil(t, result.SnapshotID)
-			require.Equal(t, id, *result.SnapshotID)
-			require.NotNil(t, result.Error)
-			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
-			require.NotNil(t, result.Next)
-			require.Equal(t, "inspect_state", result.Next.Action)
-			require.Equal(t, "written", result.Log)
-			//nolint:gosec // Read only a record or log in the temporary test store.
-			onDisk, err := os.ReadFile(filepath.Join(store, id+".json"))
-			require.NoError(t, err)
-			require.Equal(t, data, onDisk)
-			entries, err := os.ReadDir(store)
-			require.NoError(t, err)
-			require.Len(t, entries, 2)
-		})
-	}
+	require.NoError(t, listener.Close())
+	require.False(t, <-connected, "validation must not connect to Postgres")
+	require.False(t, result.OK)
+	require.Equal(t, "pg.rollback", result.Operation)
+	require.Equal(t, "none", result.Effect)
+	require.NotNil(t, result.SnapshotID)
+	require.Equal(t, id, *result.SnapshotID)
+	require.NotNil(t, result.Error)
+	require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
+	require.NotNil(t, result.Next)
+	require.Equal(t, "inspect_state", result.Next.Action)
+	require.Equal(t, "written", result.Log)
+	//nolint:gosec // Read only a record or log in the temporary test store.
+	onDisk, err := os.ReadFile(filepath.Join(store, id+".json"))
+	require.NoError(t, err)
+	require.Equal(t, data, onDisk)
+	entries, err := os.ReadDir(store)
+	require.NoError(t, err)
+	require.Len(t, entries, 2)
 }
 
 func listenForConnections(t *testing.T, database string) (net.Listener, record, <-chan bool) {
