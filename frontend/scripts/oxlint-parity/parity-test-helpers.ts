@@ -19,28 +19,14 @@ import path from "node:path";
 import process from "node:process";
 import { buffer, text } from "node:stream/consumers";
 
-import { expect, vi } from "vitest";
-
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
-import type { ParityReport } from "./comparator.ts";
-import * as comparator from "./comparator.ts";
-import { runParityHarness } from "./engine.ts";
-import { parseEnabledNativeRules } from "./oxlint-config.ts";
-import * as oxlintRunner from "./oxlint-runner.ts";
-import * as recorder from "./recorder.ts";
 import type {
   AcceptedDifferences,
-  CapturedCase,
-  OxlintCaseOutcome,
   PluginAdapterId,
   SourceEntry,
 } from "./types.ts";
 
 const EXECUTABLE_MODE = 0o755;
-const EMPTY_ACCEPTED_DIFFERENCES: AcceptedDifferences = {
-  entries: [],
-  pinnedCounts: {},
-};
 const COMMAND_TIMEOUT_MS = 25_000;
 const PARITY_DIRECTORY = import.meta.dirname;
 const FRONTEND_DIRECTORY = path.resolve(PARITY_DIRECTORY, "../..");
@@ -55,83 +41,9 @@ const PARITY_ISOLATED_DIRECTORIES = [
   "app/node_modules/.bin",
 ] as const;
 
-export type PluginSourceFiles = Readonly<
+type PluginSourceFiles = Readonly<
   Partial<Record<PluginAdapterId, Readonly<Record<string, string>>>>
 >;
-
-interface AsyncSpySnapshot<
-  TValue extends readonly CapturedCase[] | readonly OxlintCaseOutcome[] | null,
-> {
-  readonly calls: readonly unknown[];
-  readonly results: ReadonlyArray<{ readonly type: string }>;
-  readonly settledResults: ReadonlyArray<
-    | { readonly type: "fulfilled"; readonly value: TValue }
-    | { readonly type: "incomplete" | "rejected"; readonly value: unknown }
-  >;
-}
-
-interface CompareSpySnapshot {
-  readonly calls: ReadonlyArray<readonly [CapturedCase, ...unknown[]]>;
-  readonly results: ReadonlyArray<
-    | { readonly type: "incomplete" | "throw"; readonly value: unknown }
-    | { readonly type: "return"; readonly value: boolean }
-  >;
-}
-
-const readFulfilled = <
-  TValue extends readonly CapturedCase[] | readonly OxlintCaseOutcome[] | null,
->(
-  snapshot: AsyncSpySnapshot<TValue>,
-): TValue[] => {
-  expect(snapshot.results).toHaveLength(snapshot.calls.length);
-  expect(snapshot.settledResults).toHaveLength(snapshot.calls.length);
-  for (const result of snapshot.results) {
-    expect.assert(result.type === "return");
-  }
-  return snapshot.settledResults.map((result) => {
-    expect.assert(result.type === "fulfilled");
-    return result.value;
-  });
-};
-
-const readCompared = (snapshot: CompareSpySnapshot): CapturedCase[] => {
-  expect(snapshot.results).toHaveLength(snapshot.calls.length);
-  const compared: CapturedCase[] = [];
-  for (const [index, [testCase]] of snapshot.calls.entries()) {
-    const result = snapshot.results[index];
-    expect.assert(result?.type === "return");
-    if (result.value) {
-      compared.push(testCase);
-    }
-  }
-  return compared;
-};
-
-export const clean = (uncoveredCount: number): ParityReport => ({
-  shouldFail: false,
-  text: `Stale accepted-difference entries: 0\nRules with zero matching-option coverage: ${String(uncoveredCount)}`,
-});
-
-export const observeReplay = () => {
-  const captureSpy = vi.spyOn(recorder, "captureFromFiles");
-  const oxlintSpy = vi.spyOn(oxlintRunner, "runOxlintOnGroup");
-  const canCompareSpy = vi.spyOn(comparator, "canCompareCase");
-
-  return () => {
-    const raw: readonly CapturedCase[] = readFulfilled<readonly CapturedCase[]>(
-      captureSpy.mock,
-    ).flat();
-    const groups = oxlintSpy.mock.calls.map(([input]) => input.cases);
-    const outcomes = readFulfilled<readonly OxlintCaseOutcome[] | null>(
-      oxlintSpy.mock,
-    );
-    const compared: readonly CapturedCase[] = readCompared(canCompareSpy.mock);
-    captureSpy.mockClear();
-    oxlintSpy.mockClear();
-    canCompareSpy.mockClear();
-    return { compared, groups, outcomes, raw };
-  };
-};
 
 export const createTemporaryDirectory = async (
   prefix: string,
@@ -169,31 +81,6 @@ const writeSourceTree = async (
     }),
   );
 };
-
-export const runInProcessParity = async (input: {
-  readonly acceptedDifferences?: AcceptedDifferences;
-  readonly filesByPlugin?: PluginSourceFiles;
-  readonly oxlintBin?: string;
-  readonly rules: Readonly<Record<string, unknown>>;
-  readonly stagingRoot?: string;
-}): Promise<ParityReport> =>
-  runParityHarness({
-    acceptedDifferences:
-      input.acceptedDifferences ?? EMPTY_ACCEPTED_DIFFERENCES,
-    ...(input.oxlintBin != null && { oxlintBin: input.oxlintBin }),
-    prepareSource: async (entry: SourceEntry) => {
-      const parent = input.stagingRoot ?? os.tmpdir();
-      const sourceRoot = await realpath(
-        await mkdtemp(path.join(parent, `oxlint-parity-${entry.id}-`)),
-      );
-      await writeSourceTree(sourceRoot, input.filesByPlugin?.[entry.id] ?? {});
-      return {
-        cleanup: async () => rm(sourceRoot, { force: true, recursive: true }),
-        sourceRoot,
-      };
-    },
-    rules: parseEnabledNativeRules({ rules: input.rules }),
-  });
 
 const writeJsonFile = async (filePath: string, value: unknown): Promise<void> =>
   writeFile(filePath, JSON.stringify(value), "utf-8");
