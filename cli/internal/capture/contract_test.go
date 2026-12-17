@@ -753,7 +753,7 @@ func TestIdentifierAndTimeSyntax(t *testing.T) {
 		{"long-tool", func(e *Event) { e.Tool = new(strings.Repeat("a", maxIdentifierBytes+1)) }},
 		{"leading-dash", func(e *Event) { e.Session.AgentID = "-agent" }},
 		{"non-ascii", func(e *Event) { e.Session.AgentID = "agént" }},
-		{"slash", func(e *Event) { e.TaskID = new(TaskID("../task")) }},
+		{"slash", func(e *Event) { e.TaskID = new(TaskID("task/child")) }},
 		{"event-id-not-uuid", func(e *Event) { e.ID = "event-1" }},
 		{"event-id-uppercase", func(e *Event) { e.ID = EventID(strings.ToUpper(testEventID)) }},
 		{"event-id-braced", func(e *Event) { e.ID = "{" + testEventID + "}" }},
