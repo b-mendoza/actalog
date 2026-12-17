@@ -916,15 +916,26 @@ func TestSnapshotUsesKernelParentOfPivot(t *testing.T) {
 	link := filepath.Join(base, "link")
 	require.NoError(t, os.Symlink("pivot/../out", link))
 
-	result := Snapshot(t.Context(), repo, filepath.Join(link, "data"))
+	store := filepath.Join(link, "new", "data") + "/"
+	result := Snapshot(t.Context(), repo, store)
 	require.True(t, result.OK, "%+v", result.Error)
 	require.Equal(t, "completed", result.Effect)
 	require.Equal(t, "written", result.Log)
 	require.NotNil(t, result.SnapshotID)
-	data := filepath.Join(out, "data")
+	data := filepath.Join(out, "new", "data")
 	require.FileExists(t, savedBundle(data, *result.SnapshotID))
 	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
-	requireAbsent(t, filepath.Join(lexical, "data"))
+	requireAbsent(t, filepath.Join(lexical, "new"))
+
+	runGit(t, repo, "restore", "file.txt")
+	require.Empty(t, runGit(t, repo, "status", "--porcelain=v1"))
+	restored := Rollback(t.Context(), repo, store, *result.SnapshotID)
+	require.True(t, restored.OK, "%+v", restored.Error)
+	require.Equal(t, "completed", restored.Effect)
+	require.Equal(t, "written", restored.Log)
+	require.Equal(t, result.SnapshotID, restored.SnapshotID)
+	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
+	require.Equal(t, []recovery.Result{result, restored}, readResultLog(t, data))
 }
 
 func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
@@ -939,32 +950,4 @@ func TestSnapshotRejectsStoreSymlinkCycle(t *testing.T) {
 	result := Snapshot(t.Context(), repo, filepath.Join(loop, "a", "data"))
 	requireStoreRefusal(t, result)
 	requireAbsent(t, filepath.Join(repo, ".git", "actalog"))
-}
-
-func TestSnapshotUsesStoreBelowExternalLink(t *testing.T) {
-	base := t.TempDir()
-	repo := filepath.Join(base, "repo")
-	newDirtyRecoveryRepoAt(t, repo)
-	realDir := filepath.Join(base, "real")
-	require.NoError(t, os.Mkdir(realDir, 0o700))
-	link := filepath.Join(base, "link")
-	require.NoError(t, os.Symlink("real", link))
-
-	store := filepath.Join(link, "new", "data") + "/"
-	result := Snapshot(t.Context(), repo, store)
-	require.True(t, result.OK, "%+v", result.Error)
-	require.Equal(t, "completed", result.Effect)
-	require.NotNil(t, result.SnapshotID)
-	data := filepath.Join(realDir, "new", "data")
-	require.FileExists(t, savedBundle(data, *result.SnapshotID))
-	require.Equal(t, []recovery.Result{result}, readResultLog(t, data))
-	runGit(t, repo, "restore", "file.txt")
-	require.Empty(t, runGit(t, repo, "status", "--porcelain=v1"))
-	restored := Rollback(t.Context(), repo, store, *result.SnapshotID)
-	require.True(t, restored.OK, "%+v", restored.Error)
-	require.Equal(t, "completed", restored.Effect)
-	require.Equal(t, "written", restored.Log)
-	require.Equal(t, result.SnapshotID, restored.SnapshotID)
-	require.Equal(t, "dirty\n", readFile(t, filepath.Join(repo, "file.txt")))
-	require.Equal(t, []recovery.Result{result, restored}, readResultLog(t, data))
 }
