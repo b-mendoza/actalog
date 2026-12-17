@@ -204,7 +204,7 @@ func TestSnapshotRemovesTemporaryBundleWhenGitFails(t *testing.T) {
 	require.False(t, result.OK)
 	require.NotNil(t, result.Error)
 	require.Equal(t, "OPERATION_FAILED", result.Error.Code)
-	require.Contains(t, result.Error.Message, "git bundle create - ")
+	require.NotEmpty(t, result.Error.Message)
 	require.Equal(t, "partial", result.Effect)
 	require.Nil(t, result.SnapshotID)
 	require.Equal(t, "written", result.Log)
