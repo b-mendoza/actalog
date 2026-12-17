@@ -1,7 +1,6 @@
 package recovery
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"os"
@@ -59,13 +58,9 @@ func TestFinishRetainsCleanupErrorWithCommandError(t *testing.T) {
 	data, err := root.ReadFile("log.jsonl")
 	require.NoError(t, root.Close())
 	require.NoError(t, err)
-	var logged []Result
-	for line := range bytes.SplitSeq(bytes.TrimSpace(data), []byte{'\n'}) {
-		var entry Result
-		require.NoError(t, json.Unmarshal(line, &entry))
-		logged = append(logged, entry)
-	}
-	require.Equal(t, []Result{result}, logged)
+	var logged Result
+	require.NoError(t, json.Unmarshal(data, &logged))
+	require.Equal(t, result, logged)
 }
 
 func TestFinishDoesNotDuplicateRecordedError(t *testing.T) {
