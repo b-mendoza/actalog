@@ -104,58 +104,71 @@ test("saveEarlyAccess sends trimmed design-partner values at the allowed limits"
   ]);
 });
 
-test.each(["waitlist", "design_partner"] as const)(
-  "saveEarlyAccess rejects a filled %s honeypot without sending a request",
-  async (form) => {
-    const bodies: unknown[] = [];
-    server.use(
-      http.post("https://lists.invalid/early-access", async ({ request }) => {
-        bodies.push(await request.json());
-        return HttpResponse.json({ ok: true });
-      }),
-    );
-    const input: EarlyAccessInput =
-      form === "waitlist"
-        ? {
-            email: "name@company.com",
-            form,
-            framework: "",
-            companyWebsite: "https://spam.invalid",
-          }
-        : {
-            email: "name@company.com",
-            form,
-            framework: "Claude Code",
-            companyWebsite: "https://spam.invalid",
-            incident: "A table was dropped.",
-          };
-
-    await expect(
-      saveEarlyAccess(input, "https://lists.invalid/early-access"),
-    ).resolves.toStrictEqual({ reason: "invalid", stored: false });
-    expect(bodies).toStrictEqual([]);
-  },
-);
-
-test("saveEarlyAccess does not trim an invalid padded email into an accepted address", async () => {
-  const bodies: unknown[] = [];
-  server.use(
-    http.post("https://lists.invalid/early-access", async ({ request }) => {
-      bodies.push(await request.json());
-      return HttpResponse.json({ ok: true });
-    }),
-  );
-  const input: EarlyAccessInput = {
-    email: " name@company.com",
-    form: "waitlist",
-    framework: "",
-    companyWebsite: "",
-  };
+test.each<readonly [string, EarlyAccessInput]>([
+  [
+    "saveEarlyAccess rejects a filled waitlist honeypot without sending a request",
+    {
+      email: "name@company.com",
+      form: "waitlist",
+      framework: "",
+      companyWebsite: "https://spam.invalid",
+    },
+  ],
+  [
+    "saveEarlyAccess rejects a filled design_partner honeypot without sending a request",
+    {
+      email: "name@company.com",
+      form: "design_partner",
+      framework: "Claude Code",
+      companyWebsite: "https://spam.invalid",
+      incident: "A table was dropped.",
+    },
+  ],
+  [
+    "saveEarlyAccess does not trim an invalid padded email into an accepted address",
+    {
+      email: " name@company.com",
+      form: "waitlist",
+      framework: "",
+      companyWebsite: "",
+    },
+  ],
+  [
+    "rejects email one character over its limit without a POST",
+    {
+      email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + 1)}.com`,
+      form: "waitlist",
+      framework: "",
+      companyWebsite: "",
+    },
+  ],
+  [
+    "rejects incident one character over its limit without a POST",
+    {
+      email: "name@company.com",
+      form: "design_partner",
+      framework: "Claude Code",
+      companyWebsite: "",
+      incident: "x".repeat(INCIDENT_MAX_LENGTH + 1),
+    },
+  ],
+  [
+    "rejects waitlist framework one character over its limit without a POST",
+    {
+      email: "name@company.com",
+      form: "waitlist",
+      framework: "x".repeat(FRAMEWORK_MAX_LENGTH + 1),
+      companyWebsite: "",
+    },
+  ],
+])("%s", async (_title, input) => {
+  const onPost = vi.fn(() => HttpResponse.json({ ok: true }));
+  server.use(http.post("https://lists.invalid/early-access", onPost));
 
   await expect(
     saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "invalid", stored: false });
-  expect(bodies).toStrictEqual([]);
+  expect(onPost).not.toHaveBeenCalled();
 });
 
 test("saveEarlyAccess reports sink rejection even when unused body cleanup fails", async () => {
@@ -180,4 +193,39 @@ test("saveEarlyAccess reports sink rejection even when unused body cleanup fails
     saveEarlyAccess(input, "https://lists.invalid/early-access"),
   ).resolves.toStrictEqual({ reason: "server", stored: false });
   expect(cancelBody).toHaveBeenCalledOnce();
+});
+
+test("a stalled list sink aborts once and returns network", async () => {
+  const requestStarted = Promise.withResolvers<null>();
+  const responseReady = Promise.withResolvers<null>();
+  const controller = new AbortController();
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  const onPost = vi.fn(async () => {
+    requestStarted.resolve(null);
+    await responseReady.promise;
+    return HttpResponse.json({ ok: true });
+  });
+  server.use(http.post("https://lists.invalid/early-access", onPost));
+  const input: EarlyAccessInput = {
+    email: "name@company.com",
+    form: "waitlist",
+    framework: "Claude Code",
+    companyWebsite: "",
+  };
+
+  try {
+    const result = saveEarlyAccess(input, "https://lists.invalid/early-access");
+
+    await requestStarted.promise;
+    controller.abort(new DOMException("The request timed out", "TimeoutError"));
+    responseReady.resolve(null);
+
+    await expect(result).resolves.toStrictEqual({
+      reason: "network",
+      stored: false,
+    });
+    expect(onPost).toHaveBeenCalledOnce();
+  } finally {
+    responseReady.resolve(null);
+  }
 });
