@@ -8,8 +8,6 @@ import * as z from "zod";
 
 import { SEVERITY_LEVELS } from "./constants.ts";
 import ESLINT_ONLY_RULES from "./eslint-only-rules.json" with { type: "json" };
-import type { EslintOwner } from "./ownership-cases.ts";
-import { distinctRulePairs, eslintOnlyOwners } from "./ownership-cases.ts";
 import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
 import { CONFIG_LOAD_TIMEOUT_MS } from "./syntax-linter.ts";
 
@@ -31,20 +29,109 @@ const oxlintConfigText = readFileSync(
 );
 const oxlintConfig = oxlintConfigSchema.parse(JSON.parse(oxlintConfigText));
 const linter = new ESLint({ cwd: frontendDirectory });
+const ACTIVATION_RULE_IDS = new Set([
+  "unicorn/no-array-callback-reference",
+  "no-misleading-character-class",
+  "unicorn/prefer-regexp-test",
+  "eqeqeq",
+  "import-x/no-absolute-path",
+  "@typescript-eslint/no-mixed-enums",
+  "n/no-path-concat",
+  "jsx-a11y-x/aria-role",
+  "vitest/no-disabled-tests",
+  "vitest/no-focused-tests",
+]);
+const diagnosticLinter = new ESLint({
+  cwd: frontendDirectory,
+  ruleFilter: ({ ruleId }) => ACTIVATION_RULE_IDS.has(ruleId),
+});
 
-const scriptTestCases = [
-  { name: "an ordinary test", options: "", ruleIds: [] },
-  {
-    name: "a skipped test",
-    options: "{ skip: true }, ",
-    ruleIds: ["vitest/no-disabled-tests"],
-  },
-  {
-    name: "a focused test",
-    options: "{ only: true }, ",
-    ruleIds: ["vitest/no-focused-tests"],
-  },
-];
+const distinctRulePairs: Record<string, string> = {
+  // SonarJS also checks RegExp patterns held in constants.
+  "sonarjs/no-control-regex": "no-control-regex",
+  // SonarJS reports fallthrough with a marker inside a case block. Oxlint accepts it.
+  "sonarjs/no-fallthrough": "no-fallthrough",
+  // React checks hook dependency arrays. TanStack checks query keys against query functions.
+  "@tanstack/query/exhaustive-deps": "react/exhaustive-deps",
+  // Unicorn also checks local default exports. The import rule also checks type imports.
+  "unicorn/no-named-default": "import/no-named-default",
+  // Unicorn checks lastIndexOf and some. The type-aware rule also checks RegExp.test calls.
+  "unicorn/prefer-includes": "typescript/prefer-includes",
+  // Unicorn checks iterable copies. The core rule checks calls to Function.apply.
+  "unicorn/prefer-spread": "prefer-spread",
+  // Unicorn needs a known, non-global RegExp. The type-aware rule also checks strings.
+  "unicorn/prefer-regexp-exec": "typescript/prefer-regexp-exec",
+  // React X catches setters in IIFEs. Oxlint follows calls to async functions.
+  "@eslint-react/set-state-in-effect": "react/set-state-in-effect",
+  // React X globals catches property writes that Oxlint assigns to immutability.
+  "@eslint-react/globals": "react/globals",
+  // React X tracks nested writes through spreads. Oxlint tracks direct aliases.
+  "@eslint-react/immutability": "react/immutability",
+  // React X checks repeated initialization. Oxlint checks destructuring in render.
+  "@eslint-react/refs": "react/refs",
+};
+
+const activationCases = [
+  [
+    "the bridge preserves source callback, regex, null, import and enum diagnostics",
+    {
+      filePath: "src/start.ts",
+      code: [
+        "values.list.map(formatValue);",
+        String.raw`const pattern = "[a\u0301]"; new RegExp(pattern, "u");`,
+        'if ("sample".match(/s/u)) run();',
+        "const strict = value === null;",
+        "const loose = value == null;",
+        'export {value} from "/absolute/file";',
+        'enum Filter { Yes = 1, No = "no" }',
+      ].join("\n"),
+      expected: [
+        { ruleId: "unicorn/no-array-callback-reference", line: 1 },
+        { ruleId: "no-misleading-character-class", line: 2 },
+        { ruleId: "unicorn/prefer-regexp-test", line: 3 },
+        { ruleId: "eqeqeq", line: 4 },
+        { ruleId: "import-x/no-absolute-path", line: 6 },
+        { ruleId: "@typescript-eslint/no-mixed-enums", line: 7 },
+      ],
+    },
+  ],
+  [
+    "scripts reject path concatenation with import.meta.dirname",
+    {
+      filePath: "scripts/write-oxlintrc.ts",
+      code: 'export const file = import.meta.dirname + "/file";',
+      expected: [{ ruleId: "n/no-path-concat", line: 1 }],
+    },
+  ],
+  [
+    "TSX source rejects an invalid ARIA role",
+    {
+      filePath: "src/router.tsx",
+      code: 'export const view = <div role="nonsense" />;',
+      expected: [{ ruleId: "jsx-a11y-x/aria-role", line: 1 }],
+    },
+  ],
+  [
+    "script tests reject skip and only options but allow ordinary tests",
+    {
+      filePath: "scripts/oxlint-parity/oxlint-runner.test.ts",
+      code: [
+        'import { expect, it } from "vitest";',
+        'it("runs an ordinary test", () => { expect(value).toBe(true); });',
+        'it("skips a test", { skip: true }, () => { expect(value).toBe(true); });',
+        'it("focuses a test", { only: true }, () => { expect(value).toBe(true); });',
+      ].join("\n"),
+      expected: [
+        { ruleId: "vitest/no-disabled-tests", line: 3 },
+        { ruleId: "vitest/no-focused-tests", line: 4 },
+      ],
+    },
+  ],
+] as const;
+
+const toExpectedErrors = (
+  expected: (typeof activationCases)[number][1]["expected"],
+) => expected.map((report) => ({ ...report, severity: SEVERITY_LEVELS.Error }));
 
 const enabledSeverities: ReadonlySet<unknown> = new Set([
   "warn",
@@ -176,34 +263,16 @@ describe("lint rule ownership", () => {
     CONFIG_LOAD_TIMEOUT_MS,
   );
 
-  it.each<EslintOwner>(eslintOnlyOwners)(
-    "runs %s only in ESLint as %s for %s",
-    async (nativeRule, eslintRule, file) => {
-      expect(await getEslintEnabledRules(file)).toContain(eslintRule);
-      expect(
-        generatedBlocks.some(({ rules }) => Object.hasOwn(rules, nativeRule)),
-      ).toBe(false);
-    },
-  );
-
-  it.each(scriptTestCases)(
-    "reports the expected Vitest diagnostics for $name under scripts",
-    async ({ options, ruleIds }) => {
-      const [result] = await linter.lintText(
-        `import path from "node:path";
-
-import { expect, it } from "vitest";
-
-it("returns the file extension", ${options}() => {
-  expect(path.extname("runner.ts")).toBe(".ts");
-});`,
-        { filePath: "scripts/oxlint-parity/oxlint-runner.test.ts" },
-      );
+  it.for(activationCases)(
+    "%s",
+    { timeout: CONFIG_LOAD_TIMEOUT_MS },
+    async ([, { filePath, code, expected }]) => {
+      const [result] = await diagnosticLinter.lintText(code, { filePath });
 
       expect.assert(result != null);
-      expect(result.messages.map(({ ruleId }) => ruleId)).toEqual(ruleIds);
+      expect(result.fatalErrorCount).toBe(0);
+      expect(result.messages).toMatchObject(toExpectedErrors(expected));
     },
-    CONFIG_LOAD_TIMEOUT_MS,
   );
 
   it("does not enable ESLint-only rules in the generated Oxlint config", () => {
