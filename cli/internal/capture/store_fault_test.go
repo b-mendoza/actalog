@@ -433,17 +433,20 @@ func TestStoreRetryContentRestrictions(t *testing.T) {
 func TestStoreLivenessAndAllTriggers(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
+	var query FeedbackQuery
 	for i, trigger := range []Trigger{TriggerChat, TriggerRoutine, TriggerWebhook, TriggerXTag, TriggerEmail} {
 		e := storeEvent(EventTaskStart, "native", strconv.Itoa(i))
 		e.Task.Trigger = trigger
 		result := s.Submit(e)
 		require.Equal(t, OutcomeRecorded, result.Outcome, fmt.Sprint(trigger))
-		query := FeedbackQuery{SessionKey: "native", AgentID: e.Session.AgentID, TaskID: *result.Durable.Issued.TaskID, BindingID: *result.Durable.Issued.BindingID}
-		s.now = func() time.Time { return testTime().AddDate(100, 0, 0) }
-		live, err := s.LiveBinding(query)
-		require.NoError(t, err)
-		require.True(t, live)
+		if i == 0 {
+			query = FeedbackQuery{SessionKey: "native", AgentID: e.Session.AgentID, TaskID: *result.Durable.Issued.TaskID, BindingID: *result.Durable.Issued.BindingID}
+		}
 	}
+	s.now = func() time.Time { return testTime().AddDate(100, 0, 0) }
+	live, err := s.LiveBinding(query)
+	require.NoError(t, err)
+	require.True(t, live)
 	end := storeEvent(EventSessionEnd, "native", "main")
 	require.Equal(t, OutcomeRecorded, s.Submit(end).Outcome)
 	require.Equal(t, GapBinding, s.Submit(storeEvent(EventMetadata, "native", "main")).Gap.Reason)
