@@ -91,17 +91,8 @@ func TestRollbackRejectsBundleThatResolvesToAnotherFile(t *testing.T) {
 	held := filepath.Join(t.TempDir(), "held.bundle")
 	require.NoError(t, os.Rename(bundle, held))
 	// The link text of a descriptor for an unlinked file is its old path plus
-	// " (deleted)". Put a bundle with the same ref and other contents there.
-	ref := "refs/actalog/snapshots/" + *saved.SnapshotID
-	runGit(t, repo, "update-ref", "-d", ref)
-	runGit(t, repo, "checkout", "--", "file.txt")
-	require.NoError(t, os.WriteFile(file, []byte("link text\n"), 0o600))
-	runGit(t, repo, "stash", "push", "--message", "other")
-	runGit(t, repo, "update-ref", ref, "stash@{0}")
-	runGit(t, repo, "bundle", "create", held+" (deleted)", ref)
-	runGit(t, repo, "update-ref", "-d", ref)
-	runGit(t, repo, "stash", "drop")
-	require.Equal(t, "base\n", readFile(t, file))
+	// " (deleted)". Put a distinct regular file with the bundle bytes there.
+	require.NoError(t, os.WriteFile(held+" (deleted)", []byte(readFile(t, held)), 0o600))
 	//nolint:gosec // Open only the bundle in the temporary test directory.
 	open, err := os.Open(held)
 	require.NoError(t, err)
@@ -123,5 +114,5 @@ func TestRollbackRejectsBundleThatResolvesToAnotherFile(t *testing.T) {
 	require.Equal(t, "written", result.Log)
 	require.Equal(t, []recovery.Result{saved, result}, readResultLog(t, data))
 	require.Equal(t, "held", readFile(t, lock))
-	require.Equal(t, "base\n", readFile(t, file))
+	require.Equal(t, "selected\n", readFile(t, file))
 }
