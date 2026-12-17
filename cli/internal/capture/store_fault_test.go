@@ -296,6 +296,7 @@ func TestStoreSeparateBotProcesses(t *testing.T) {
 	require.NoError(t, json.Unmarshal(bytes.SplitN(secondOut, []byte("\n"), 2)[0], &second))
 	require.Equal(t, OutcomeRecorded, second.Outcome)
 	crossed := boundAction(b, first.Durable.Issued)
+	crossed.Session.RecordID = second.Durable.Issued.SessionRecordID
 	crossedOut, err := storeChild(t, "submit", path, crossed).Output()
 	require.NoError(t, err)
 	var rejected SubmitResult
