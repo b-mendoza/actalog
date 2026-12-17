@@ -107,8 +107,23 @@ func TestStoreMetadataDiskAndFirstWriteWins(t *testing.T) {
 // G9.3/G9.4: a completion may not move to a new binding or start a second completion.
 func TestStoreInvalidCompletions(t *testing.T) {
 	t.Parallel()
-	for _, change := range []string{"call", "binding", "agent", "session", "task", "tool", "record"} {
-		t.Run(change, func(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(*Event)
+	}{
+		{"call", func(done *Event) { done.CallID = new(CallID("other")) }},
+		{"binding", func(done *Event) { done.BindingID = new(BindingID("other")) }},
+		{"agent", func(done *Event) { done.Session.AgentID = "other" }},
+		{"session", func(done *Event) {
+			done.Session.Key, done.Session.NativeID = new(SessionKey("other")), new("other")
+		}},
+		{"task", func(done *Event) { done.TaskID = new(TaskID("other")) }},
+		{"tool", func(done *Event) { done.Tool = new("other") }},
+		{"record", func(done *Event) { done.Session.RecordID = new(RecordID("other")) }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			s := newTestStore(t)
 			start := storeEvent(EventTaskStart, "native", "main")
 			issued := s.Submit(start).Durable.Issued
@@ -119,32 +134,12 @@ func TestStoreInvalidCompletions(t *testing.T) {
 			require.Equal(t, OutcomeRecorded, s.Submit(closeEvent).Outcome)
 			done := begin
 			done.ID, done.Action = EventID(uuid.NewString()), &Action{Phase: ActionComplete}
-			done = changeCompletion(done, change)
+			tc.change(&done)
 			got := s.Submit(done)
 			require.Equal(t, OutcomeRejected, got.Outcome)
 			require.Equal(t, GapBinding, got.Gap.Reason)
 		})
 	}
-}
-
-func changeCompletion(done Event, change string) Event {
-	switch change {
-	case "call":
-		done.CallID = new(CallID("other"))
-	case "binding":
-		done.BindingID = new(BindingID("other"))
-	case "agent":
-		done.Session.AgentID = "other"
-	case "session":
-		done.Session.Key, done.Session.NativeID = new(SessionKey("other")), new("other")
-	case "task":
-		done.TaskID = new(TaskID("other"))
-	case "tool":
-		done.Tool = new("other")
-	case "record":
-		done.Session.RecordID = new(RecordID("other"))
-	}
-	return done
 }
 
 func seedPerformanceHistory(t *testing.T, store *Store, history int) EventID {
