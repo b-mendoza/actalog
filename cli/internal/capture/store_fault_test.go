@@ -330,6 +330,10 @@ func TestStoreRequestAndReceiptBounds(t *testing.T) {
 	result := s.Submit(large)
 	require.Equal(t, OutcomeRejected, result.Outcome)
 	require.Equal(t, GapCapacity, result.Gap.Reason)
+	large.Data.Content.Prompt = new(*large.Data.Content.Prompt + "x")
+	pending := s.SavePending(large)
+	require.Equal(t, OutcomeRejected, pending.Outcome)
+	require.Equal(t, GapCapacity, pending.Gap.Reason)
 }
 
 func TestStoreRejectsCorruptRecordWhenRead(t *testing.T) {
@@ -397,8 +401,8 @@ func TestStoreRebindingRejectsStaleAction(t *testing.T) {
 
 func closeTestStore(t *testing.T, s *Store) { t.Helper(); require.NoError(t, s.Close()) }
 
-// G3.6: optional content remains first-write-wins even with broader consent.
-func TestStoreFirstContentAndPendingBounds(t *testing.T) {
+// G3.6: optional content remains first-write-wins, narrower consent sticks, and explicit redaction removes content.
+func TestStoreRetryContentRestrictions(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
 	require.NoError(t, s.SetConsents(Consents{Prompt: true}))
@@ -407,9 +411,6 @@ func TestStoreFirstContentAndPendingBounds(t *testing.T) {
 	require.Equal(t, OutcomeRecorded, s.Submit(e).Outcome)
 	e.Data.Content.Prompt = new("second")
 	require.Equal(t, "first", *s.Submit(e).Durable.Record.Event.Data.Content.Prompt)
-	tooLarge := storeEvent(EventMetadata, "native", "main")
-	tooLarge.Data.Class, tooLarge.Data.Consents.Prompt, tooLarge.Data.Content.Prompt = ClassContent, true, new(strings.Repeat("x", MaxBodyBytes))
-	require.Equal(t, OutcomeRejected, s.SavePending(tooLarge).Outcome)
 	e.Data.Content.Prompt = nil
 	e.Data.Class = ClassMetadata
 	e.Data.Consents.Prompt = false
