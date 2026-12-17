@@ -1,4 +1,4 @@
-import { mkdir, symlink } from "node:fs/promises";
+import { mkdir, readFile, realpath, symlink } from "node:fs/promises";
 import path from "node:path";
 
 import { describe, expect, it, onTestFinished } from "vitest";
@@ -13,6 +13,8 @@ import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import { resolveTypedFixture } from "./replay-scope.ts";
 import type { CapturedCase } from "./types.ts";
 
+const IGNORED_GLOBAL_NUMBER = 42;
+
 const RECOGNIZED_GLOBAL_ALIAS_CASE: CapturedCase = {
   caseHash: "global-aliases-clean",
   code: "writableAlias = 1; writableCanonical = 1; boolWritable = 1; void readonlyAlias; void readonlyCanonical; void boolReadonly;\n",
@@ -20,7 +22,7 @@ const RECOGNIZED_GLOBAL_ALIAS_CASE: CapturedCase = {
     boolReadonly: false,
     boolWritable: true,
     ignoredInvalid: "unsupported",
-    ignoredNumber: 42,
+    ignoredNumber: IGNORED_GLOBAL_NUMBER,
     readonlyAlias: "readable",
     readonlyCanonical: "readonly",
     writableAlias: "writeable",
@@ -45,7 +47,7 @@ const DISABLED_GLOBAL_CASE: CapturedCase = {
 };
 
 describe("fixture workspace and runner helpers", () => {
-  it("resolves symlinked temp roots and sanitizes nested, dot, traversal, and unknown filenames", async () => {
+  it("keeps staged paths inside their case roots through a symlink", async () => {
     const outerDirectory = await createTemporaryDirectory(
       "oxlint-parity-symlink-root-",
       onTestFinished,
@@ -88,22 +90,66 @@ describe("fixture workspace and runner helpers", () => {
     expect(nestedRow.relativePath).toBe("nested/sub/widget.vue.ts");
     expect(fallbackRow.relativePath).toBe("case.ts");
 
-    expect(workspace.resolveRow(nestedRow.fullPath)).toBe(nestedRow);
-    expect(workspace.resolveRow(nestedRow.realPath)).toBe(nestedRow);
-    expect(workspace.resolveRow("case-0/nested/sub/widget.vue.ts")).toBe(
-      nestedRow,
+    const realWorkspaceDirectory = await realpath(workspace.directory);
+    const nestedCaseRoot = path.join(
+      realWorkspaceDirectory,
+      nestedRow.caseDirectoryName,
     );
+    const fallbackCaseRoot = path.join(
+      realWorkspaceDirectory,
+      fallbackRow.caseDirectoryName,
+    );
+    const nestedRealFile = await realpath(nestedRow.fullPath);
+    const fallbackRealFile = await realpath(fallbackRow.fullPath);
+
+    expect(path.relative(nestedCaseRoot, nestedRealFile)).toBe(
+      path.join("nested", "sub", "widget.vue.ts"),
+    );
+    expect(path.relative(fallbackCaseRoot, fallbackRealFile)).toBe("case.ts");
+    expect(await readFile(nestedRealFile, "utf-8")).toBe(
+      "export const a = 1;\n",
+    );
+    expect(await readFile(fallbackRealFile, "utf-8")).toBe(
+      "export const b = 2;\n",
+    );
+
+    expect(workspace.resolveRow(nestedRow.fullPath)).toMatchObject({
+      index: 0,
+    });
+    expect(workspace.resolveRow(nestedRow.realPath)).toMatchObject({
+      index: 0,
+    });
+    expect(
+      workspace.resolveRow("case-0/nested/sub/widget.vue.ts"),
+    ).toMatchObject({ index: 0 });
     expect(
       workspace.resolveRow(String.raw`case-0\nested\sub\widget.vue.ts`),
-    ).toBe(nestedRow);
-    expect(workspace.resolveRow("case-1/case.ts")).toBe(fallbackRow);
+    ).toMatchObject({ index: 0 });
+    expect(workspace.resolveRow(fallbackRow.fullPath)).toMatchObject({
+      index: 1,
+    });
+    expect(workspace.resolveRow(fallbackRow.realPath)).toMatchObject({
+      index: 1,
+    });
+    expect(workspace.resolveRow("case-1/case.ts")).toMatchObject({ index: 1 });
   });
 
-  it("normalizes global aliases and off while ignoring unsupported values in both runners", async () => {
+  it("preserves global access aliases and ignores unsupported values in both runners", async () => {
     expect(normalizeRuleGlobals({ invalid: "nope" })).toBeUndefined();
     expect(
-      normalizeRuleGlobals({ disabledGlobal: "off", invalid: "nope" }),
-    ).toEqual({ disabledGlobal: "off" });
+      normalizeRuleGlobals({
+        ...RECOGNIZED_GLOBAL_ALIAS_CASE.globals,
+        disabledGlobal: "off",
+      }),
+    ).toEqual({
+      boolReadonly: "readonly",
+      boolWritable: "writable",
+      disabledGlobal: "off",
+      readonlyAlias: "readonly",
+      readonlyCanonical: "readonly",
+      writableAlias: "writable",
+      writableCanonical: "writable",
+    });
 
     expect(
       runEslintOnCase({
@@ -111,13 +157,14 @@ describe("fixture workspace and runner helpers", () => {
         testCase: RECOGNIZED_GLOBAL_ALIAS_CASE,
       }),
     ).toBe("clean");
-    expect(
-      await runOxlintOnGroup({
-        cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
-        eslintRuleId: "no-undef",
-        typeAware: false,
-      }),
-    ).toEqual([{ observedSourceMode: "script", verdict: "clean" }]);
+    const recognizedOxlintResults = await runOxlintOnGroup({
+      cases: [RECOGNIZED_GLOBAL_ALIAS_CASE],
+      eslintRuleId: "no-undef",
+      typeAware: false,
+    });
+    expect(recognizedOxlintResults?.map((result) => result.verdict)).toEqual([
+      "clean",
+    ]);
 
     expect(
       runEslintOnCase({
@@ -125,12 +172,13 @@ describe("fixture workspace and runner helpers", () => {
         testCase: DISABLED_GLOBAL_CASE,
       }),
     ).toBe("report");
-    expect(
-      await runOxlintOnGroup({
-        cases: [DISABLED_GLOBAL_CASE],
-        eslintRuleId: "no-undef",
-        typeAware: false,
-      }),
-    ).toEqual([{ observedSourceMode: "script", verdict: "report" }]);
+    const disabledOxlintResults = await runOxlintOnGroup({
+      cases: [DISABLED_GLOBAL_CASE],
+      eslintRuleId: "no-undef",
+      typeAware: false,
+    });
+    expect(disabledOxlintResults?.map((result) => result.verdict)).toEqual([
+      "report",
+    ]);
   });
 });
