@@ -171,7 +171,9 @@ func TestSnapshotStoresPrivateBundle(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(path, "loose.txt"), []byte("saved\n"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(path, "keep.secret"), []byte("ignored\n"), 0o600))
 	result := Snapshot(t.Context(), path, dataDir)
+	require.True(t, result.OK, "%+v", result.Error)
 	require.Nil(t, result.Error)
+	require.NotNil(t, result.SnapshotID)
 	ref := "refs/actalog/snapshots/" + *result.SnapshotID
 	bundle := savedBundle(dataDir, *result.SnapshotID)
 	heads := strings.Fields(runGit(t, path, "bundle", "list-heads", bundle, ref))
