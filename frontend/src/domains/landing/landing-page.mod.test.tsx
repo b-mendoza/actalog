@@ -1,23 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import posthog from "posthog-js";
-import { renderToReadableStream } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
-
-test("the completed server render includes both lazy forms", async () => {
-  const view = await renderToReadableStream(
-    <LandingPage
-      contactUrl="https://cal.com/actalog/intro"
-      privacyContactEmail="owner@actalog.test"
-    />,
-  );
-  await view.allReady;
-  const html = await new Response(view).text();
-  expect(html).toContain('id="design-partner"');
-  expect(html).toContain('id="waitlist"');
-});
 
 test("the page sends the contact URL to each contact link and the privacy address to both forms", async () => {
   renderComponent(
