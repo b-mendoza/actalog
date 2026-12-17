@@ -12,11 +12,19 @@ import {
 } from "vitest";
 
 import { getLandingPageData } from "#/domains/landing/landing-page-data.mod.server";
-import { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-browser-config.mod.server";
+import type { MessageResponse } from "#/domains/products/products-router.mod.server";
+import { productsRouter } from "#/domains/products/products-router.mod.server";
 import {
-  appBindingsMiddleware,
-  getAppBindings,
-} from "#/shared/middlewares/app-bindings/app-bindings.mod";
+  getPostHogBrowserConfig,
+  POSTHOG_UI_HOST,
+} from "#/shared/config/posthog/posthog-browser-config.mod.server";
+import {
+  createCallerFactory,
+  createTRPCRequestContext,
+} from "#/shared/libs/trpc/utils/initializer/initializer.mod.server";
+import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+
+const createProductsCaller = createCallerFactory(productsRouter);
 
 const server = setupServer();
 
@@ -42,10 +50,12 @@ afterEach(() => {
   server.resetHandlers();
 });
 
-test("landing data exposes contact settings without analytics settings", async () => {
+test("request bindings separate public landing data from browser analytics", async () => {
+  vi.stubEnv("NODE_ENV", "test");
   const handler = appBindingsMiddleware.options.server;
   expect.assert(handler != null);
-  const loaded: Array<ReturnType<typeof getLandingPageData>> = [];
+  const landingData: Array<ReturnType<typeof getLandingPageData>> = [];
+  const analyticsConfig: Array<ReturnType<typeof getPostHogBrowserConfig>> = [];
   const completed = new Error("The request started");
 
   await expect(
@@ -55,17 +65,33 @@ test("landing data exposes contact settings without analytics settings", async (
       context: undefined,
       handlerType: "router",
       next: vi.fn<() => Promise<never>>(() => {
-        loaded.push(getLandingPageData());
+        landingData.push(getLandingPageData());
+        analyticsConfig.push(getPostHogBrowserConfig());
         throw completed;
       }),
     }),
   ).rejects.toBe(completed);
 
-  expect(loaded).toStrictEqual([
+  expect(landingData).toStrictEqual([
     {
       contactUrl: "mailto:owner@actalog.test",
       privacyContactEmail: "owner@actalog.test",
       siteUrl: "https://actalog.com",
+    },
+  ]);
+  const anyString: unknown = expect.any(String);
+  expect(analyticsConfig).toStrictEqual([
+    {
+      apiKey: "phc_test_public_token",
+      options: {
+        defaults: anyString,
+        api_host: "/relay",
+        ui_host: POSTHOG_UI_HOST,
+        capture_exceptions: true,
+        capture_performance: { web_vitals: true },
+        disable_session_recording: true,
+        person_profiles: "identified_only",
+      },
     },
   ]);
 });
@@ -111,15 +137,16 @@ test("development has no browser analytics configuration", async () => {
   expect(loaded).toStrictEqual([null]);
 });
 
-test("health calls never forward incoming PostHog IDs", async () => {
+test("a reachable health response succeeds without forwarding incoming PostHog IDs", async () => {
   const request = new Request("https://frontend.test/api/trpc", {
     headers: {
       "X-POSTHOG-DISTINCT-ID": "visitor-a",
       "X-POSTHOG-SESSION-ID": "session-a",
     },
   });
-  const handlerResponse = vi.fn<HttpResponseResolver>(
-    () => new HttpResponse(null),
+  const response: MessageResponse = { status: "reachable" };
+  const handlerResponse = vi.fn<HttpResponseResolver>(() =>
+    HttpResponse.json(response),
   );
   server.use(http.get("https://backend.test/api/health", handlerResponse));
   const handler = appBindingsMiddleware.options.server;
@@ -133,14 +160,19 @@ test("health calls never forward incoming PostHog IDs", async () => {
       context: undefined,
       handlerType: "router",
       next: async (): Promise<never> => {
-        const { httpClient } = getAppBindings();
-        await httpClient.get("/api/health");
-        // Stop after the outbound request instead of creating a router context.
+        const health = await createProductsCaller(
+          createTRPCRequestContext(request),
+          {
+            signal: request.signal,
+          },
+        ).getMessage();
+        expect(health).toStrictEqual({ status: "reachable" });
         throw completed;
       },
     }),
   ).rejects.toBe(completed);
 
+  expect(handlerResponse).toHaveBeenCalledTimes(1);
   const [[handlerInfo] = []] = handlerResponse.mock.calls;
   expect.assert(handlerInfo?.request instanceof Request);
   expect(handlerInfo.request.headers.has("X-POSTHOG-DISTINCT-ID")).toBe(false);
