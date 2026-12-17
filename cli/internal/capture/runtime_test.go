@@ -49,6 +49,10 @@ func TestExplicitRepairPreservesOffAndStableLocks(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, Repair(dir))
 	require.Equal(t, GapDisabled, (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Gap.Reason)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "control.next"), []byte("partial"), 0o600))
+	require.NoError(t, Repair(dir))
+	require.Equal(t, GapDisabled, (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Gap.Reason)
+	require.NoError(t, Enable(dir))
 	require.NoError(t, os.Remove(filepath.Join(dir, controlName)))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "control.next"), []byte("partial"), 0o600))
 	require.NoError(t, Repair(dir))
@@ -56,15 +60,6 @@ func TestExplicitRepairPreservesOffAndStableLocks(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, os.SameFile(before, after))
 	require.Equal(t, GapDisabled, (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Gap.Reason)
-}
-
-func TestRepairRemovesInterruptedPublicationWithoutEnabling(t *testing.T) {
-	dir := runtimeDirectory(t)
-	require.NoError(t, Setup(dir, false))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "control.next"), []byte("partial"), 0o600))
-	require.NoError(t, Repair(dir))
-	require.Equal(t, GapDisabled, (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Gap.Reason)
-	require.NoError(t, Enable(dir))
 }
 
 // G4.1/G4.2/G12.1: real sockets expose recovered storage, never mere launch.
