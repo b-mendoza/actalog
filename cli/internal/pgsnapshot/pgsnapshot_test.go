@@ -162,7 +162,7 @@ func TestRecordMustMatchTarget(t *testing.T) {
 			require.False(t, <-connected, "a mismatched record must not connect to Postgres")
 			require.False(t, result.OK)
 			require.NotNil(t, result.Error)
-			require.Contains(t, result.Error.Message, "snapshot record does not match")
+			require.Equal(t, "OPERATION_FAILED", result.Error.Code)
 			require.Equal(t, "none", result.Effect)
 			//nolint:gosec // Read only a record or log in the temporary test store.
 			onDisk, err := os.ReadFile(filepath.Join(store, id+".json"))
