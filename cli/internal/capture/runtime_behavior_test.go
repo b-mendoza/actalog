@@ -183,7 +183,7 @@ func mismatchedPeer(connection *net.UnixConn) (uint32, error) {
 func TestFeedbackReadsAndControlReservation(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	held, release := make(chan struct{}), make(chan struct{})
+	held, release := make(chan struct{}), make(chan struct{}, 1)
 	finished := make(chan struct{}, MaxConnections)
 	var enabled atomic.Bool
 	var reads atomic.Int32
@@ -197,6 +197,7 @@ func TestFeedbackReadsAndControlReservation(t *testing.T) {
 			return nil
 		},
 	})
+	t.Cleanup(func() { close(release) })
 	client := Client{Directory: dir, waits: patientWait}
 	start := client.Submit(context.Background(), storeEvent(EventTaskStart, "native", "main"))
 	require.Equal(t, OutcomeRecorded, start.Outcome)
@@ -212,18 +213,15 @@ func TestFeedbackReadsAndControlReservation(t *testing.T) {
 	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), wrong).Status)
 	waitForValue(t, finished)
 	enabled.Store(true)
-	results := make(chan FeedbackResult, 8)
-	for range 8 {
-		go func() { results <- client.GetFeedback(context.Background(), query) }()
-	}
+	heldResult := make(chan FeedbackResult, 1)
+	go func() { heldResult <- client.GetFeedback(context.Background(), query) }()
 	waitForValue(t, held)
-	// Only the held read keeps its caller, so the other seven callers finish first.
-	for range 7 {
-		waitForValue(t, results)
-	}
+	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
+	waitForValue(t, finished)
 	count := reads.Load()
-	close(release)
-	waitForValue(t, results)
+	release <- struct{}{}
+	require.Equal(t, first, waitForValue(t, heldResult))
+	waitForValue(t, finished)
 	owner.stop(t)
 	require.Equal(t, int32(1), count)
 }
