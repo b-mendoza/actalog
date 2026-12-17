@@ -13,37 +13,10 @@ import (
 	"actalog/internal/bindings"
 )
 
-func TestInjectProvidesExactBindingsToNextHandlerAndPreservesContextValues(t *testing.T) {
-	t.Parallel()
-
-	type contextKey struct{}
-	key := contextKey{}
-	const wantValue = "request-id"
-
-	request := httptest.NewRequest(http.MethodGet, "/", http.NoBody)
-	request.Header.Set("X-POSTHOG-DISTINCT-ID", "anonymous-browser-id")
-	request.Header.Set("X-POSTHOG-SESSION-ID", "anonymous-session-id")
-	request = request.WithContext(context.WithValue(request.Context(), key, wantValue))
-
-	called := false
-	handler := bindings.Inject(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-		called = true
-		assert.Equal(t, wantValue, r.Context().Value(key))
-
-		gotBindings, ok := bindings.FromContext(r.Context())
-		assert.True(t, ok)
-		assert.Equal(t, "anonymous-browser-id", gotBindings.PostHogDistinctID)
-		assert.Equal(t, "anonymous-session-id", gotBindings.PostHogSessionID)
-	}))
-
-	handler.ServeHTTP(httptest.NewRecorder(), request)
-
-	require.True(t, called)
-}
-
 func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
 	t.Parallel()
 
+	type contextKey struct{}
 	maxValidID := " " + strings.Repeat("a", 198) + "~"
 
 	for _, testCase := range []struct {
@@ -88,10 +61,16 @@ func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
+			key := contextKey{}
+			const wantValue = "request-id"
+
 			request := httptest.NewRequest(http.MethodGet, "/api/health", http.NoBody)
 			request.Header.Set("X-POSTHOG-DISTINCT-ID", testCase.distinctID)
 			request.Header.Set("X-POSTHOG-SESSION-ID", testCase.sessionID)
+			request = request.WithContext(context.WithValue(request.Context(), key, wantValue))
 			handler := bindings.Inject(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.Equal(t, wantValue, r.Context().Value(key))
+
 				got, ok := bindings.FromContext(r.Context())
 				assert.True(t, ok)
 				assert.Equal(t, testCase.wantDistinctID, got.PostHogDistinctID)
@@ -102,7 +81,7 @@ func TestInjectValidatesAnalyticsHeadersWithoutRejectingRequests(t *testing.T) {
 
 			handler.ServeHTTP(response, request)
 
-			assert.Equal(t, http.StatusCreated, response.Code)
+			require.Equal(t, http.StatusCreated, response.Code)
 		})
 	}
 }
