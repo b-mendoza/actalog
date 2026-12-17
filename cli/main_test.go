@@ -426,7 +426,7 @@ func TestDispatchGitStoreDirectoryRefusal(t *testing.T) {
 	})
 }
 
-func TestDispatchRollbackWithMissingStore(t *testing.T) {
+func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 	repo, store := newDispatchRepository(t), filepath.Join(t.TempDir(), "missing")
 	t.Setenv("ACTALOG_DATA_DIR", store)
 	requireDispatchAbsent(t, store)
@@ -434,37 +434,46 @@ func TestDispatchRollbackWithMissingStore(t *testing.T) {
 	before := readDispatchFile(t, file)
 	status := dispatchGit(t, repo, "status", "--porcelain=v1")
 	require.Empty(t, status)
-
-	var output bytes.Buffer
-	require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, dispatchSnapshotID}, &output, forbidStartup(t)))
-	result := decodeDispatchResult(t, output.Bytes())
-	require.False(t, result.OK)
-	require.NotNil(t, result.Error)
-	require.Equal(t, "SNAPSHOT_NOT_FOUND", result.Error.Code)
-	require.Equal(t, "none", result.Effect)
-	require.Equal(t, "written", result.Log)
-	require.Equal(t, new(dispatchSnapshotID), result.SnapshotID)
-	require.Equal(t, before, readDispatchFile(t, file))
-	require.Equal(t, status, dispatchGit(t, repo, "status", "--porcelain=v1"))
-	require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
-}
-
-func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
-	repo, store := newDispatchRepository(t), t.TempDir()
-	t.Setenv("ACTALOG_DATA_DIR", store)
 	const secondID = "12345678-1234-4234-8234-123456789abc"
-	dir := filepath.Join(store, "git", "snapshots")
-	require.NoError(t, os.MkdirAll(dir, 0o700))
-	require.NoError(t, os.Symlink(secondID+".bundle", filepath.Join(dir, secondID+".bundle")))
+	logPath := filepath.Join(store, "git", "log.jsonl")
 	var results []recovery.Result
 	for _, test := range []struct {
 		input, code, action string
 		id                  *string
+		setup               func()
+		check               func(recovery.Result)
 	}{
-		{"../" + dispatchSnapshotID, "INVALID_INPUT", "correct_input", nil},
-		{dispatchSnapshotID, "SNAPSHOT_NOT_FOUND", "inspect_state", new(dispatchSnapshotID)},
-		{secondID, "OPERATION_FAILED", "inspect_state", new(secondID)},
+		{
+			input:  dispatchSnapshotID,
+			code:   "SNAPSHOT_NOT_FOUND",
+			action: "inspect_state",
+			id:     new(dispatchSnapshotID),
+			check: func(result recovery.Result) {
+				require.Equal(t, before, readDispatchFile(t, file))
+				require.Equal(t, status, dispatchGit(t, repo, "status", "--porcelain=v1"))
+				require.Equal(t, []recovery.Result{result}, dispatchLogRecords(t, readDispatchFile(t, logPath)))
+			},
+		},
+		{
+			input:  "../" + dispatchSnapshotID,
+			code:   "INVALID_INPUT",
+			action: "correct_input",
+		},
+		{
+			input:  secondID,
+			code:   "OPERATION_FAILED",
+			action: "inspect_state",
+			id:     new(secondID),
+			setup: func() {
+				dir := filepath.Join(store, "git", "snapshots")
+				require.NoError(t, os.MkdirAll(dir, 0o700))
+				require.NoError(t, os.Symlink(secondID+".bundle", filepath.Join(dir, secondID+".bundle")))
+			},
+		},
 	} {
+		if test.setup != nil {
+			test.setup()
+		}
 		var output bytes.Buffer
 		require.Equal(t, 1, dispatch(t.Context(), []string{"rollback", "--repo", repo, test.input}, &output, forbidStartup(t)))
 		result := decodeDispatchResult(t, output.Bytes())
@@ -477,9 +486,12 @@ func TestDispatchRollbackLogsBundleLookupErrors(t *testing.T) {
 		require.Equal(t, "none", result.Effect)
 		require.Equal(t, "written", result.Log)
 		require.Equal(t, test.id, result.SnapshotID)
+		if test.check != nil {
+			test.check(result)
+		}
 		results = append(results, result)
 	}
-	require.Equal(t, results, dispatchLogRecords(t, readDispatchFile(t, filepath.Join(store, "git", "log.jsonl"))))
+	require.Equal(t, results, dispatchLogRecords(t, readDispatchFile(t, logPath)))
 	requireDispatchAbsent(t, filepath.Join(repo, ".git", "actalog"))
 }
 
