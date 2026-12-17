@@ -21,7 +21,7 @@ import (
 func TestTransportCompletionAndRetirement(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	owner := startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait})
+	owner := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
 	client := Client{Directory: dir, waits: patientWait}
 	start := storeEvent(EventTaskStart, "native", "main")
 	task := client.Submit(context.Background(), start)
@@ -43,10 +43,8 @@ func TestTransportCompletionAndRetirement(t *testing.T) {
 	require.Equal(t, GapConflict, client.Submit(context.Background(), completion).Gap.Reason)
 	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), storeEvent(EventKeyRetire, "native", "main")).Outcome)
 	require.Equal(t, GapBinding, client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main")).Gap.Reason)
-	query := FeedbackQuery{SessionKey: "native", AgentID: "main", TaskID: *action.TaskID, BindingID: *action.BindingID}
-	require.Equal(t, FeedbackAbsent, client.GetFeedback(context.Background(), query).Status)
 	owner.stop(t)
-	startInProcessOwner(t, dir, RuntimeOptions{FakeFeedback: true, waits: patientWait})
+	startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
 	require.Equal(t, GapBinding, client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main")).Gap.Reason)
 }
 
