@@ -10,14 +10,18 @@ import (
 )
 
 func TestLoadHealthDefaultsPortWhenUnset(t *testing.T) {
-	t.Setenv("POSTHOG_PROJECT_TOKEN", "phc_synthetic_project_token")
+	const wantProjectKey = "phc_synthetic_project_token"
+	t.Setenv("POSTHOG_PROJECT_TOKEN", " \t"+wantProjectKey+" \r\n")
 	t.Setenv("PORT", "")
 	require.NoError(t, os.Unsetenv("PORT"))
 
 	cfg, err := config.LoadHealth()
 
 	require.NoError(t, err)
-	require.Equal(t, 8080, cfg.Port)
+	require.Equal(t, config.Health{
+		Port:                8080,
+		PostHogProjectToken: wantProjectKey,
+	}, cfg)
 }
 
 func TestLoadHealthValidatesPortBounds(t *testing.T) {
@@ -130,17 +134,6 @@ func TestLoadHealthIgnoresLocalStorage(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, 8080, cfg.Port)
-}
-
-func TestLoadHealthMapsEnvironmentAndTrimsToken(t *testing.T) {
-	t.Setenv("POSTHOG_PROJECT_TOKEN", " \tphc_synthetic_project_token \r\n")
-	t.Setenv("PORT", "3000")
-
-	cfg, err := config.LoadHealth()
-
-	require.NoError(t, err)
-	require.Equal(t, 3000, cfg.Port)
-	require.Equal(t, "phc_synthetic_project_token", cfg.PostHogProjectToken)
 }
 
 func TestLoadDataDirDefaultsToHomeDataDirectory(t *testing.T) {
