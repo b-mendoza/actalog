@@ -357,6 +357,8 @@ func TestStoreRejectsCorruptRecordWhenRead(t *testing.T) {
 	reopened, err := OpenStore(path)
 	require.NoError(t, err)
 	defer closeTestStore(t, reopened)
+	fresh := storeEvent(EventMetadata, "native", "main")
+	require.Equal(t, OutcomeRecorded, reopened.Submit(fresh).Outcome)
 	_, found, err := reopened.Lookup(event.ID)
 	require.ErrorIs(t, err, ErrStore)
 	require.False(t, found)
