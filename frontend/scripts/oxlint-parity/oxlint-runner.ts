@@ -44,7 +44,6 @@ type OxlintDiagnostic = z.output<typeof oxlintDiagnosticSchema>;
 
 export interface OxlintGroupInput {
   readonly cases: NonEmptyCapturedCases;
-  readonly compilerOptions?: Readonly<Record<string, unknown>>;
   readonly eslintRuleId: string;
   readonly oxlintBin?: string;
   readonly typeAware: boolean;
@@ -211,9 +210,6 @@ export const runOxlintOnGroup = async (
   const slashIndex = oxlintRuleId.indexOf("/");
   const workspace = await createFixtureWorkspace({
     cases: input.cases,
-    ...(input.compilerOptions != null && {
-      compilerOptions: input.compilerOptions,
-    }),
     prefix: "oxlint-parity-run-",
     resolveFixture: (testCase) =>
       resolveOxlintFixture(testCase, input.eslintRuleId, input.typeAware),
