@@ -200,18 +200,23 @@ func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	require.NoError(t, claim.close())
 }
 
-// G4.3/G5.2: cancellation during real store open cannot publish readiness later.
-func TestCanceledRecoveryNeverPublishesReadiness(t *testing.T) {
+// G4.3/G5.2: a held real store-open path outlives callers without a second owner or late readiness.
+func TestHeldRecoveryBoundsControlAndSkipsActionReadiness(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
 	claim, err := claimLaunch(dir)
 	require.NoError(t, err)
 	require.NoError(t, claim.directory.Close())
-	entered, release, ready := make(chan struct{}), make(chan struct{}), make(chan struct{}, 1)
-	ctx, cancel := context.WithCancel(context.Background())
+	entered, release, ready := make(chan struct{}), make(chan struct{}, 1), make(chan struct{}, 1)
+	ownerCtx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
+	t.Cleanup(func() {
+		stop()
+		close(release)
+	})
 	go func() {
-		done <- RunOwner(ctx, InheritedOwner{Directory: dir, Owner: claim.owner, Fence: claim.fence}, RuntimeOptions{
+		done <- RunOwner(ownerCtx, InheritedOwner{Directory: dir, Owner: claim.owner, Fence: claim.fence}, RuntimeOptions{
+			waits: patientWait,
 			before: func(stage string) error {
 				if stage == "store-open" {
 					close(entered)
@@ -222,37 +227,7 @@ func TestCanceledRecoveryNeverPublishesReadiness(t *testing.T) {
 			ready: func() { ready <- struct{}{} },
 		})
 	}()
-	<-entered
-	cancel()
-	close(release)
-	require.Error(t, <-done)
-	select {
-	case <-ready:
-		t.Fatal("canceled recovery published readiness")
-	default:
-	}
-}
-
-// G4.3/G5.2: a held real store-open path outlives callers without a second owner.
-func TestHeldRecoveryBoundsControlAndSkipsActionReadiness(t *testing.T) {
-	dir := runtimeDirectory(t)
-	require.NoError(t, Setup(dir, true))
-	claim, err := claimLaunch(dir)
-	require.NoError(t, err)
-	require.NoError(t, claim.directory.Close())
-	entered, release := make(chan struct{}), make(chan struct{})
-	ownerCtx, stop := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() {
-		done <- RunOwner(ownerCtx, InheritedOwner{Directory: dir, Owner: claim.owner, Fence: claim.fence}, RuntimeOptions{before: func(stage string) error {
-			if stage == "store-open" {
-				close(entered)
-				<-release
-			}
-			return nil
-		}})
-	}()
-	<-entered
+	waitForValue(t, entered)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	result := (Client{Directory: dir}).Submit(ctx, storeEvent(EventTaskStart, "native", "main"))
 	cancel()
@@ -267,8 +242,9 @@ func TestHeldRecoveryBoundsControlAndSkipsActionReadiness(t *testing.T) {
 	action := boundAction(storeEvent(EventTaskStart, "native", "main"), &IssuedResult{TaskID: new(TaskID("task")), BindingID: new(BindingID("binding"))})
 	gap := client.Submit(context.Background(), action)
 	stop()
-	close(release)
-	require.Error(t, <-done)
+	release <- struct{}{}
+	waitForError(t, done)
+	require.Empty(t, ready)
 	require.Nil(t, result.Durable)
 	require.Equal(t, OutcomeRejected, result.Outcome)
 	require.Error(t, claimErr)
