@@ -158,11 +158,22 @@ func startAdmissionFixture(t *testing.T, consents Consents, recordErr error) adm
 	return fixture
 }
 
+func waitForError(t *testing.T, exited <-chan error) {
+	t.Helper()
+	select {
+	case err := <-exited:
+		require.Error(t, err)
+	case <-time.After(patientWait):
+		t.Fatal("background call did not exit")
+	}
+}
+
 // G5.11/G15.5: one held spawn has one claim, even after all callers return.
 func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
-	entered, release, exited := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	entered, release, exited := make(chan struct{}), make(chan struct{}, 1), make(chan error, 1)
+	t.Cleanup(func() { close(release) })
 	client := Client{Directory: dir, before: func(stage string) error {
 		if stage == "spawn" {
 			close(entered)
@@ -176,7 +187,7 @@ func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	}, launchExit: func(err error) { exited <- err }}
 	first := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
 	require.Equal(t, OutcomeRejected, first.Outcome)
-	<-entered
+	waitForValue(t, entered)
 	for range 20 {
 		result := client.Submit(context.Background(), storeEvent(EventMetadata, "native", "main"))
 		require.Equal(t, OutcomeRejected, result.Outcome)
@@ -184,8 +195,8 @@ func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	claim, err := claimLaunch(dir)
 	require.Error(t, err)
 	require.Nil(t, claim)
-	close(release)
-	require.Error(t, <-exited)
+	release <- struct{}{}
+	waitForError(t, exited)
 	claim, err = claimLaunch(dir)
 	require.NoError(t, err)
 	require.NoError(t, claim.close())
