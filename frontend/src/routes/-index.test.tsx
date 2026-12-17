@@ -8,7 +8,7 @@ import { Route } from "#/routes/index";
 import { routeTree } from "#/routeTree.gen";
 import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
 
-test("the index returns static metadata without loader data and the loaded canonical URL", async () => {
+test("the index falls back to static metadata and builds public URLs from the loaded origin", async () => {
   const queryClient = new QueryClient();
   const client = initializeTRPCClient(
     new URL("https://frontend.test/api/trpc"),
@@ -35,7 +35,43 @@ test("the index returns static metadata without loader data and the loaded canon
       privacyContactEmail: "privacy@example.test",
     },
   });
-  expect(loaded.links?.find((link) => link?.rel === "canonical")?.href).toBe(
-    "https://alternate.test/",
+  const jsonLdScripts = (loaded.scripts ?? []).filter(
+    (script) => script?.type === "application/ld+json",
+  );
+  const structuredData: unknown[] = [];
+  for (const script of jsonLdScripts) {
+    expect.assert(typeof script?.children === "string");
+    const entry: unknown = JSON.parse(script.children);
+    structuredData.push(entry);
+  }
+
+  expect(loaded.links).toContainEqual({
+    href: "https://alternate.test/",
+    rel: "canonical",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: "https://alternate.test/",
+    property: "og:url",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: "https://alternate.test/og.png",
+    property: "og:image",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: "https://alternate.test/og.png",
+    name: "twitter:image",
+  });
+  expect(structuredData).toContainEqual(
+    expect.objectContaining({
+      "@type": "WebSite",
+      url: "https://alternate.test/",
+    }),
+  );
+  expect(structuredData).toContainEqual(
+    expect.objectContaining({
+      "@type": "Organization",
+      url: "https://alternate.test/",
+      logo: "https://alternate.test/logo192.png",
+    }),
   );
 });
