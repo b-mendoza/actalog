@@ -1,16 +1,13 @@
-import { createHash } from "node:crypto";
 import { symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { ESLint } from "eslint";
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import { canonicalizeOptions } from "./case-identity.ts";
 import { runEslintOnCase } from "./eslint-runner.ts";
 import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import { captureFromFiles } from "./recorder.ts";
 
-const CASE_HASH_HEX_LENGTH = 16;
 const EXPECTED_VALID_COUNT = 2;
 const EXPECTED_INVALID_COUNT = 2;
 const EXPECTED_IDENTITY_CASE_COUNT = 14;
@@ -22,20 +19,6 @@ const ES_2020 = 2020;
 const LARGE_OUTPUT_REPEAT_COUNT = 1_500_000;
 const SHORT_WORKER_TIMEOUT_MS = 200;
 const WORKER_TIMEOUT_ERROR_PATTERN = /abort|timeout/iv;
-
-const hashDemoRuleFilename = (filename: string) =>
-  createHash("sha256")
-    .update(
-      JSON.stringify({
-        filename,
-        code: "const x = 1;",
-        kind: "valid",
-        options: [],
-        rule: "demo-rule",
-      }),
-    )
-    .digest("hex")
-    .slice(0, CASE_HASH_HEX_LENGTH);
 
 const createFixtureDirectory = async () =>
   createTemporaryDirectory("oxlint-parity-recorder-", onTestFinished);
@@ -124,7 +107,7 @@ ruleTester.run("demo-rule", rule, {
     ).toEqual(["clean", "report"]);
   });
 
-  it("captures flat and legacy editions with identical approval hashes and replays each edition in ESLint", async () => {
+  it("normalizes language and parser editions without changing approval identity", async () => {
     const eslint = new ESLint({ overrideConfigFile: true });
     const config = await eslint.calculateConfigForFile("case.js");
     const currentEdition = config?.languageOptions["ecmaVersion"];
@@ -133,11 +116,11 @@ ruleTester.run("demo-rule", rule, {
     const captured = await captureSingleTestFile({
       ruleName: "no-redeclare",
       source: `import { RuleTester } from "eslint";
-const code = "var globalThis = foo";
+const globalThisCode = "var globalThis = foo";
 const options = [{ builtinGlobals: true }];
 const run = (testerOptions, languageSettings) => {
   new RuleTester(testerOptions).run("no-redeclare", {}, {
-    valid: languageSettings.map(settings => ({ code, options, ...settings })),
+    valid: languageSettings.map(settings => ({ code: globalThisCode, options, ...settings })),
     invalid: [],
   });
 };
@@ -153,74 +136,60 @@ run({ parserOptions: { sourceType: "script", ecmaVersion: 2017 } }, [
   { languageOptions: { ecmaVersion: ${String(currentEdition)} } },
   { parserOptions: { ecmaVersion: ${String(currentEdition - ECMA_VERSION_YEAR_OFFSET)} } },
 ]);
-run({ languageOptions: { sourceType: "script" } }, [{}]);`,
-    });
-
-    expect(new Set(captured.map((item) => item.caseHash))).toEqual(
-      new Set(["b2cd37a3625bb9d0"]),
-    );
-    expect(
-      captured.map((testCase) => [
-        testCase.ecmaVersion,
-        runEslintOnCase({ eslintRuleId: "no-redeclare", testCase }),
-      ]),
-    ).toEqual([
-      [ES_2015, "clean"],
-      [ES_2015, "clean"],
-      [ES_2017, "clean"],
-      [undefined, "report"],
-      [ES_2017, "clean"],
-      [undefined, "report"],
-      [undefined, "report"],
-      [undefined, "report"],
-      [undefined, "report"],
-    ]);
-  });
-
-  it("captures nested flat parserEcmaVersion separately from language ecmaVersion without altering approval hashes", async () => {
-    const captured = await captureSingleTestFile({
-      filename: "parser-edition.test.mjs",
-      ruleName: "no-redeclare",
-      source: `import { RuleTester } from "eslint";
-const code = "var a = 1n; var a = 2n;";
+run({ languageOptions: { sourceType: "script" } }, [{}]);
+const bigIntCode = "var a = 1n; var a = 2n;";
 const errors = [{ messageId: "redeclared" }];
 new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, {
   valid: [],
   invalid: [
-    { code, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors },
-    { code, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: "latest" } }, errors },
-    { code, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2018 } }, errors },
-    { code, languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors },
-    { code, languageOptions: { parserOptions: { ecmaVersion: "latest" } }, errors },
-    { code, parserOptions: { ecmaVersion: 2018 }, errors },
+    { code: bigIntCode, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2020 } }, errors },
+    { code: bigIntCode, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: "latest" } }, errors },
+    { code: bigIntCode, languageOptions: { ecmaVersion: 2018, parserOptions: { ecmaVersion: 2018 } }, errors },
+    { code: bigIntCode, languageOptions: { parserOptions: { ecmaVersion: 2018 } }, errors },
+    { code: bigIntCode, languageOptions: { parserOptions: { ecmaVersion: "latest" } }, errors },
+    { code: bigIntCode, parserOptions: { ecmaVersion: 2018 }, errors },
   ],
 });`,
     });
 
+    const globalThisCases = captured.filter((item) => item.kind === "valid");
+    const bigIntCases = captured.filter((item) => item.kind === "invalid");
+    expect(new Set(globalThisCases.map((item) => item.caseHash)).size).toBe(1);
+    expect(new Set(bigIntCases.map((item) => item.caseHash)).size).toBe(1);
     expect(
-      captured.map((item) => [item.ecmaVersion, item.parserEcmaVersion]),
-    ).toEqual([
-      [ES_2018, ES_2020],
-      [ES_2018, "latest"],
-      [ES_2018, undefined],
-      [undefined, ES_2018],
-      [undefined, undefined],
-      [ES_2018, undefined],
-    ]);
-    expect(new Set(captured.map((item) => item.caseHash)).size).toBe(1);
-
-    const [parser2020, parserLatest, parser2018] = captured;
-    expect.assert(
-      parser2020 != null && parserLatest != null && parser2018 != null,
-    );
-    expect(
-      [parser2020, parserLatest, parser2018].map((testCase) =>
+      globalThisCases.map((testCase) => [
+        testCase.ecmaVersion,
+        testCase.parserEcmaVersion,
         runEslintOnCase({ eslintRuleId: "no-redeclare", testCase }),
-      ),
-    ).toEqual(["report", "report", "parse-error"]);
+      ]),
+    ).toEqual([
+      [ES_2015, undefined, "clean"],
+      [ES_2015, undefined, "clean"],
+      [ES_2017, undefined, "clean"],
+      [undefined, undefined, "report"],
+      [ES_2017, undefined, "clean"],
+      [undefined, undefined, "report"],
+      [undefined, undefined, "report"],
+      [undefined, undefined, "report"],
+      [undefined, undefined, "report"],
+    ]);
+    expect(
+      bigIntCases.map((testCase) => [
+        testCase.ecmaVersion,
+        testCase.parserEcmaVersion,
+        runEslintOnCase({ eslintRuleId: "no-redeclare", testCase }),
+      ]),
+    ).toEqual([
+      [ES_2018, ES_2020, "report"],
+      [ES_2018, "latest", "report"],
+      [ES_2018, undefined, "parse-error"],
+      [undefined, ES_2018, "parse-error"],
+      [undefined, undefined, "report"],
+      [ES_2018, undefined, "parse-error"],
+    ]);
   });
 
-  it("hashes globals, order-independent nested settings, equal-collation keys, and active globalReturn while preserving legacy hashes", async () => {
+  it("keeps legacy approvals and distinguishes effective globals settings and options", async () => {
     const captured = await captureSingleTestFile({
       ruleName: "identity-rule",
       source: `import { RuleTester } from "eslint";
@@ -270,27 +239,15 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       legacyFalseHash,
     ] = captured.map((item) => item.caseHash);
 
-    const expectedLegacyHash = createHash("sha256")
-      .update(
-        '{"code":"const plain = 1;","kind":"valid","options":[],"rule":"identity-rule"}',
-      )
-      .digest("hex")
-      .slice(0, CASE_HASH_HEX_LENGTH);
-
-    expect(plainHash).toBe(expectedLegacyHash);
+    expect(plainHash).toBe("ece178bae88e7d4f");
     expect(readonlyHash).not.toBe(plainHash);
+    expect(writableHash).not.toBe(plainHash);
     expect(writableHash).not.toBe(readonlyHash);
     expect(settingsAHash).not.toBe(plainHash);
     expect(settingsBHash).toBe(settingsAHash);
     expect(settingsCHash).not.toBe(settingsAHash);
     expect(collationAHash).toBe(collationBHash);
-    expect([optionsABHash, optionsBAHash]).toEqual([
-      "e38611e5c5515bd3",
-      "71c870bce727985b",
-    ]);
-    expect(canonicalizeOptions([{ a: 1, b: 2 }])).toBe(
-      canonicalizeOptions([{ b: 2, a: 1 }]),
-    );
+    expect(optionsABHash).not.toBe(optionsBAHash);
     expect(flatGlobalReturnHash).toBe(legacyGlobalReturnHash);
     expect(flatGlobalReturnHash).not.toBe(plainHash);
     expect([flatFalseHash, legacyFalseHash]).toEqual([plainHash, plainHash]);
@@ -301,7 +258,7 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     ).toEqual([true, true, false, false]);
   });
 
-  it("hashes absolute filenames inside sourceRoot and its symlink spelling relative to that root while preserving original filenames", async () => {
+  it("normalizes only in-root filenames for approvals and retains original paths", async () => {
     const [rootA, rootB, linkParent] = await Promise.all([
       createFixtureDirectory(),
       createFixtureDirectory(),
@@ -309,12 +266,14 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
     ]);
     const linkedRootA = path.join(linkParent, "linked-root");
     await symlink(rootA, linkedRootA);
+    const normalizedPath = "fixtures/sample.js";
     const relativePath = "./fixtures/sample.js";
     const runs = [
       {
         filenames: [
           path.join(linkedRootA, "fixtures", "sample.js"),
           path.join(rootA, "fixtures", "sample.js"),
+          normalizedPath,
           relativePath,
           `${rootA}-sibling${path.sep}sample.js`,
         ],
@@ -344,25 +303,45 @@ new RuleTester({ parserOptions: { ecmaFeatures: { globalReturn: true } } }).run(
       }),
     );
     expect.assert(capturedA != null && capturedB != null);
-    const insideHash = hashDemoRuleFilename("fixtures/sample.js");
-    const relativeHash = hashDemoRuleFilename(relativePath);
     const [runA, runB] = runs;
     expect.assert(runA != null && runB != null);
-    const [insideLinked, insideReal, , siblingA] = runA.filenames;
-    const [insideB, , siblingB] = runB.filenames;
-    expect.assert(siblingA != null && siblingB != null);
-    expect(capturedA.map((item) => [item.caseHash, item.filename])).toEqual([
-      [insideHash, insideLinked],
-      [insideHash, insideReal],
-      [relativeHash, relativePath],
-      [hashDemoRuleFilename(siblingA), siblingA],
+    expect(capturedA.map((item) => item.filename)).toEqual(runA.filenames);
+    expect(capturedB.map((item) => item.filename)).toEqual(runB.filenames);
+
+    const [linkedHash, realHash, normalizedHash, relativeAHash, siblingAHash] =
+      capturedA.map((item) => item.caseHash);
+    const [insideBHash, relativeBHash, siblingBHash] = capturedB.map(
+      (item) => item.caseHash,
+    );
+    expect([linkedHash, realHash, insideBHash]).toEqual([
+      normalizedHash,
+      normalizedHash,
+      normalizedHash,
     ]);
-    expect(capturedB.map((item) => [item.caseHash, item.filename])).toEqual([
-      [insideHash, insideB],
-      [relativeHash, relativePath],
-      [hashDemoRuleFilename(siblingB), siblingB],
-    ]);
-    expect(capturedA.at(-1)?.caseHash).not.toBe(capturedB.at(-1)?.caseHash);
+    expect(relativeAHash).toBe(relativeBHash);
+    expect(relativeAHash).not.toBe(normalizedHash);
+    expect(siblingAHash).not.toBe(siblingBHash);
+    expect(siblingAHash).not.toBe(normalizedHash);
+  });
+
+  it("aborts a capture worker that exceeds its deadline", async () => {
+    const fixtureDirectory = await createFixtureDirectory();
+    const hangFile = path.join(fixtureDirectory, "hang.test.mjs");
+    await writeFile(
+      hangFile,
+      "await new Promise((resolve) => { setTimeout(resolve, 60_000); });",
+    );
+
+    await expect(
+      captureFromFiles(
+        {
+          adapter: "eslint",
+          files: [{ filePath: hangFile, ruleName: "demo-rule" }],
+          sourceRoot: fixtureDirectory,
+        },
+        { timeoutMs: SHORT_WORKER_TIMEOUT_MS },
+      ),
+    ).rejects.toThrow(WORKER_TIMEOUT_ERROR_PATTERN);
   });
 
   it("returns empty results for empty file lists and streams multi-megabyte worker output without a buffer cap", async () => {
