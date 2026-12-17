@@ -636,34 +636,7 @@ func TestBodyLimitAtBoundary(t *testing.T) {
 	require.ErrorIs(t, err, ErrFrame)
 }
 
-// G8.3 and G3.2: the codec rejects a request that breaks a variant, binding, or consent rule.
-func TestStructuralBindingAndPrivacyRules(t *testing.T) {
-	t.Parallel()
-	tests := []struct {
-		name   string
-		change func(*Event)
-	}{
-		{"task-required", func(e *Event) { e.TaskID = nil }},
-		{"binding-required", func(e *Event) { e.BindingID = nil }},
-		{"call-required", func(e *Event) { e.CallID = nil }},
-		{"session-required", func(e *Event) { e.Session.Key = nil }},
-		{"unknown-phase", func(e *Event) { e.Action.Phase = "guess" }},
-		{"extra-variant", func(e *Event) { e.Bootstrap = &Bootstrap{CooperativeName: "bot-one"} }},
-		{"missing-variant", func(e *Event) { e.Action = nil }},
-		{"native-key-mismatch", func(e *Event) { e.Session.Key = new(SessionKey("other-session")) }},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			event := actionFixture()
-			tc.change(&event)
-			_, err := EncodeRequest(Request{Version: Version, Method: MethodSubmitEvent, Event: &event})
-			require.ErrorIs(t, err, ErrSchema)
-		})
-	}
-}
-
-// G2.1: the relay issues IDs, so a request cannot carry them for the event that creates them.
+// G2.1 and G8.3: the relay issues IDs and validates variant and binding rules.
 func TestEventVariantRules(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -694,6 +667,14 @@ func TestEventVariantRules(t *testing.T) {
 		{"failure-with-parent-call-only", EventFailure, func(e *Event) { e.ParentCallID = new(CallID("call-parent")) }},
 		{"failure-with-payload", EventFailure, func(e *Event) { e.Action = &Action{Phase: ActionBegin} }},
 		{"unknown-event-type", EventMetadata, func(e *Event) { e.Type = "classify" }},
+		{"task-required", EventAction, func(e *Event) { e.TaskID = nil }},
+		{"binding-required", EventAction, func(e *Event) { e.BindingID = nil }},
+		{"call-required", EventAction, func(e *Event) { e.CallID = nil }},
+		{"session-required", EventAction, func(e *Event) { e.Session.Key = nil; e.Session.NativeID = nil }},
+		{"unknown-phase", EventAction, func(e *Event) { e.Action.Phase = "guess" }},
+		{"extra-variant", EventAction, func(e *Event) { e.Bootstrap = &Bootstrap{CooperativeName: "bot-one"} }},
+		{"missing-variant", EventAction, func(e *Event) { e.Action = nil }},
+		{"native-key-mismatch", EventAction, func(e *Event) { e.Session.Key = new(SessionKey("other-session")) }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
