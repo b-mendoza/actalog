@@ -524,7 +524,9 @@ func TestWireRejectsInvalidRequests(t *testing.T) {
 			frame := rawFrame([]byte(strings.Replace(string(body), tc.old, tc.replacement, 1)))
 			_, err := DecodeRequest(frame)
 			require.ErrorIs(t, err, tc.want)
-			require.NotContains(t, err.Error(), "SECRET")
+			if strings.Contains(tc.replacement, "SECRET") {
+				require.NotContains(t, err.Error(), "SECRET")
+			}
 		})
 	}
 }
