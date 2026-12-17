@@ -174,6 +174,7 @@ func TestUnknownSnapshotDoesNotConnect(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &logged))
 	require.False(t, logged.OK)
 	require.Equal(t, result, logged)
+	require.Equal(t, "written", logged.Log)
 	require.Equal(t, "pg.rollback", logged.Operation)
 	require.NotNil(t, logged.Error)
 	require.Equal(t, "SNAPSHOT_NOT_FOUND", logged.Error.Code)
