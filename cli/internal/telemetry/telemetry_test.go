@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/posthog/posthog-go"
+	"github.com/posthog/posthog-go/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	otellog "go.opentelemetry.io/otel/log"
@@ -159,8 +159,8 @@ func TestLogFanoutPreservesStdoutAndCapturesOnlyErrorExceptions(t *testing.T) {
 		exceptions = append(exceptions, exceptionRecord{DistinctID: exception.DistinctId, Properties: exception.Properties})
 	}
 	require.Equal(t, []exceptionRecord{
-		{DistinctID: "browser-id", Properties: posthog.Properties{"$process_person_profile": false, "$session_id": "browser-session"}},
-		{DistinctID: "actalog-backend", Properties: posthog.Properties{"$process_person_profile": false}},
+		{DistinctID: "browser-id", Properties: posthog.Properties{"$process_person_profile": false, "$session_id": "browser-session", "$exception_level": "error", "$exception_source": "go.slog"}},
+		{DistinctID: "actalog-backend", Properties: posthog.Properties{"$process_person_profile": false, "$exception_level": "error", "$exception_source": "go.slog"}},
 	}, exceptions)
 }
 
