@@ -199,25 +199,55 @@ func TestStoreRejectsOversizedRecoveryFile(t *testing.T) {
 	require.Nil(t, store)
 }
 
-func TestStoreClosureThenClearKeepsOriginalLateBinding(t *testing.T) {
+func TestStoreLateCompletionAfterClose(t *testing.T) {
 	t.Parallel()
-	store := newTestStore(t)
-	start := storeEvent(EventTaskStart, "native", "main")
-	issued := store.Submit(start).Durable.Issued
-	begin := boundAction(start, issued)
-	require.Equal(t, OutcomeRecorded, store.Submit(begin).Outcome)
-	closeEvent := storeEvent(EventTaskClose, "native", "main")
-	closeEvent.TaskID, closeEvent.BindingID = issued.TaskID, issued.BindingID
-	require.Equal(t, OutcomeRecorded, store.Submit(closeEvent).Outcome)
-	clearEvent := storeEvent(EventSessionClear, "native", "main")
-	clearEvent.Link = &SessionLink{ParentRecordID: *issued.SessionRecordID}
-	require.Equal(t, OutcomeRecorded, store.Submit(clearEvent).Outcome)
-	done := begin
-	done.ID = EventID("35c53958-76b9-43eb-849b-c06b090bcdd8")
-	done.Action = &Action{Phase: ActionComplete}
-	late := store.Submit(done)
-	require.Equal(t, OutcomeRecorded, late.Outcome)
-	require.True(t, late.Durable.Record.Late)
+	tests := []struct {
+		name       string
+		transition func(*IssuedResult) Event
+		wantLate   bool
+	}{
+		{
+			name: "clear",
+			transition: func(issued *IssuedResult) Event {
+				clearEvent := storeEvent(EventSessionClear, "native", "main")
+				clearEvent.Link = &SessionLink{ParentRecordID: *issued.SessionRecordID}
+				return clearEvent
+			},
+			wantLate: true,
+		},
+		{
+			name: "retire",
+			transition: func(*IssuedResult) Event {
+				return storeEvent(EventKeyRetire, "native", "main")
+			},
+			wantLate: false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			store := newTestStore(t)
+			start := storeEvent(EventTaskStart, "native", "main")
+			issued := store.Submit(start).Durable.Issued
+			begin := boundAction(start, issued)
+			require.Equal(t, OutcomeRecorded, store.Submit(begin).Outcome)
+			closeEvent := storeEvent(EventTaskClose, "native", "main")
+			closeEvent.TaskID, closeEvent.BindingID = issued.TaskID, issued.BindingID
+			require.Equal(t, OutcomeRecorded, store.Submit(closeEvent).Outcome)
+			require.Equal(t, OutcomeRecorded, store.Submit(tc.transition(issued)).Outcome)
+			done := begin
+			done.ID = EventID("35c53958-76b9-43eb-849b-c06b090bcdd8")
+			done.Action = &Action{Phase: ActionComplete}
+			got := store.Submit(done)
+			if tc.wantLate {
+				require.Equal(t, OutcomeRecorded, got.Outcome)
+				require.True(t, got.Durable.Record.Late)
+				return
+			}
+			require.Equal(t, OutcomeRejected, got.Outcome)
+			require.Equal(t, GapBinding, got.Gap.Reason)
+		})
+	}
 }
 
 func TestStoreRejectsInvalidBShape(t *testing.T) {
@@ -242,23 +272,4 @@ func TestStoreRejectsInvalidBShape(t *testing.T) {
 			require.Equal(t, GapInvalid, pending.Gap.Reason)
 		})
 	}
-}
-
-func TestStoreRetiredKeyRejectsNewLateCompletion(t *testing.T) {
-	t.Parallel()
-	store := newTestStore(t)
-	start := storeEvent(EventTaskStart, "native", "main")
-	issued := store.Submit(start).Durable.Issued
-	begin := boundAction(start, issued)
-	require.Equal(t, OutcomeRecorded, store.Submit(begin).Outcome)
-	closeEvent := storeEvent(EventTaskClose, "native", "main")
-	closeEvent.TaskID, closeEvent.BindingID = issued.TaskID, issued.BindingID
-	require.Equal(t, OutcomeRecorded, store.Submit(closeEvent).Outcome)
-	require.Equal(t, OutcomeRecorded, store.Submit(storeEvent(EventKeyRetire, "native", "main")).Outcome)
-	done := begin
-	done.ID = EventID("35c53958-76b9-43eb-849b-c06b090bcdd8")
-	done.Action = &Action{Phase: ActionComplete}
-	rejected := store.Submit(done)
-	require.Equal(t, OutcomeRejected, rejected.Outcome)
-	require.Equal(t, GapBinding, rejected.Gap.Reason)
 }
