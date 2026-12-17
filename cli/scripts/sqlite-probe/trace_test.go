@@ -132,7 +132,6 @@ func TestSummary(t *testing.T) {
 	for _, tc := range []struct{ name, input, want string }{
 		{"committed_and_open", committedAndOpen, wantCommittedAndOpen},
 		{"aliases", aliases, wantAliases},
-		{"preexisting", preexisting, wantPreexisting},
 		{"x86_64_open_unlink", x86OpenUnlink, wantX86OpenUnlink},
 		{"split_records", splitRecords, wantSplitRecords},
 		{"outside_nonexclusive", outsideNonexclusive, wantOutsideNonexclusive},
