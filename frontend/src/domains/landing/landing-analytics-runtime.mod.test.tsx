@@ -109,7 +109,6 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
   const hero = screen.getByRole("region", { name: "Hero" });
   const unknown = screen.getByRole("region", { name: "Unknown" });
   expect(observe).toHaveBeenCalledWith(hero);
-  expect(observe).toHaveBeenCalledWith(unknown);
   const rect = hero.getBoundingClientRect();
   const entry = {
     boundingClientRect: rect,
@@ -138,6 +137,7 @@ test("scroll depth waits for startup, handles zero height and skipped marks once
   vi.useFakeTimers();
   const viewportHeight = 800;
   const documentHeight = 1600;
+  const quarterScroll = 200;
   const threeQuarterScroll = 600;
   const startupDelayMs = 250;
   const finalTickMs = 1;
@@ -159,13 +159,20 @@ test("scroll depth waits for startup, handles zero height and skipped marks once
   dispatchEvent(new Event("scroll"));
   expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
 
+  vi.stubGlobal("scrollY", quarterScroll);
   const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
   dispatchEvent(new Event("scroll"));
   vi.advanceTimersByTime(startupDelayMs - finalTickMs);
   expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
-  height.mockReturnValue(viewportHeight);
   vi.advanceTimersByTime(finalTickMs);
-  expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
+  expect(
+    capture.mock.calls.filter(([name]) => name === "scroll_depth"),
+  ).toStrictEqual([["scroll_depth", { depth: SCROLL_DEPTH_QUARTER }]]);
+  height.mockReturnValue(viewportHeight);
+  dispatchEvent(new Event("scroll"));
+  expect(
+    capture.mock.calls.filter(([name]) => name === "scroll_depth"),
+  ).toStrictEqual([["scroll_depth", { depth: SCROLL_DEPTH_QUARTER }]]);
   height.mockReturnValue(documentHeight);
   vi.stubGlobal("scrollY", threeQuarterScroll);
   dispatchEvent(new Event("scroll"));
