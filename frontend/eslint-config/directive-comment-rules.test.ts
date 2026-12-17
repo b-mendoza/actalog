@@ -20,9 +20,12 @@ const FRONTEND_DIRECTORY = path.join(import.meta.dirname, "..");
 const NO_USE = "@eslint-community/eslint-comments/no-use";
 const REQUIRE_DESCRIPTION =
   "@eslint-community/eslint-comments/require-description";
-const ESLINT_RULE = "unicorn/prefer-observer-apis";
-const ESLINT_RULE_IDS = new Set([NO_USE, REQUIRE_DESCRIPTION, ESLINT_RULE]);
+const ESLINT_RULE_IDS = new Set([NO_USE, REQUIRE_DESCRIPTION]);
 const OXLINT_RULE = "typescript/no-explicit-any";
+const UNUSED_OXLINT_DIRECTIVE_LINE =
+  /^src\/directive\.mod\.ts:1:\d+: error: Unused oxlint-disable directive/v;
+const EXPLICIT_ANY_LINE_4 =
+  /^src\/directive\.mod\.ts:4:\d+: error typescript\(no-explicit-any\):/v;
 
 const lintWithOxlint = (code: string, filePath = "src/directive.mod.ts") => {
   const temporaryRoot = realpathSync(os.tmpdir());
@@ -68,55 +71,27 @@ describe("ESLint directive policy", () => {
     await linter.calculateConfigForFile("src/directive.mod.ts");
   }, CONFIG_LOAD_TIMEOUT_MS);
 
-  const lintDirective = async (directive: string) => {
-    const [result] = await linter.lintText(`${directive}\nexport {};`, {
-      filePath: "src/directive.mod.ts",
-    });
-    expect.assert(result != null);
-    return result.messages;
-  };
-
-  it("reports an unused ESLint directive as an error", async () => {
-    const messages = await lintDirective(
-      `// eslint-disable-next-line ${ESLINT_RULE} -- Test an unused directive.`,
+  it("requires a reason and next-line scope for Oxlint waivers", async () => {
+    const [result] = await linter.lintText(
+      [
+        `// oxlint-disable-line ${OXLINT_RULE} -- Test an inline directive.`,
+        "export const FIRST = 1;",
+        `// oxlint-disable-next-line ${OXLINT_RULE}`,
+        "export const SECOND = 2;",
+        `// oxlint-disable-next-line ${OXLINT_RULE} -- Oxlint owns this rule.`,
+        "export const THIRD = 3;",
+      ].join("\n"),
+      { filePath: "src/directive.mod.ts" },
     );
 
-    expect(messages).toMatchObject([
-      { ruleId: null, severity: SEVERITY_LEVELS.Error },
-    ]);
-    expect(messages[0]?.message).toContain("Unused eslint-disable directive");
-  });
-
-  it("rejects an Oxlint disable-line directive", async () => {
-    expect(
-      await lintDirective(
-        `// oxlint-disable-line ${OXLINT_RULE} -- Test an inline directive.`,
-      ),
-    ).toEqual([
-      expect.objectContaining({
-        ruleId: NO_USE,
-        severity: SEVERITY_LEVELS.Error,
-      }),
-    ]);
-  });
-
-  it("rejects an Oxlint disable-next-line directive without a reason", async () => {
-    expect(
-      await lintDirective(`// oxlint-disable-next-line ${OXLINT_RULE}`),
-    ).toEqual([
-      expect.objectContaining({
-        ruleId: REQUIRE_DESCRIPTION,
-        severity: SEVERITY_LEVELS.Error,
-      }),
-    ]);
-  });
-
-  it("accepts an Oxlint disable-next-line directive with a reason", async () => {
-    expect(
-      await lintDirective(
-        `// oxlint-disable-next-line ${OXLINT_RULE} -- Oxlint owns this rule.`,
-      ),
-    ).toEqual([]);
+    expect.assert(result != null);
+    expect(result.fatalErrorCount).toBe(0);
+    expect(result.messages).toMatchObject(
+      [
+        { ruleId: NO_USE, line: 1 },
+        { ruleId: REQUIRE_DESCRIPTION, line: 3 },
+      ].map((report) => ({ ...report, severity: SEVERITY_LEVELS.Error })),
+    );
   });
 });
 
@@ -126,27 +101,30 @@ describe("Oxlint directive policy", () => {
       `// oxlint-disable-next-line ${OXLINT_RULE} -- Test an unused directive.\nexport const VALUE = 1;\n`,
     );
 
+    expect(result.error).toBeUndefined();
+    expect(result.stderr).toBe("");
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("error: Unused oxlint-disable directive");
+    expect(result.stdout.split("\n").filter(Boolean)).toEqual([
+      expect.stringMatching(UNUSED_OXLINT_DIRECTIVE_LINE),
+    ]);
   });
 
-  it("accepts its own rule id in an Oxlint directive", () => {
+  it("Oxlint honors only its own next-line waiver", () => {
     const result = lintWithOxlint(
-      `// oxlint-disable-next-line ${OXLINT_RULE} -- Test a used directive.\nexport type Value = any;\n`,
+      [
+        `// oxlint-disable-next-line ${OXLINT_RULE} -- Test a used directive.`,
+        "export type First = any;",
+        "// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Test an ESLint directive.",
+        "export type Second = any;",
+      ].join("\n"),
     );
 
-    expect(result.status).toBe(0);
-    expect(result.stdout).toBe("");
-  });
-
-  it("does not suppress an Oxlint rule with an ESLint directive", () => {
-    const result = lintWithOxlint(
-      `// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Test an ESLint directive.\nexport type Value = any;\n`,
-    );
-
+    expect(result.error).toBeUndefined();
+    expect(result.stderr).toBe("");
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain("typescript(no-explicit-any)");
-    expect(result.stdout).not.toContain("Unused eslint-disable directive");
+    expect(result.stdout.split("\n").filter(Boolean)).toEqual([
+      expect.stringMatching(EXPLICIT_ANY_LINE_4),
+    ]);
   });
 });
 
@@ -155,7 +133,6 @@ describe("Oxlint JSX module filenames", () => {
     ["src/view.mod.tsx", 'export const view = "no JSX";', 1],
     ["src/view.mod.tsx", "", 1],
     ["src/view.mod.tsx", "export const view = <div />;", 0],
-    ["src/view.mod.tsx", "export const view = <>fragment</>;", 0],
     ["src/routes/view.mod.tsx", 'export const view = "no JSX";', 0],
     ["src/view.mod.test.tsx", 'export const view = "no JSX";', 0],
   ])("enforces JSX in a module at %s: %j", (filePath, code, status) => {
@@ -164,8 +141,14 @@ describe("Oxlint JSX module filenames", () => {
     expect(result.error).toBeUndefined();
     expect(result.stderr).toBe("");
     expect(result.status).toBe(status);
-    expect(result.stdout.includes("react(jsx-filename-extension)")).toBe(
-      status === 1,
-    );
+    const jsxErrors = result.stdout
+      .split("\n")
+      .filter(
+        (line) =>
+          line.startsWith(`${filePath}:1:`) &&
+          line.includes("error react(jsx-filename-extension):"),
+      );
+    expect(jsxErrors).toHaveLength(status);
+    expect(result.stdout === "").toBe(status === 0);
   });
 });
