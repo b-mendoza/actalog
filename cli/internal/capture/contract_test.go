@@ -490,6 +490,8 @@ func TestFixturesTrackVersion(t *testing.T) {
 func TestWireRejectsInvalidRequests(t *testing.T) {
 	t.Parallel()
 	body := readFixture(t, "capture-draft-1-bootstrap.json")
+	_, err := DecodeRequest(rawFrame(body))
+	require.NoError(t, err)
 	tests := []struct {
 		name        string
 		old         string
@@ -523,8 +525,6 @@ func TestWireRejectsInvalidRequests(t *testing.T) {
 			_, err := DecodeRequest(frame)
 			require.ErrorIs(t, err, tc.want)
 			require.NotContains(t, err.Error(), "SECRET")
-			_, err = DecodeRequest(rawFrame(body))
-			require.NoError(t, err)
 		})
 	}
 }
