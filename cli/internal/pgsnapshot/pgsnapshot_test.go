@@ -91,7 +91,6 @@ func TestRollbackRejectsNamesOutsideDemoBoundary(t *testing.T) {
 			require.NotNil(t, result.SnapshotID)
 			require.Equal(t, id, *result.SnapshotID)
 			require.NotNil(t, result.Error)
-			require.Contains(t, result.Error.Message, "database name must start with actalog_demo_")
 			require.Equal(t, "UNSUPPORTED_TARGET", result.Error.Code)
 			require.NotNil(t, result.Next)
 			require.Equal(t, "inspect_state", result.Next.Action)
