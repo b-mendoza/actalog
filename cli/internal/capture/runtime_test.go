@@ -62,23 +62,6 @@ func TestExplicitRepairPreservesOffAndStableLocks(t *testing.T) {
 	require.Equal(t, GapDisabled, (Client{Directory: dir}).Submit(context.Background(), storeEvent(EventTaskStart, "native", "main")).Gap.Reason)
 }
 
-// G4.1/G4.2/G12.1: real sockets expose recovered storage, never mere launch.
-func TestRelayColdTaskAndImmediateAction(t *testing.T) {
-	dir := runtimeDirectory(t)
-	require.NoError(t, Setup(dir, true))
-	startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
-	client := Client{Directory: dir, waits: patientWait}
-	start := storeEvent(EventTaskStart, "native", "main")
-	result := client.Submit(context.Background(), start)
-	require.Equal(t, OutcomeRecorded, result.Outcome)
-	action := boundAction(start, result.Durable.Issued)
-	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), action).Outcome)
-	info, err := os.Lstat(filepath.Join(dir, socketName))
-	require.NoError(t, err)
-	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
-	require.NotZero(t, info.Mode()&os.ModeSocket)
-}
-
 // Patient waits only bound stuck behavior tests. Deadline tests keep zero options.
 const patientWait = 30 * time.Second
 

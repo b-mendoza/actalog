@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"os"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
@@ -18,7 +19,14 @@ func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 	owner := startInProcessOwner(t, dir, RuntimeOptions{waits: patientWait})
 	client := Client{Directory: dir, waits: patientWait}
 	start := storeEvent(EventTaskStart, "native", "main")
-	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), start).Outcome)
+	started := client.Submit(context.Background(), start)
+	require.Equal(t, OutcomeRecorded, started.Outcome)
+	action := boundAction(start, started.Durable.Issued)
+	require.Equal(t, OutcomeRecorded, client.Submit(context.Background(), action).Outcome)
+	info, err := os.Lstat(filepath.Join(dir, socketName))
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	require.NotZero(t, info.Mode()&os.ModeSocket)
 	off := storeEvent(EventCaptureOff, "native", "main")
 	result := client.Submit(context.Background(), off)
 	require.Equal(t, OutcomeRecorded, result.Outcome)
