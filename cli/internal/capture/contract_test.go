@@ -265,10 +265,11 @@ func TestIssuedResultMatchesEventType(t *testing.T) {
 	}
 }
 
-// G2.4: a result must describe the event it answers, and only a completion can be late.
+// G2.4: a result must describe the event it answers, only durable outcomes carry a record, and only a completion can be late.
 func TestDurableResultRules(t *testing.T) {
 	t.Parallel()
 	completion := lifecycleEvent(EventAction)
+	durable := &DurableResult{Record: Record{Event: completion, RecordedAt: testTime()}}
 	tests := []struct {
 		name   string
 		result SubmitResult
@@ -284,7 +285,7 @@ func TestDurableResultRules(t *testing.T) {
 		}, false},
 		{"other-event", SubmitResult{
 			EventID: "e4385625-73ae-4db9-b5ac-b8193d61bc02", Outcome: OutcomeRecorded,
-			Durable: &DurableResult{Record: Record{Event: completion, RecordedAt: testTime()}},
+			Durable: durable,
 		}, false},
 		{"zero-recorded-at", SubmitResult{
 			EventID: testEventID, Outcome: OutcomeRecorded,
@@ -297,8 +298,16 @@ func TestDurableResultRules(t *testing.T) {
 		}, false},
 		{"unknown-outcome", SubmitResult{EventID: testEventID, Outcome: "accepted"}, false},
 		{"invalid-event-id", SubmitResult{EventID: "event-1", Outcome: OutcomePending}, false},
+		{"premature-pending", SubmitResult{EventID: testEventID, Outcome: OutcomePending, Durable: durable}, false},
+		{"premature-unknown", SubmitResult{EventID: testEventID, Outcome: OutcomeUnknown, Durable: durable}, false},
+		{"premature-spooled", SubmitResult{EventID: testEventID, Outcome: OutcomeSpooled, Durable: durable}, false},
+		{"premature-rejected", SubmitResult{
+			EventID: testEventID, Outcome: OutcomeRejected, Durable: durable,
+			Gap: &Gap{Reason: GapCapacity, Remedy: RemedyRetry},
+		}, false},
 	}
-	for _, tc := range tests {
+	for index := range tests {
+		tc := &tests[index]
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			_, err := EncodeResponse(Response{Version: Version, Method: MethodSubmitEvent, Submit: &tc.result})
@@ -308,19 +317,6 @@ func TestDurableResultRules(t *testing.T) {
 				require.ErrorIs(t, err, ErrSchema)
 			}
 		})
-	}
-}
-
-// G2.4: a pre-durable outcome never carries a durable record or an issued result.
-func TestNoPrematureIssuedResult(t *testing.T) {
-	t.Parallel()
-	for _, outcome := range []Outcome{OutcomePending, OutcomeUnknown, OutcomeSpooled, OutcomeRejected} {
-		event := actionFixture()
-		response := Response{Version: Version, Method: MethodSubmitEvent, Submit: &SubmitResult{
-			EventID: event.ID, Outcome: outcome, Durable: &DurableResult{Record: Record{Event: event, RecordedAt: event.Timestamp}},
-		}}
-		_, err := EncodeResponse(response)
-		require.ErrorIs(t, err, ErrSchema)
 	}
 }
 
