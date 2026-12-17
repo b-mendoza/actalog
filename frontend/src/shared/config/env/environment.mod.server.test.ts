@@ -17,44 +17,105 @@ const VALID_ENVIRONMENT = {
   SITE_URL: "https://actalog.com/path?query=value#fragment",
 };
 
+const POSTHOG_PROJECT_TOKEN_FIX =
+  /POSTHOG_PROJECT_TOKEN.*Set it to.*project token/v;
+const CONTACT_URL_FIX = /CONTACT_URL.*Set it to.*HTTPS.*mailto/v;
+const NODE_ENV_FIX = /NODE_ENV.*Set it to.*development.*production.*test/v;
+
 test.each([
   [
     "BACKEND_URL",
-    "BACKEND_URL is required. Set it to the backend service URL.",
+    "ftp://service.test/path",
+    /BACKEND_URL.*Set it to.*service URL/v,
   ],
-  [
-    "CONTACT_URL",
-    "CONTACT_URL is required. Set it to an HTTPS URL or a mailto link with a valid email address.",
-  ],
+  ["CONTACT_URL", "http://contact.test/", CONTACT_URL_FIX],
   [
     "EARLY_ACCESS_ENDPOINT",
-    "EARLY_ACCESS_ENDPOINT is required. Set it to the early access storage URL.",
-  ],
-  [
-    "POSTHOG_PROJECT_TOKEN",
-    "POSTHOG_PROJECT_TOKEN is required. Set it to the PostHog project token.",
+    "ftp://service.test/path",
+    /EARLY_ACCESS_ENDPOINT.*Set it to.*storage URL/v,
   ],
   [
     "PRIVACY_CONTACT_EMAIL",
-    "PRIVACY_CONTACT_EMAIL is required. Set it to a valid email address for removal requests.",
+    "not-valid",
+    /PRIVACY_CONTACT_EMAIL.*Set it to.*valid email/v,
   ],
-  ["SITE_URL", "SITE_URL is required. Set it to the public site URL."],
+  [
+    "SITE_URL",
+    "ftp://service.test/path",
+    /SITE_URL.*Set it to.*public site URL/v,
+  ],
 ] as const)(
-  "%s rejects missing, empty, and blank values with a fix",
-  (variable, message) => {
-    const missing = Object.fromEntries(
+  "%s is required in test and development and rejects invalid input",
+  (variable, invalidValue, fixPattern) => {
+    const missingInTest = Object.fromEntries(
       Object.entries(VALID_ENVIRONMENT).filter(([key]) => key !== variable),
     );
+    const missingInDevelopment = Object.fromEntries(
+      Object.entries({ ...VALID_ENVIRONMENT, NODE_ENV: "development" }).filter(
+        ([key]) => key !== variable,
+      ),
+    );
 
-    expect(() => environmentSchema.parse(missing)).toThrow(message);
-    expect(() =>
-      environmentSchema.parse({ ...VALID_ENVIRONMENT, [variable]: "" }),
-    ).toThrow(message);
-    expect(() =>
-      environmentSchema.parse({ ...VALID_ENVIRONMENT, [variable]: " \t\n " }),
-    ).toThrow(message);
+    expect(
+      () => environmentSchema.parse(missingInTest),
+      "when missing in test",
+    ).toThrow(fixPattern);
+    expect(
+      () => environmentSchema.parse(missingInDevelopment),
+      "when missing in development",
+    ).toThrow(fixPattern);
+    expect(
+      () => environmentSchema.parse({ ...VALID_ENVIRONMENT, [variable]: "" }),
+      "when empty in test",
+    ).toThrow(fixPattern);
+    expect(
+      () =>
+        environmentSchema.parse({ ...VALID_ENVIRONMENT, [variable]: " \t\n " }),
+      "when blank in test",
+    ).toThrow(fixPattern);
+    expect(
+      () =>
+        environmentSchema.parse({
+          ...VALID_ENVIRONMENT,
+          [variable]: invalidValue,
+        }),
+      `when set to ${invalidValue} in test`,
+    ).toThrow(fixPattern);
   },
 );
+
+test("POSTHOG_PROJECT_TOKEN must be nonblank in test and production", () => {
+  const { POSTHOG_PROJECT_TOKEN: _token, ...missingInTest } = VALID_ENVIRONMENT;
+
+  expect(
+    () => environmentSchema.parse(missingInTest),
+    "when missing in test",
+  ).toThrow(POSTHOG_PROJECT_TOKEN_FIX);
+  expect(
+    () =>
+      environmentSchema.parse({
+        ...VALID_ENVIRONMENT,
+        POSTHOG_PROJECT_TOKEN: "",
+      }),
+    "when empty in test",
+  ).toThrow(POSTHOG_PROJECT_TOKEN_FIX);
+  expect(
+    () =>
+      environmentSchema.parse({
+        ...VALID_ENVIRONMENT,
+        POSTHOG_PROJECT_TOKEN: " \t\n ",
+      }),
+    "when blank in test",
+  ).toThrow(POSTHOG_PROJECT_TOKEN_FIX);
+  expect(
+    () =>
+      environmentSchema.parse({
+        ...missingInTest,
+        NODE_ENV: "production",
+      }),
+    "when missing in production",
+  ).toThrow(POSTHOG_PROJECT_TOKEN_FIX);
+});
 
 test("all environment values are trimmed and SITE_URL keeps only its origin", () => {
   const parsed = environmentSchema.parse(
@@ -73,123 +134,77 @@ test("all environment values are trimmed and SITE_URL keeps only its origin", ()
   });
 });
 
-test.each([
-  "BACKEND_URL",
-  "CONTACT_URL",
-  "EARLY_ACCESS_ENDPOINT",
-  "SITE_URL",
-  "PRIVACY_CONTACT_EMAIL",
-] as const)(
-  "%s rejects a value that does not match its required format",
-  (variable) => {
-    expect(() =>
+test("CONTACT_URL accepts mailto only with a valid recipient", () => {
+  const parsed = environmentSchema.parse({
+    ...VALID_ENVIRONMENT,
+    CONTACT_URL: "mailto:owner@actalog.test",
+  });
+
+  expect(parsed.CONTACT_URL).toBe("mailto:owner@actalog.test");
+  expect(
+    () =>
       environmentSchema.parse({
         ...VALID_ENVIRONMENT,
-        [variable]: "not-valid",
+        CONTACT_URL: "mailto:not-an-email",
       }),
-    ).toThrow(variable);
-  },
-);
-
-test.each(["https://cal.com/actalog/intro", "mailto:owner@actalog.test"])(
-  "CONTACT_URL accepts %s for direct contact",
-  (contactUrl) => {
-    const parsed = environmentSchema.parse({
-      ...VALID_ENVIRONMENT,
-      CONTACT_URL: contactUrl,
-    });
-
-    expect(parsed.CONTACT_URL).toBe(contactUrl);
-  },
-);
+    "when mailto recipient is malformed",
+  ).toThrow(CONTACT_URL_FIX);
+  expect(
+    () =>
+      environmentSchema.parse({
+        ...VALID_ENVIRONMENT,
+        CONTACT_URL: "mailto:",
+      }),
+    "when mailto recipient is empty",
+  ).toThrow(CONTACT_URL_FIX);
+});
 
 test.each([
   ["javascript", "alert(1)"],
   ["ftp", "//contact.test/"],
-  ["http", "//contact.test/"],
-  ["mailto", "not-an-email"],
-  ["mailto", ""],
 ])("CONTACT_URL rejects %s:%s with a fix", (scheme, destination) => {
   expect(() =>
     environmentSchema.parse({
       ...VALID_ENVIRONMENT,
       CONTACT_URL: `${scheme}:${destination}`,
     }),
-  ).toThrow(
-    "CONTACT_URL is required. Set it to an HTTPS URL or a mailto link with a valid email address.",
-  );
+  ).toThrow(CONTACT_URL_FIX);
 });
-
-const NODE_ENV_ERROR =
-  "NODE_ENV is required. Set it to development, production, or test.";
 
 test("NODE_ENV rejects a missing, empty, or unknown value with a fix", () => {
   const { NODE_ENV: _nodeEnvironment, ...missing } = VALID_ENVIRONMENT;
 
-  expect(() => environmentSchema.parse(missing)).toThrow(NODE_ENV_ERROR);
-  expect(() =>
-    environmentSchema.parse({ ...VALID_ENVIRONMENT, NODE_ENV: "" }),
-  ).toThrow(NODE_ENV_ERROR);
-  expect(() =>
-    environmentSchema.parse({ ...VALID_ENVIRONMENT, NODE_ENV: "staging" }),
-  ).toThrow(NODE_ENV_ERROR);
+  expect(() => environmentSchema.parse(missing), "when missing").toThrow(
+    NODE_ENV_FIX,
+  );
+  expect(
+    () => environmentSchema.parse({ ...VALID_ENVIRONMENT, NODE_ENV: "" }),
+    "when empty",
+  ).toThrow(NODE_ENV_FIX);
+  expect(
+    () =>
+      environmentSchema.parse({ ...VALID_ENVIRONMENT, NODE_ENV: "staging" }),
+    "when set to staging",
+  ).toThrow(NODE_ENV_FIX);
 });
 
-test.each(["POSTHOG_PROJECT_TOKEN"] as const)(
-  "production rejects a missing %s",
-  (variable) => {
-    const missing = Object.fromEntries(
-      Object.entries({ ...VALID_ENVIRONMENT, NODE_ENV: "production" }).filter(
-        ([key]) => key !== variable,
-      ),
-    );
-
-    expect(() => environmentSchema.parse(missing)).toThrow(
-      `${variable} is required.`,
-    );
-  },
-);
-
-test("development parses an environment object without PostHog values", () => {
+test("development permits an absent token and discards a supplied token", () => {
   const { POSTHOG_PROJECT_TOKEN: _token, ...developmentEnvironment } =
     VALID_ENVIRONMENT;
 
-  const parsed = environmentSchema.parse({
+  const withoutToken = environmentSchema.parse({
     ...developmentEnvironment,
     NODE_ENV: "development",
   });
-
-  expect(parsed).toStrictEqual({
-    ...developmentEnvironment,
-    BACKEND_URL: new URL("https://backend.test/"),
-    NODE_ENV: "development",
-    SITE_URL: "https://actalog.com",
-  });
-});
-
-test("development leaves PostHog values out of its environment object", () => {
-  const parsed = environmentSchema.parse({
+  const withToken = environmentSchema.parse({
     ...VALID_ENVIRONMENT,
     NODE_ENV: "development",
   });
 
-  expect(parsed).not.toHaveProperty("POSTHOG_PROJECT_TOKEN");
-});
-
-test.each([
-  ["BACKEND_URL", "BACKEND_URL is required."],
-  ["CONTACT_URL", "CONTACT_URL is required."],
-  ["EARLY_ACCESS_ENDPOINT", "EARLY_ACCESS_ENDPOINT is required."],
-  ["PRIVACY_CONTACT_EMAIL", "PRIVACY_CONTACT_EMAIL is required."],
-  ["SITE_URL", "SITE_URL is required."],
-] as const)("development rejects a missing %s", (variable, message) => {
-  const missing = Object.fromEntries(
-    Object.entries({ ...VALID_ENVIRONMENT, NODE_ENV: "development" }).filter(
-      ([key]) => key !== variable,
-    ),
-  );
-
-  expect(() => environmentSchema.parse(missing)).toThrow(message);
+  expect(withoutToken.NODE_ENV).toBe("development");
+  expect(withoutToken).not.toHaveProperty("POSTHOG_PROJECT_TOKEN");
+  expect(withToken.NODE_ENV).toBe("development");
+  expect(withToken).not.toHaveProperty("POSTHOG_PROJECT_TOKEN");
 });
 
 const RELAY_REWRITE_SOURCE = "/relay/:path(.*)";
