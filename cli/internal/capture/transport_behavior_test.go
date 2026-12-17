@@ -83,7 +83,7 @@ func TestConnectionCapWithSlowPeers(t *testing.T) {
 		connection, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: filepath.Join(dir, socketName), Net: "unix"})
 		require.NoError(t, err)
 		connections = append(connections, connection)
-		<-admitted
+		waitForValue(t, admitted)
 	}
 	overflow, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: filepath.Join(dir, socketName), Net: "unix"})
 	require.NoError(t, err)
