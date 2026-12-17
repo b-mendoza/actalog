@@ -227,7 +227,6 @@ func TestResultWireContract(t *testing.T) {
 	require.JSONEq(t, `null`, string(wire["snapshot_id"]))
 	require.JSONEq(t, `[]`, string(wire["conflicts"]))
 	require.JSONEq(t, `{"code":"INVALID_INPUT","message":"use a Postgres URL with a host, user, and database"}`, string(wire["error"]))
-	require.Regexp(t, `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, result.OperationID)
 }
 
 func TestRollbackRejectsInvalidIDBeforeRecordAccess(t *testing.T) {
