@@ -20,6 +20,9 @@ afterEach(() => {
   vi.mocked(requestEarlyAccess).mockReset();
 });
 
+const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
+const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
+
 test("waitlist validation corrects empty and malformed email and an oversized framework", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
@@ -40,9 +43,7 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
   await user.click(submit);
   expect(email).toHaveFocus();
   expect(email).toHaveAttribute("aria-invalid", "true");
-  expect(email).toHaveAccessibleDescription(
-    expect.stringContaining("Enter an email address."),
-  );
+  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "empty_email",
     form: "waitlist",
@@ -51,9 +52,7 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
   await user.type(email, "not-an-email");
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(
-    expect.stringContaining("That email looks off."),
-  );
+  expect(email).toHaveAccessibleDescription(INVALID_EMAIL_DESCRIPTION);
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "invalid_email",
     form: "waitlist",
