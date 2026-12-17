@@ -77,8 +77,15 @@ test("getMessage maps a rejected backend health request to BAD_GATEWAY", async (
   expect(failure.cause).toBe(backendHealthFailure);
 });
 
-test("getMessage rejects a backend payload outside the health response schema", async () => {
-  const invalidResponse: Partial<MessageResponse> = {};
+const missingStatusResponse: Partial<MessageResponse> = {};
+
+test.each([
+  [
+    "getMessage rejects a backend payload outside the health response schema",
+    missingStatusResponse,
+  ],
+  ["getMessage rejects a non-reachable status", { status: "unreachable" }],
+] as const)("%s", async (_title, invalidResponse) => {
   server.use(
     http.get("https://backend.test/api/health", () =>
       HttpResponse.json(invalidResponse),
