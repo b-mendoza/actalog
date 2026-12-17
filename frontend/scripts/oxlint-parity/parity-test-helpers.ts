@@ -1,16 +1,27 @@
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { existsSync } from "node:fs";
 import {
   chmod,
+  copyFile,
   mkdir,
   mkdtemp,
+  readdir,
+  readFile,
   realpath,
   rm,
+  symlink,
   writeFile,
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import process from "node:process";
+import { buffer, text } from "node:stream/consumers";
 
 import { expect, vi } from "vitest";
 
+import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import type { ParityReport } from "./comparator.ts";
 import * as comparator from "./comparator.ts";
 import { runParityHarness } from "./engine.ts";
@@ -30,6 +41,19 @@ const EMPTY_ACCEPTED_DIFFERENCES: AcceptedDifferences = {
   entries: [],
   pinnedCounts: {},
 };
+const COMMAND_TIMEOUT_MS = 25_000;
+const PARITY_DIRECTORY = import.meta.dirname;
+const FRONTEND_DIRECTORY = path.resolve(PARITY_DIRECTORY, "../..");
+const FRONTEND_NODE_MODULES = path.join(FRONTEND_DIRECTORY, "node_modules");
+const FRONTEND_BIN_DIRECTORY = path.join(FRONTEND_NODE_MODULES, ".bin");
+const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
+const COMMONJS_PACKAGE_JSON = '{"type":"commonjs"}\n';
+const PARITY_ENTRY_RELATIVE_PATH = "scripts/oxlint-parity.ts";
+const PARITY_ISOLATED_DIRECTORIES = [
+  "app/node_modules",
+  "app/node_modules/.cache",
+  "app/node_modules/.bin",
+] as const;
 
 export type PluginSourceFiles = Readonly<
   Partial<Record<PluginAdapterId, Readonly<Record<string, string>>>>
@@ -170,3 +194,266 @@ export const runInProcessParity = async (input: {
     },
     rules: parseEnabledNativeRules({ rules: input.rules }),
   });
+
+const writeJsonFile = async (filePath: string, value: unknown): Promise<void> =>
+  writeFile(filePath, JSON.stringify(value), "utf-8");
+
+const assertSafeParityDirectory = async (
+  canonicalRoot: string,
+  relativeName: string,
+): Promise<void> => {
+  const expected = path.join(canonicalRoot, relativeName);
+  if ((await realpath(expected)) !== expected) {
+    throw new Error(`unsafe parity directory: ${relativeName}`);
+  }
+};
+
+const assertParityDirectoriesSafe = async (
+  canonicalRoot: string,
+): Promise<void> => {
+  await Promise.all(
+    PARITY_ISOLATED_DIRECTORIES.map(async (name) =>
+      assertSafeParityDirectory(canonicalRoot, name),
+    ),
+  );
+};
+
+const copyParityAppSources = async (appRoot: string): Promise<void> => {
+  const appParityRoot = path.join(appRoot, "scripts/oxlint-parity");
+  await mkdir(appParityRoot, { recursive: true });
+  const parityEntries = await readdir(PARITY_DIRECTORY);
+  const files = parityEntries.filter(
+    (name) =>
+      name.endsWith(".ts") &&
+      !name.endsWith(".test.ts") &&
+      name !== "parity-test-helpers.ts",
+  );
+  await Promise.all([
+    copyFile(
+      path.join(FRONTEND_DIRECTORY, "package.json"),
+      path.join(appRoot, "package.json"),
+    ),
+    copyFile(
+      path.join(FRONTEND_DIRECTORY, PARITY_ENTRY_RELATIVE_PATH),
+      path.join(appRoot, PARITY_ENTRY_RELATIVE_PATH),
+    ),
+    ...files.map(async (name) =>
+      copyFile(
+        path.join(PARITY_DIRECTORY, name),
+        path.join(appParityRoot, name),
+      ),
+    ),
+  ]);
+};
+
+const createTarballBytes = async (
+  inputsRoot: string,
+  adapterId: PluginAdapterId,
+): Promise<Buffer> => {
+  const child = spawn(TAR_BINARY, ["-czf", "-", "-C", inputsRoot, adapterId], {
+    signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const [stdout, stderr] = await Promise.all([
+    buffer(child.stdout),
+    text(child.stderr),
+    once(child, "close"),
+  ]);
+  if (child.exitCode !== 0) {
+    throw new Error(
+      `tar failed for ${adapterId} (${String(child.exitCode)}): ${stderr.trim()}`,
+    );
+  }
+  return stdout;
+};
+
+const seedParityArchives = async (
+  canonicalRoot: string,
+  files: PluginSourceFiles,
+) => {
+  await assertParityDirectoriesSafe(canonicalRoot);
+  const inputsRoot = path.join(canonicalRoot, "inputs");
+  const built = await Promise.all(
+    PLUGIN_ADAPTERS.filter((adapter) => files[adapter.id] != null).map(
+      async (adapter) => {
+        const adapterRoot = path.join(inputsRoot, adapter.id);
+        await mkdir(adapterRoot, { recursive: true });
+        const adapterFiles = files[adapter.id];
+        if (adapterFiles != null) {
+          await writeSourceTree(adapterRoot, adapterFiles);
+        }
+        const bytes = await createTarballBytes(inputsRoot, adapter.id);
+        const sha256 = createHash("sha256").update(bytes).digest("hex");
+        return {
+          bytes,
+          entry: { id: adapter.id, ref: "one", repo: "example/source", sha256 },
+          fileName: `${adapter.id}-${sha256}.tar.gz`,
+        };
+      },
+    ),
+  );
+
+  const seededTarballs = new Map<string, Buffer>();
+  if (built.length > 0) {
+    const tarballsRoot = path.join(
+      canonicalRoot,
+      "app/node_modules/.cache/oxlint-parity/tarballs",
+    );
+    await mkdir(tarballsRoot, { recursive: true });
+    await Promise.all(
+      built.map(async ({ bytes, fileName }) => {
+        seededTarballs.set(fileName, bytes);
+        await writeFile(path.join(tarballsRoot, fileName), bytes);
+      }),
+    );
+  }
+  return { generatedSources: built.map((item) => item.entry), seededTarballs };
+};
+
+const isParityCacheIntact = async (
+  cacheRoot: string,
+  seededTarballs: ReadonlyMap<string, Buffer>,
+): Promise<boolean> => {
+  const top = await readdir(cacheRoot);
+  if (seededTarballs.size === 0) {
+    return top.length === 0;
+  }
+  if (top.length !== 1 || top[0] !== "oxlint-parity") {
+    return false;
+  }
+  const parityEntries = await readdir(path.join(cacheRoot, "oxlint-parity"));
+  if (parityEntries.length !== 1 || parityEntries[0] !== "tarballs") {
+    return false;
+  }
+  const tarballsRoot = path.join(cacheRoot, "oxlint-parity/tarballs");
+  const tarballEntries = await readdir(tarballsRoot);
+  if (tarballEntries.length !== seededTarballs.size) {
+    return false;
+  }
+  const checks = await Promise.all(
+    tarballEntries.map(async (name) => {
+      const expected = seededTarballs.get(name);
+      if (expected == null) {
+        return false;
+      }
+      const actual = await readFile(path.join(tarballsRoot, name));
+      return actual.equals(expected);
+    }),
+  );
+  return checks.every(Boolean);
+};
+
+export const runParityCommand = async (input: {
+  readonly accepted: AcceptedDifferences;
+  readonly config: Readonly<Record<string, unknown>>;
+  readonly files: PluginSourceFiles;
+  readonly onCleanup: Parameters<typeof createTemporaryDirectory>[1];
+  readonly oxlintLauncher?: string;
+  readonly sources?: readonly SourceEntry[];
+}) => {
+  const canonicalRoot = await createTemporaryDirectory(
+    "oxlint-parity-cmd-",
+    input.onCleanup,
+  );
+  const appRoot = path.join(canonicalRoot, "app");
+  const stagingRoot = path.join(canonicalRoot, "tmp");
+  const appNodeModules = path.join(appRoot, "node_modules");
+  const cacheRoot = path.join(appNodeModules, ".cache");
+  const binRoot = path.join(appNodeModules, ".bin");
+
+  await Promise.all([
+    mkdir(path.join(canonicalRoot, "inputs"), { recursive: true }),
+    mkdir(stagingRoot, { recursive: true }),
+    writeFile(
+      path.join(canonicalRoot, "package.json"),
+      COMMONJS_PACKAGE_JSON,
+      "utf-8",
+    ),
+    copyParityAppSources(appRoot),
+  ]);
+
+  await mkdir(appNodeModules);
+  await assertSafeParityDirectory(canonicalRoot, "app/node_modules");
+  await Promise.all([mkdir(cacheRoot), mkdir(binRoot)]);
+  await assertParityDirectoriesSafe(canonicalRoot);
+  const installedEntries = await readdir(FRONTEND_NODE_MODULES);
+  const dependencyNames = installedEntries.filter(
+    (entry) => !entry.startsWith("."),
+  );
+  await Promise.all(
+    dependencyNames.map(async (entry) =>
+      symlink(
+        path.join(FRONTEND_NODE_MODULES, entry),
+        path.join(appNodeModules, entry),
+      ),
+    ),
+  );
+
+  const { generatedSources, seededTarballs } = await seedParityArchives(
+    canonicalRoot,
+    input.files,
+  );
+  const appParityRoot = path.join(appRoot, "scripts/oxlint-parity");
+  await Promise.all([
+    writeJsonFile(
+      path.join(appParityRoot, "sources.json"),
+      input.sources ?? generatedSources,
+    ),
+    writeJsonFile(
+      path.join(appParityRoot, "accepted-differences.json"),
+      input.accepted,
+    ),
+    writeJsonFile(path.join(appRoot, ".oxlintrc.json"), input.config),
+  ]);
+
+  await assertParityDirectoriesSafe(canonicalRoot);
+  const oxlintTarget =
+    input.oxlintLauncher == null
+      ? path.join(FRONTEND_BIN_DIRECTORY, "oxlint")
+      : await createOxlintLauncher(input.oxlintLauncher, input.onCleanup);
+  await Promise.all([
+    symlink(
+      path.join(FRONTEND_BIN_DIRECTORY, "tsgolint"),
+      path.join(binRoot, "tsgolint"),
+    ),
+    symlink(oxlintTarget, path.join(binRoot, "oxlint")),
+  ]);
+
+  const child = spawn(
+    process.execPath,
+    [
+      "--permission",
+      "--allow-child-process",
+      "--allow-fs-read=*",
+      `--allow-fs-write=${canonicalRoot}`,
+      "--allow-addons",
+      PARITY_ENTRY_RELATIVE_PATH,
+    ],
+    {
+      cwd: appRoot,
+      env: {
+        PATH: `${path.dirname(process.execPath)}:/bin:/usr/bin`,
+        TMPDIR: stagingRoot,
+      },
+      signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  const [stdout, stderr] = await Promise.all([
+    text(child.stdout),
+    text(child.stderr),
+    once(child, "close"),
+  ]);
+  const [staging, cacheIntact] = await Promise.all([
+    readdir(stagingRoot),
+    isParityCacheIntact(cacheRoot, seededTarballs),
+  ]);
+  return {
+    cacheIntact,
+    code: child.exitCode,
+    signal: child.signalCode,
+    staging,
+    stderr,
+    stdout,
+  };
+};
