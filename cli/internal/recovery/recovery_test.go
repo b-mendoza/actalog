@@ -12,7 +12,7 @@ import (
 )
 
 func TestInvalidIDsAreRejected(t *testing.T) {
-	for _, id := range []string{"", "../record", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "0123456789abcdef0123456789abcdeg", "01234567-89ab-1def-8123-456789abcdef", "01234567-89ab-4def-7123-456789abcdef", "0123456789ab4def8123456789abcdef", "01234567-89AB-4DEF-8123-456789ABCDEF"} {
+	for _, id := range []string{"", "../record", "01234567-89ab-4def-8123-456789abcdeg", "01234567-89ab-1def-8123-456789abcdef", "01234567-89ab-4def-7123-456789abcdef", "0123456789ab4def8123456789abcdef", "01234567-89AB-4DEF-8123-456789ABCDEF"} {
 		require.False(t, ValidID(id))
 	}
 	require.True(t, ValidID("01234567-89ab-4def-8123-456789abcdef"))
