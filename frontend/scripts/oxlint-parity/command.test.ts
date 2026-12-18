@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { describe, expect as vitestExpect, it, vi } from "vitest";
 
+import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import { runParityCommand } from "./parity-test-helpers.ts";
 import type { AcceptedDifferences, SourceEntry } from "./types.ts";
 
@@ -38,6 +39,7 @@ const TYPED_RULE_DIR = "packages/eslint-plugin/tests/rules/await-thenable";
 const NO_VAR_RULES = { "no-var": "error" };
 const JSX_OPTIONS = { parserOptions: { ecmaFeatures: { jsx: true } } };
 
+const SOURCE_LINE_RE = /^\[.+\] ensuring upstream source\.\.\.$/gmv;
 const REPORT_LINE_RE =
   /^(?:MISS:|FALSE POSITIVE:|PINNED DROP:|Stale accepted-difference entries:|Rules with zero matching-option coverage:)/mv;
 const TYPED_MISS_MATCHERS = ["mts", "cts", "js", "jsx", "mjs", "cjs"].map(
@@ -423,10 +425,10 @@ describe.concurrent("oxlint-parity CLI command", () => {
 
       const stdoutLines =
         stdout.length === 0 ? [] : stdout.trimEnd().split("\n");
-      const missingSources: string[] = [];
-      for (const adapterId of Object.keys(spec.files)) {
-        if (!stderr.includes(`[${adapterId}] ensuring upstream source...`)) {
-          missingSources.push(adapterId);
+      const expectedSources: string[] = [];
+      for (const { id } of PLUGIN_ADAPTERS) {
+        if (Object.hasOwn(spec.files, id)) {
+          expectedSources.push(`[${id}] ensuring upstream source...`);
         }
       }
       const hasAbsentAdapterLog =
@@ -434,7 +436,7 @@ describe.concurrent("oxlint-parity CLI command", () => {
 
       expect(actual).toEqual({ ...CLEAN_EFFECTS, code: spec.exitCode });
       expect(stdoutLines).toEqual(spec.stdout);
-      expect(missingSources).toEqual([]);
+      expect(stderr.match(SOURCE_LINE_RE)).toEqual(expectedSources);
       expect(hasAbsentAdapterLog).toBe(false);
       expect(stderr).not.toMatch(REPORT_LINE_RE);
     });
