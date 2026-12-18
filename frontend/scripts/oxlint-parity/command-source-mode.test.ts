@@ -33,6 +33,11 @@ const namedModuleCase = {
   filename: "fixture.js",
   languageOptions: { sourceType: "module" },
 };
+const namedScriptCjsCase = {
+  code: "var v = 1;",
+  filename: "fixture.cjs",
+  languageOptions: { sourceType: "script" },
+};
 const emptyJsFileCase = {
   code: "",
   filename: "empty.js",
@@ -91,6 +96,17 @@ const SOURCE_MODE_CASES = [
       rule: "no-implicit-globals",
       uncoveredCount: 0,
       valid: [namedModuleCase],
+    },
+  ],
+  [
+    "excludes a named cjs script when CommonJS changes the verdict",
+    {
+      adapter: "eslint",
+      filePath: NO_IMPLICIT_GLOBALS_TEST_FILE,
+      invalid: [namedScriptCjsCase],
+      rule: "no-implicit-globals",
+      uncoveredCount: 1,
+      valid: [],
     },
   ],
   [
