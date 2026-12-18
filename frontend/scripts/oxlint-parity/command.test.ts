@@ -423,8 +423,6 @@ describe.concurrent("oxlint-parity CLI command", () => {
         onCleanup: onTestFinished,
       });
 
-      const stdoutLines =
-        stdout.length === 0 ? [] : stdout.trimEnd().split("\n");
       const expectedSources: string[] = [];
       for (const { id } of PLUGIN_ADAPTERS) {
         if (Object.hasOwn(spec.files, id)) {
@@ -435,7 +433,7 @@ describe.concurrent("oxlint-parity CLI command", () => {
         "absentAdapter" in spec && stderr.includes(`[${spec.absentAdapter}]`);
 
       expect(actual).toEqual({ ...CLEAN_EFFECTS, code: spec.exitCode });
-      expect(stdoutLines).toEqual(spec.stdout);
+      expect(stdout.split("\n")).toEqual([...spec.stdout, ""]);
       expect(stderr.match(SOURCE_LINE_RE)).toEqual(expectedSources);
       expect(hasAbsentAdapterLog).toBe(false);
       expect(stderr).not.toMatch(REPORT_LINE_RE);

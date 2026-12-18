@@ -263,13 +263,11 @@ describe.concurrent("oxlint-parity CLI command source mode", () => {
         onCleanup: onTestFinished,
       });
 
-      const stdoutLines =
-        stdout.length === 0 ? [] : stdout.trimEnd().split("\n");
-
       expect(actual).toEqual(COMMAND_PASSED);
-      expect(stdoutLines).toEqual([
+      expect(stdout.split("\n")).toEqual([
         STALE_ZERO,
         `Rules with zero matching-option coverage: ${String(spec.uncoveredCount)}`,
+        "",
       ]);
       expect(stderr).toContain(`[${spec.adapter}] ensuring upstream source...`);
       expect(stderr).not.toMatch(REPORT_LINE_RE);
