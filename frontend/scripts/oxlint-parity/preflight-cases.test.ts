@@ -166,6 +166,13 @@ describe("oxlint-parity discovery and preflight", () => {
         options,
       ]),
     ).toEqual(EXPECTED_ANCHOR_CASES);
+    expect(selected.map(({ caseHash }) => caseHash)).toEqual([
+      UPSTREAM_ANCHOR_CASE.caseHash,
+      "6fa1fa4c3953799a",
+      "987481b1b866c391",
+      "12c5525f3a3f9768",
+      "87cbbfe8c936c9a0",
+    ]);
   });
 
   it("keeps only edition-stable winners after parser overrides", async () => {
