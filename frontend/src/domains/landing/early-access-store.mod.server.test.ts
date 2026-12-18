@@ -8,8 +8,12 @@ import {
   FRAMEWORK_MAX_LENGTH,
   INCIDENT_MAX_LENGTH,
 } from "#/domains/landing/early-access-form.mod";
-import { saveEarlyAccess } from "#/domains/landing/early-access-store.mod.server";
+import {
+  saveEarlyAccess,
+  STORE_TIMEOUT_MS,
+} from "#/domains/landing/early-access-store.mod.server";
 
+const EXPECTED_STORE_TIMEOUT_MS = 5000;
 const HTTP_UNAVAILABLE = 503;
 
 const server = setupServer();
@@ -199,7 +203,9 @@ test("a stalled list sink aborts once and returns network", async () => {
   const requestStarted = Promise.withResolvers<null>();
   const responseReady = Promise.withResolvers<null>();
   const controller = new AbortController();
-  vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  const timeout = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockReturnValue(controller.signal);
   const onPost = vi.fn(async () => {
     requestStarted.resolve(null);
     await responseReady.promise;
@@ -225,6 +231,8 @@ test("a stalled list sink aborts once and returns network", async () => {
       stored: false,
     });
     expect(onPost).toHaveBeenCalledOnce();
+    expect(STORE_TIMEOUT_MS).toBe(EXPECTED_STORE_TIMEOUT_MS);
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(STORE_TIMEOUT_MS);
   } finally {
     responseReady.resolve(null);
   }
