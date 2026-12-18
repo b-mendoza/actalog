@@ -28,6 +28,11 @@ const modeSensitiveAwaitCase = {
   filename: "fixture.js",
   languageOptions: { sourceType: "module" },
 };
+const namedModuleCase = {
+  code: "var v = 1; export {};",
+  filename: "fixture.js",
+  languageOptions: { sourceType: "module" },
+};
 const emptyJsFileCase = {
   code: "",
   filename: "empty.js",
@@ -77,6 +82,17 @@ const unnamedScriptVariableCase = {
 };
 
 const SOURCE_MODE_CASES = [
+  [
+    "keeps a named JavaScript module with an export",
+    {
+      adapter: "eslint",
+      filePath: NO_IMPLICIT_GLOBALS_TEST_FILE,
+      invalid: [],
+      rule: "no-implicit-globals",
+      uncoveredCount: 0,
+      valid: [namedModuleCase],
+    },
+  ],
   [
     "excludes a mode change that changes the verdict",
     {
