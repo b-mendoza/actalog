@@ -170,12 +170,12 @@ const APPROVAL_ENTRIES: AcceptedDifferences["entries"] = [
 
 const REPORT_CASES = [
   [
-    "reports unapproved misses once in first eligible order",
+    "reports unapproved misses once in first eligible order before a pin shortfall",
     {
       entries: ELIGIBILITY_ENTRIES,
       exitCode: 1,
       files: { eslint: { [NO_VAR_FILE]: noVariableEligibilitySuite } },
-      pinnedCounts: { eslint: ELIGIBILITY_CASE_COUNT },
+      pinnedCounts: { eslint: ELIGIBILITY_CASE_COUNT, "react-hooks": 1 },
       rules: NO_VAR_RULES,
       stdout: [
         `MISS: no-var [${NO_VAR_MISS_HASH}] opts=[] file.mjs ${JSON.stringify(NO_VAR_MISS_CODE)}`,
@@ -185,6 +185,7 @@ const REPORT_CASES = [
         vitestExpect.stringMatching(
           /^MISS: no-var \[[0-9a-f]{16}\] opts=\[\] "\/\* oxlint-disable no-var \*\/ var a = 1n;"$/v,
         ),
+        "PINNED DROP: react-hooks captured 0 < pinned 1",
         "Stale accepted-difference entries: 2",
         `  STALE ENTRY: other [${NO_VAR_MISS_HASH}] wrong rule`,
         "  STALE ENTRY: no-var [old] wrong hash",
