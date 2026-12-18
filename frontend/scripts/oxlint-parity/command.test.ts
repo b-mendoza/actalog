@@ -93,7 +93,7 @@ const anchorContentSuite = ruleSuite(
 );
 const largeCaptureThrowingEqeqeqSuite = String.raw`const { RuleTester } = require("eslint");
 new RuleTester().run("eqeqeq", {}, {
-  valid: ["/* " + "a".repeat(1_500_000) + " */\nconst ok = 1;"],
+  valid: [{ code: "/* " + "a".repeat(1_500_000) + " */\ntypeof x == 'string';", options: ["smart"] }],
   invalid: [],
 });
 throw new Error("");`;
@@ -238,7 +238,7 @@ const REPORT_CASES = [
     },
   ],
   [
-    "fails on raw pin shortfalls after a large capture and a file error",
+    "covers smart equality and fails on raw pin shortfalls after a large capture and a file error",
     {
       exitCode: 1,
       files: {
@@ -254,7 +254,7 @@ const REPORT_CASES = [
         "react-hooks": 1,
       },
       rules: {
-        eqeqeq: "error",
+        eqeqeq: ["error", "smart"],
         "jsx-a11y/anchor-has-content": ["error", { components: ["Tab"] }],
         "no-var": "error",
       },
