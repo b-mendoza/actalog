@@ -20,7 +20,7 @@ import { createTRPCRequestContext } from "#/shared/libs/trpc/utils/initializer/i
 
 export const trpcContext = createTRPCContext<AppRouter>();
 
-const ONE_MINUTE_STALE_TIME = 60_000;
+export const ONE_MINUTE_STALE_TIME = 60_000;
 
 const QUERY_CLIENT_OPTIONS = {
   defaultOptions: {

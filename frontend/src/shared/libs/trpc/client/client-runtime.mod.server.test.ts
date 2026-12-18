@@ -5,7 +5,10 @@ import { expect, test } from "vitest";
 import {
   getRouterContext,
   initializeTRPCClient,
+  ONE_MINUTE_STALE_TIME,
 } from "#/shared/libs/trpc/client/client-runtime.mod";
+
+const EXPECTED_STALE_TIME_MS = 60_000;
 
 test("each server request owns its query cache", async () => {
   const clients: QueryClient[] = [];
@@ -25,4 +28,8 @@ test("each server request owns its query cache", async () => {
   const [, second] = clients;
   expect.assert(second != null);
   expect(second.getQueryData(queryKey)).toBeUndefined();
+  expect(ONE_MINUTE_STALE_TIME).toBe(EXPECTED_STALE_TIME_MS);
+  expect(second.getDefaultOptions().queries?.staleTime).toBe(
+    ONE_MINUTE_STALE_TIME,
+  );
 });
