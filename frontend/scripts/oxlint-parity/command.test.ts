@@ -21,7 +21,7 @@ const SHORTFALL_CASE_COUNT = 3;
 const OPTION_CASE_COUNT = 2;
 const IMPORT_CASE_COUNT = 5;
 const SETTINGS_PIN = 2;
-const TYPED_CASE_COUNT = 8;
+const TYPED_CASE_COUNT = 9;
 const STAGED_CASE_COUNT = 2;
 
 const NO_VAR_MISS_CODE = "/* oxlint-disable no-var */ var m = 1;";
@@ -138,6 +138,7 @@ new RuleTester().run("await-thenable", {}, { valid: [], invalid: [
   { filename: "fixture.jsx", code: "/* oxlint-disable typescript/await-thenable */ async function run() { await 1; return <div />; }" },
   { filename: "fixture.mjs", code: "/* oxlint-disable typescript/await-thenable */ export async function run() { await 1; }" },
   { filename: "fixture.cjs", code: "/* oxlint-disable typescript/await-thenable */ async function run() { await 1; } module.exports = { run };" },
+  { filename: "control.js", code: "async function run() { await parityNonThenable; }" },
   { filename: "control.cts", code: "export async function run() { await 2; }" },
   { filename: "old.cts", code: "/* oxlint-disable typescript/await-thenable */ export async function run() { await 3; }", languageOptions: { ecmaVersion: 2018 } },
 ] });`;
