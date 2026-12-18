@@ -3,7 +3,7 @@ import { ResultAsync } from "neverthrow";
 import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
 import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod";
 
-const STORE_TIMEOUT_MS = 5000;
+export const STORE_TIMEOUT_MS = 5000;
 
 const INVALID_RESULT = {
   reason: "invalid",
