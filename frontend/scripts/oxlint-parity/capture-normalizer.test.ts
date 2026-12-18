@@ -38,6 +38,7 @@ describe("RuleTester capture normalization and defaults", () => {
         '  valid: [{ code: "const x = 1;", settings: { enabled: true, ["__proto__"]: { toJSON() { return { foreign: true }; } } } }, { code: "const y = 1;", parser: null }],',
         "  invalid: [],",
         "});",
+        'new RuleTester().run("demo-rule", {}, { valid: [{ code: "const z = 1;", languageOptions: { parser: { parseForESLint: () => ({}) } } }], invalid: [] });',
       ].join("\n"),
     );
 
@@ -52,6 +53,7 @@ describe("RuleTester capture normalization and defaults", () => {
     ).toEqual([
       ["const x = 1;", true, { base: "keep", enabled: true }],
       ["const y = 1;", true, { base: "keep" }],
+      ["const z = 1;", true, undefined],
     ]);
   });
 
