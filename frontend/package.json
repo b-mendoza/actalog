@@ -109,7 +109,7 @@
     "nitro": "3.0.261103-rc",
     "npm-run-all2": "9.1.0",
     "oxc-transform-react": "0.163.0",
-    "oxfmt": "0.82.0",
+    "oxfmt": "0.83.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "playwright-core": "1.66.0",
