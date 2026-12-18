@@ -274,10 +274,13 @@ export const syntaxCases: readonly SyntaxCase[] = [
     [{ ruleId: RULE_IDS.TestObjectType, line: 3 }],
   ],
   [
-    "TSX tests accept module names and fixed data but reject local types",
+    "TSX tests accept module names and fixed data but reject local types and classes",
     "src/policy.mod.test.tsx",
-    `interface Body {}\n${FIXED_DATA}`,
-    [{ ruleId: RULE_IDS.TestObjectType, line: 1 }],
+    `interface Body {}\n${FIXED_DATA}\nclass Service {}`,
+    [
+      { ruleId: RULE_IDS.TestObjectType, line: 1 },
+      { ruleId: RULE_IDS.RestrictedSyntax, line: 3 },
+    ],
   ],
   ["allows JavaScript names without mod", "src/policy.js", EMPTY_MODULE, []],
   [
