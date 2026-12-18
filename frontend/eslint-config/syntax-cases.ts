@@ -175,9 +175,9 @@ export const syntaxCases: readonly SyntaxCase[] = [
     ],
   ],
   [
-    "tooling rejects classes and lifecycle hooks but permits fixed data",
+    "tooling permits fixed data and webServer but rejects classes and lifecycle hooks",
     "eslint-config/constants.ts",
-    `class Service {}\nconst useMount = () => {};\n${FIXED_DATA}`,
+    `class Service {}\nconst useMount = () => {};\n${FIXED_DATA}\nexport default { webServer: {} };`,
     [
       { ruleId: RULE_IDS.RestrictedSyntax, line: 1 },
       { ruleId: RULE_IDS.RestrictedSyntax, line: 2 },
@@ -210,6 +210,12 @@ export const syntaxCases: readonly SyntaxCase[] = [
     "src/shared/middlewares/state.mod.ts",
     "let value = 0;",
     [{ ruleId: RULE_IDS.ServerModuleState, line: 1 }],
+  ],
+  [
+    "allows mutable state in ordinary modules",
+    "src/domains/state.mod.ts",
+    "let value = 0;",
+    [],
   ],
   [
     "rejects mutable state in API routes",
@@ -275,9 +281,9 @@ export const syntaxCases: readonly SyntaxCase[] = [
   ],
   ["allows JavaScript names without mod", "src/policy.js", EMPTY_MODULE, []],
   [
-    "allows route file names",
+    "allows route file names and mutable state outside API routes",
     "src/routes/BadFolder/BadName.tsx",
-    EMPTY_MODULE,
+    "export let value = 0;",
     [],
   ],
   [
