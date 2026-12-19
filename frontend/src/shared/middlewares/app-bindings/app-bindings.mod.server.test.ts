@@ -43,6 +43,7 @@ beforeEach(() => {
   vi.stubEnv("EARLY_ACCESS_ENDPOINT", "https://lists.test/early-access");
   vi.stubEnv("SITE_URL", "https://actalog.com");
   vi.stubEnv("PRIVACY_CONTACT_EMAIL", "owner@actalog.test");
+  vi.stubEnv("LANDING_HERO_EXPERIMENT_ARMED", undefined);
 });
 
 afterEach(() => {
@@ -75,6 +76,7 @@ test("request bindings separate public landing data from browser analytics", asy
   expect(landingData).toStrictEqual([
     {
       contactUrl: "mailto:owner@actalog.test",
+      heroExperimentArmed: false,
       privacyContactEmail: "owner@actalog.test",
       siteUrl: "https://actalog.com",
     },
@@ -92,6 +94,67 @@ test("request bindings separate public landing data from browser analytics", asy
         disable_session_recording: true,
         person_profiles: "identified_only",
       },
+    },
+  ]);
+});
+
+test("landing data exposes heroExperimentArmed as true when armed in deployed environments", async () => {
+  vi.stubEnv("LANDING_HERO_EXPERIMENT_ARMED", "true");
+  const handler = appBindingsMiddleware.options.server;
+  expect.assert(handler != null);
+  const loaded: Array<ReturnType<typeof getLandingPageData>> = [];
+  const completed = new Error("The request started");
+
+  await expect(
+    handler({
+      request: new Request("https://frontend.test/"),
+      pathname: "/",
+      context: undefined,
+      handlerType: "router",
+      next: vi.fn<() => Promise<never>>(() => {
+        loaded.push(getLandingPageData());
+        throw completed;
+      }),
+    }),
+  ).rejects.toBe(completed);
+
+  expect(loaded).toStrictEqual([
+    {
+      contactUrl: "mailto:owner@actalog.test",
+      heroExperimentArmed: true,
+      privacyContactEmail: "owner@actalog.test",
+      siteUrl: "https://actalog.com",
+    },
+  ]);
+});
+
+test("landing data keeps heroExperimentArmed false in development", async () => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("LANDING_HERO_EXPERIMENT_ARMED", "true");
+  const handler = appBindingsMiddleware.options.server;
+  expect.assert(handler != null);
+  const loaded: Array<ReturnType<typeof getLandingPageData>> = [];
+  const completed = new Error("The request started");
+
+  await expect(
+    handler({
+      request: new Request("https://frontend.test/"),
+      pathname: "/",
+      context: undefined,
+      handlerType: "router",
+      next: vi.fn<() => Promise<never>>(() => {
+        loaded.push(getLandingPageData());
+        throw completed;
+      }),
+    }),
+  ).rejects.toBe(completed);
+
+  expect(loaded).toStrictEqual([
+    {
+      contactUrl: "mailto:owner@actalog.test",
+      heroExperimentArmed: false,
+      privacyContactEmail: "owner@actalog.test",
+      siteUrl: "https://actalog.com",
     },
   ]);
 });
