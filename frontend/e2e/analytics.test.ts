@@ -248,6 +248,19 @@ test("held layers flag transitions from pending to layers and exposes once", asy
   );
 });
 
+test("late flag response settles to fallback at the deadline and ignores late arrival", async ({
+  page,
+}) => {
+  const hold = createGate();
+  const relay = await stubPostHogRelay(page, { hold, variant: "layers" });
+  await page.goto("/");
+  await hold.hit;
+  await expectArt(page, "fallback");
+  hold.unblock(true);
+  await assertNoExposure(page, relay.events);
+  await expectArt(page, "fallback");
+});
+
 for (const [label, config] of FALLBACK_CASES) {
   test(`flag ${label} settles to fallback without exposure`, async ({
     page,
