@@ -335,7 +335,7 @@ export default defineConfig({
       name: "analytics",
       testMatch: /analytics\.test\.ts/v,
       use: {
-        baseURL: "http://127.0.0.1:3000",
+        baseURL: "http://127.0.0.1:3001",
         ...devices["Desktop Chrome"],
       },
     },
