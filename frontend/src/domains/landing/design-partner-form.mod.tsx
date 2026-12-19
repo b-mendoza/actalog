@@ -16,6 +16,11 @@ import type { LandingEventProperties } from "#/domains/landing/landing-analytics
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
+const STATUS_MESSAGES = {
+  error: "We could not save that. Try again.",
+  idle: "",
+  success: "Thanks. We stored this on the early access list.",
+} as const;
 
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
@@ -41,16 +46,23 @@ export function DesignPartnerForm(
   const hasStartedRef = useRef(false);
   // Resolver validation yields before saving, so state alone cannot lock two synchronous submits.
   const submitLockRef = useRef(false);
-  const [status, setStatus] = useState("");
-  const emailDescribedBy = readPartnerEmailDescribedBy(emailError != null);
-  const submitLabel = isSubmitting
-    ? "Sending…"
-    : "Talk about your last incident";
+  const [statusTone, setStatusTone] = useState<"idle" | "error" | "success">(
+    "idle",
+  );
+  const emailDescribedBy = readErrorId(emailError, "partner-email-error");
+  const frameworkDescribedBy = readErrorId(
+    frameworkError,
+    "partner-framework-error",
+  );
+  const incidentDescribedBy = readErrorId(
+    incidentError,
+    "partner-incident-error",
+  );
+  const submitLabel = isSubmitting ? "Sending…" : "Send my application";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
     const result = await requestEarlyAccess(input);
     if (result.stored) {
-      setStatus("Thanks. We stored this on the early access list.");
       trackLandingEvent("form_submitted", {
         form: "design_partner",
         framework: toFrameworkProperty(input.framework),
@@ -59,14 +71,12 @@ export function DesignPartnerForm(
       // A resolved storage failure must not mark the form as successfully submitted.
       setError("root.server", { type: result.reason });
       submitLockRef.current = false;
-      setStatus(
-        "We could not save that. Try again, or reach us on X or LinkedIn.",
-      );
       trackLandingEvent("form_error", {
         error_type: result.reason === "invalid" ? "validation" : result.reason,
         form: "design_partner",
       });
     }
+    setStatusTone(result.stored ? "success" : "error");
     const statusFocusDelayMs = 0;
     setTimeout(() => {
       statusRef.current?.focus();
@@ -81,7 +91,7 @@ export function DesignPartnerForm(
     submitLockRef.current = true;
     void handleSubmit(save, (fieldErrors) => {
       submitLockRef.current = false;
-      setStatus("");
+      setStatusTone("idle");
       let errorType: LandingEventProperties["form_error"]["error_type"] =
         "validation";
       if (fieldErrors.email != null) {
@@ -108,7 +118,7 @@ export function DesignPartnerForm(
     <form
       noValidate
       aria-labelledby="design-partner-heading"
-      className="flex max-w-[680px] flex-col gap-4"
+      data-layout="signup-form"
       id="design-partner"
       onFocusCapture={() => {
         if (hasStartedRef.current) {
@@ -125,148 +135,152 @@ export function DesignPartnerForm(
       >
         Help shape it
       </h2>
-      <p className="max-w-[68ch] text-base leading-[1.625]">
-        A 30-minute conversation about your last agent incident. No cost. Early
-        access when a build exists.
+      <p className="text-actalog-text-secondary text-landing-small hidden noscript:block">
+        Enable JavaScript to send this form.
       </p>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
-        We store your email, stack, and the incident you describe only to run
-        the design-partner program. We do not sell this. We keep it until you
-        ask us to delete it. Write to {props.privacyContactEmail} to be removed.
-      </p>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
+      <div className="noscript:hidden">
+        <div data-layout="signup-fields">
+          <div>
+            <label htmlFor="partner-email">Email (required)</label>
+            <input
+              {...register("email")}
+              required
+              aria-describedby={emailDescribedBy}
+              aria-invalid={emailError != null}
+              autoComplete="email"
+              className="landing-field landing-focusable"
+              id="partner-email"
+              maxLength={EMAIL_MAX_LENGTH}
+              placeholder="name@company.com"
+              readOnly={isReadOnly}
+              type="email"
+            />
+            {emailError != null && (
+              <p
+                className="text-actalog-error text-landing-small"
+                id="partner-email-error"
+              >
+                {emailError.message}
+              </p>
+            )}
+          </div>
+          <div
+            aria-hidden="true"
+            className="absolute -left-[10000px] h-px w-px overflow-hidden"
+          >
+            <label htmlFor="partner-company-website">
+              Leave this field empty
+            </label>
+            <input
+              {...register("companyWebsite")}
+              autoComplete="off"
+              id="partner-company-website"
+              tabIndex={-1}
+              type="text"
+            />
+          </div>
+          <div>
+            <label htmlFor="partner-framework">
+              Which agent or framework do you use? (required)
+            </label>
+            <input
+              {...register("framework")}
+              required
+              aria-describedby={frameworkDescribedBy}
+              aria-invalid={frameworkError != null}
+              className="landing-field landing-focusable"
+              id="partner-framework"
+              list="partner-frameworks"
+              maxLength={FRAMEWORK_MAX_LENGTH}
+              placeholder="Claude Code, Cursor, Codex"
+              readOnly={isReadOnly}
+              type="text"
+            />
+            {frameworkError != null && (
+              <p
+                className="text-actalog-error text-landing-small"
+                id="partner-framework-error"
+              >
+                {frameworkError.message}
+              </p>
+            )}
+            <datalist id="partner-frameworks">
+              <option value="Claude Code">Claude Code</option>
+              <option value="Cursor">Cursor</option>
+              <option value="Codex">Codex</option>
+              <option value="LangGraph">LangGraph</option>
+            </datalist>
+          </div>
+          <div>
+            <label htmlFor="partner-incident">
+              What was the last agent mistake that cost you time? (required)
+            </label>
+            <textarea
+              {...register("incident")}
+              required
+              aria-describedby={incidentDescribedBy}
+              aria-invalid={incidentError != null}
+              className="landing-field landing-focusable"
+              id="partner-incident"
+              maxLength={INCIDENT_MAX_LENGTH}
+              readOnly={isReadOnly}
+              rows={4}
+            />
+            {incidentError != null && (
+              <p
+                className="text-actalog-error text-landing-small"
+                id="partner-incident-error"
+              >
+                {incidentError.message}
+              </p>
+            )}
+          </div>
+          <button
+            aria-disabled={isReadOnly}
+            className="landing-secondary landing-focusable noscript:hidden"
+            type="submit"
+          >
+            {submitLabel}
+          </button>
+        </div>
+      </div>
+      <output
+        ref={statusRef}
+        aria-live="polite"
+        className={readPartnerStatusClassName(statusTone)}
+        id="partner-status"
+        tabIndex={-1}
+      >
+        {STATUS_MESSAGES[statusTone]}
+      </output>
+      <p className="text-actalog-text-secondary text-landing-small">
+        We store your email, tool name and incident description only to run the
+        design-partner program. We do not sell this data. We keep it until you
+        request deletion. For removal, email{" "}
         <a
           className="landing-focusable landing-inline-link"
           href={`mailto:${props.privacyContactEmail}`}
         >
           {props.privacyContactEmail}
         </a>
+        .
       </p>
-      <div className="flex flex-col gap-2">
-        <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="partner-email"
-        >
-          Email (required)
-        </label>
-        <input
-          {...register("email")}
-          aria-describedby={emailDescribedBy}
-          aria-invalid={emailError != null}
-          autoComplete="email"
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
-          id="partner-email"
-          maxLength={EMAIL_MAX_LENGTH}
-          placeholder="name@company.com"
-          readOnly={isReadOnly}
-          type="email"
-        />
-        <p
-          className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
-          id="partner-email-hint"
-        >
-          We use this only to run the design-partner program.
-        </p>
-        {emailError != null && (
-          <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
-            id="partner-email-error"
-          >
-            {emailError.message}
-          </p>
-        )}
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute -left-[10000px] h-px w-px overflow-hidden"
-      >
-        <label htmlFor="partner-company-website">Leave this field empty</label>
-        <input
-          {...register("companyWebsite")}
-          autoComplete="off"
-          id="partner-company-website"
-          tabIndex={-1}
-          type="text"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="partner-framework"
-        >
-          Which agent or framework do you use? (required)
-        </label>
-        <input
-          {...register("framework")}
-          aria-invalid={frameworkError != null}
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
-          id="partner-framework"
-          maxLength={FRAMEWORK_MAX_LENGTH}
-          placeholder="Claude Code, Cursor, Codex"
-          readOnly={isReadOnly}
-          type="text"
-          aria-describedby={
-            frameworkError == null ? undefined : "partner-framework-error"
-          }
-        />
-        {frameworkError != null && (
-          <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
-            id="partner-framework-error"
-          >
-            {frameworkError.message}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-col gap-2">
-        <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="partner-incident"
-        >
-          What was the last agent mistake that cost you time? (required)
-        </label>
-        <textarea
-          {...register("incident")}
-          aria-invalid={incidentError != null}
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-24 w-full rounded-[6px] border px-3 py-2"
-          id="partner-incident"
-          maxLength={INCIDENT_MAX_LENGTH}
-          readOnly={isReadOnly}
-          aria-describedby={
-            incidentError == null ? undefined : "partner-incident-error"
-          }
-        />
-        {incidentError != null && (
-          <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
-            id="partner-incident-error"
-          >
-            {incidentError.message}
-          </p>
-        )}
-      </div>
-      <button
-        aria-disabled={isReadOnly}
-        className="landing-focusable bg-actalog-accent text-actalog-primary-fg inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] px-5 text-[length:0.875rem] leading-[1.43] font-medium"
-        type="submit"
-      >
-        {submitLabel}
-      </button>
-      <output
-        ref={statusRef}
-        aria-live="polite"
-        className="text-[length:0.875rem] leading-[1.43]"
-        id="partner-status"
-        tabIndex={-1}
-      >
-        {status}
-      </output>
     </form>
   );
 }
 
-function readPartnerEmailDescribedBy(hasError: boolean): string {
-  return hasError
-    ? "partner-email-hint partner-email-error"
-    : "partner-email-hint";
+function readErrorId(error: unknown, id: string): string | undefined {
+  return error == null ? undefined : id;
+}
+
+function readPartnerStatusClassName(
+  tone: "idle" | "error" | "success",
+): string {
+  if (tone === "error") {
+    return "landing-focusable text-actalog-error text-landing-small";
+  }
+  if (tone === "success") {
+    return "landing-focusable text-actalog-pass text-landing-small";
+  }
+  return "landing-focusable text-landing-small";
 }

@@ -22,8 +22,6 @@ afterEach(() => {
 });
 
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
-const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
 
 test("design-partner validation focuses the first error and reports one category per submit", async () => {
   const capture = vi
@@ -33,20 +31,30 @@ test("design-partner validation focuses the first error and reports one category
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
-  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const framework = screen.getByRole("combobox", {
+    name: FRAMEWORK_FIELD_NAME,
+  });
   const incident = screen.getByRole("textbox", {
     name: "What was the last agent mistake that cost you time? (required)",
   });
   const submit = screen.getByRole("button", {
-    name: "Talk about your last incident",
+    name: "Send my application",
   });
   expect(email).toHaveAttribute("maxlength", String(EMAIL_MAX_LENGTH));
+  expect(email).toBeRequired();
+  expect(email).not.toHaveAttribute("aria-describedby");
+  expect(
+    screen.queryByText("We use this only to run the design-partner program."),
+  ).not.toBeInTheDocument();
   expect(framework).toHaveAttribute("maxlength", String(FRAMEWORK_MAX_LENGTH));
+  expect(framework).toHaveAttribute("list", "partner-frameworks");
+  expect(framework).toBeRequired();
   expect(incident).toHaveAttribute("maxlength", String(INCIDENT_MAX_LENGTH));
+  expect(incident).toBeRequired();
 
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription("Enter an email address.");
   expect(framework).toHaveAccessibleDescription(
     "Say which agent or framework you use.",
   );
@@ -65,7 +73,9 @@ test("design-partner validation focuses the first error and reports one category
   await user.type(email, "name@@company.com");
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(INVALID_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription(
+    "That email looks off. Try again. Example: name@company.com",
+  );
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "invalid_email",
     form: "design_partner",
@@ -116,7 +126,9 @@ test("pending design-partner edits cannot change the saved values", async () => 
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
-  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const framework = screen.getByRole("combobox", {
+    name: FRAMEWORK_FIELD_NAME,
+  });
   const incident = screen.getByRole("textbox", {
     name: "What was the last agent mistake that cost you time? (required)",
   });
@@ -165,7 +177,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
     framework: "other",
   });
   expect(
-    screen.getByRole("button", { name: "Talk about your last incident" }),
+    screen.getByRole("button", { name: "Send my application" }),
   ).toHaveAttribute("aria-disabled", "true");
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
@@ -175,9 +187,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
     expect(JSON.stringify(event)).not.toContain(input.framework);
     expect(JSON.stringify(event)).not.toContain(input.incident);
   }
-  await user.click(
-    screen.getByRole("button", { name: "Talk about your last incident" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Send my application" }));
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   expect(
     capture.mock.calls.filter(([name]) => name === "form_started"),
@@ -206,8 +216,7 @@ test("design-partner failures report each category and allow a successful retry"
     incident: "The agent dropped a staging table.",
   };
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
-  const saveError =
-    "We could not save that. Try again, or reach us on X or LinkedIn.";
+  const saveError = "We could not save that. Try again.";
   const { user } = renderComponent(
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
@@ -219,11 +228,11 @@ test("design-partner failures report each category and allow a successful retry"
 
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const submit = screen.getByRole("button", {
-    name: "Talk about your last incident",
+    name: "Send my application",
   });
   await user.type(email, bot.email);
   await user.type(
-    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+    screen.getByRole("combobox", { name: FRAMEWORK_FIELD_NAME }),
     bot.framework,
   );
   await user.type(
