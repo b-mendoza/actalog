@@ -145,6 +145,7 @@
   "typescript/no-invalid-void-type": "Oxlint reports valid overload implementation return types.",
   "typescript/no-mixed-enums": "Oxlint panics in its type-aware checker on upstream enum cases.",
   "typescript/no-unnecessary-template-expression": "Oxlint reports interpolated spaces near special line breaks.",
+  "typescript/no-unnecessary-type-assertion": "Oxlint reports necessary non-null assertions on generic values and differs on assertions in generic call arguments and callback returns.",
   "typescript/no-unnecessary-type-parameters": "Oxlint reports generics that preserve callback and property relationships.",
   "typescript/no-unsafe-assignment": "Oxlint reports empty JSX expression containers as unsafe assignments.",
   "typescript/no-unsafe-enum-assignment": "Oxlint reports access through unions of string literal keys.",
