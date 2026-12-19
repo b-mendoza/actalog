@@ -419,3 +419,42 @@ test("armed eligible exposure precedes stored form_submitted without adding a va
     ["form_submitted", { form: "design_partner", framework: "cursor" }],
   ]);
 });
+
+test("off and failed armed evaluations allow sign-up without hero exposure", async () => {
+  const emitVisible = stubObserver();
+  const flags = stubFlags((key) => (key === HERO_FLAG ? "layers" : undefined));
+  vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
+
+  const { unmount, user } = renderComponent(
+    <LandingPage
+      heroExperimentArmed={false}
+      privacyContactEmail="owner@actalog.test"
+    />,
+  );
+  await submitWaitlist(user, "off@actalog.test");
+  expect(pickHeroAndSubmit(flags.capture.mock.calls)).toStrictEqual([
+    ["form_submitted", { form: "waitlist", framework: "none" }],
+  ]);
+  unmount();
+  flags.capture.mockClear();
+
+  const view = renderComponent(
+    <LandingPage
+      heroExperimentArmed
+      privacyContactEmail="owner@actalog.test"
+    />,
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  flags.trigger(true);
+  const slot = q('[data-layout="hero-art"]');
+  expect.assert(slot != null);
+  expect(slot).toHaveAttribute("data-hero-art", "fallback");
+  emitVisible(slot);
+
+  await submitWaitlist(view.user, "fallback@actalog.test");
+  expect(pickHeroAndSubmit(flags.capture.mock.calls)).toStrictEqual([
+    ["form_submitted", { form: "waitlist", framework: "none" }],
+  ]);
+});
