@@ -14,6 +14,7 @@ const DESKTOP_HEIGHT = 900;
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_BG = "rgb(255, 255, 255)";
 
+const stringArraySchema = z.array(z.string().trim());
 const indicatorMetricsSchema = z.object({
   afterLeft: z.number(),
   afterWidth: z.number(),
@@ -40,6 +41,10 @@ const INDICATOR_EXPR = `(() => {
 })()`;
 const NO_OVERFLOW_EXPR =
   "document.documentElement.scrollWidth <= window.innerWidth";
+const ACTIVE_ANIMATIONS_EXPR = `(() => {
+  const panel = document.querySelector('#comparison [role="tabpanel"]:not([hidden])');
+  return panel == null ? [] : panel.getAnimations({ subtree: true }).map((a) => (a instanceof CSSAnimation ? a.animationName : ""));
+})()`;
 
 function requireObject<T extends object>(
   value: T | null | undefined,
@@ -179,4 +184,69 @@ test("tab focus and sliding indicator track selection across keyboard navigation
   await page.setViewportSize({ height: PHONE_HEIGHT, width: PHONE_WIDTH });
   await waitForIndicatorAligned(page);
   expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
+});
+
+test("dial playback animates steps, cancels on interactions, and honors reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const runButton = page.locator('button[data-action="run"]');
+  const backButton = page.locator('button[data-action="back"]');
+  const nextButton = page.locator('button[data-action="forward"]');
+  const slider = page.getByRole("slider", {
+    name: "Compare both timelines by step",
+  });
+  const logDetails = page.locator('[data-layout="timeline-log"] details');
+
+  await runButton.click();
+  await expect(slider).toHaveValue("1");
+  await expect(backButton).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    page.locator('#comparison [data-step="2"][aria-hidden="true"]'),
+  ).toHaveCount(1);
+
+  await expect(slider).toHaveValue("2");
+  expect(
+    stringArraySchema.parse(await page.evaluate(ACTIVE_ANIMATIONS_EXPR)),
+  ).toContain("landing-appear");
+
+  await runButton.click();
+  await expect(runButton).toHaveText("Run");
+  await nextButton.click();
+  await expect(slider).toHaveValue("3");
+  await backButton.click();
+  await expect(slider).toHaveValue("2");
+  await backButton.click();
+  await expect(slider).toHaveValue("1");
+  await expect(backButton).toHaveAttribute("aria-disabled", "true");
+  await expect(backButton).toBeFocused();
+
+  await runButton.click();
+  await expect(runButton).toHaveText("Pause");
+  await page.getByRole("tab", { name: "Trace a test failure" }).click();
+  await expect(runButton).toHaveText("Run");
+  await expect(slider).toHaveValue("2");
+
+  await runButton.click();
+  await expect(runButton).toHaveText("Pause");
+  await logDetails.locator("summary").click();
+  await expect(logDetails).toHaveJSProperty("open", true);
+  await expect(runButton).toHaveText("Run");
+  await expect(slider).toHaveValue("4");
+  await expect(nextButton).toHaveAttribute("aria-disabled", "true");
+
+  await runButton.click();
+  await expect(slider).toHaveValue("1");
+  await expect(slider).toHaveValue("2");
+  await runButton.click();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("tab", { name: "Recover local edits" }).click();
+  await expect(slider).toHaveValue("4");
+  await backButton.click();
+  await expect(slider).toHaveValue("3");
+  await runButton.click();
+  await expect(slider).toHaveValue("4");
+  await expect(runButton).toHaveText("Run");
 });
