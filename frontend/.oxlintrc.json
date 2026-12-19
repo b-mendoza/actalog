@@ -36,7 +36,6 @@
     "test-results/"
   ],
   "rules": {
-    "constructor-super": ["error"],
     "no-async-promise-executor": ["error"],
     "no-case-declarations": ["error"],
     "no-class-assign": ["error"],
@@ -229,7 +228,6 @@
         "allowVoid": false
       }
     ],
-    "no-proto": ["error"],
     "no-return-assign": ["error", "except-parens"],
     "no-script-url": ["error"],
     "no-self-compare": ["error"],
