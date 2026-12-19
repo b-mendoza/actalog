@@ -14,6 +14,8 @@ const PRIVACY_CONTACT_EMAIL_ERROR =
   "PRIVACY_CONTACT_EMAIL is required. Set it to a valid email address for removal requests.";
 const NODE_ENV_ERROR =
   "NODE_ENV is required. Set it to development, production, or test.";
+const LANDING_HERO_EXPERIMENT_ARMED_ERROR =
+  "LANDING_HERO_EXPERIMENT_ARMED must be true or false. Omit it to keep the experiment off.";
 
 const contactUrlSchema = z.union(
   [
@@ -53,9 +55,19 @@ const sharedEnvironmentShape = {
     .pipe(z.email({ error: PRIVACY_CONTACT_EMAIL_ERROR })),
 };
 
+const landingHeroExperimentArmedSchema = z
+  .string({ error: LANDING_HERO_EXPERIMENT_ARMED_ERROR })
+  .trim()
+  .pipe(
+    z.enum(["true", "false"], { error: LANDING_HERO_EXPERIMENT_ARMED_ERROR }),
+  )
+  .optional()
+  .transform((value) => value === "true");
+
 // Deployed builds and tests send analytics, so they need the PostHog values.
 const deployedEnvironmentSchema = z.object({
   ...sharedEnvironmentShape,
+  LANDING_HERO_EXPERIMENT_ARMED: landingHeroExperimentArmedSchema,
   NODE_ENV: z.enum(["production", "test"], { error: NODE_ENV_ERROR }),
   POSTHOG_PROJECT_TOKEN: posthogProjectTokenSchema,
 });

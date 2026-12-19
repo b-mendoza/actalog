@@ -16,7 +16,7 @@ The `.server` module suffix marks server-only code. Other modules can enter the 
 
 `appBindingsMiddleware` validates the environment before downstream code runs. It stores the parsed environment and health client in request-scoped `AsyncLocalStorage`. `getAppBindings()` reads that store. The Ky client uses the validated backend URL.
 
-The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Production and test require a PostHog project token. Development has no PostHog configuration, so the root does not mount the provider. The schema checks the required URL schemes and email format. It normalizes the public site URL to its origin.
+The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Production and test require a PostHog project token and accept optional `LANDING_HERO_EXPERIMENT_ARMED` (`"true"` or `"false"`, defaulting to `false`). Development has no PostHog or experiment configuration, so the root does not mount the provider and the hero experiment stays off. The schema checks the required URL schemes and email format. It normalizes the public site URL to its origin.
 
 The root tRPC router registers only `products`. Its `getMessage` procedure requests relative `/api/health` through `httpClient`. It passes the request signal and validates the success body with Zod. Every outbound failure becomes a safe `BAD_GATEWAY` error.
 
