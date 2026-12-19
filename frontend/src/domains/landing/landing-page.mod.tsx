@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 
 import { LandingAbout } from "#/domains/landing/landing-about.mod";
 import { LandingAudience } from "#/domains/landing/landing-audience.mod";
@@ -21,6 +21,37 @@ const WaitlistForm = lazy(async () => {
 const PAGE_UPDATE_NOTICE = (
   <time dateTime="2026-11-01">Last updated 1 November 2026</time>
 );
+
+const PARTNER_DISCLOSURE_ID = "partners";
+const SECURITY_DISCLOSURE_ID = "security";
+
+function openDisclosure(
+  id: typeof PARTNER_DISCLOSURE_ID | typeof SECURITY_DISCLOSURE_ID,
+): void {
+  const element = document.querySelector(`#${id}`);
+  if (element instanceof HTMLDetailsElement) {
+    element.open = true;
+  }
+}
+
+function syncDisclosureFromHash(): void {
+  const { hash } = location;
+  if (hash === "#partners" || hash === "#design-partner") {
+    openDisclosure(PARTNER_DISCLOSURE_ID);
+  } else if (hash === "#security") {
+    openDisclosure(SECURITY_DISCLOSURE_ID);
+  }
+}
+
+function useLandingDisclosures(): void {
+  useEffect(() => {
+    syncDisclosureFromHash();
+    addEventListener("hashchange", syncDisclosureFromHash);
+    return () => {
+      removeEventListener("hashchange", syncDisclosureFromHash);
+    };
+  }, []);
+}
 
 const LANDING_SYMBOL_SPRITE = (
   <svg
@@ -81,8 +112,10 @@ const LANDING_SYMBOL_SPRITE = (
 );
 
 export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
+  useLandingDisclosures();
+
   return (
-    <div className="landing min-h-dvh">
+    <div className="landing min-h-dvh" id="top">
       <Suspense fallback={null}>
         <LandingAnalyticsRuntime />
       </Suspense>
@@ -237,32 +270,22 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
           </Suspense>
         </section>
       </main>
-      <footer className="border-actalog-divider border-t">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-4 px-4 py-8 md:px-6">
-          <p className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]">
-            Actalog is early stage. {PAGE_UPDATE_NOTICE}.
-          </p>
-          <nav aria-label="Footer">
-            <ul className="flex flex-wrap items-center gap-4">
-              <li>
-                <a
-                  className="landing-focusable inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
-                  href="#coverage"
-                >
-                  Read what it cannot undo
-                </a>
-              </li>
-              <li>
-                <a
-                  className="landing-focusable inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
-                  href="#security"
-                >
-                  Snapshot storage and limits
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
+      <footer className="landing-shell" data-layout="footer">
+        <a href="#top">
+          <svg aria-hidden="true" viewBox="0 0 32 32">
+            <use href="#landing-mark" />
+          </svg>
+          Actalog
+        </a>
+        <a href="#coverage">Recovery</a>
+        <a
+          href="#security"
+          onClick={() => {
+            openDisclosure(SECURITY_DISCLOSURE_ID);
+          }}
+        >
+          Snapshot storage and limits
+        </a>
       </footer>
     </div>
   );
