@@ -120,3 +120,17 @@ test("the forms report validation for a filled honeypot and a network error for 
   await waitlist.getByLabel("Email (required)").fill("name@company.com");
   await assertHoneypotAndNetwork(waitlist, "waitlist", relay.events);
 });
+
+test.describe("armed server, no scripting", () => {
+  test.use({ javaScriptEnabled: false });
+  test("renders control art and staging outcome without layer controls", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(page.locator('[data-layout="hero-art"] svg')).toBeVisible();
+    await expect(page.locator("button[data-layer]")).toHaveCount(0);
+    await expect(
+      page.getByText("Staging cleaned up without an approval prompt"),
+    ).toBeVisible();
+  });
+});
