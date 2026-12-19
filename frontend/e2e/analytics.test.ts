@@ -437,6 +437,18 @@ for (const arm of ARMS) {
     await expectArt(page, arm);
     const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
     expect(axe.violations).toEqual([]);
+    if (arm === "layers") {
+      const cube = page.locator("[data-layer-cube]");
+      const button = page.locator('button[data-layer="validation"]');
+      await expect(cube).toHaveAttribute("transform", "translate(258 41)");
+      await expect(button).toHaveCSS("text-transform", "uppercase");
+      await button.click();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(cube).toHaveCSS("visibility", "hidden");
+      await page.keyboard.press("Escape");
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+      await expect(cube).toHaveCSS("visibility", "visible");
+    }
     await page.emulateMedia({
       colorScheme: "light",
       forcedColors: "active",
