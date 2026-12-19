@@ -4,6 +4,7 @@ import * as z from "zod";
 
 const HTTP_OK = 200;
 const JSON_LD_SCRIPT_COUNT = 2;
+const NO_SCRIPT_NOTICE_COUNT = 2;
 const PX_TOLERANCE = 2;
 const HERO_ASPECT_WIDTH = 520;
 const HERO_ASPECT_HEIGHT = 380;
@@ -18,8 +19,12 @@ const DESKTOP_WIDTH = 1440;
 const DESKTOP_HEIGHT = 900;
 const PHONE_ART_WIDTH = 320;
 const SMALL_PHONE_ART_WIDTH = 288;
+const PRIMARY_PILL_COUNT = 3;
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_BG = "rgb(255, 255, 255)";
+const DARK_INK = "rgb(250, 250, 250)";
+const LIGHT_INK = "rgb(16, 16, 16)";
+const NO_SCRIPT_NOTICE = "Enable JavaScript to send this form.";
 
 const stringArraySchema = z.array(z.string().trim());
 const indicatorMetricsSchema = z.object({
@@ -63,6 +68,34 @@ const ACTIVE_ANIMATIONS_EXPR = `(() => {
   const panel = document.querySelector('#comparison [role="tabpanel"]:not([hidden])');
   return panel == null ? [] : panel.getAnimations({ subtree: true }).map((a) => (a instanceof CSSAnimation ? a.animationName : ""));
 })()`;
+const FORM_ORDER_EXPR = `(() => {
+  const w = document.getElementById("waitlist-form");
+  const p = document.getElementById("partners");
+  return w != null && p != null && (w.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+})()`;
+const SVG_REFS_EXPR = `(() => {
+  const ids = [...document.querySelectorAll("[id]")].map((n) => n.id);
+  if (ids.length !== new Set(ids).size) return false;
+  for (const u of document.querySelectorAll("use")) {
+    const h = u.getAttribute("href");
+    if (h == null || !h.startsWith("#") || document.querySelectorAll(h).length !== 1) return false;
+  }
+  const re = /^url\\(#([^)]+)\\)$/;
+  for (const n of document.querySelectorAll("[mask], [fill]")) {
+    for (const a of ["mask", "fill"]) {
+      const m = n.getAttribute(a)?.match(re);
+      if (m?.[1] != null && document.querySelectorAll("#" + m[1]).length !== 1) return false;
+    }
+  }
+  return true;
+})()`;
+const DARK_PILLS_EXPR = `(() => [...document.querySelectorAll("a, button")].filter((n) => {
+  const r = n.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return false;
+  const s = getComputedStyle(n);
+  return s.backgroundColor === "${DARK_INK}" && s.color === "${DARK_BG}";
+}).map((n) => n.textContent.trim()))()`;
+
 function expectClose(actual: number, expected: number) {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(PX_TOLERANCE);
 }
@@ -320,4 +353,62 @@ test("dial playback animates steps, cancels on interactions, and honors reduced 
   await runButton.click();
   await expect(slider).toHaveValue("4");
   await expect(runButton).toHaveText("Run");
+});
+
+test("navigation, disclosures, SVG references, and primary pill styling stay exact", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ height: DESKTOP_HEIGHT, width: DESKTOP_WIDTH });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const partners = page.locator("details#partners");
+  const security = page.locator("details#security");
+  const heroPartners = page.locator(
+    '[data-layout="hero-actions"] a[href="#partners"]',
+  );
+  await expect(page.getByText(NO_SCRIPT_NOTICE)).toHaveCount(
+    NO_SCRIPT_NOTICE_COUNT,
+  );
+  await expect(
+    page.locator("#waitlist-form").getByText(NO_SCRIPT_NOTICE),
+  ).toBeHidden();
+  await expect(partners.getByText(NO_SCRIPT_NOTICE)).toBeHidden();
+  await expect(partners).toHaveJSProperty("open", false);
+  await expect(security).toHaveJSProperty("open", false);
+
+  await heroPartners.click();
+  await expect(partners).toHaveJSProperty("open", true);
+  await expect(partners.getByText(NO_SCRIPT_NOTICE)).toBeHidden();
+  await partners.locator("summary").click();
+  await expect(partners).toHaveJSProperty("open", false);
+  await heroPartners.click();
+  await expect(partners).toHaveJSProperty("open", true);
+
+  await page.locator('footer a[href="#security"]').click();
+  await expect(security).toHaveJSProperty("open", true);
+  await security.locator("summary").click();
+  await expect(security).toHaveJSProperty("open", false);
+  await page.locator('footer a[href="#security"]').click();
+  await expect(security).toHaveJSProperty("open", true);
+
+  expect(await page.evaluate(FORM_ORDER_EXPR)).toBe(true);
+  expect(await page.evaluate(SVG_REFS_EXPR)).toBe(true);
+
+  const desktopPills = stringArraySchema.parse(
+    await page.evaluate(DARK_PILLS_EXPR),
+  );
+  expect(desktopPills).toHaveLength(PRIMARY_PILL_COUNT);
+  for (const label of desktopPills) {
+    expect(label).toBe("Join the waitlist");
+  }
+
+  await page.setViewportSize({ height: TABLET_HEIGHT, width: TABLET_WIDTH });
+  expect(
+    stringArraySchema.parse(await page.evaluate(DARK_PILLS_EXPR)),
+  ).toHaveLength(PRIMARY_PILL_COUNT);
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(
+    page.locator('[data-layout="hero-actions"] a.landing-pill'),
+  ).toHaveCSS("background-color", LIGHT_INK);
 });
