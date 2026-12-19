@@ -2,7 +2,7 @@
 
 ## Runtime
 
-TanStack Start uses file-based routes. The index route renders `/` on each request. Its loader calls `getLandingPageData()` through a GET server function. The result contains the contact URL, privacy email, and public site origin. The landing does not request the backend health query.
+TanStack Start uses file-based routes. The index route renders `/` on each request. Its loader calls `getLandingPageData()` through a GET server function. The result contains the contact URL, privacy email, public site origin, and `heroExperimentArmed`. The landing page does not request the backend health query.
 
 The router creates the tRPC client and query context. It mounts `TRPCProvider` and connects TanStack Query to server rendering through `setupRouterSsrQueryIntegration`.
 

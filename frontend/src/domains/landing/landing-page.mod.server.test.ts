@@ -8,6 +8,7 @@ test("the completed server render includes both lazy forms", async () => {
   const view = await renderToReadableStream(
     createElement(LandingPage, {
       contactUrl: "https://cal.com/actalog/intro",
+      heroExperimentArmed: false,
       privacyContactEmail: "owner@actalog.test",
     }),
   );

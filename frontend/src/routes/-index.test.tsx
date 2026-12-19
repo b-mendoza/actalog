@@ -30,9 +30,10 @@ test("the index falls back to static metadata and builds public URLs from the lo
   const loaded = await head({
     ...input,
     loaderData: {
-      siteUrl: "https://alternate.test",
       contactUrl: "https://contact.test",
+      heroExperimentArmed: false,
       privacyContactEmail: "privacy@example.test",
+      siteUrl: "https://alternate.test",
     },
   });
   const jsonLdScripts = (loaded.scripts ?? []).filter(

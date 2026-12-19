@@ -21,6 +21,7 @@ test("the page sends the contact URL to each contact link and the privacy addres
   renderComponent(
     <LandingPage
       contactUrl="https://contact.actalog.test/intro"
+      heroExperimentArmed={false}
       privacyContactEmail="privacy@actalog.test"
     />,
   );
@@ -69,6 +70,7 @@ test("the page emits a theme change for each explicit choice", async () => {
   const { user } = renderComponent(
     <LandingPage
       contactUrl="https://contact.actalog.test/intro"
+      heroExperimentArmed={false}
       privacyContactEmail="owner@actalog.test"
     />,
   );
