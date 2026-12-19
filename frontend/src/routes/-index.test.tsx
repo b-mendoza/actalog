@@ -1,12 +1,25 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import { expect, test } from "vitest";
+import { renderToReadableStream } from "react-dom/server";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { LANDING_STATIC_META } from "#/domains/landing/site-metadata.mod";
 import { Route } from "#/routes/index";
 import { routeTree } from "#/routeTree.gen";
 import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+async function serializeIndexHtml(): Promise<string> {
+  const IndexComponent = Route.options.component;
+  expect.assert(IndexComponent != null);
+  const view = await renderToReadableStream(<IndexComponent />);
+  await view.allReady;
+  return new Response(view).text();
+}
 
 test("the index falls back to static metadata and builds public URLs from the loaded origin", async () => {
   const queryClient = new QueryClient();
@@ -119,4 +132,29 @@ test("the index falls back to static metadata and builds public URLs from the lo
       logo: "https://alternate.test/logo192.png",
     }),
   );
+});
+
+test("the index route forwards heroExperimentArmed and privacyContactEmail in SSR", async () => {
+  vi.spyOn(Route, "useLoaderData").mockReturnValue({
+    contactUrl: "https://contact.test",
+    heroExperimentArmed: false,
+    privacyContactEmail: "off@actalog.test",
+    siteUrl: "https://actalog.test",
+  });
+  const offHtml = await serializeIndexHtml();
+  expect(offHtml).toContain('data-hero-art="off"');
+  expect(offHtml).not.toContain('data-layout="hero-art"');
+  expect(offHtml).toContain("mailto:off@actalog.test");
+
+  vi.spyOn(Route, "useLoaderData").mockReturnValue({
+    contactUrl: "https://contact.test",
+    heroExperimentArmed: true,
+    privacyContactEmail: "armed@actalog.test",
+    siteUrl: "https://actalog.test",
+  });
+  const armedHtml = await serializeIndexHtml();
+  expect(armedHtml).toContain('data-layout="hero-art"');
+  expect(armedHtml).toContain('data-hero-art="pending"');
+  expect(armedHtml).not.toContain('data-hero-art="off"');
+  expect(armedHtml).toContain("mailto:armed@actalog.test");
 });
