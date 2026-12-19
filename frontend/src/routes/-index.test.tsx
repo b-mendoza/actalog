@@ -45,6 +45,32 @@ test("the index falls back to static metadata and builds public URLs from the lo
     structuredData.push(entry);
   }
 
+  const title = "Actalog: validation, steering and undo for AI agents";
+  const description =
+    "We’re building validation, steering and undo for AI agents. See how Actalog could help agents finish long tasks with fewer approval prompts.";
+
+  expect(loaded.meta).toContainEqual({ title });
+  expect(loaded.meta).toContainEqual({
+    content: description,
+    name: "description",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: title,
+    property: "og:title",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: description,
+    property: "og:description",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: title,
+    name: "twitter:title",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: description,
+    name: "twitter:description",
+  });
+
   expect(loaded.links).toContainEqual({
     href: "https://alternate.test/",
     rel: "canonical",

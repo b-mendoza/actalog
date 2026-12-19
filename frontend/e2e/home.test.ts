@@ -3,8 +3,17 @@ import { expect, test } from "@playwright/test";
 const HTTP_OK = 200;
 const JSON_LD_SCRIPT_COUNT = 2;
 
-test("the landing publishes canonical metadata", async ({ page }) => {
+test("the landing publishes canonical metadata, title, and description", async ({
+  page,
+}) => {
   await page.goto("/");
+  await expect(page).toHaveTitle(
+    "Actalog: validation, steering and undo for AI agents",
+  );
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    "We’re building validation, steering and undo for AI agents. See how Actalog could help agents finish long tasks with fewer approval prompts.",
+  );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
     "https://actalog.com/",
