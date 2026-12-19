@@ -10,8 +10,7 @@ const REQUIRED_FIELD_MIN_LENGTH = 1;
 const emailSchema = z
   .union([
     z.email({
-      error:
-        "That email looks off. Check it and try again. Example: name@company.com",
+      error: "That email looks off. Try again. Example: name@company.com",
     }),
     z.literal(""),
   ])
