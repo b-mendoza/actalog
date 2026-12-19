@@ -24,6 +24,8 @@ test("the form reports validation for a filled honeypot and a network error for 
   const relayBodies = await stubPostHogRelay(page);
 
   await page.goto("/", { waitUntil: "networkidle" });
+  await page.locator("details#partners summary").click();
+  await expect(page.locator("details#partners")).toHaveJSProperty("open", true);
   const partner = page.locator("#design-partner");
   await partner.getByLabel("Email (required)").fill("name@company.com");
   await partner

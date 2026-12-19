@@ -111,6 +111,52 @@ const LANDING_SYMBOL_SPRITE = (
   </svg>
 );
 
+function WaitlistFallback(props: Readonly<{ privacyContactEmail: string }>) {
+  return (
+    <div className="min-h-[18rem]">
+      <div className="text-actalog-quiet text-landing-small hidden space-y-3 noscript:block">
+        <p>Enable JavaScript to send this form.</p>
+        <p>
+          We store your email and optional tool name only for this notice. We do
+          not sell this data. We keep it until you request deletion. For
+          removal, email{" "}
+          <a
+            className="landing-inline-link"
+            href={`mailto:${props.privacyContactEmail}`}
+          >
+            {props.privacyContactEmail}
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function DesignPartnerFallback(
+  props: Readonly<{ privacyContactEmail: string }>,
+) {
+  return (
+    <div className="min-h-[28rem]">
+      <div className="text-actalog-quiet text-landing-small hidden space-y-3 pb-6 noscript:block">
+        <p>Enable JavaScript to send this form.</p>
+        <p>
+          We store your email, tool name and incident description only to run
+          the design-partner program. We do not sell this data. We keep it until
+          you request deletion. For removal, email{" "}
+          <a
+            className="landing-inline-link"
+            href={`mailto:${props.privacyContactEmail}`}
+          >
+            {props.privacyContactEmail}
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
   useLandingDisclosures();
 
@@ -248,26 +294,55 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
         <LandingLimits />
         <LandingAbout />
         <section
-          aria-labelledby="cta-heading"
-          className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-4 py-16 md:px-6 md:py-24"
+          aria-labelledby="waitlist-heading"
           data-landing-section="cta"
-          id="cta"
+          id="waitlist"
         >
-          <h2 className="sr-only" id="cta-heading">
-            Design partner and waitlist
-          </h2>
-          <Suspense
-            fallback={<div aria-hidden="true" className="min-h-[48rem]" />}
-          >
-            <DesignPartnerForm
-              privacyContactEmail={props.privacyContactEmail}
-            />
-          </Suspense>
-          <Suspense
-            fallback={<div aria-hidden="true" className="min-h-[32rem]" />}
-          >
-            <WaitlistForm privacyContactEmail={props.privacyContactEmail} />
-          </Suspense>
+          <div className="landing-shell" data-layout="signup" id="cta">
+            <div>
+              <div>
+                <svg aria-hidden="true" viewBox="0 0 36 36">
+                  <use href="#landing-glyph" />
+                </svg>
+                <h2 id="waitlist-heading">
+                  Get notified when it works with your stack
+                </h2>
+              </div>
+              <p>
+                Tell us which agent you use, or leave the second field blank.
+              </p>
+            </div>
+            <div>
+              <Suspense
+                fallback={
+                  <WaitlistFallback
+                    privacyContactEmail={props.privacyContactEmail}
+                  />
+                }
+              >
+                <WaitlistForm privacyContactEmail={props.privacyContactEmail} />
+              </Suspense>
+              <details id={PARTNER_DISCLOSURE_ID}>
+                <summary>Apply as a design partner</summary>
+                <h3 id="design-partner-heading">Help shape it</h3>
+                <p>
+                  Tell us about an agent mistake that cost you time. We’ll use
+                  your experience to decide what to build.
+                </p>
+                <Suspense
+                  fallback={
+                    <DesignPartnerFallback
+                      privacyContactEmail={props.privacyContactEmail}
+                    />
+                  }
+                >
+                  <DesignPartnerForm
+                    privacyContactEmail={props.privacyContactEmail}
+                  />
+                </Suspense>
+              </details>
+            </div>
+          </div>
         </section>
       </main>
       <footer className="landing-shell" data-layout="footer">

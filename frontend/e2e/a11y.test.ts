@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HTTP_NOT_FOUND = 404;
 const DARK_BG = "rgb(9, 9, 9)";
+const LIGHT_ERROR = "rgb(170, 28, 39)";
 
 test("the landing at 320px dark has no detectable WCAG A or AA violations or horizontal overflow", async ({
   page,
@@ -43,18 +44,29 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
 }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
-  const waitlist = page.locator("#waitlist");
-  await waitlist.getByRole("button").click();
-  await expect(waitlist.getByLabel("Email (required)")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
+  const waitlist = page.locator("#waitlist-form");
+  await waitlist.getByRole("button", { name: "Join the waitlist" }).click();
+  const waitlistEmail = waitlist.getByLabel("Email (required)");
+  await expect(waitlistEmail).toHaveAttribute("aria-invalid", "true");
+  await waitlistEmail.hover();
+  await expect(waitlistEmail).toHaveCSS("border-color", LIGHT_ERROR);
+
+  const partners = page.locator("details#partners");
+  await partners.locator("summary").click();
+  await expect(partners).toHaveJSProperty("open", true);
   const partner = page.locator("#design-partner");
-  await partner.getByRole("button").click();
-  await expect(partner.getByLabel("Email (required)")).toHaveAttribute(
-    "aria-invalid",
-    "true",
+  await partner.getByRole("button", { name: "Send my application" }).click();
+  const partnerEmail = partner.getByLabel("Email (required)");
+  const partnerIncident = partner.getByLabel(
+    "What was the last agent mistake that cost you time? (required)",
   );
+  await expect(partnerEmail).toHaveAttribute("aria-invalid", "true");
+  await expect(partnerIncident).toHaveAttribute("aria-invalid", "true");
+  await partnerEmail.hover();
+  await expect(partnerEmail).toHaveCSS("border-color", LIGHT_ERROR);
+  await partnerIncident.hover();
+  await expect(partnerIncident).toHaveCSS("border-color", LIGHT_ERROR);
+
   const faqItem = page.locator("[data-landing-faq='framework_checkpoints']");
   await faqItem.locator("summary").click();
   await expect(faqItem).toHaveJSProperty("open", true);

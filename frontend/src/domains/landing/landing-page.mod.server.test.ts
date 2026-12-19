@@ -14,5 +14,5 @@ test("the completed server render includes both lazy forms", async () => {
   await view.allReady;
   const html = await new Response(view).text();
   expect(html).toContain('id="design-partner"');
-  expect(html).toContain('id="waitlist"');
+  expect(html).toContain('id="waitlist-form"');
 });

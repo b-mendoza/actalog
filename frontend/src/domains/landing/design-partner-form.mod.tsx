@@ -130,12 +130,6 @@ export function DesignPartnerForm(
       }}
       onSubmit={onSubmit}
     >
-      <h2
-        className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
-        id="design-partner-heading"
-      >
-        Help shape it
-      </h2>
       <p className="text-actalog-text-secondary text-landing-small hidden noscript:block">
         Enable JavaScript to send this form.
       </p>
