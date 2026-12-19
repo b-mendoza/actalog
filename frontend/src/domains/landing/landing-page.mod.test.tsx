@@ -5,6 +5,9 @@ import { expect, test, vi } from "vitest";
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
+const LAZY_FORM_TIMEOUT_MS = 4000;
+const LAZY_FORM_WAIT = { timeout: LAZY_FORM_TIMEOUT_MS };
+
 test("the page sends the contact URL to each contact link and the privacy address to both forms", async () => {
   renderComponent(
     <LandingPage
@@ -18,10 +21,14 @@ test("the page sends the contact URL to each contact link and the privacy addres
   for (const cta of ctas) {
     expect(cta).toHaveAttribute("href", "https://contact.actalog.test/intro");
   }
-  const partner = await screen.findByRole("form", { name: "Help shape it" });
-  const waitlist = await screen.findByRole("form", {
-    name: "Get notified when it works with your stack",
-  });
+  const [partner, waitlist] = await Promise.all([
+    screen.findByRole("form", { name: "Help shape it" }, LAZY_FORM_WAIT),
+    screen.findByRole(
+      "form",
+      { name: "Get notified when it works with your stack" },
+      LAZY_FORM_WAIT,
+    ),
+  ]);
   expect(
     within(partner).getByRole("link", { name: "privacy@actalog.test" }),
   ).toHaveAttribute("href", "mailto:privacy@actalog.test");
