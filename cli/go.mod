@@ -8,7 +8,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/posthog/posthog-go/v2 v2.22.0
+	github.com/posthog/posthog-go/v2 v2.23.1
 	github.com/stretchr/testify v1.12.1
 	go.etcd.io/bbolt v1.5.1
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
