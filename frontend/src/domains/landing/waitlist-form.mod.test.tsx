@@ -259,3 +259,54 @@ test("waitlist failures report each category and allow a successful retry", asyn
     expect(screen.getByRole("status")).toHaveFocus();
   });
 });
+
+test("waitlist status focuses after non-empty error text commits on honeypot rejection and retry", async () => {
+  const firstResponse = Promise.withResolvers<EarlyAccessResult>();
+  const secondResponse = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess)
+    .mockReturnValueOnce(firstResponse.promise)
+    .mockReturnValueOnce(secondResponse.promise);
+  const { user } = renderComponent(
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Email (required)" }),
+    "name@company.com",
+  );
+  const honeypot = screen.getByLabelText("Leave this field empty");
+  await user.type(honeypot, "https://spam.example");
+
+  const status = screen.getByRole("status");
+  const focusTexts: string[] = [];
+  const originalFocus = status.focus.bind(status);
+  vi.spyOn(status, "focus").mockImplementation((options) => {
+    focusTexts.push(status.textContent);
+    originalFocus(options);
+  });
+
+  const submit = screen.getByRole("button", { name: "Join the waitlist" });
+  await user.click(submit);
+  await act(async () => {
+    firstResponse.resolve({ reason: "invalid", stored: false });
+    await firstResponse.promise;
+  });
+
+  expect(status).toHaveTextContent("We could not save that. Try again.");
+  expect(status).toHaveFocus();
+  expect(focusTexts).toStrictEqual(["We could not save that. Try again."]);
+
+  await user.clear(honeypot);
+  expect(status).not.toHaveFocus();
+
+  await user.click(submit);
+  await act(async () => {
+    secondResponse.resolve({ reason: "network", stored: false });
+    await secondResponse.promise;
+  });
+
+  expect(status).toHaveFocus();
+  expect(focusTexts).toStrictEqual([
+    "We could not save that. Try again.",
+    "We could not save that. Try again.",
+  ]);
+});

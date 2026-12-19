@@ -758,6 +758,10 @@
   font-size: 0.875rem;
 }
 
+.landing [data-layout="signup-form"] :is(output, [role="status"]):empty {
+  display: none;
+}
+
 .landing [data-layout="footer"] {
   display: flex;
   flex-wrap: wrap;

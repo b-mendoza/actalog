@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useForm } from "react-hook-form";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
@@ -63,11 +64,11 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
         form: "waitlist",
       });
     }
-    setStatusTone(result.stored ? "success" : "error");
-    const statusFocusDelayMs = 0;
-    setTimeout(() => {
-      statusRef.current?.focus();
-    }, statusFocusDelayMs);
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- Empty <output> has display:none in CSS, so React must commit the status text before focus().
+    flushSync(() => {
+      setStatusTone(result.stored ? "success" : "error");
+    });
+    statusRef.current?.focus();
   };
 
   const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
