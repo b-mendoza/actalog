@@ -126,6 +126,8 @@ async function stubPostHogRelay(
 
 const hasEvent = (events: RelayEvent[], name: string) =>
   events.some((event) => event.event === name);
+const countEvents = (events: RelayEvent[], name: string) =>
+  events.filter((event) => event.event === name).length;
 const hasFormError = (events: RelayEvent[], errorType: string) =>
   events.some(
     (event) =>
@@ -213,6 +215,30 @@ test("the off server renders immediately and emits no hero exposure even when fl
   await expect(page.locator('svg[data-hero-art="off"]')).toBeVisible();
   await expect(page.locator('[data-layout="hero-art"]')).toHaveCount(0);
   await assertNoExposure(page, relay.events);
+});
+
+test("held layers flag transitions from pending to layers and exposes once", async ({
+  page,
+}) => {
+  const hold = createGate();
+  const relay = await stubPostHogRelay(page, { hold, variant: "layers" });
+  const nav = page.goto("/");
+  await hold.hit;
+  await expectArt(page, "pending");
+  await expect(page.locator('[data-layout="hero-art"] svg')).toBeHidden();
+  expect(hasEvent(relay.events, "hero_graphic_exposed")).toBe(false);
+  hold.unblock(true);
+  await nav;
+  await expectArt(page, "layers");
+  await expect
+    .poll(() => countEvents(relay.events, "hero_graphic_exposed"))
+    .toBe(1);
+  const exposed = relay.events.find(
+    (event) => event.event === "hero_graphic_exposed",
+  );
+  expect(exposed?.properties?.["$feature/landing-hero-graphic-v1"]).toBe(
+    "layers",
+  );
 });
 
 test.describe("armed server, no scripting", () => {
