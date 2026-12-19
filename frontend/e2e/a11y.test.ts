@@ -8,6 +8,8 @@ const SMALL_PHONE_WIDTH = 320;
 const SMALL_PHONE_HEIGHT = 640;
 const PHONE_WIDTH = 390;
 const PHONE_HEIGHT = 844;
+const CORNER_CELL_COUNT = 4;
+const LIGHT_BG = "rgb(255, 255, 255)";
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_ERROR = "rgb(170, 28, 39)";
 const WITH_ACTALOG_HEADING = /With Actalog/v;
@@ -34,11 +36,41 @@ const FORCED_COLORS_EXPR = `(() => {
   };
 })()`;
 
+const REDUCED_MOTION_EXPR = `(() => {
+  const proposal = document.querySelector('#comparison [data-step="2"]');
+  const tablist = document.querySelector('[role="tablist"]');
+  return {
+    afterTransition: tablist == null ? "" : getComputedStyle(tablist, "::after").transitionDuration,
+    proposalOpacity: proposal == null ? "" : getComputedStyle(proposal).opacity,
+    running: document.getAnimations().length,
+  };
+})()`;
+
+const SECOND_CORNER_EXPR = `(() => {
+  const cell = document.querySelectorAll("#how-it-works article.landing-corner")[1];
+  if (cell == null) return { afterOpacity: "", beforeOpacity: "" };
+  return {
+    afterOpacity: getComputedStyle(cell, "::after").opacity,
+    beforeOpacity: getComputedStyle(cell, "::before").opacity,
+  };
+})()`;
+
 const forcedColorsSchema = z.object({
   artStroke: z.string().trim(),
   canvasColor: z.string().trim(),
   canvasTextColor: z.string().trim(),
   occluderFill: z.string().trim(),
+});
+
+const reducedMotionSchema = z.object({
+  afterTransition: z.string().trim(),
+  proposalOpacity: z.string().trim(),
+  running: z.number(),
+});
+
+const cornerVisibilitySchema = z.object({
+  afterOpacity: z.string().trim(),
+  beforeOpacity: z.string().trim(),
 });
 
 test("320px dark and 390px cover all tabs, dial states, and disclosures with no overflow or WCAG violations", async ({
@@ -123,11 +155,30 @@ test("forced colors preserves Canvas occluders, CanvasText strokes, accessible n
   expect(results.violations).toEqual([]);
 });
 
-test("light and dark interactive states have no detectable WCAG A or AA violations", async ({
+test("light and dark interactive states preserve reduced motion, error hover borders, corners, and WCAG compliance", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
+
+  const reducedCheck = reducedMotionSchema.parse(
+    await page.evaluate(REDUCED_MOTION_EXPR),
+  );
+  expect(reducedCheck.running).toBe(0);
+  expect(reducedCheck.proposalOpacity).toBe("1");
+  expect(reducedCheck.afterTransition).toBe("0s");
+
+  const cornerCells = page.locator("#how-it-works article.landing-corner");
+  await expect(cornerCells).toHaveCount(CORNER_CELL_COUNT);
+  await expect(page.locator(".landing-corner")).toHaveCount(CORNER_CELL_COUNT);
+  await cornerCells.first().focus();
+  await page.keyboard.press("Tab");
+  const cornerVisibility = cornerVisibilitySchema.parse(
+    await page.evaluate(SECOND_CORNER_EXPR),
+  );
+  expect(cornerVisibility.beforeOpacity).toBe("1");
+  expect(cornerVisibility.afterOpacity).toBe("1");
+
   const waitlist = page.locator("#waitlist-form");
   await waitlist.getByRole("button", { name: "Join the waitlist" }).click();
   const waitlistEmail = waitlist.getByLabel("Email (required)");
@@ -154,10 +205,12 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   const security = page.locator("details#security");
   await security.locator("summary").click();
   await expect(security).toHaveJSProperty("open", true);
+
   const logDetails = page.locator('[data-layout="timeline-log"] details');
   await logDetails.locator("summary").click();
   await expect(logDetails).toHaveJSProperty("open", true);
 
+  await expect(page.getByRole("main")).toHaveCSS("background-color", LIGHT_BG);
   const builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
   const lightResults = await builder.analyze();
   expect(lightResults.violations, "light palette").toEqual([]);
