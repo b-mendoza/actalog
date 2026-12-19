@@ -2,12 +2,34 @@ import { act, screen, within } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
+import {
+  LANDING_CTA_IDS,
+  LANDING_CTA_LOCATIONS,
+  LANDING_SECTION_IDS,
+} from "#/domains/landing/landing-analytics.mod";
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
 const LAZY_FORM_TIMEOUT_MS = 4000;
 const LAZY_FORM_WAIT = { timeout: LAZY_FORM_TIMEOUT_MS };
 
+const COLLATOR = new Intl.Collator("en");
+const LOC_IDX = 3;
+const EXPECTED_SECTIONS =
+  "coverage,cta,hero,how_it_works,security,timelines".split(",");
+const EXPECTED_CTAS = [
+  ["header", "primary_design_partner", "#partners", "header"],
+  ["header", "secondary_waitlist", "#waitlist", "header"],
+  ["hero", "secondary_waitlist", "#waitlist", "hero"],
+  ["hero", "primary_design_partner", "#partners", "hero"],
+] as const;
+const ALLOWED_ATTRS = new Set([
+  "data-landing-cta",
+  "data-landing-cta-location",
+  "data-landing-section",
+]);
+const sort = (values: readonly string[]) =>
+  values.toSorted((a, b) => COLLATOR.compare(a, b));
 function q(selector: string) {
   return document.querySelector(selector);
 }
@@ -18,6 +40,32 @@ function qDetails(selector: string) {
   const node = q(selector);
   expect.assert(node instanceof HTMLDetailsElement);
   return node;
+}
+function readSectionMarkers() {
+  return sort(
+    qAll("[data-landing-section]").map((node) =>
+      node instanceof HTMLElement ? (node.dataset["landingSection"] ?? "") : "",
+    ),
+  );
+}
+function readCtaTuples() {
+  return qAll("[data-landing-cta]").map((node) => [
+    node.closest("header") == null ? node.closest("section")?.id : "header",
+    node instanceof HTMLElement ? (node.dataset["landingCta"] ?? "") : "",
+    node.getAttribute("href"),
+    node instanceof HTMLElement
+      ? (node.dataset["landingCtaLocation"] ?? "")
+      : "",
+  ]);
+}
+function readUnknownLandingAttributes() {
+  return qAll("*").flatMap((element) =>
+    [...element.attributes]
+      .map(({ name }) => name)
+      .filter(
+        (name) => name.startsWith("data-landing-") && !ALLOWED_ATTRS.has(name),
+      ),
+  );
 }
 function readIdIntegrity() {
   const ids = qAll("[id]").map((node) => node.id);
@@ -103,6 +151,46 @@ test("the rendered page matches the approved structure, headings, privacy links,
   expect(integrity.dupes).toBe(0);
   expect(integrity.uses).toBeGreaterThan(0);
   expect(integrity.bad).toStrictEqual([]);
+});
+
+test("rendered analytics markers match the section, CTA, and location contracts without legacy attributes", async () => {
+  renderComponent(
+    <LandingPage
+      heroExperimentArmed={false}
+      privacyContactEmail="privacy@actalog.test"
+    />,
+  );
+  await screen.findByRole(
+    "form",
+    {
+      name: "Get notified when it works with your stack",
+    },
+    LAZY_FORM_WAIT,
+  );
+
+  const markers = readSectionMarkers();
+  expect(markers).toStrictEqual(EXPECTED_SECTIONS);
+  for (const id of markers) {
+    expect(LANDING_SECTION_IDS).toContain(id);
+  }
+
+  const ctaTuples = readCtaTuples();
+  expect(ctaTuples).toStrictEqual(EXPECTED_CTAS.map((tuple) => [...tuple]));
+  const ctas = [...new Set(ctaTuples.map((tuple) => String(tuple[1])))];
+  const locs = [...new Set(ctaTuples.map((tuple) => String(tuple[LOC_IDX])))];
+  expect(sort(ctas)).toStrictEqual(sort(LANDING_CTA_IDS));
+  expect(sort(locs)).toStrictEqual(sort(LANDING_CTA_LOCATIONS));
+  expect(readUnknownLandingAttributes()).toStrictEqual([]);
+});
+
+test("exported LANDING_SECTION_IDS contains only the six rendered sections", () => {
+  renderComponent(
+    <LandingPage
+      heroExperimentArmed={false}
+      privacyContactEmail="privacy@actalog.test"
+    />,
+  );
+  expect(sort(LANDING_SECTION_IDS)).toStrictEqual(readSectionMarkers());
 });
 
 test("anchor links and hash changes open and reopen the partner and security disclosures", async () => {

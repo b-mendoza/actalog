@@ -75,7 +75,7 @@ test("delegated CTA clicks check identifiers, ignore retired attributes, and sto
   expect(capture).not.toHaveBeenCalled();
 });
 
-test("section views ignore hidden and unknown sections, emit once, and disconnect on unmount", () => {
+test("section views ignore hidden, unknown, and retired sections, emit once, and disconnect on unmount", () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
@@ -96,12 +96,15 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
     <>
       <section aria-label="Hero" data-landing-section="hero" />
       <section aria-label="Unknown" data-landing-section="unknown" />
+      <section aria-label="Comparison" data-landing-section="comparison" />
     </>,
   );
   const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
   const hero = screen.getByRole("region", { name: "Hero" });
   const unknown = screen.getByRole("region", { name: "Unknown" });
+  const comparison = screen.getByRole("region", { name: "Comparison" });
   expect(observe).toHaveBeenCalledWith(hero);
+  expect(observe).toHaveBeenCalledWith(comparison);
   const rect = hero.getBoundingClientRect();
   const entry = {
     boundingClientRect: rect,
@@ -113,7 +116,11 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
     time: 0,
   } satisfies IntersectionObserverEntry;
   notify(
-    [entry, { ...entry, target: unknown, isIntersecting: true }],
+    [
+      entry,
+      { ...entry, target: unknown, isIntersecting: true },
+      { ...entry, target: comparison, isIntersecting: true },
+    ],
     observer,
   );
   expect(capture).not.toHaveBeenCalledWith("section_viewed", expect.anything());
