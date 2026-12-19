@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect } from "react";
 
 import { AgentTimelines } from "#/domains/landing/agent-timelines.mod";
+import { LandingHeroGraphic } from "#/domains/landing/landing-hero-graphic.mod";
 import { LandingLimits } from "#/domains/landing/landing-limits.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { LandingStory } from "#/domains/landing/landing-story.mod";
 import { LandingThemeToggle } from "#/domains/landing/landing-theme-toggle.mod";
-import { ProposedTerminal } from "#/domains/landing/proposed-terminal.mod";
 
 const DesignPartnerForm = lazy(async () => {
   const module = await import("#/domains/landing/design-partner-form.mod");
@@ -260,9 +260,7 @@ export function LandingPage(
               not released.
             </p>
           </div>
-          <div className="min-h-[20rem] min-w-0 lg:col-span-5">
-            <ProposedTerminal />
-          </div>
+          <LandingHeroGraphic armed={props.heroExperimentArmed} />
         </section>
         <AgentTimelines />
         <LandingStory />

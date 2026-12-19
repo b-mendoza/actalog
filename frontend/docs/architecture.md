@@ -4,6 +4,8 @@
 
 TanStack Start uses file-based routes. The index route renders `/` on each request. Its loader calls `getLandingPageData()` through a GET server function. The result contains the contact URL, privacy email, public site origin, and `heroExperimentArmed`. The landing page does not request the backend health query.
 
+The landing page server-renders the default two-timeline comparison, static headings, and local fragment links (`#waitlist`, `#partners`, and `#security`) instead of the unused `contactUrl` destination. `LANDING_HERO_EXPERIMENT_ARMED` defaults to `false` in deployed environments and stays `false` in development. When `heroExperimentArmed` is `false`, the hero renders the approved blueprint illustration directly with no client flag read or exposure event. When `heroExperimentArmed` is `true`, the client evaluates `landing-hero-graphic-v1` through the `posthog-js` singleton inside a shared hero slot and falls back to the blueprint illustration on unavailable flags or after 1,200 ms. To return to immediate off rendering, set `LANDING_HERO_EXPERIMENT_ARMED` to `false` and redeploy.
+
 The router creates the tRPC client and query context. It mounts `TRPCProvider` and connects TanStack Query to server rendering through `setupRouterSsrQueryIntegration`.
 
 The root route supplies the document shell, head links, and not-found component. Its loader calls `getPostHogBrowserConfig()` through a GET server function. `RootComponent` mounts `PostHogProvider` when the loader returns a configuration. The provider owns SDK initialization. Explicit landing events use the same `posthog-js` singleton. See [analytics events and privacy](landing-analytics.md).
@@ -63,7 +65,7 @@ The CI workflow runs only lint and Vitest. Production builds and browser tests a
 - Is there an uncut demo video?
 - What design-partner terms are approved?
 - Who owns hosting, Search Console, and the Open Graph image?
-- Should a later hero experiment compare different copy?
+- What consent policy and eligible production traffic rules apply before arming the hero experiment?
 
 ## Launch warning
 

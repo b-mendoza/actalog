@@ -12,8 +12,7 @@ test("the landing at 320px dark has no detectable WCAG A or AA violations or hor
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ height: 640, width: 320 });
   await page.goto("/");
-  const hero = page.locator('[data-landing-section="hero"]');
-  await expect(hero.getByRole("figure")).toBeVisible();
+  await expect(page.locator('svg[data-hero-art="off"]')).toBeVisible();
   expect(
     await page.evaluate(
       "document.documentElement.scrollWidth <= window.innerWidth",
@@ -32,9 +31,10 @@ test("forced colors has no detectable WCAG A or AA violations", async ({
     reducedMotion: "reduce",
   });
   await page.goto("/", { waitUntil: "networkidle" });
-  const recordTab = page.getByRole("button", { name: "Log" });
-  await recordTab.click();
-  await expect(recordTab).toHaveAttribute("aria-pressed", "true");
+
+  const logDetails = page.locator('[data-layout="timeline-log"] details');
+  await logDetails.locator("summary").click();
+  await expect(logDetails).toHaveJSProperty("open", true);
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -70,9 +70,9 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   const security = page.locator("details#security");
   await security.locator("summary").click();
   await expect(security).toHaveJSProperty("open", true);
-  const recordTab = page.getByRole("button", { name: "Log" });
-  await recordTab.click();
-  await expect(recordTab).toHaveAttribute("aria-pressed", "true");
+  const logDetails = page.locator('[data-layout="timeline-log"] details');
+  await logDetails.locator("summary").click();
+  await expect(logDetails).toHaveJSProperty("open", true);
 
   const builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
   const lightResults = await builder.analyze();

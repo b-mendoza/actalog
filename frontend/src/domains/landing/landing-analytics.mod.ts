@@ -50,7 +50,6 @@ type LandingFormErrorType =
   | "network"
   | "server"
   | "validation";
-type LandingTerminalPanel = "record" | "terminal";
 const TIMELINE_STEP_TASK = 1;
 const TIMELINE_STEP_PROPOSAL = 2;
 const TIMELINE_STEP_ACTION = 3;
@@ -62,6 +61,7 @@ type LandingStep =
   | typeof TIMELINE_STEP_PROPOSAL
   | typeof TIMELINE_STEP_ACTION
   | typeof TIMELINE_STEP_OUTCOME;
+type HeroVariant = "control" | "layers";
 
 export interface LandingEventProperties {
   section_viewed: { section: LandingSectionId };
@@ -70,7 +70,6 @@ export interface LandingEventProperties {
   form_started: { form: LandingFormId };
   form_submitted: { form: LandingFormId; framework: LandingFormFramework };
   form_error: { error_type: LandingFormErrorType; form: LandingFormId };
-  terminal_tab_changed: { tab: LandingTerminalPanel };
   theme_changed: { theme: "dark" | "light" };
   scenario_tab_changed: { scenario: LandingScenario };
   timeline_control_used: {
@@ -79,6 +78,9 @@ export interface LandingEventProperties {
     step: LandingStep;
   };
   planned_log_opened: { scenario: LandingScenario };
+  hero_graphic_exposed: {
+    "$feature/landing-hero-graphic-v1": HeroVariant;
+  };
 }
 
 export function trackLandingEvent<Name extends keyof LandingEventProperties>(
