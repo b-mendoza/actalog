@@ -64,6 +64,14 @@ linters:
     - usestdlibvars
     - usetesting
     - wastedassign
+  exclusions:
+    rules:
+      # PrivateDirectory checks that the path is a directory. Its owner needs search permission.
+      - linters:
+          - gosec
+        path: '^internal/recovery/recovery\.go$'
+        text: "^G302:"
+        source: 'os\.Chmod\(path, directoryMode\)'
   settings:
     asasalint:
       use-builtin-exclusions: false
