@@ -44,8 +44,8 @@
   {
     "id": "import-x",
     "repo": "un-ts/eslint-plugin-import-x",
-    "ref": "refs/tags/v4.20.2",
-    "sha256": "950bf711a01281008b215e7ffe752a1cb6072f59f69fb861d7a3b4f120744aed"
+    "ref": "refs/tags/v4.20.3",
+    "sha256": "a44e0b883cd8da625e36ca0c07e920e69f21b57ea485d3b67389c0e7297d3204"
   },
   {
     "id": "react-hooks",
