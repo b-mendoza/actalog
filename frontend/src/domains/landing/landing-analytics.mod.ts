@@ -6,17 +6,12 @@ export const SCROLL_DEPTH_THREE_QUARTERS = 75;
 export const SCROLL_DEPTH_END = 100;
 
 export const LANDING_SECTION_IDS = [
-  "audience",
-  "comparison",
-  "coverage",
-  "cta",
-  "faq",
-  "founder",
   "hero",
   "timelines",
   "how_it_works",
-  "incident",
+  "coverage",
   "security",
+  "cta",
 ] as const;
 export const LANDING_CTA_IDS = [
   "primary_design_partner",
