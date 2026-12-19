@@ -1,19 +1,36 @@
 import { gunzipSync } from "node:zlib";
 
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import * as z from "zod";
 
 // RFC 1952 gzip header bytes ID1 and ID2.
 const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
+const HERO_FLAG = "landing-hero-graphic-v1";
+const HTTP_BAD_REQUEST = 400;
 
+const heroFlagPropertySchema = z.union([z.string().trim(), z.boolean()]);
 const relayEventSchema = z.object({
   event: z.string().trim(),
   properties: z
     .object({
+      "$feature/landing-hero-graphic-v1": heroFlagPropertySchema.optional(),
+      $feature_flag: z.string().trim().optional(),
+      action: z.string().trim().optional(),
+      cta: z.string().trim().optional(),
       error_type: z.string().trim().optional(),
+      location: z.string().trim().optional(),
+      scenario: z.string().trim().optional(),
+      step: z.number().optional(),
     })
     .optional(),
+});
+const makeFlags = (value?: unknown) => ({
+  errorsWhileComputingFlags: false,
+  flags:
+    value == null
+      ? {}
+      : { [HERO_FLAG]: { key: HERO_FLAG, metadata: {}, value } },
 });
 
 type RelayEvent = z.output<typeof relayEventSchema>;
@@ -35,8 +52,45 @@ function parseRelayEvents(body: Buffer): RelayEvent[] {
   });
 }
 
-async function stubPostHogRelay(page: Page) {
+function createGate() {
+  const hit = Promise.withResolvers<boolean>();
+  const release = Promise.withResolvers<boolean>();
+  return {
+    hit: hit.promise,
+    onHit: hit.resolve,
+    release: release.promise,
+    unblock: release.resolve,
+  };
+}
+
+async function fulfillFlags(
+  route: Route,
+  options: {
+    flagsStatus?: number;
+    hold?: ReturnType<typeof createGate>;
+    isFlagsAborted?: boolean;
+    rawFlags?: Record<string, unknown>;
+    variant?: "control" | "layers";
+  } = {},
+) {
+  const { flagsStatus, hold, isFlagsAborted, rawFlags, variant } = options;
+  if (hold != null) {
+    hold.onHit(true);
+    await hold.release;
+  }
+  if (isFlagsAborted === true) return route.abort();
+  if (flagsStatus != null) {
+    return route.fulfill({ json: {}, status: flagsStatus });
+  }
+  return route.fulfill({ json: rawFlags ?? makeFlags(variant) });
+}
+
+async function stubPostHogRelay(
+  page: Page,
+  options?: Parameters<typeof fulfillFlags>[1],
+) {
   const events: RelayEvent[] = [];
+  let flagsV4Count = 0;
   // The SDK filters webdriver and headless client hints as well as the user agent.
   await page.addInitScript(() => {
     Object.defineProperties(navigator, {
@@ -46,6 +100,7 @@ async function stubPostHogRelay(page: Page) {
   });
   // eslint-disable-next-line actalog/no-e2e-network-mock -- This suite stubs /relay so a dummy token does not write to PostHog US Cloud.
   await page.route("**/relay/**", async (route) => {
+    const url = new URL(route.request().url());
     const body = route.request().postDataBuffer();
     if (body != null && body.length > 0) {
       try {
@@ -54,9 +109,19 @@ async function stubPostHogRelay(page: Page) {
         // Ignore non-JSON relay payloads.
       }
     }
+    if (url.pathname === "/relay/array/phc_test_dummy_token/config") {
+      return route.fulfill({ json: { hasFeatureFlags: true } });
+    }
+    if (url.pathname === "/relay/flags/") {
+      if (url.searchParams.get("v") !== "4") {
+        return route.fulfill({ status: HTTP_BAD_REQUEST });
+      }
+      flagsV4Count += 1;
+      return fulfillFlags(route, options);
+    }
     return route.fulfill({ json: {} });
   });
-  return { events };
+  return { events, getFlagsV4Count: () => flagsV4Count };
 }
 
 const hasEvent = (events: RelayEvent[], name: string) =>
@@ -67,12 +132,31 @@ const hasFormError = (events: RelayEvent[], errorType: string) =>
       event.event === "form_error" &&
       event.properties?.error_type === errorType,
   );
+const hasFlagCalled = (events: RelayEvent[]) =>
+  events.some(
+    (event) =>
+      event.event === "$feature_flag_called" &&
+      event.properties?.$feature_flag === HERO_FLAG,
+  );
+async function expectArt(page: Page, state: string) {
+  await expect(page.locator('[data-layout="hero-art"]')).toHaveAttribute(
+    "data-hero-art",
+    state,
+  );
+}
+async function assertNoExposure(page: Page, events: RelayEvent[]) {
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await expect.poll(() => hasEvent(events, "theme_changed")).toBe(true);
+  expect(hasEvent(events, "hero_graphic_exposed")).toBe(false);
+  expect(hasFlagCalled(events)).toBe(false);
+}
 
 test("the root provider sends a pageview event through the relay", async ({
   page,
 }) => {
   const relay = await stubPostHogRelay(page);
   await page.goto("/");
+  await expectArt(page, "fallback");
   await expect.poll(() => hasEvent(relay.events, "$pageview")).toBe(true);
 });
 
@@ -119,6 +203,16 @@ test("the forms report validation for a filled honeypot and a network error for 
   const waitlist = page.locator("#waitlist-form");
   await waitlist.getByLabel("Email (required)").fill("name@company.com");
   await assertHoneypotAndNetwork(waitlist, "waitlist", relay.events);
+});
+
+test("the off server renders immediately and emits no hero exposure even when flags return layers", async ({
+  page,
+}) => {
+  const relay = await stubPostHogRelay(page, { variant: "layers" });
+  await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle" });
+  await expect(page.locator('svg[data-hero-art="off"]')).toBeVisible();
+  await expect(page.locator('[data-layout="hero-art"]')).toHaveCount(0);
+  await assertNoExposure(page, relay.events);
 });
 
 test.describe("armed server, no scripting", () => {
