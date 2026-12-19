@@ -3,23 +3,55 @@ import { expect, test } from "@playwright/test";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HTTP_NOT_FOUND = 404;
+const SMALL_PHONE_WIDTH = 320;
+const SMALL_PHONE_HEIGHT = 640;
+const PHONE_WIDTH = 390;
+const PHONE_HEIGHT = 844;
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_ERROR = "rgb(170, 28, 39)";
 
-test("the landing at 320px dark has no detectable WCAG A or AA violations or horizontal overflow", async ({
+const NO_OVERFLOW_EXPR =
+  "document.documentElement.scrollWidth <= window.innerWidth";
+
+test("320px dark and 390px cover all tabs, dial states, and disclosures with no overflow or WCAG violations", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.setViewportSize({ height: 640, width: 320 });
-  await page.goto("/");
+  await page.setViewportSize({
+    height: SMALL_PHONE_HEIGHT,
+    width: SMALL_PHONE_WIDTH,
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator('svg[data-hero-art="off"]')).toBeVisible();
-  expect(
-    await page.evaluate(
-      "document.documentElement.scrollWidth <= window.innerWidth",
-    ),
-  ).toBe(true);
-  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-  expect(results.violations).toEqual([]);
+
+  await page.getByRole("tab", { name: "Trace a test failure" }).click();
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
+  await page.getByRole("tab", { name: "Recover local edits" }).click();
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
+  await page.getByRole("tab", { name: "Retire a production table" }).click();
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
+  await page.getByRole("tab", { name: "Clean up staging" }).click();
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
+
+  const backButton = page.locator('button[data-action="back"]');
+  await backButton.click();
+  await backButton.click();
+  await backButton.click();
+  await expect(
+    page.getByRole("slider", { name: "Compare both timelines by step" }),
+  ).toHaveAttribute("aria-valuetext", "Step 1 of 4: Task");
+
+  await page.locator('[data-layout="timeline-log"] details summary').click();
+  await page.locator("details#security summary").click();
+  await page.locator("details#partners summary").click();
+
+  const results320 = await new AxeBuilder({ page })
+    .withTags(AXE_TAGS)
+    .analyze();
+  expect(results320.violations).toEqual([]);
+
+  await page.setViewportSize({ height: PHONE_HEIGHT, width: PHONE_WIDTH });
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
 });
 
 test("forced colors has no detectable WCAG A or AA violations", async ({
