@@ -9,10 +9,18 @@ const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
 const HERO_FLAG = "landing-hero-graphic-v1";
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVICE_UNAVAILABLE = 503;
+const PX_TOLERANCE = 2;
 const STEP_TWO = 2;
 const STEP_THREE = 3;
 const FORM_START_COUNT = 2;
 const DESKTOP_SIZE = { height: 900, width: 1440 } as const;
+const VIEWPORTS = [
+  DESKTOP_SIZE,
+  { height: 1024, width: 768 },
+  { height: 844, width: 390 },
+  { height: 640, width: 320 },
+] as const;
+const SCHEMES = ["light", "dark"] as const;
 const ORDERED_EVENTS = new Set(
   "cta_clicked,faq_opened,hero_graphic_exposed,outbound_link_clicked,planned_log_opened,scenario_tab_changed,terminal_tab_changed,timeline_control_used".split(
     ",",
@@ -35,6 +43,23 @@ const relayEventSchema = z.object({
     })
     .optional(),
 });
+const geometrySchema = z.object({
+  demoTop: z.number(),
+  heroHeight: z.number(),
+});
+const fullAuditSchema = z.object({
+  demoTop: z.number(),
+  hasClipped: z.boolean(),
+  hasOverflow: z.boolean(),
+  heroHeight: z.number(),
+  trackDelta: z.number(),
+  tracksSideBySide: z.boolean(),
+});
+
+const PRE_EXPR =
+  '({ demoTop: document.getElementById("comparison")?.getBoundingClientRect().top ?? 0, heroHeight: document.getElementById("hero")?.getBoundingClientRect().height ?? 0 })';
+const AUDIT_EXPR =
+  '(() => { const w = window.innerWidth; const t = [...document.querySelectorAll(\'[data-layout="timeline-track"]\')].map((n) => n.getBoundingClientRect()); const s = ["header", \'[data-layout="hero-art"]\', \'[role="tablist"]\', \'[role="tab"][aria-selected="true"]\', "#waitlist-form", "footer"]; const hasClipped = s.some((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r == null || r.left < -1 || r.right > w + 1; }); return { demoTop: document.getElementById("comparison")?.getBoundingClientRect().top ?? 0, hasClipped, hasOverflow: document.documentElement.scrollWidth > w, heroHeight: document.getElementById("hero")?.getBoundingClientRect().height ?? 0, trackDelta: t.length === 2 ? Math.abs(t[0].width - t[1].width) : 999, tracksSideBySide: t.length === 2 && Math.abs(t[0].top - t[1].top) <= 1 && t[1].left >= t[0].right - 1 }; })()';
 const makeFlags = (value?: unknown) => ({
   errorsWhileComputingFlags: false,
   flags:
@@ -175,11 +200,34 @@ async function expectArt(page: Page, state: string) {
     state,
   );
 }
+function expectClose(actual: number, expected: number) {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(PX_TOLERANCE);
+}
+
 async function assertNoExposure(page: Page, events: RelayEvent[]) {
   await page.getByRole("radio", { name: "Dark" }).check();
   await expect.poll(() => hasEvent(events, "theme_changed")).toBe(true);
   expect(hasEvent(events, "hero_graphic_exposed")).toBe(false);
   expect(hasFlagCalled(events)).toBe(false);
+}
+
+async function auditArmGeometry(page: Page, arm: "control" | "layers") {
+  const hold = createGate();
+  await stubPostHogRelay(page, { hold, variant: arm });
+  const nav = page.goto("/");
+  await hold.hit;
+  const pre = geometrySchema.parse(await page.evaluate(PRE_EXPR));
+  hold.unblock(true);
+  await nav;
+  await expectArt(page, arm);
+  const audit = fullAuditSchema.parse(await page.evaluate(AUDIT_EXPR));
+  expect(audit.hasOverflow).toBe(false);
+  expect(audit.hasClipped).toBe(false);
+  expect(audit.trackDelta).toBeLessThanOrEqual(PX_TOLERANCE);
+  expect(audit.tracksSideBySide).toBe(true);
+  expectClose(audit.demoTop, pre.demoTop);
+  expectClose(audit.heroHeight, pre.heroHeight);
+  return audit;
 }
 
 test("the root provider sends a pageview event through the relay", async ({
@@ -356,6 +404,21 @@ for (const [label, config] of FALLBACK_CASES) {
     await expectArt(page, "fallback");
     await assertNoExposure(page, relay.events);
   });
+}
+
+for (const scheme of SCHEMES) {
+  for (const size of VIEWPORTS) {
+    test(`both arms match geometry at ${String(size.width)}px ${scheme}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await page.setViewportSize(size);
+      const control = await auditArmGeometry(page, "control");
+      const layers = await auditArmGeometry(page, "layers");
+      expectClose(layers.demoTop, control.demoTop);
+      expectClose(layers.heroHeight, control.heroHeight);
+    });
+  }
 }
 
 test.describe("armed server, no scripting", () => {
