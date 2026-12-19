@@ -1,6 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import posthog from "posthog-js";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
@@ -11,26 +11,63 @@ const LAZY_FORM_WAIT = { timeout: LAZY_FORM_TIMEOUT_MS };
 function q(selector: string) {
   return document.querySelector(selector);
 }
+function qAll(selector: string) {
+  return [...document.querySelectorAll(selector)];
+}
 function qDetails(selector: string) {
   const node = q(selector);
   expect.assert(node instanceof HTMLDetailsElement);
   return node;
 }
+function readIdIntegrity() {
+  const ids = qAll("[id]").map((node) => node.id);
+  const uses = qAll("use");
+  const bad = uses
+    .map((node) => node.getAttribute("href"))
+    .filter((href) => href == null || !href.startsWith("#") || q(href) == null);
+  return { bad, dupes: ids.length - new Set(ids).size, uses: uses.length };
+}
 
-test("the page sends the contact URL to each contact link and the privacy address to both forms", async () => {
+afterEach(() => {
+  location.hash = "";
+  vi.restoreAllMocks();
+});
+
+test("the rendered page matches the approved structure, headings, privacy links, and unique SVG references", async () => {
   renderComponent(
     <LandingPage
-      contactUrl="https://contact.actalog.test/intro"
       heroExperimentArmed={false}
       privacyContactEmail="privacy@actalog.test"
     />,
   );
-  const ctas = screen.getAllByRole("link", {
-    name: "Talk about your last incident",
-  });
-  for (const cta of ctas) {
-    expect(cta).toHaveAttribute("href", "https://contact.actalog.test/intro");
+  expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute(
+    "href",
+    "#main",
+  );
+  const main = screen.getByRole("main");
+  expect(main).toHaveAttribute("id", "main");
+  expect(main).toHaveAttribute("tabindex", "-1");
+
+  const nav = screen.getByRole("navigation", { name: "Main" });
+  const footer = screen.getByRole("contentinfo");
+  const links: ReadonlyArray<readonly [HTMLElement, string, string]> = [
+    [nav, "Actalog home", "#top"],
+    [nav, "How it works", "#how-it-works"],
+    [nav, "Recovery", "#coverage"],
+    [footer, "Actalog", "#top"],
+    [footer, "Recovery", "#coverage"],
+    [footer, "Snapshot storage and limits", "#security"],
+  ];
+  for (const [root, name, href] of links) {
+    expect(within(root).getByRole("link", { name })).toHaveAttribute(
+      "href",
+      href,
+    );
   }
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "Trust your agent with the whole task. Fewer approval prompts.",
+  );
 
   const partners = qDetails("#partners");
   expect(partners.open).toBe(false);
@@ -61,6 +98,57 @@ test("the page sends the contact URL to each contact link and the privacy addres
   expect(
     within(partner).getByRole("link", { name: "privacy@actalog.test" }),
   ).toHaveAttribute("href", "mailto:privacy@actalog.test");
+
+  const integrity = readIdIntegrity();
+  expect(integrity.dupes).toBe(0);
+  expect(integrity.uses).toBeGreaterThan(0);
+  expect(integrity.bad).toStrictEqual([]);
+});
+
+test("anchor links and hash changes open and reopen the partner and security disclosures", async () => {
+  location.hash = "#design-partner";
+  const { user } = renderComponent(
+    <LandingPage
+      heroExperimentArmed={false}
+      privacyContactEmail="privacy@actalog.test"
+    />,
+  );
+  const partners = qDetails("#partners");
+  const security = qDetails("#security");
+  expect(partners.open).toBe(true);
+  expect(security.open).toBe(false);
+
+  partners.open = false;
+  location.hash = "#partners";
+  const hero = q("#hero");
+  expect.assert(hero instanceof HTMLElement);
+  const heroPartner = within(hero).getByRole("link", {
+    name: "Design partners",
+  });
+  await user.click(heroPartner);
+  expect(partners.open).toBe(true);
+  partners.open = false;
+  await user.click(heroPartner);
+  expect(partners.open).toBe(true);
+
+  const secLink = within(screen.getByRole("contentinfo")).getByRole("link", {
+    name: "Snapshot storage and limits",
+  });
+  await user.click(secLink);
+  expect(security.open).toBe(true);
+  security.open = false;
+  location.hash = "#security";
+  await user.click(secLink);
+  expect(security.open).toBe(true);
+
+  security.open = false;
+  partners.open = false;
+  location.hash = "#coverage";
+  act(() => {
+    dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(security.open).toBe(false);
+  expect(partners.open).toBe(false);
 });
 
 test("the page emits a theme change for each explicit choice", async () => {
@@ -69,7 +157,6 @@ test("the page emits a theme change for each explicit choice", async () => {
     .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
     <LandingPage
-      contactUrl="https://contact.actalog.test/intro"
       heroExperimentArmed={false}
       privacyContactEmail="owner@actalog.test"
     />,

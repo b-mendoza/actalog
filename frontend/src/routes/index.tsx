@@ -30,7 +30,6 @@ function IndexRoute() {
   const data = Route.useLoaderData();
   return (
     <LandingPage
-      contactUrl={data.contactUrl}
       heroExperimentArmed={data.heroExperimentArmed}
       privacyContactEmail={data.privacyContactEmail}
     />
