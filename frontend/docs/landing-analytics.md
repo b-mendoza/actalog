@@ -33,6 +33,8 @@ The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_s
 
 Tall sections count as viewed when they enter the viewport. The first scroll-depth measure waits 250 ms after mount. See [the event contract](../src/domains/landing/landing-analytics.mod.ts) for property categories and allowed IDs.
 
+`cta_clicked` keeps `secondary_waitlist` (`#waitlist`) and `primary_design_partner` (`#partners`) in `header` and `hero`. These historical names mark destinations, not visual hierarchy. Design-partner CTAs open the local `#partners` disclosure instead of an external URL. Form submits and timeline controls do not send `cta_clicked`.
+
 `scenario_tab_changed` accepts `staging`, `tests`, `git`, and `production`. It ignores initial load and same-tab clicks. `timeline_control_used` sends the resulting `step` (`1` to `4`) once per user action. It ignores timer ticks, disabled limit clicks, tab resets, and motion-preference changes. `planned_log_opened` ignores closes, rerenders, forced closes, and other disclosures. See [the event contract](../src/domains/landing/landing-analytics.mod.ts) for property categories and allowed IDs.
 
 ## Privacy
