@@ -22,6 +22,64 @@ const PAGE_UPDATE_NOTICE = (
   <time dateTime="2026-11-01">Last updated 1 November 2026</time>
 );
 
+const LANDING_SYMBOL_SPRITE = (
+  <svg
+    aria-hidden="true"
+    className="pointer-events-none absolute"
+    height={0}
+    width={0}
+  >
+    <defs>
+      <symbol id="landing-mark" viewBox="0 0 32 32">
+        <path d="M.5 28 13 4h6.3L6.8 28zm9.7 0 10.8-21 3.2 6.2L16.5 28zm9.7 0 5.9-11.6 6 11.6z" />
+      </symbol>
+      <symbol id="landing-right" viewBox="0 0 20 20">
+        <path d="m7 4 6 6-6 6" />
+      </symbol>
+      <symbol id="landing-arrow" viewBox="0 0 20 20">
+        <path d="M3 10h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="landing-glyph" viewBox="0 0 36 36">
+        <path d="m2 15 16-8 16 8-16 8zM2 20l16 8 16-8M2 25l16 8 16-8" />
+        <path d="m10 11 16 8m-16 0 16-8" opacity="0.5" />
+      </symbol>
+      <symbol id="landing-grid" viewBox="0 0 200 100">
+        <path d="M0 50 100 0l100 50-100 50z" />
+        <path
+          d="M10 45l100 50M20 40l100 50M30 35l100 50M40 30l100 50M50 25l100 50M60 20l100 50M70 15l100 50M80 10l100 50M90 5l100 50M10 55 110 5M20 60 120 10M30 65 130 15M40 70 140 20M50 75 150 25M60 80 160 30M70 85 170 35M80 90 180 40M90 95 190 45"
+          opacity="0.35"
+        />
+      </symbol>
+      <symbol id="landing-plate" viewBox="0 0 200 108">
+        <path d="M0 50 100 0l100 50-100 50zM0 50v8l100 50 100-50v-8m-100 50v8" />
+      </symbol>
+      <symbol id="landing-cube" viewBox="0 0 60 64">
+        <path d="m0 16 30-15 30 15-30 15zM0 16v32l30 15 30-15V16M30 31v32" />
+        <path
+          d="m0 48 30-15 30 15M30 1v32"
+          opacity="0.35"
+          strokeDasharray="2 3"
+        />
+      </symbol>
+      <symbol id="landing-ok" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="m7.5 12 3 3 6-6" />
+      </symbol>
+      <symbol id="landing-alert" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 7v6m0 3.5v.1" />
+      </symbol>
+      <symbol id="landing-restore" viewBox="0 0 24 24">
+        <path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 7 7" />
+      </symbol>
+      <symbol id="landing-lock" viewBox="0 0 24 24">
+        <rect height="12" rx="2.5" width="16" x="4" y="10" />
+        <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
+      </symbol>
+    </defs>
+  </svg>
+);
+
 export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
   return (
     <div className="landing min-h-dvh">
@@ -34,6 +92,7 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
       >
         Skip to content
       </a>
+      {LANDING_SYMBOL_SPRITE}
       <header className="border-actalog-divider border-b">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 md:flex-row md:items-center md:px-6">
           <a
