@@ -66,20 +66,6 @@
 }
 
 @theme {
-  --color-actalog-accent: #b45309;
-  --color-actalog-primary-fg: #ffffff;
-  --color-actalog-snapshot: #0369a1;
-  --color-actalog-badge-snapshot-bg: #e0f0fa;
-  --color-actalog-badge-rollback-bg: #fdf0e1;
-  --color-actalog-badge-rollback-fg: #92400e;
-  --color-terminal-bg: #141416;
-  --color-terminal-text: #ededef;
-  --color-terminal-muted: #a1a1aa;
-  --color-terminal-accent: #f2a93b;
-  --color-terminal-snapshot: #4fb6ec;
-  --color-terminal-signed: #3dd68c;
-  --color-terminal-error: #f87171;
-  --color-terminal-border: #71717a;
   --font-geist-sans:
     "Geist Variable", "Geist Sans Fallback", ui-sans-serif, system-ui,
     sans-serif;
@@ -150,20 +136,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@utility landing-focusable-terminal {
-  &:focus-visible {
-    outline: 2px solid var(--color-terminal-accent);
-    outline-offset: -4px;
-  }
-}
-
-@utility landing-placeholder {
-  &::placeholder {
-    color: var(--color-actalog-text-secondary);
-    opacity: 1;
   }
 }
 
@@ -2654,30 +2626,6 @@
 }
 
 @media (forced-colors: active) {
-  html {
-    --color-terminal-bg: Canvas;
-    --color-terminal-text: CanvasText;
-    --color-terminal-muted: CanvasText;
-    --color-terminal-accent: LinkText;
-    --color-terminal-snapshot: LinkText;
-    --color-terminal-signed: LinkText;
-    --color-terminal-error: LinkText;
-    --color-terminal-border: CanvasText;
-  }
-
-  .landing-focusable-terminal:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: -4px;
-  }
-
-  .landing [data-landing-terminal-tab][aria-pressed="true"] {
-    /* Without this, Chromium paints a Canvas backplate that hides the label. */
-    forced-color-adjust: none;
-    color: HighlightText;
-    background-color: Highlight;
-    text-decoration: underline;
-  }
-
   :root {
     --actalog-bg: Canvas;
     --actalog-surface: Canvas;
