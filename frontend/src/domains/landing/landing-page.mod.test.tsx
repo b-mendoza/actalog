@@ -1,7 +1,9 @@
 import { act, screen, within } from "@testing-library/react";
+import type { FeatureFlagOptions, FeatureFlagsCallback } from "posthog-js";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import {
   LANDING_CTA_IDS,
   LANDING_CTA_LOCATIONS,
@@ -13,8 +15,15 @@ import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 const LAZY_FORM_TIMEOUT_MS = 4000;
 const LAZY_FORM_WAIT = { timeout: LAZY_FORM_TIMEOUT_MS };
 
+vi.mock(import("#/domains/landing/early-access.mod"), () => ({
+  requestEarlyAccess: vi.fn(),
+}));
+
 const COLLATOR = new Intl.Collator("en");
+const HERO_FLAG = "landing-hero-graphic-v1";
+const VISIBLE_RATIO = 0.5;
 const LOC_IDX = 3;
+const WAS_LOADED = posthog.__loaded;
 const EXPECTED_SECTIONS =
   "coverage,cta,hero,how_it_works,security,timelines".split(",");
 const EXPECTED_CTAS = [
@@ -28,6 +37,9 @@ const ALLOWED_ATTRS = new Set([
   "data-landing-cta-location",
   "data-landing-section",
 ]);
+const noop = (): void => {
+  // No-op unsubscribe handler.
+};
 const sort = (values: readonly string[]) =>
   values.toSorted((a, b) => COLLATOR.compare(a, b));
 function q(selector: string) {
@@ -75,11 +87,107 @@ function readIdIntegrity() {
     .filter((href) => href == null || !href.startsWith("#") || q(href) == null);
   return { bad, dupes: ids.length - new Set(ids).size, uses: uses.length };
 }
+const pickHeroAndSubmit = (calls: unknown[][]) =>
+  calls.filter(
+    ([name]) => name === "hero_graphic_exposed" || name === "form_submitted",
+  );
 
 afterEach(() => {
+  posthog.__loaded = WAS_LOADED;
   location.hash = "";
+  vi.mocked(requestEarlyAccess).mockReset();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+function stubObserver() {
+  const BrowserObserver = IntersectionObserver;
+  const observer = new BrowserObserver(vi.fn<IntersectionObserverCallback>());
+  const listeners: IntersectionObserverCallback[] = [];
+  vi.stubGlobal(
+    "IntersectionObserver",
+    vi.fn(
+      // oxlint-disable-next-line prefer-arrow-callback -- IntersectionObserver is invoked with new.
+      function (listener: IntersectionObserverCallback) {
+        listeners.push(listener);
+        return observer;
+      },
+    ),
+  );
+  return (target: Element) => {
+    const rect = target.getBoundingClientRect();
+    const entry = {
+      boundingClientRect: rect,
+      intersectionRatio: VISIBLE_RATIO,
+      intersectionRect: rect,
+      isIntersecting: true,
+      rootBounds: rect,
+      target,
+      time: 0,
+    };
+    act(() => {
+      for (const listener of listeners) {
+        listener([entry], observer);
+      }
+    });
+  };
+}
+
+function stubFlags(
+  reader: (
+    key: string,
+    options?: FeatureFlagOptions,
+  ) => boolean | string | undefined,
+) {
+  posthog.__loaded = true;
+  let stored: FeatureFlagsCallback | null = null;
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  vi.spyOn(posthog, "is_capturing").mockReturnValue(true);
+  vi.spyOn(posthog, "get_explicit_consent_status").mockReturnValue("granted");
+  vi.spyOn(posthog, "getFeatureFlag").mockImplementation(reader);
+  vi.spyOn(posthog, "onFeatureFlags").mockImplementation((listener) => {
+    stored = listener;
+    return noop;
+  });
+  return {
+    capture,
+    trigger(hasErrorsLoading = false) {
+      expect.assert(stored != null);
+      const listener = stored;
+      act(() => {
+        listener([], {}, { errorsLoading: hasErrorsLoading });
+      });
+    },
+  };
+}
+
+async function submitWaitlist(
+  user: ReturnType<typeof renderComponent>["user"],
+  email: string,
+  framework?: string,
+) {
+  const form = await screen.findByRole(
+    "form",
+    {
+      name: "Get notified when it works with your stack",
+    },
+    LAZY_FORM_WAIT,
+  );
+  await user.type(within(form).getByLabelText("Email (required)"), email);
+  if (framework != null) {
+    await user.type(
+      within(form).getByLabelText(
+        "Which agent or framework do you use? (optional)",
+      ),
+      framework,
+    );
+  }
+  await user.click(
+    within(form).getByRole("button", { name: "Join the waitlist" }),
+  );
+}
 
 test("the rendered page matches the approved structure, headings, privacy links, and unique SVG references", async () => {
   renderComponent(
@@ -257,5 +365,57 @@ test("the page emits a theme change for each explicit choice", async () => {
   ).toStrictEqual([
     ["theme_changed", { theme: "dark" }],
     ["theme_changed", { theme: "light" }],
+  ]);
+});
+
+test("armed eligible exposure precedes stored form_submitted without adding a variant to form events", async () => {
+  const emitVisible = stubObserver();
+  const flags = stubFlags((key) => (key === HERO_FLAG ? "layers" : undefined));
+  vi.mocked(requestEarlyAccess).mockResolvedValue({ stored: true });
+
+  const { user } = renderComponent(
+    <LandingPage
+      heroExperimentArmed
+      privacyContactEmail="owner@actalog.test"
+    />,
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  flags.trigger();
+
+  const slot = q('[data-layout="hero-art"]');
+  expect.assert(slot != null);
+  expect(slot).toHaveAttribute("data-hero-art", "layers");
+  emitVisible(slot);
+
+  await submitWaitlist(user, "dev@actalog.test", "Claude Code");
+
+  qDetails("#partners").open = true;
+  const partner = await screen.findByRole(
+    "form",
+    { name: "Help shape it" },
+    LAZY_FORM_WAIT,
+  );
+  const partnerFields: ReadonlyArray<readonly [string, string]> = [
+    ["Email (required)", "partner@actalog.test"],
+    ["Which agent or framework do you use? (required)", "Cursor"],
+    [
+      "What was the last agent mistake that cost you time? (required)",
+      "Dropped staging orders.",
+    ],
+  ];
+  for (const [label, value] of partnerFields) {
+    // oxlint-disable-next-line no-await-in-loop -- Sequential typing into distinct form fields.
+    await user.type(within(partner).getByLabelText(label), value);
+  }
+  await user.click(
+    within(partner).getByRole("button", { name: "Send my application" }),
+  );
+
+  expect(pickHeroAndSubmit(flags.capture.mock.calls)).toStrictEqual([
+    ["hero_graphic_exposed", { "$feature/landing-hero-graphic-v1": "layers" }],
+    ["form_submitted", { form: "waitlist", framework: "claude_code" }],
+    ["form_submitted", { form: "design_partner", framework: "cursor" }],
   ]);
 });
