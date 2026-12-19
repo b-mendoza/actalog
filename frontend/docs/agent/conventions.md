@@ -257,7 +257,7 @@ const fetchMock = vi
 vi.stubGlobal("fetch", fetchMock);
 ```
 
-Run the named Playwright projects against the production frontend container. The Compose environment starts only the frontend, not the backend. See [the browser checks](../../AGENTS.md).
+Run the named Playwright projects against the production frontend containers. The Compose environment starts only the frontend, not the backend. See [the browser checks](../../AGENTS.md).
 
 Point each external endpoint in the suite environment, such as the list sink, at a reserved `.invalid` host. The suite must not depend on a third-party host.
 
