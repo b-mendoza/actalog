@@ -57,10 +57,9 @@ The CI workflow runs only lint and Vitest. Production builds and browser tests a
 
 ## Open owner questions
 
-- What exact CLI command and quickstart should the page show?
-- What can the product restore today, rather than in the planned design?
-- Where do snapshots live? What encrypts them? Who holds the signing key? What is the default retention?
-- What does "signed log" mean in the shipped design?
+- What exact CLI command, release timing, and quickstart should the page show?
+- What recovery coverage will the product support beyond local Git snapshots, and what will encrypt or set retention for snapshots?
+- Who holds the signing key, and how will users verify the signed log?
 - Is there an uncut demo video?
 - What founder bio and design-partner terms are approved?
 - Do the competitor descriptions and planned coverage rows still match the intended first release?
