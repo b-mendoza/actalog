@@ -13,6 +13,7 @@ export const LANDING_SECTION_IDS = [
   "faq",
   "founder",
   "hero",
+  "timelines",
   "how_it_works",
   "incident",
   "security",
@@ -82,6 +83,17 @@ type LandingFormErrorType =
   | "server"
   | "validation";
 type LandingTerminalPanel = "record" | "terminal";
+const TIMELINE_STEP_TASK = 1;
+const TIMELINE_STEP_PROPOSAL = 2;
+const TIMELINE_STEP_ACTION = 3;
+const TIMELINE_STEP_OUTCOME = 4;
+
+type LandingScenario = "git" | "production" | "staging" | "tests";
+type LandingStep =
+  | typeof TIMELINE_STEP_TASK
+  | typeof TIMELINE_STEP_PROPOSAL
+  | typeof TIMELINE_STEP_ACTION
+  | typeof TIMELINE_STEP_OUTCOME;
 
 export interface LandingEventProperties {
   section_viewed: { section: LandingSectionId };
@@ -93,6 +105,13 @@ export interface LandingEventProperties {
   terminal_tab_changed: { tab: LandingTerminalPanel };
   faq_opened: { question_id: LandingFaqId };
   theme_changed: { theme: "dark" | "light" };
+  scenario_tab_changed: { scenario: LandingScenario };
+  timeline_control_used: {
+    action: "back" | "forward" | "pause" | "run" | "scrub";
+    scenario: LandingScenario;
+    step: LandingStep;
+  };
+  planned_log_opened: { scenario: LandingScenario };
   outbound_link_clicked: {
     destination_host: string;
     link_id: LandingOutboundId;
