@@ -20,75 +20,58 @@
   size-adjust: 100%;
 }
 
-html {
-  scroll-padding-top: 5rem;
-}
-
-@plugin "daisyui" {
-  themes: false;
-}
-
-@plugin "daisyui/theme" {
-  name: "light";
-  default: true;
+:root {
   color-scheme: light;
-  --color-actalog-bg: #ffffff;
-  --color-actalog-surface: #f6f6f7;
-  --color-actalog-text: #18181b;
-  --color-actalog-text-secondary: #52525b;
-  --color-actalog-accent: #b45309;
-  --color-actalog-primary-fg: #ffffff;
-  --color-actalog-snapshot: #0369a1;
-  --color-actalog-error: #b91c1c;
-  --color-actalog-input-border: #767680;
-  --color-actalog-divider: #e4e4e7;
-  --color-actalog-badge-snapshot-bg: #e0f0fa;
-  --color-actalog-badge-rollback-bg: #fdf0e1;
-  --color-actalog-badge-rollback-fg: #92400e;
+  --actalog-bg: light-dark(#ffffff, #090909);
+  --actalog-surface: light-dark(#f7f7f7, #101010);
+  --actalog-raised: light-dark(#f0f0f0, #161616);
+  --actalog-hover: light-dark(#e7e7e7, #212121);
+  --actalog-divider: light-dark(#d9d9d9, #303030);
+  --actalog-input-border: light-dark(#818181, #777777);
+  --actalog-text: light-dark(#101010, #fafafa);
+  --actalog-text-secondary: light-dark(#4d4d4d, #b5b5b5);
+  --actalog-quiet: light-dark(#606060, #989898);
+  --actalog-error: light-dark(#aa1c27, #ff7979);
+  --actalog-pass: light-dark(#05623b, #60dba0);
+
+  --landing-ease: 300ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
-@plugin "daisyui/theme" {
-  name: "dark";
-  prefersdark: true;
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+  }
+}
+
+:root:has(input[name="theme"][value="light"]:checked) {
+  color-scheme: light;
+}
+
+:root:has(input[name="theme"][value="dark"]:checked) {
   color-scheme: dark;
-  --color-actalog-bg: #0b0b0c;
-  --color-actalog-surface: #141416;
-  --color-actalog-text: #ededef;
-  --color-actalog-text-secondary: #a1a1aa;
-  --color-actalog-accent: #f2a93b;
-  --color-actalog-primary-fg: #0b0b0c;
-  --color-actalog-snapshot: #4fb6ec;
-  --color-actalog-error: #f87171;
-  --color-actalog-input-border: #71717a;
-  --color-actalog-divider: #27272a;
-  --color-actalog-badge-snapshot-bg: #0c2533;
-  --color-actalog-badge-rollback-bg: #2e2110;
-  --color-actalog-badge-rollback-fg: #f2a93b;
 }
 
-@theme inline reference {
-  --color-actalog-bg: var(--color-actalog-bg);
-  --color-actalog-surface: var(--color-actalog-surface);
-  --color-actalog-text: var(--color-actalog-text);
-  --color-actalog-text-secondary: var(--color-actalog-text-secondary);
-  --color-actalog-accent: var(--color-actalog-accent);
-  --color-actalog-primary-fg: var(--color-actalog-primary-fg);
-  --color-actalog-snapshot: var(--color-actalog-snapshot);
-  --color-actalog-error: var(--color-actalog-error);
-  --color-actalog-input-border: var(--color-actalog-input-border);
-  --color-actalog-divider: var(--color-actalog-divider);
-  --color-actalog-badge-snapshot-bg: var(--color-actalog-badge-snapshot-bg);
-  --color-actalog-badge-rollback-bg: var(--color-actalog-badge-rollback-bg);
-  --color-actalog-badge-rollback-fg: var(--color-actalog-badge-rollback-fg);
+@theme inline {
+  --color-actalog-bg: var(--actalog-bg);
+  --color-actalog-surface: var(--actalog-surface);
+  --color-actalog-raised: var(--actalog-raised);
+  --color-actalog-hover: var(--actalog-hover);
+  --color-actalog-divider: var(--actalog-divider);
+  --color-actalog-input-border: var(--actalog-input-border);
+  --color-actalog-text: var(--actalog-text);
+  --color-actalog-text-secondary: var(--actalog-text-secondary);
+  --color-actalog-quiet: var(--actalog-quiet);
+  --color-actalog-error: var(--actalog-error);
+  --color-actalog-pass: var(--actalog-pass);
 }
 
 @theme {
-  --font-geist-sans:
-    "Geist Variable", "Geist Sans Fallback", ui-sans-serif, system-ui,
-    sans-serif;
-  --font-geist-mono:
-    "Geist Mono Variable", "Geist Mono Fallback", ui-monospace, "Cascadia Code",
-    monospace;
+  --color-actalog-accent: #b45309;
+  --color-actalog-primary-fg: #ffffff;
+  --color-actalog-snapshot: #0369a1;
+  --color-actalog-badge-snapshot-bg: #e0f0fa;
+  --color-actalog-badge-rollback-bg: #fdf0e1;
+  --color-actalog-badge-rollback-fg: #92400e;
   --color-terminal-bg: #141416;
   --color-terminal-text: #ededef;
   --color-terminal-muted: #a1a1aa;
@@ -97,71 +80,31 @@ html {
   --color-terminal-signed: #3dd68c;
   --color-terminal-error: #f87171;
   --color-terminal-border: #71717a;
+  --font-geist-sans:
+    "Geist Variable", "Geist Sans Fallback", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-geist-mono:
+    "Geist Mono Variable", "Geist Mono Fallback", ui-monospace, "Cascadia Code",
+    monospace;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}
-
-@media (forced-colors: active) {
+@layer base {
   html {
-    --color-terminal-bg: Canvas;
-    --color-terminal-text: CanvasText;
-    --color-terminal-muted: CanvasText;
-    --color-terminal-accent: LinkText;
-    --color-terminal-snapshot: LinkText;
-    --color-terminal-signed: LinkText;
-    --color-terminal-error: LinkText;
-    --color-terminal-border: CanvasText;
+    scroll-padding-top: 5rem;
+    background-color: var(--actalog-bg);
+    color: var(--actalog-text);
   }
 
-  .landing :focus-visible {
-    outline: 2px solid CanvasText;
-    outline-offset: 2px;
-  }
-
-  .landing-focusable-terminal:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: -4px;
-  }
-
-  .landing [data-landing-terminal-tab][aria-pressed="true"] {
-    /* Without this, Chromium paints a Canvas backplate that hides the label. */
-    forced-color-adjust: none;
-    color: HighlightText;
-    background-color: Highlight;
-    text-decoration: underline;
+  body {
+    background-color: var(--actalog-bg);
+    color: var(--actalog-text);
+    font-family: var(--font-geist-sans);
+    -webkit-font-smoothing: antialiased;
   }
 }
 
 @utility theme-controller {
   accent-color: var(--color-actalog-accent);
-}
-
-@utility landing {
-  background-color: var(--color-actalog-bg);
-  color: var(--color-actalog-text);
-  font-family: var(--font-geist-sans);
-}
-
-@utility landing-inline-link {
-  color: var(--color-actalog-accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-@utility landing-focusable {
-  &:focus-visible {
-    outline: 2px solid var(--color-actalog-accent);
-    outline-offset: 2px;
-  }
 }
 
 @utility landing-focusable-terminal {
@@ -178,6 +121,35 @@ html {
   }
 }
 
+@utility landing {
+  background-color: var(--actalog-bg);
+  color: var(--actalog-text);
+  font-family: var(--font-geist-sans);
+  letter-spacing: -0.015em;
+
+  & main {
+    background-color: var(--actalog-bg);
+    color: var(--actalog-text);
+  }
+
+  & [hidden] {
+    display: none !important;
+  }
+
+  & [data-occluder] {
+    fill: var(--actalog-bg);
+  }
+
+  & [data-occluder="surface"] {
+    fill: var(--actalog-surface);
+  }
+
+  & [data-occluder="frost"] {
+    fill: var(--actalog-bg);
+    fill-opacity: 0.8;
+  }
+}
+
 @utility landing-skip-link {
   position: absolute;
   inset-inline-start: -9999px;
@@ -186,5 +158,88 @@ html {
   &:focus {
     inset-inline-start: 1rem;
     inset-block-start: 1rem;
+  }
+}
+
+@utility landing-focusable {
+  &:focus-visible {
+    outline: 2px solid var(--actalog-text);
+    outline-offset: 4px;
+  }
+}
+
+@utility landing-inline-link {
+  border-radius: 3px;
+  color: var(--actalog-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--actalog-text-secondary);
+  }
+}
+
+.landing :focus-visible {
+  outline: 2px solid var(--actalog-text);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+    transition-delay: 0s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  html {
+    --color-terminal-bg: Canvas;
+    --color-terminal-text: CanvasText;
+    --color-terminal-muted: CanvasText;
+    --color-terminal-accent: LinkText;
+    --color-terminal-snapshot: LinkText;
+    --color-terminal-signed: LinkText;
+    --color-terminal-error: LinkText;
+    --color-terminal-border: CanvasText;
+  }
+
+  .landing-focusable-terminal:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+
+  .landing [data-landing-terminal-tab][aria-pressed="true"] {
+    /* Without this, Chromium paints a Canvas backplate that hides the label. */
+    forced-color-adjust: none;
+    color: HighlightText;
+    background-color: Highlight;
+    text-decoration: underline;
+  }
+
+  :root {
+    --actalog-bg: Canvas;
+    --actalog-surface: Canvas;
+    --actalog-raised: Canvas;
+    --actalog-hover: Canvas;
+    --actalog-divider: CanvasText;
+    --actalog-input-border: ButtonBorder;
+    --actalog-text: CanvasText;
+    --actalog-text-secondary: CanvasText;
+    --actalog-quiet: CanvasText;
+    --actalog-error: CanvasText;
+    --actalog-pass: CanvasText;
+  }
+
+  .landing :focus-visible,
+  .landing-focusable:focus-visible,
+  .landing [data-layout="theme"] label:has(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: 4px;
   }
 }
