@@ -125,6 +125,12 @@ func TestSummary(t *testing.T) {
 		"file=/store/probe.db scope=inside opens=2 o_creat=1 unlinks=0 requested_modes=0600:1 peak_bytes=49496\n" +
 		"op=setup event_transactions=0 file_syncs=0 dir_syncs=0\nop=close event_transactions=0 file_syncs=0 dir_syncs=0\n"
 
+	splitEventfd := `12534 faccessat(AT_FDCWD</work/cli>, "/dev/null/sqlite-probe-marker/rewrite/begin", F_OK <unfinished ...>` + "\n" +
+		`12537 write(7<anon_inode:[eventfd]>, ""..., 8 <unfinished ...>` + "\n" +
+		"12534 <... faccessat resumed>)          = -1 ENOTDIR (Not a directory)\n" +
+		"12537 <... write resumed>)              = 8\n" + traceMark("12534", cwd, "rewrite", edgeEnd)
+	wantSplitEventfd := "event_transactions=0 peak_bytes=0 peak_descriptors=0\nop=rewrite event_transactions=0 file_syncs=0 dir_syncs=0\n"
+
 	failedRuntimeOpens := `123   open("/sys/kernel/mm/transparent_hugepage/hpage_pmd_size", O_RDONLY) = -1 ENOENT (No such file or directory)` + "\n" +
 		`123   openat(AT_FDCWD</work>, "/proc/self/cgroup", O_RDONLY|O_CLOEXEC) = -1 EACCES (Permission denied)` + "\n" +
 		`123   openat(AT_FDCWD, "/sys/fs/cgroup/user.slice/session@1.scope/cpu.max", O_RDONLY|O_CLOEXEC) = -1 ENOENT` + "\n"
@@ -134,6 +140,7 @@ func TestSummary(t *testing.T) {
 		{"aliases", aliases, wantAliases},
 		{"x86_64_open_unlink", x86OpenUnlink, wantX86OpenUnlink},
 		{"split_records", splitRecords, wantSplitRecords},
+		{"split_anon_eventfd", splitEventfd, wantSplitEventfd},
 		{"outside_nonexclusive", outsideNonexclusive, wantOutsideNonexclusive},
 		{"failed_runtime_opens", failedRuntimeOpens + preexisting, wantPreexisting},
 	} {
@@ -187,6 +194,8 @@ func TestSummary(t *testing.T) {
 		{"pwrite64_overflow", inOp, `123   pwrite64(7</store/probe.db>, ""..., 1, 9223372036854775807) = 1` + "\n", reasonNumber},
 		{"pwrite64_ret_gt_req", inOp, `123   pwrite64(7</store/probe.db>, ""..., 4, 0) = 8` + "\n", reasonNumber},
 		{"eventfd_live_fd", inOp, `124   write(7<{eventfd-count=0}>, ""..., 8) = 8` + "\n", reasonUnexpected},
+		{"anon_eventfd_live_fd", inOp, `124   write(7<anon_inode:[eventfd]>, ""..., 8) = 8` + "\n", reasonUnexpected},
+		{"other_anon_inode", inOp, `124   write(6<anon_inode:[timerfd]>, ""..., 8) = 8` + "\n", reasonUnexpected},
 		{"runtime_open_live_fd", inOp, "123   openat(" + cwd + `, "/dev/urandom", O_RDONLY|O_CLOEXEC) = 7</dev/urandom>` + "\n", reasonDescriptor},
 		{"runtime_open_store_arg", inOp, "123   openat(" + cwd + `, "/store/probe.db", O_RDONLY|O_CLOEXEC) = 8</proc/123/cgroup>` + "\n", reasonTarget},
 		{"runtime_open_store_ret", inOp, "123   openat(" + cwd + `, "/proc/self/cgroup", O_RDONLY|O_CLOEXEC) = 8</store/probe.db>` + "\n", reasonTarget},

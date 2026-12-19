@@ -273,6 +273,7 @@ describe("lint rule ownership", () => {
       expect(result.fatalErrorCount).toBe(0);
       expect(result.messages).toMatchObject(toExpectedErrors(expected));
     },
+    CONFIG_LOAD_TIMEOUT_MS,
   );
 
   it("does not enable ESLint-only rules in the generated Oxlint config", () => {
