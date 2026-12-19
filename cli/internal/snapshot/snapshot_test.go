@@ -804,9 +804,10 @@ func TestSnapshotRejectsUnsearchableDataDirectory(t *testing.T) {
 	base := t.TempDir()
 	repo, data := filepath.Join(base, "repo"), filepath.Join(base, "data")
 	newDirtyRecoveryRepoAt(t, repo)
-	const searchableMode = 0o700
-	require.NoError(t, os.Mkdir(data, searchableMode))
-	t.Cleanup(func() { require.NoError(t, os.Chmod(data, searchableMode)) })
+	require.NoError(t, os.Mkdir(data, 0o700))
+	dataInfo, err := os.Stat(data)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.Chmod(data, dataInfo.Mode().Perm())) })
 	require.NoError(t, os.Chmod(data, 0o000))
 	entry := filepath.Join(data, "git")
 	_, probeErr := os.Lstat(entry)
@@ -825,7 +826,7 @@ func TestSnapshotRejectsUnsearchableDataDirectory(t *testing.T) {
 	requireStoreRefusal(t, result)
 	require.Nil(t, result.SnapshotID)
 	require.Contains(t, result.Error.Message, syscall.EACCES.Error())
-	require.NoError(t, os.Chmod(data, searchableMode))
+	require.NoError(t, os.Chmod(data, dataInfo.Mode().Perm()))
 	requireAbsent(t, entry)
 }
 
