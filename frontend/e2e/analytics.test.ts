@@ -1,5 +1,6 @@
 import { gunzipSync } from "node:zlib";
 
+import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import * as z from "zod";
@@ -7,6 +8,7 @@ import * as z from "zod";
 // RFC 1952 gzip header bytes ID1 and ID2.
 const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
 const HERO_FLAG = "landing-hero-graphic-v1";
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 const PX_TOLERANCE = 2;
@@ -20,6 +22,7 @@ const VIEWPORTS = [
   { height: 844, width: 390 },
   { height: 640, width: 320 },
 ] as const;
+const ARMS = ["control", "layers"] as const;
 const SCHEMES = ["light", "dark"] as const;
 const ORDERED_EVENTS = new Set(
   "cta_clicked,faq_opened,hero_graphic_exposed,outbound_link_clicked,planned_log_opened,scenario_tab_changed,terminal_tab_changed,timeline_control_used".split(
@@ -60,6 +63,8 @@ const PRE_EXPR =
   '({ demoTop: document.getElementById("comparison")?.getBoundingClientRect().top ?? 0, heroHeight: document.getElementById("hero")?.getBoundingClientRect().height ?? 0 })';
 const AUDIT_EXPR =
   '(() => { const w = window.innerWidth; const t = [...document.querySelectorAll(\'[data-layout="timeline-track"]\')].map((n) => n.getBoundingClientRect()); const s = ["header", \'[data-layout="hero-art"]\', \'[role="tablist"]\', \'[role="tab"][aria-selected="true"]\', "#waitlist-form", "footer"]; const hasClipped = s.some((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r == null || r.left < -1 || r.right > w + 1; }); return { demoTop: document.getElementById("comparison")?.getBoundingClientRect().top ?? 0, hasClipped, hasOverflow: document.documentElement.scrollWidth > w, heroHeight: document.getElementById("hero")?.getBoundingClientRect().height ?? 0, trackDelta: t.length === 2 ? Math.abs(t[0].width - t[1].width) : 999, tracksSideBySide: t.length === 2 && Math.abs(t[0].top - t[1].top) <= 1 && t[1].left >= t[0].right - 1 }; })()';
+const STROKE_EXPR =
+  '(() => { const p = document.createElement("div"); p.style.color = "CanvasText"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); const svg = document.querySelector(\'[data-layout="hero-art"] svg\'); return svg != null && getComputedStyle(svg).stroke === c; })()';
 const makeFlags = (value?: unknown) => ({
   errorsWhileComputingFlags: false,
   flags:
@@ -419,6 +424,26 @@ for (const scheme of SCHEMES) {
       expectClose(layers.heroHeight, control.heroHeight);
     });
   }
+}
+
+for (const arm of ARMS) {
+  test(`${arm} arm passes WCAG, forced colors, and arm controls`, async ({
+    page,
+  }) => {
+    await stubPostHogRelay(page, { variant: arm });
+    await page.setViewportSize(DESKTOP_SIZE);
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expectArt(page, arm);
+    const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    expect(axe.violations).toEqual([]);
+    await page.emulateMedia({
+      colorScheme: "light",
+      forcedColors: "active",
+      reducedMotion: "reduce",
+    });
+    expect(await page.evaluate(STROKE_EXPR)).toBe(true);
+  });
 }
 
 test.describe("armed server, no scripting", () => {
