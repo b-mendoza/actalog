@@ -1,6 +1,6 @@
 import { gunzipSync } from "node:zlib";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import * as z from "zod";
 
@@ -76,11 +76,32 @@ test("the root provider sends a pageview event through the relay", async ({
   await expect.poll(() => hasEvent(relay.events, "$pageview")).toBe(true);
 });
 
-test("the form reports validation for a filled honeypot and a network error for valid input", async ({
+async function assertHoneypotAndNetwork(
+  form: Locator,
+  prefix: "partner" | "waitlist",
+  events: RelayEvent[],
+) {
+  const start = events.length;
+  const fresh = () => events.slice(start);
+  const honeypot = form.locator(`#${prefix}-company-website`);
+  const submit = form.getByRole("button");
+  const status = form.locator(`#${prefix}-status`);
+  await honeypot.fill("https://spam.example");
+  await submit.click();
+  await expect.poll(() => hasFormError(fresh(), "validation")).toBe(true);
+  await expect(status).toBeFocused();
+  await honeypot.clear();
+  await expect(status).not.toBeFocused();
+  await submit.click();
+  await expect(status).toBeFocused();
+  await expect.poll(() => hasFormError(fresh(), "network")).toBe(true);
+  expect(hasEvent(fresh(), "form_submitted")).toBe(false);
+}
+
+test("the forms report validation for a filled honeypot and a network error for valid input", async ({
   page,
 }) => {
   const relay = await stubPostHogRelay(page);
-
   await page.goto("/", { waitUntil: "networkidle" });
   await page.locator("details#partners summary").click();
   await expect(page.locator("details#partners")).toHaveJSProperty("open", true);
@@ -94,19 +115,8 @@ test("the form reports validation for a filled honeypot and a network error for 
       "What was the last agent mistake that cost you time? (required)",
     )
     .fill("The agent dropped a staging table.");
-  const honeypot = partner.locator("#partner-company-website");
-  const submit = partner.getByRole("button");
-  const status = partner.locator("#partner-status");
-  await honeypot.fill("https://spam.example");
-  await submit.click();
-
-  await expect.poll(() => hasFormError(relay.events, "validation")).toBe(true);
-  await expect(status).toBeFocused();
-
-  await honeypot.clear();
-  await expect(status).not.toBeFocused();
-  await submit.click();
-
-  await expect(status).toBeFocused();
-  await expect.poll(() => hasFormError(relay.events, "network")).toBe(true);
+  await assertHoneypotAndNetwork(partner, "partner", relay.events);
+  const waitlist = page.locator("#waitlist-form");
+  await waitlist.getByLabel("Email (required)").fill("name@company.com");
+  await assertHoneypotAndNetwork(waitlist, "waitlist", relay.events);
 });
