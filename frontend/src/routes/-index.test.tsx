@@ -48,6 +48,8 @@ test("the index falls back to static metadata and builds public URLs from the lo
   const title = "Actalog: validation, steering and undo for AI agents";
   const description =
     "We’re building validation, steering and undo for AI agents. See how Actalog could help agents finish long tasks with fewer approval prompts.";
+  const imageAlt =
+    "Actalog. Trust your agent with the whole task. Fewer approval prompts.";
 
   expect(loaded.meta).toContainEqual({ title });
   expect(loaded.meta).toContainEqual({
@@ -63,12 +65,28 @@ test("the index falls back to static metadata and builds public URLs from the lo
     property: "og:description",
   });
   expect(loaded.meta).toContainEqual({
+    content: imageAlt,
+    property: "og:image:alt",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: "1200",
+    property: "og:image:width",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: "630",
+    property: "og:image:height",
+  });
+  expect(loaded.meta).toContainEqual({
     content: title,
     name: "twitter:title",
   });
   expect(loaded.meta).toContainEqual({
     content: description,
     name: "twitter:description",
+  });
+  expect(loaded.meta).toContainEqual({
+    content: imageAlt,
+    name: "twitter:image:alt",
   });
 
   expect(loaded.links).toContainEqual({
