@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 
 import { LandingAbout } from "#/domains/landing/landing-about.mod";
-import { LandingAudience } from "#/domains/landing/landing-audience.mod";
 import { LandingComparison } from "#/domains/landing/landing-comparison.mod";
 import { LandingLimits } from "#/domains/landing/landing-limits.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
@@ -289,7 +288,6 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
           </div>
         </section>
         <LandingStory />
-        <LandingAudience />
         <LandingComparison />
         <LandingLimits />
         <LandingAbout />
