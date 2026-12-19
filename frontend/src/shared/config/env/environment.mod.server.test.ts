@@ -130,6 +130,7 @@ test("all environment values are trimmed and SITE_URL keeps only its origin", ()
   expect(parsed).toStrictEqual({
     ...VALID_ENVIRONMENT,
     BACKEND_URL: new URL("https://backend.test/"),
+    LANDING_HERO_EXPERIMENT_ARMED: false,
     SITE_URL: "https://actalog.com",
   });
 });
@@ -198,6 +199,7 @@ test("development permits an absent token and discards a supplied token", () => 
   });
   const withToken = environmentSchema.parse({
     ...VALID_ENVIRONMENT,
+    LANDING_HERO_EXPERIMENT_ARMED: "true",
     NODE_ENV: "development",
   });
 
@@ -205,7 +207,62 @@ test("development permits an absent token and discards a supplied token", () => 
   expect(withoutToken).not.toHaveProperty("POSTHOG_PROJECT_TOKEN");
   expect(withToken.NODE_ENV).toBe("development");
   expect(withToken).not.toHaveProperty("POSTHOG_PROJECT_TOKEN");
+  expect(withToken).not.toHaveProperty("LANDING_HERO_EXPERIMENT_ARMED");
 });
+
+const HERO_EXPERIMENT_ERROR =
+  "LANDING_HERO_EXPERIMENT_ARMED must be true or false. Omit it to keep the experiment off.";
+
+test.each(["production", "test"] as const)(
+  "%s parses LANDING_HERO_EXPERIMENT_ARMED when absent or trimmed true/false",
+  (nodeEnvironment) => {
+    const base = { ...VALID_ENVIRONMENT, NODE_ENV: nodeEnvironment };
+    const absent = environmentSchema.parse(base);
+    expect.assert(absent.NODE_ENV !== "development");
+    expect(absent.LANDING_HERO_EXPERIMENT_ARMED).toBe(false);
+
+    const armed = environmentSchema.parse({
+      ...base,
+      LANDING_HERO_EXPERIMENT_ARMED: " true \t",
+    });
+    expect.assert(armed.NODE_ENV !== "development");
+    expect(armed.LANDING_HERO_EXPERIMENT_ARMED).toBe(true);
+
+    const disarmed = environmentSchema.parse({
+      ...base,
+      LANDING_HERO_EXPERIMENT_ARMED: " false \n",
+    });
+    expect.assert(disarmed.NODE_ENV !== "development");
+    expect(disarmed.LANDING_HERO_EXPERIMENT_ARMED).toBe(false);
+  },
+);
+
+test.each(["production", "test"] as const)(
+  "%s rejects malformed LANDING_HERO_EXPERIMENT_ARMED values",
+  (nodeEnvironment) => {
+    const invalidValues: readonly unknown[] = [
+      "",
+      " \t ",
+      "TRUE",
+      "False",
+      "1",
+      "0",
+      "yes",
+      true,
+      false,
+      1,
+    ];
+    for (const invalidValue of invalidValues) {
+      expect(() =>
+        environmentSchema.parse({
+          ...VALID_ENVIRONMENT,
+          LANDING_HERO_EXPERIMENT_ARMED: invalidValue,
+          NODE_ENV: nodeEnvironment,
+        }),
+      ).toThrow(HERO_EXPERIMENT_ERROR);
+    }
+  },
+);
 
 const RELAY_REWRITE_SOURCE = "/relay/:path(.*)";
 
