@@ -23,42 +23,10 @@ export const LANDING_CTA_IDS = [
   "secondary_waitlist",
 ] as const;
 export const LANDING_CTA_LOCATIONS = ["header", "hero"] as const;
-export const LANDING_OUTBOUND_IDS = [
-  "claude_checkpoints",
-  "founder_linkedin",
-  "founder_x",
-  "git",
-  "keycard",
-  "postgres_pitr",
-  "register_replit",
-  "replit_response",
-  "rubrik_agent_cloud",
-  "rubrik_agent_rewind",
-  "rubrik_agent_rewind_announced",
-] as const;
-export const LANDING_OUTBOUND_LOCATIONS = [
-  "audience",
-  "comparison",
-  "faq",
-  "founder",
-  "incident",
-] as const;
-export const LANDING_FAQ_IDS = [
-  "agent_overhead",
-  "framework_checkpoints",
-  "git_enough",
-  "one_person",
-  "other_tools",
-  "sent_email",
-  "snapshot_location",
-] as const;
 
 export type LandingSectionId = (typeof LANDING_SECTION_IDS)[number];
 type LandingCtaId = (typeof LANDING_CTA_IDS)[number];
 type LandingCtaLocation = (typeof LANDING_CTA_LOCATIONS)[number];
-type LandingFaqId = (typeof LANDING_FAQ_IDS)[number];
-type LandingOutboundId = (typeof LANDING_OUTBOUND_IDS)[number];
-type LandingOutboundLocation = (typeof LANDING_OUTBOUND_LOCATIONS)[number];
 
 export type LandingScrollDepth =
   | typeof SCROLL_DEPTH_QUARTER
@@ -103,7 +71,6 @@ export interface LandingEventProperties {
   form_submitted: { form: LandingFormId; framework: LandingFormFramework };
   form_error: { error_type: LandingFormErrorType; form: LandingFormId };
   terminal_tab_changed: { tab: LandingTerminalPanel };
-  faq_opened: { question_id: LandingFaqId };
   theme_changed: { theme: "dark" | "light" };
   scenario_tab_changed: { scenario: LandingScenario };
   timeline_control_used: {
@@ -112,11 +79,6 @@ export interface LandingEventProperties {
     step: LandingStep;
   };
   planned_log_opened: { scenario: LandingScenario };
-  outbound_link_clicked: {
-    destination_host: string;
-    link_id: LandingOutboundId;
-    location: LandingOutboundLocation;
-  };
 }
 
 export function trackLandingEvent<Name extends keyof LandingEventProperties>(
