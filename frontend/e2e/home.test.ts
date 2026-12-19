@@ -5,12 +5,19 @@ import * as z from "zod";
 const HTTP_OK = 200;
 const JSON_LD_SCRIPT_COUNT = 2;
 const PX_TOLERANCE = 2;
+const HERO_ASPECT_WIDTH = 520;
+const HERO_ASPECT_HEIGHT = 380;
+const HERO_DESKTOP_RATIO = 0.9;
 const PHONE_WIDTH = 390;
 const PHONE_HEIGHT = 844;
+const SMALL_PHONE_WIDTH = 320;
+const SMALL_PHONE_HEIGHT = 640;
 const TABLET_WIDTH = 768;
 const TABLET_HEIGHT = 1024;
 const DESKTOP_WIDTH = 1440;
 const DESKTOP_HEIGHT = 900;
+const PHONE_ART_WIDTH = 320;
+const SMALL_PHONE_ART_WIDTH = 288;
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_BG = "rgb(255, 255, 255)";
 
@@ -21,6 +28,10 @@ const indicatorMetricsSchema = z.object({
   matrixX: z.number(),
   tabLeft: z.number(),
   tabWidth: z.number(),
+});
+const desktopHeroMetricsSchema = z.object({
+  artWidth: z.number(),
+  rightCellWidth: z.number(),
 });
 
 const INDICATOR_EXPR = `(() => {
@@ -39,12 +50,22 @@ const INDICATOR_EXPR = `(() => {
     tabWidth: tabRect.width,
   };
 })()`;
+const DESKTOP_HERO_EXPR = `(() => {
+  const hero = document.querySelector('[data-layout="hero"]');
+  const art = document.querySelector('svg[data-hero-art="off"]');
+  if (hero == null || art == null) return null;
+  const cols = getComputedStyle(hero).gridTemplateColumns.split(" ");
+  return { artWidth: art.getBoundingClientRect().width, rightCellWidth: Number.parseFloat(cols[1] ?? "0") };
+})()`;
 const NO_OVERFLOW_EXPR =
   "document.documentElement.scrollWidth <= window.innerWidth";
 const ACTIVE_ANIMATIONS_EXPR = `(() => {
   const panel = document.querySelector('#comparison [role="tabpanel"]:not([hidden])');
   return panel == null ? [] : panel.getAnimations({ subtree: true }).map((a) => (a instanceof CSSAnimation ? a.animationName : ""));
 })()`;
+function expectClose(actual: number, expected: number) {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(PX_TOLERANCE);
+}
 
 function requireObject<T extends object>(
   value: T | null | undefined,
@@ -133,6 +154,56 @@ test("Dark overrides a light system theme", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
   await expect(page.locator("main")).toHaveCSS("background-color", DARK_BG);
+});
+
+test("default-off SSR and hydrated hero art match approved geometry across viewports", async ({
+  page,
+  request,
+}) => {
+  const response = await request.get("/");
+  expect(response.status()).toBe(HTTP_OK);
+  const html = await response.text();
+  expect(html).toContain('data-hero-art="off"');
+  expect(html).not.toContain('data-layout="hero-art"');
+  expect(html).not.toContain('data-hero-art="pending"');
+
+  await page.setViewportSize({ height: PHONE_HEIGHT, width: PHONE_WIDTH });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const offArt = page.locator('svg[data-hero-art="off"]');
+  await expect(offArt).toBeVisible();
+  await expect(page.locator('[data-layout="hero-art"]')).toHaveCount(0);
+
+  const phoneBox = requireObject(await offArt.boundingBox(), "phone hero box");
+  const expectedPhoneHeight =
+    (PHONE_ART_WIDTH * HERO_ASPECT_HEIGHT) / HERO_ASPECT_WIDTH;
+  expectClose(phoneBox.width, PHONE_ART_WIDTH);
+  expectClose(phoneBox.height, expectedPhoneHeight);
+
+  const tabsBox = requireObject(
+    await page.getByRole("tablist", { name: "Scenario" }).boundingBox(),
+    "scenario tablist box",
+  );
+  expect(tabsBox.y).toBeLessThan(PHONE_HEIGHT);
+
+  await page.setViewportSize({
+    height: SMALL_PHONE_HEIGHT,
+    width: SMALL_PHONE_WIDTH,
+  });
+  const smallBox = requireObject(await offArt.boundingBox(), "320px hero box");
+  const expectedSmallHeight =
+    (SMALL_PHONE_ART_WIDTH * HERO_ASPECT_HEIGHT) / HERO_ASPECT_WIDTH;
+  expectClose(smallBox.width, SMALL_PHONE_ART_WIDTH);
+  expectClose(smallBox.height, expectedSmallHeight);
+
+  await page.setViewportSize({ height: DESKTOP_HEIGHT, width: DESKTOP_WIDTH });
+  const desktopMetrics = desktopHeroMetricsSchema.parse(
+    await page.evaluate(DESKTOP_HERO_EXPR),
+  );
+  const expectedDesktopWidth = Math.min(
+    HERO_DESKTOP_RATIO * desktopMetrics.rightCellWidth,
+    HERO_ASPECT_WIDTH,
+  );
+  expectClose(desktopMetrics.artWidth, expectedDesktopWidth);
 });
 
 test("tab focus and sliding indicator track selection across keyboard navigation and resizes", async ({
