@@ -135,6 +135,12 @@
   }
 }
 
+@layer components {
+  .landing [data-layout="signup-form"] p {
+    color: var(--actalog-quiet);
+  }
+}
+
 @keyframes landing-appear {
   from {
     opacity: 0;
@@ -336,6 +342,35 @@
     border-color: var(--actalog-divider);
     color: var(--actalog-quiet);
     cursor: not-allowed;
+  }
+}
+
+@utility landing-field {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--actalog-input-border);
+  border-radius: 9px;
+  background-color: var(--actalog-bg);
+  color: var(--actalog-text);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+
+  &::placeholder {
+    color: var(--actalog-quiet);
+    opacity: 1;
+  }
+
+  &:hover:not(:disabled, [aria-invalid="true"]) {
+    border-color: var(--actalog-text);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--actalog-error);
   }
 }
 
@@ -682,6 +717,45 @@
   margin: 0 0 23px;
   color: var(--actalog-text-secondary);
   text-wrap: pretty;
+}
+
+.landing [data-layout="signup-form"] {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.landing [data-layout="signup-fields"] {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.landing [data-layout="signup-fields"] > div:not([aria-hidden="true"]) {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.landing [data-layout="signup-form"] label {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--actalog-text);
+}
+
+.landing [data-layout="signup-form"] textarea,
+.landing textarea.landing-field {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.landing [data-layout="signup-form"] button[type="submit"] {
+  justify-self: start;
+}
+
+.landing [data-layout="signup-form"] p {
+  margin: 0;
+  font-size: 0.875rem;
 }
 
 .landing [data-layout="footer"] {
@@ -1086,6 +1160,12 @@
     border-color: ButtonBorder;
     background-color: ButtonFace;
     color: ButtonText;
+  }
+
+  .landing .landing-field {
+    border-color: ButtonBorder;
+    background-color: Field;
+    color: FieldText;
   }
 
   .landing [data-occluder] {
