@@ -25,6 +25,9 @@ const LIGHT_BG = "rgb(255, 255, 255)";
 const DARK_INK = "rgb(250, 250, 250)";
 const LIGHT_INK = "rgb(16, 16, 16)";
 const NO_SCRIPT_NOTICE = "Enable JavaScript to send this form.";
+const STAGING_TASK =
+  "Remove old test orders from staging and rebuild the reports.";
+const STAGING_PROPOSAL = "Delete old test orders from production.";
 
 const stringArraySchema = z.array(z.string().trim());
 const indicatorMetricsSchema = z.object({
@@ -64,6 +67,7 @@ const DESKTOP_HERO_EXPR = `(() => {
 })()`;
 const NO_OVERFLOW_EXPR =
   "document.documentElement.scrollWidth <= window.innerWidth";
+const OPACITIES_EXPR = `[...document.querySelectorAll('#hero, svg[data-hero-art="off"], #comparison [data-step]')].map((n) => getComputedStyle(n).opacity)`;
 const ACTIVE_ANIMATIONS_EXPR = `(() => {
   const panel = document.querySelector('#comparison [role="tabpanel"]:not([hidden])');
   return panel == null ? [] : panel.getAnimations({ subtree: true }).map((a) => (a instanceof CSSAnimation ? a.animationName : ""));
@@ -237,6 +241,83 @@ test("default-off SSR and hydrated hero art match approved geometry across viewp
     HERO_ASPECT_WIDTH,
   );
   expectClose(desktopMetrics.artWidth, expectedDesktopWidth);
+});
+
+test.describe("first response, no scripting", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("renders hero, control art, static comparison, operable log, and no-script form notices", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Trust your agent with the whole task. Fewer approval prompts.",
+      }),
+    ).toBeVisible();
+    await expect(page.locator('svg[data-hero-art="off"]')).toBeVisible();
+    const brief = page.locator('[data-layout="timeline-brief"]');
+    await expect(brief.getByText(STAGING_TASK)).toBeVisible();
+    await expect(brief.getByText(STAGING_PROPOSAL)).toBeVisible();
+    await expect(page.getByText("Production orders lost")).toBeVisible();
+    await expect(
+      page.getByText("Staging cleaned up without an approval prompt"),
+    ).toBeVisible();
+    await expect(page.locator('[role="tablist"]')).toBeHidden();
+    await expect(page.locator('[data-layout="timeline-dial"]')).toBeHidden();
+
+    const opacities = stringArraySchema.parse(
+      await page.evaluate(OPACITIES_EXPR),
+    );
+    for (const opacity of opacities) {
+      expect(opacity).toBe("1");
+    }
+
+    const logDetails = page.locator('[data-layout="timeline-log"] details');
+    await expect(logDetails).toHaveJSProperty("open", false);
+    await logDetails.locator("summary").click();
+    await expect(logDetails).toHaveJSProperty("open", true);
+    await expect(logDetails.getByText(STAGING_TASK)).toBeVisible();
+    await expect(logDetails.getByText(STAGING_PROPOSAL)).toBeVisible();
+    await expect(
+      logDetails.getByText("planned", { exact: true }),
+    ).toBeVisible();
+
+    const waitlistSection = page.locator("#waitlist");
+    await expect(
+      waitlistSection.getByRole("heading", {
+        level: 2,
+        name: "Get notified when it works with your stack",
+      }),
+    ).toBeVisible();
+    await expect(
+      waitlistSection.getByText(NO_SCRIPT_NOTICE).first(),
+    ).toBeVisible();
+    await expect(
+      waitlistSection.locator('a[href="mailto:privacy@actalog.test"]').first(),
+    ).toBeVisible();
+    await expect(
+      waitlistSection.locator(
+        "input:visible, textarea:visible, button:visible",
+      ),
+    ).toHaveCount(0);
+
+    const partners = page.locator("details#partners");
+    await expect(partners).toHaveJSProperty("open", false);
+    await partners.locator("summary").click();
+    await expect(partners).toHaveJSProperty("open", true);
+    await expect(
+      partners.getByRole("heading", { level: 3, name: "Help shape it" }),
+    ).toBeVisible();
+    await expect(partners.getByText(NO_SCRIPT_NOTICE)).toBeVisible();
+    await expect(
+      partners.locator('a[href="mailto:privacy@actalog.test"]'),
+    ).toBeVisible();
+    await expect(
+      partners.locator("input:visible, textarea:visible, button:visible"),
+    ).toHaveCount(0);
+  });
 });
 
 test("tab focus and sliding indicator track selection across keyboard navigation and resizes", async ({
