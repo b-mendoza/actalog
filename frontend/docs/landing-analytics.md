@@ -17,21 +17,19 @@ The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_s
 | `$exception`    | The SDK captures an unhandled browser error or promise rejection.   |
 | `$web_vitals`   | The SDK reports browser web vitals.                                 |
 
-| Explicit event          | When                                                                          | Properties                                |
-| ----------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
-| `section_viewed`        | A section first enters the viewport                                           | `section`                                 |
-| `scroll_depth`          | The page reaches each of 25, 50, 75, and 100 percent                          | `depth`                                   |
-| `cta_clicked`           | A design-partner or waitlist CTA is clicked                                   | `cta`, `location`                         |
-| `form_started`          | First focus inside a form, once per form                                      | `form`                                    |
-| `form_submitted`        | The sink stores the row, once per saved submission                            | `form`, `framework`                       |
-| `form_error`            | Local validation fails or the save fails                                      | `form`, `error_type`                      |
-| `terminal_tab_changed`  | The visitor changes between Terminal and Log                                  | `tab`                                     |
-| `faq_opened`            | A FAQ item opens                                                              | `question_id`                             |
-| `theme_changed`         | The visitor selects a theme                                                   | `theme`                                   |
-| `outbound_link_clicked` | A cited source, founder, or social link is clicked                            | `link_id`, `destination_host`, `location` |
-| `scenario_tab_changed`  | A visitor selects a different scenario tab by pointer or keyboard             | `scenario`                                |
-| `timeline_control_used` | A visitor uses `back`, `run`, `pause`, `forward`, or changes the `scrub` step | `scenario`, `action`, `step`              |
-| `planned_log_opened`    | A visitor opens the planned signed log disclosure                             | `scenario`                                |
+| Explicit event          | When                                                                          | Properties                   |
+| ----------------------- | ----------------------------------------------------------------------------- | ---------------------------- |
+| `section_viewed`        | A rendered section first enters the viewport                                  | `section`                    |
+| `scroll_depth`          | The page reaches each of 25, 50, 75, and 100 percent                          | `depth`                      |
+| `cta_clicked`           | A visitor clicks a waitlist or design-partner CTA in `header` or `hero`       | `cta`, `location`            |
+| `form_started`          | First focus occurs inside a form, once per form                               | `form`                       |
+| `form_submitted`        | The sink stores the row, once per saved submission                            | `form`, `framework`          |
+| `form_error`            | Local validation fails or the save fails                                      | `form`, `error_type`         |
+| `terminal_tab_changed`  | The visitor changes between Terminal and Log                                  | `tab`                        |
+| `theme_changed`         | A visitor selects `dark` or `light`                                           | `theme`                      |
+| `scenario_tab_changed`  | A visitor selects a different scenario tab by pointer or keyboard             | `scenario`                   |
+| `timeline_control_used` | A visitor uses `back`, `run`, `pause`, `forward`, or changes the `scrub` step | `scenario`, `action`, `step` |
+| `planned_log_opened`    | A visitor opens the planned signed log disclosure                             | `scenario`                   |
 
 Tall sections count as viewed when they enter the viewport. The first scroll-depth measure waits 250 ms after mount. See [the event contract](../src/domains/landing/landing-analytics.mod.ts) for property categories and allowed IDs.
 
@@ -39,7 +37,7 @@ Tall sections count as viewed when they enter the viewport. The first scroll-dep
 
 ## Privacy
 
-Explicit event properties omit email, names, and free-text form answers. Framework answers become fixed categories. Outbound links send the destination host, not the full URL.
+Explicit event properties omit email, names, and free-text form answers. Framework answers become fixed categories.
 
 The application has no custom sanitizer or cookieless mode. It does not remove query strings, fragments, or nested fields from automatic SDK events. The SDK uses its default persistence and automatic capture rules. Do not treat the explicit event contract as a privacy guarantee for all SDK traffic.
 
