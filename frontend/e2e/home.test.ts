@@ -1,9 +1,74 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import * as z from "zod";
 
 const HTTP_OK = 200;
 const JSON_LD_SCRIPT_COUNT = 2;
+const PX_TOLERANCE = 2;
+const PHONE_WIDTH = 390;
+const PHONE_HEIGHT = 844;
+const TABLET_WIDTH = 768;
+const TABLET_HEIGHT = 1024;
+const DESKTOP_WIDTH = 1440;
+const DESKTOP_HEIGHT = 900;
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_BG = "rgb(255, 255, 255)";
+
+const indicatorMetricsSchema = z.object({
+  afterLeft: z.number(),
+  afterWidth: z.number(),
+  matrixX: z.number(),
+  tabLeft: z.number(),
+  tabWidth: z.number(),
+});
+
+const INDICATOR_EXPR = `(() => {
+  const tablist = document.querySelector('[role="tablist"]');
+  const selected = tablist?.querySelector('[role="tab"][aria-selected="true"]');
+  if (!(tablist instanceof HTMLElement) || !(selected instanceof HTMLElement)) return null;
+  const style = getComputedStyle(tablist, "::after");
+  const matrix = new DOMMatrixReadOnly(style.transform);
+  const listRect = tablist.getBoundingClientRect();
+  const tabRect = selected.getBoundingClientRect();
+  return {
+    afterLeft: listRect.left - tablist.scrollLeft + matrix.m41,
+    afterWidth: Number.parseFloat(style.width),
+    matrixX: matrix.m41,
+    tabLeft: tabRect.left,
+    tabWidth: tabRect.width,
+  };
+})()`;
+const NO_OVERFLOW_EXPR =
+  "document.documentElement.scrollWidth <= window.innerWidth";
+
+function requireObject<T extends object>(
+  value: T | null | undefined,
+  label: string,
+): T {
+  if (value == null) throw new Error(`Expected ${label}`);
+  return value;
+}
+
+async function readIndicator(page: Page) {
+  const raw = await page.evaluate(INDICATOR_EXPR);
+  const parsed = indicatorMetricsSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
+}
+
+async function waitForIndicatorAligned(page: Page) {
+  await expect
+    .poll(async () => {
+      const metrics = await readIndicator(page);
+      return metrics == null
+        ? Infinity
+        : Math.max(
+            Math.abs(metrics.afterLeft - metrics.tabLeft),
+            Math.abs(metrics.afterWidth - metrics.tabWidth),
+          );
+    })
+    .toBeLessThanOrEqual(PX_TOLERANCE);
+  return requireObject(await readIndicator(page), "aligned tab indicator");
+}
 
 test("the landing publishes canonical metadata, title, and description", async ({
   page,
@@ -63,4 +128,55 @@ test("Dark overrides a light system theme", async ({ page }) => {
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
   await expect(page.locator("main")).toHaveCSS("background-color", DARK_BG);
+});
+
+test("tab focus and sliding indicator track selection across keyboard navigation and resizes", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: DESKTOP_HEIGHT, width: DESKTOP_WIDTH });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const stagingTab = page.getByRole("tab", { name: "Clean up staging" });
+  const testsTab = page.getByRole("tab", { name: "Trace a test failure" });
+  const productionTab = page.getByRole("tab", {
+    name: "Retire a production table",
+  });
+  const slider = page.getByRole("slider", {
+    name: "Compare both timelines by step",
+  });
+
+  await expect(stagingTab).toHaveAttribute("aria-selected", "true");
+  await expect(slider).toHaveValue("4");
+  const initialIndicator = await waitForIndicatorAligned(page);
+
+  await stagingTab.focus();
+  const scrollBefore = await page.evaluate("window.scrollY");
+  await page.keyboard.press("ArrowRight");
+  await expect(testsTab).toBeFocused();
+  await expect(testsTab).toHaveAttribute("aria-selected", "true");
+  await expect(slider).toHaveValue("2");
+  const testsIndicator = await waitForIndicatorAligned(page);
+  expect(testsIndicator.matrixX).not.toBe(initialIndicator.matrixX);
+
+  await page.keyboard.press("End");
+  await expect(productionTab).toBeFocused();
+  await expect(productionTab).toHaveAttribute("aria-selected", "true");
+  await expect(slider).toHaveValue("2");
+  await waitForIndicatorAligned(page);
+
+  await page.keyboard.press("Home");
+  await expect(stagingTab).toBeFocused();
+  await expect(stagingTab).toHaveAttribute("aria-selected", "true");
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(productionTab).toBeFocused();
+  await expect(productionTab).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate("window.scrollY")).toBe(scrollBefore);
+
+  await page.setViewportSize({ height: TABLET_HEIGHT, width: TABLET_WIDTH });
+  await waitForIndicatorAligned(page);
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
+
+  await page.setViewportSize({ height: PHONE_HEIGHT, width: PHONE_WIDTH });
+  await waitForIndicatorAligned(page);
+  expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
 });
