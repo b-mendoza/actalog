@@ -8,11 +8,13 @@ export const INCIDENT_MAX_LENGTH = 2000;
 
 const REQUIRED_FIELD_MIN_LENGTH = 1;
 const emailSchema = z
-  .email({
-    error:
-      "That email looks off. Check it and try again. Example: name@company.com",
-  })
-  .or(z.literal(""))
+  .union([
+    z.email({
+      error:
+        "That email looks off. Check it and try again. Example: name@company.com",
+    }),
+    z.literal(""),
+  ])
   .check(
     z.minLength(REQUIRED_FIELD_MIN_LENGTH, {
       error: "Enter an email address.",
