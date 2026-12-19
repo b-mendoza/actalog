@@ -67,9 +67,9 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   await partnerIncident.hover();
   await expect(partnerIncident).toHaveCSS("border-color", LIGHT_ERROR);
 
-  const faqItem = page.locator("[data-landing-faq='framework_checkpoints']");
-  await faqItem.locator("summary").click();
-  await expect(faqItem).toHaveJSProperty("open", true);
+  const security = page.locator("details#security");
+  await security.locator("summary").click();
+  await expect(security).toHaveJSProperty("open", true);
   const recordTab = page.getByRole("button", { name: "Log" });
   await recordTab.click();
   await expect(recordTab).toHaveAttribute("aria-pressed", "true");

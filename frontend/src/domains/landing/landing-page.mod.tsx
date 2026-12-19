@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 
 import { AgentTimelines } from "#/domains/landing/agent-timelines.mod";
-import { LandingAbout } from "#/domains/landing/landing-about.mod";
 import { LandingLimits } from "#/domains/landing/landing-limits.mod";
 import type { LandingPageData } from "#/domains/landing/landing-page-data.mod.server";
 import { LandingStory } from "#/domains/landing/landing-story.mod";
@@ -290,7 +289,6 @@ export function LandingPage(props: Readonly<Omit<LandingPageData, "siteUrl">>) {
         <AgentTimelines />
         <LandingStory />
         <LandingLimits />
-        <LandingAbout />
         <section
           aria-labelledby="waitlist-heading"
           data-landing-section="cta"

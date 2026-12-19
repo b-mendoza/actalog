@@ -61,8 +61,7 @@ The CI workflow runs only lint and Vitest. Production builds and browser tests a
 - What recovery coverage will the product support beyond local Git snapshots, and what will encrypt or set retention for snapshots?
 - Who holds the signing key, and how will users verify the signed log?
 - Is there an uncut demo video?
-- What founder bio and design-partner terms are approved?
-- Do the competitor descriptions and planned coverage rows still match the intended first release?
+- What design-partner terms are approved?
 - Who owns hosting, Search Console, and the Open Graph image?
 - Should a later hero experiment compare different copy?
 
