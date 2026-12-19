@@ -9,6 +9,15 @@ const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
 const HERO_FLAG = "landing-hero-graphic-v1";
 const HTTP_BAD_REQUEST = 400;
 const HTTP_SERVICE_UNAVAILABLE = 503;
+const STEP_TWO = 2;
+const STEP_THREE = 3;
+const FORM_START_COUNT = 2;
+const DESKTOP_SIZE = { height: 900, width: 1440 } as const;
+const ORDERED_EVENTS = new Set(
+  "cta_clicked,faq_opened,hero_graphic_exposed,outbound_link_clicked,planned_log_opened,scenario_tab_changed,terminal_tab_changed,timeline_control_used".split(
+    ",",
+  ),
+);
 
 const heroFlagPropertySchema = z.union([z.string().trim(), z.boolean()]);
 const relayEventSchema = z.object({
@@ -131,6 +140,19 @@ async function stubPostHogRelay(
   return { events, getFlagsV4Count: () => flagsV4Count };
 }
 
+function formatOrdered(event: RelayEvent) {
+  const props = event.properties ?? {};
+  if (event.event === "hero_graphic_exposed") {
+    return [event.event, props["$feature/landing-hero-graphic-v1"]];
+  }
+  if (event.event === "timeline_control_used") {
+    return [event.event, props.scenario, props.action, props.step];
+  }
+  return event.event === "cta_clicked"
+    ? [event.event, props.cta, props.location]
+    : [event.event, props.scenario];
+}
+
 const hasEvent = (events: RelayEvent[], name: string) =>
   events.some((event) => event.event === name);
 const countEvents = (events: RelayEvent[], name: string) =>
@@ -222,6 +244,70 @@ test("the off server renders immediately and emits no hero exposure even when fl
   await expect(page.locator('svg[data-hero-art="off"]')).toBeVisible();
   await expect(page.locator('[data-layout="hero-art"]')).toHaveCount(0);
   await assertNoExposure(page, relay.events);
+});
+
+test("control arm captures the exact ordered explicit analytics sequence, section views, and form starts", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize(DESKTOP_SIZE);
+  const relay = await stubPostHogRelay(page, { variant: "control" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expectArt(page, "control");
+  expect(relay.getFlagsV4Count()).toBeGreaterThan(0);
+  await expect
+    .poll(() => hasEvent(relay.events, "hero_graphic_exposed"))
+    .toBe(true);
+
+  const testsTab = page.getByRole("tab", { name: "Trace a test failure" });
+  await testsTab.click();
+  await testsTab.click();
+  await page.locator('button[data-action="back"]').click();
+  await page.locator('button[data-action="forward"]').click();
+  const slider = page.getByRole("slider", {
+    name: "Compare both timelines by step",
+  });
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveValue("3");
+  const runButton = page.locator('button[data-action="run"]');
+  await runButton.click();
+  await runButton.click();
+  const logSummary = page.locator('[data-layout="timeline-log"] summary');
+  await logSummary.click();
+  await expect(slider).toHaveValue("4");
+  await logSummary.click();
+  await page.locator("details#security summary").click();
+  await page.locator("details#partners summary").click();
+  await page
+    .locator('[data-layout="hero-actions"] a[href="#waitlist"]')
+    .click();
+
+  await expect.poll(() => hasEvent(relay.events, "cta_clicked")).toBe(true);
+  const ordered = relay.events
+    .filter((event) => ORDERED_EVENTS.has(event.event))
+    .map((event) => formatOrdered(event));
+  expect(ordered).toStrictEqual([
+    ["hero_graphic_exposed", "control"],
+    ["scenario_tab_changed", "tests"],
+    ["timeline_control_used", "tests", "back", 1],
+    ["timeline_control_used", "tests", "forward", STEP_TWO],
+    ["timeline_control_used", "tests", "scrub", STEP_THREE],
+    ["timeline_control_used", "tests", "run", STEP_THREE],
+    ["timeline_control_used", "tests", "pause", STEP_THREE],
+    ["planned_log_opened", "tests"],
+    ["cta_clicked", "secondary_waitlist", "hero"],
+  ]);
+  expect(hasFlagCalled(relay.events)).toBe(false);
+
+  await page.locator("#waitlist-email").focus();
+  await page.locator("#waitlist-framework").focus();
+  await page.locator("#partner-email").focus();
+  await page.locator("#partner-framework").focus();
+  await expect
+    .poll(() => countEvents(relay.events, "form_started"))
+    .toBe(FORM_START_COUNT);
+  await expect.poll(() => hasEvent(relay.events, "section_viewed")).toBe(true);
 });
 
 test("held layers flag transitions from pending to layers and exposes once", async ({
