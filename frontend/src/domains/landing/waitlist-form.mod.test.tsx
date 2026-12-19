@@ -20,9 +20,6 @@ afterEach(() => {
   vi.mocked(requestEarlyAccess).mockReset();
 });
 
-const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
-
 test("waitlist validation corrects empty and malformed email and an oversized framework", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
@@ -35,15 +32,19 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
     name: "Which agent or framework do you use? (optional)",
   });
   const submit = screen.getByRole("button", {
-    name: "Tell me when it is ready",
+    name: "Join the waitlist",
   });
   expect(email).toHaveAttribute("maxlength", String(EMAIL_MAX_LENGTH));
+  expect(email).toBeRequired();
+  expect(email).not.toHaveAttribute("aria-describedby");
+  expect(screen.queryByText("Work email is fine.")).not.toBeInTheDocument();
   expect(framework).toHaveAttribute("maxlength", String(FRAMEWORK_MAX_LENGTH));
+  expect(framework).not.toBeRequired();
 
   await user.click(submit);
   expect(email).toHaveFocus();
   expect(email).toHaveAttribute("aria-invalid", "true");
-  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription("Enter an email address.");
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "empty_email",
     form: "waitlist",
@@ -52,7 +53,9 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
   await user.type(email, "not-an-email");
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(INVALID_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription(
+    "That email looks off. Try again. Example: name@company.com",
+  );
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "invalid_email",
     form: "waitlist",
@@ -138,9 +141,7 @@ test("pending waitlist edits cannot change the saved values", async () => {
   expect(framework).toHaveValue(` ${input.framework} `);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
-  await user.click(
-    screen.getByRole("button", { name: "Tell me when it is ready" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   expect(capture).toHaveBeenCalledWith("form_submitted", {
     form: "waitlist",
@@ -176,8 +177,7 @@ test("waitlist failures report each category and allow a successful retry", asyn
     companyWebsite: "bot",
   };
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
-  const saveError =
-    "We could not save that. Try again, or reach us on X or LinkedIn.";
+  const saveError = "We could not save that. Try again.";
   const { user } = renderComponent(
     <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
@@ -189,7 +189,7 @@ test("waitlist failures report each category and allow a successful retry", asyn
 
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const submit = screen.getByRole("button", {
-    name: "Tell me when it is ready",
+    name: "Join the waitlist",
   });
   await user.type(email, bot.email);
   await user.type(companyWebsite, bot.companyWebsite);
