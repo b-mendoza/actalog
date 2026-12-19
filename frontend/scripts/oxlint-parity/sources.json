@@ -2,8 +2,8 @@
   {
     "id": "eslint",
     "repo": "eslint/eslint",
-    "ref": "refs/tags/v10.16.0",
-    "sha256": "c08fb9e7306f609a02d91eb160d0dd4f2a1fbede349c86fcc3213c0f56753718"
+    "ref": "refs/tags/v10.17.0",
+    "sha256": "a0f157fa8c1a02a256cb270c33db775ca46a0465b898351aa353b50ccb77a967"
   },
   {
     "id": "promise",
