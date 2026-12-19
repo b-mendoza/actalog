@@ -8,6 +8,15 @@ import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 const LAZY_FORM_TIMEOUT_MS = 4000;
 const LAZY_FORM_WAIT = { timeout: LAZY_FORM_TIMEOUT_MS };
 
+function q(selector: string) {
+  return document.querySelector(selector);
+}
+function qDetails(selector: string) {
+  const node = q(selector);
+  expect.assert(node instanceof HTMLDetailsElement);
+  return node;
+}
+
 test("the page sends the contact URL to each contact link and the privacy address to both forms", async () => {
   renderComponent(
     <LandingPage
@@ -21,6 +30,19 @@ test("the page sends the contact URL to each contact link and the privacy addres
   for (const cta of ctas) {
     expect(cta).toHaveAttribute("href", "https://contact.actalog.test/intro");
   }
+
+  const partners = qDetails("#partners");
+  expect(partners.open).toBe(false);
+  expect(
+    within(partners).getByText("Apply as a design partner"),
+  ).toBeInTheDocument();
+  expect(
+    within(partners).getByText(
+      "Tell us about an agent mistake that cost you time. We’ll use your experience to decide what to build.",
+    ),
+  ).toBeInTheDocument();
+
+  partners.open = true;
   const [partner, waitlist] = await Promise.all([
     screen.findByRole("form", { name: "Help shape it" }, LAZY_FORM_WAIT),
     screen.findByRole(
@@ -29,11 +51,14 @@ test("the page sends the contact URL to each contact link and the privacy addres
       LAZY_FORM_WAIT,
     ),
   ]);
-  expect(
-    within(partner).getByRole("link", { name: "privacy@actalog.test" }),
-  ).toHaveAttribute("href", "mailto:privacy@actalog.test");
+  expect(waitlist).toHaveAttribute("id", "waitlist-form");
   expect(
     within(waitlist).getByRole("link", { name: "privacy@actalog.test" }),
+  ).toHaveAttribute("href", "mailto:privacy@actalog.test");
+
+  expect(partner).toHaveAttribute("id", "design-partner");
+  expect(
+    within(partner).getByRole("link", { name: "privacy@actalog.test" }),
   ).toHaveAttribute("href", "mailto:privacy@actalog.test");
 });
 

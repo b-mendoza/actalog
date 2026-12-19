@@ -719,6 +719,37 @@
   text-wrap: pretty;
 }
 
+.landing section:has(> [data-layout="signup"]) {
+  border-block: 1px solid var(--actalog-divider);
+  background-color: var(--actalog-surface);
+}
+
+.landing [data-layout="signup"] {
+  padding-block: 87px;
+}
+
+.landing [data-layout="signup"] details {
+  margin-top: 30px;
+  border-top: 1px solid var(--actalog-divider);
+}
+
+.landing [data-layout="signup"] summary {
+  font-size: 1rem;
+}
+
+.landing [data-layout="signup"] details h3 {
+  margin-block: 12px;
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.033em;
+  text-wrap: balance;
+}
+
+.landing [data-layout="signup"] details [data-layout="signup-form"] {
+  padding-bottom: 25px;
+}
+
 .landing [data-layout="signup-form"] {
   display: grid;
   gap: 18px;

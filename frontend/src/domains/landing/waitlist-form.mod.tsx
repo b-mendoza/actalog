@@ -100,7 +100,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       noValidate
       aria-labelledby="waitlist-heading"
       data-layout="signup-form"
-      id="waitlist"
+      id="waitlist-form"
       onFocusCapture={() => {
         if (hasStartedRef.current) {
           return;
@@ -110,12 +110,6 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       }}
       onSubmit={onSubmit}
     >
-      <h2
-        className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
-        id="waitlist-heading"
-      >
-        Get notified when it works with your stack
-      </h2>
       <p className="text-actalog-text-secondary text-landing-small hidden noscript:block">
         Enable JavaScript to send this form.
       </p>

@@ -25,7 +25,10 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
@@ -100,7 +103,10 @@ test("pending waitlist edits cannot change the saved values", async () => {
     companyWebsite: "",
   };
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
@@ -179,7 +185,10 @@ test("waitlist failures report each category and allow a successful retry", asyn
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
   const saveError = "We could not save that. Try again.";
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
@@ -260,6 +269,54 @@ test("waitlist failures report each category and allow a successful retry", asyn
   });
 });
 
+test("the waitlist form renders one privacy link, the primary submit, and the no-script notice", () => {
+  renderComponent(
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
+  );
+
+  const heading = screen.getByRole("heading", {
+    name: "Get notified when it works with your stack",
+  });
+  const form = screen.getByRole("form", {
+    name: "Get notified when it works with your stack",
+  });
+  expect(form).not.toContainElement(heading);
+  expect(form).toHaveAttribute("id", "waitlist-form");
+  expect(form).toHaveAttribute("data-layout", "signup-form");
+  expect(
+    screen.queryByText(
+      "Tell us which agent you use, or leave the second field blank.",
+    ),
+  ).not.toBeInTheDocument();
+  expect(form).toHaveTextContent(
+    "We store your email and optional tool name only for this notice. We do not sell this data. We keep it until you request deletion. For removal, email owner@actalog.test.",
+  );
+  const privacyLink = screen.getByRole("link", {
+    name: "owner@actalog.test",
+  });
+  expect(privacyLink).toHaveAttribute("href", "mailto:owner@actalog.test");
+  expect(form.textContent.match(/owner@actalog\.test/gv)).toHaveLength(1);
+  const status = screen.getByRole("status");
+  expect(
+    status.compareDocumentPosition(privacyLink) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByText("Enable JavaScript to send this form.")).toHaveClass(
+    "hidden",
+    "noscript:block",
+  );
+  const submit = screen.getByRole("button", { name: "Join the waitlist" });
+  expect(submit).toHaveClass("landing-pill", "noscript:hidden");
+  expect(submit).not.toHaveClass("aria-disabled:bg-actalog-divider");
+  expect(form.getHTML()).toContain(
+    '<div class="noscript:hidden"><div data-layout="signup-fields">',
+  );
+  expect(form.getHTML()).toContain('href="#landing-right"');
+});
+
 test("waitlist status focuses after non-empty error text commits on honeypot rejection and retry", async () => {
   const firstResponse = Promise.withResolvers<EarlyAccessResult>();
   const secondResponse = Promise.withResolvers<EarlyAccessResult>();
@@ -267,7 +324,10 @@ test("waitlist status focuses after non-empty error text commits on honeypot rej
     .mockReturnValueOnce(firstResponse.promise)
     .mockReturnValueOnce(secondResponse.promise);
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   await user.type(
     screen.getByRole("textbox", { name: "Email (required)" }),

@@ -28,7 +28,10 @@ test("design-partner validation focuses the first error and reports one category
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
@@ -123,7 +126,10 @@ test("pending design-partner edits cannot change the saved values", async () => 
     incident: "Private partner incident: deleted the payroll table.",
   };
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
@@ -218,7 +224,10 @@ test("design-partner failures report each category and allow a successful retry"
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
   const saveError = "We could not save that. Try again.";
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
@@ -309,6 +318,49 @@ test("design-partner failures report each category and allow a successful retry"
   });
 });
 
+test("the design-partner form renders one privacy link, the secondary submit, and the no-script notice", () => {
+  renderComponent(
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
+  );
+
+  const heading = screen.getByRole("heading", { name: "Help shape it" });
+  const form = screen.getByRole("form", { name: "Help shape it" });
+  expect(form).not.toContainElement(heading);
+  expect(form).toHaveAttribute("id", "design-partner");
+  expect(form).toHaveAttribute("data-layout", "signup-form");
+  expect(
+    screen.queryByText(
+      "Tell us about an agent mistake that cost you time. We’ll use your experience to decide which checks to build.",
+    ),
+  ).not.toBeInTheDocument();
+  expect(form).toHaveTextContent(
+    "We store your email, tool name and incident description only to run the design-partner program. We do not sell this data. We keep it until you request deletion. For removal, email owner@actalog.test.",
+  );
+  const privacyLink = screen.getByRole("link", {
+    name: "owner@actalog.test",
+  });
+  expect(privacyLink).toHaveAttribute("href", "mailto:owner@actalog.test");
+  expect(form.textContent.match(/owner@actalog\.test/gv)).toHaveLength(1);
+  const status = screen.getByRole("status");
+  expect(
+    status.compareDocumentPosition(privacyLink) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByText("Enable JavaScript to send this form.")).toHaveClass(
+    "hidden",
+    "noscript:block",
+  );
+  const submit = screen.getByRole("button", { name: "Send my application" });
+  expect(submit).toHaveClass("landing-secondary", "noscript:hidden");
+  expect(submit).not.toHaveClass("aria-disabled:border-actalog-divider");
+  expect(form.getHTML()).toContain(
+    '<div class="noscript:hidden"><div data-layout="signup-fields">',
+  );
+});
+
 test("design-partner status focuses after non-empty error text commits on honeypot rejection and retry", async () => {
   const firstResponse = Promise.withResolvers<EarlyAccessResult>();
   const secondResponse = Promise.withResolvers<EarlyAccessResult>();
@@ -316,7 +368,10 @@ test("design-partner status focuses after non-empty error text commits on honeyp
     .mockReturnValueOnce(firstResponse.promise)
     .mockReturnValueOnce(secondResponse.promise);
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   await user.type(
     screen.getByRole("textbox", { name: "Email (required)" }),
