@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -15,7 +15,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("delegated click and FAQ signals check identifiers and stop after unmount", async () => {
+test("delegated CTA clicks check identifiers, ignore retired attributes, and stop after unmount", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
@@ -33,7 +33,14 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
         data-landing-cta-location="hero"
         type="button"
       >
-        Unknown
+        Unknown CTA
+      </button>
+      <button
+        data-landing-cta="secondary_waitlist"
+        data-landing-cta-location="unknown"
+        type="button"
+      >
+        Unknown location
       </button>
       <a
         data-landing-outbound="founder_x"
@@ -49,40 +56,26 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
   );
   const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
   const join = screen.getByText("Join");
-  const faq = screen.getByRole<HTMLDetailsElement>("group", {
+  const disclosure = screen.getByRole<HTMLDetailsElement>("group", {
     name: "Git answer",
   });
   await user.click(join);
-  await user.click(screen.getByRole("button", { name: "Unknown" }));
-  expect(
-    capture.mock.calls.filter(([name]) => name === "cta_clicked"),
-  ).toStrictEqual([
+  await user.click(screen.getByRole("button", { name: "Unknown CTA" }));
+  await user.click(screen.getByRole("button", { name: "Unknown location" }));
+  await user.click(screen.getByRole("link", { name: "Founder" }));
+  await user.click(screen.getByText("Git"));
+  expect(disclosure.open).toBe(true);
+  expect(capture.mock.calls).toStrictEqual([
     ["cta_clicked", { cta: "primary_design_partner", location: "hero" }],
   ]);
-  await user.click(screen.getByRole("link", { name: "Founder" }));
-  expect(
-    capture.mock.calls.filter(([name]) => name === "outbound_link_clicked"),
-  ).toStrictEqual([
-    [
-      "outbound_link_clicked",
-      { destination_host: "x.com", link_id: "founder_x", location: "founder" },
-    ],
-  ]);
-  fireEvent(faq, new Event("toggle"));
-  expect(capture).not.toHaveBeenCalledWith("faq_opened", expect.anything());
-  await user.click(screen.getByText("Git"));
-  expect(
-    capture.mock.calls.filter(([name]) => name === "faq_opened"),
-  ).toStrictEqual([["faq_opened", { question_id: "git_enough" }]]);
 
   unmount();
   capture.mockClear();
   await user.click(join);
-  fireEvent(faq, new Event("toggle"));
   expect(capture).not.toHaveBeenCalled();
 });
 
-test("section views ignore hidden and unknown sections, emit once, and disconnect on unmount", () => {
+test("section views ignore hidden, unknown, and retired sections, emit once, and disconnect on unmount", () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
@@ -103,12 +96,15 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
     <>
       <section aria-label="Hero" data-landing-section="hero" />
       <section aria-label="Unknown" data-landing-section="unknown" />
+      <section aria-label="Comparison" data-landing-section="comparison" />
     </>,
   );
   const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
   const hero = screen.getByRole("region", { name: "Hero" });
   const unknown = screen.getByRole("region", { name: "Unknown" });
+  const comparison = screen.getByRole("region", { name: "Comparison" });
   expect(observe).toHaveBeenCalledWith(hero);
+  expect(observe).toHaveBeenCalledWith(comparison);
   const rect = hero.getBoundingClientRect();
   const entry = {
     boundingClientRect: rect,
@@ -120,7 +116,11 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
     time: 0,
   } satisfies IntersectionObserverEntry;
   notify(
-    [entry, { ...entry, target: unknown, isIntersecting: true }],
+    [
+      entry,
+      { ...entry, target: unknown, isIntersecting: true },
+      { ...entry, target: comparison, isIntersecting: true },
+    ],
     observer,
   );
   expect(capture).not.toHaveBeenCalledWith("section_viewed", expect.anything());
