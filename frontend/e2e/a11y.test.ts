@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import * as z from "zod";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HTTP_NOT_FOUND = 404;
@@ -9,9 +10,36 @@ const PHONE_WIDTH = 390;
 const PHONE_HEIGHT = 844;
 const DARK_BG = "rgb(9, 9, 9)";
 const LIGHT_ERROR = "rgb(170, 28, 39)";
+const WITH_ACTALOG_HEADING = /With Actalog/v;
 
 const NO_OVERFLOW_EXPR =
   "document.documentElement.scrollWidth <= window.innerWidth";
+
+const FORCED_COLORS_EXPR = `(() => {
+  const probe = document.createElement("div");
+  probe.style.backgroundColor = "Canvas";
+  probe.style.color = "CanvasText";
+  document.body.append(probe);
+  const style = getComputedStyle(probe);
+  const canvasColor = style.backgroundColor;
+  const canvasTextColor = style.color;
+  probe.remove();
+  const art = document.querySelector('svg[data-hero-art="off"]');
+  const occluder = art?.querySelector("[data-occluder]");
+  return {
+    artStroke: art == null ? "" : getComputedStyle(art).stroke,
+    canvasColor,
+    canvasTextColor,
+    occluderFill: occluder == null ? "" : getComputedStyle(occluder).fill,
+  };
+})()`;
+
+const forcedColorsSchema = z.object({
+  artStroke: z.string().trim(),
+  canvasColor: z.string().trim(),
+  canvasTextColor: z.string().trim(),
+  occluderFill: z.string().trim(),
+});
 
 test("320px dark and 390px cover all tabs, dial states, and disclosures with no overflow or WCAG violations", async ({
   page,
@@ -54,7 +82,7 @@ test("320px dark and 390px cover all tabs, dial states, and disclosures with no 
   expect(await page.evaluate(NO_OVERFLOW_EXPR)).toBe(true);
 });
 
-test("forced colors has no detectable WCAG A or AA violations", async ({
+test("forced colors preserves Canvas occluders, CanvasText strokes, accessible names, and WCAG compliance", async ({
   page,
 }) => {
   await page.emulateMedia({
@@ -64,9 +92,33 @@ test("forced colors has no detectable WCAG A or AA violations", async ({
   });
   await page.goto("/", { waitUntil: "networkidle" });
 
+  await expect(
+    page.getByRole("figure", { name: "Two timelines" }),
+  ).toBeVisible();
+  await expect(page.getByRole("tablist", { name: "Scenario" })).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Timeline controls" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("slider", { name: "Compare both timelines by step" }),
+  ).toHaveAttribute("aria-valuetext", "Step 4 of 4: Outcome");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Without Actalog" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: WITH_ACTALOG_HEADING }),
+  ).toBeVisible();
+
   const logDetails = page.locator('[data-layout="timeline-log"] details');
   await logDetails.locator("summary").click();
   await expect(logDetails).toHaveJSProperty("open", true);
+
+  const colorAudit = forcedColorsSchema.parse(
+    await page.evaluate(FORCED_COLORS_EXPR),
+  );
+  expect(colorAudit.artStroke).toBe(colorAudit.canvasTextColor);
+  expect(colorAudit.occluderFill).toBe(colorAudit.canvasColor);
+
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   expect(results.violations).toEqual([]);
 });
