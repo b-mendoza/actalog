@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 const HTTP_OK = 200;
 const JSON_LD_SCRIPT_COUNT = 2;
+const DARK_BG = "rgb(9, 9, 9)";
+const LIGHT_BG = "rgb(255, 255, 255)";
 
 test("the landing publishes canonical metadata, title, and description", async ({
   page,
@@ -43,37 +45,22 @@ test("Light overrides a dark system theme; reload restores the system theme with
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/", { waitUntil: "networkidle" });
   await page.getByRole("radio", { name: "Light" }).check();
-
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(255, 255, 255)",
-  );
+  await expect(page.locator("main")).toHaveCSS("background-color", LIGHT_BG);
 
   await page.reload();
-
   await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
   await expect(page.getByRole("radio", { name: "Dark" })).not.toBeChecked();
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(11, 11, 12)",
-  );
+  await expect(page.locator("main")).toHaveCSS("background-color", DARK_BG);
 });
 
 test("Dark overrides a light system theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(255, 255, 255)",
-  );
+  await expect(page.locator("main")).toHaveCSS("background-color", LIGHT_BG);
   await page.getByRole("radio", { name: "Dark" }).check();
-
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Light" })).not.toBeChecked();
-  await expect(page.locator("main")).toHaveCSS(
-    "background-color",
-    "rgb(11, 11, 12)",
-  );
+  await expect(page.locator("main")).toHaveCSS("background-color", DARK_BG);
 });

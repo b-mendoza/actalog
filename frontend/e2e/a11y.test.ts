@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HTTP_NOT_FOUND = 404;
+const DARK_BG = "rgb(9, 9, 9)";
 
 test("the landing at 320px dark has no detectable WCAG A or AA violations or horizontal overflow", async ({
   page,
@@ -66,10 +67,7 @@ test("light and dark interactive states have no detectable WCAG A or AA violatio
   expect(lightResults.violations, "light palette").toEqual([]);
 
   await page.getByRole("radio", { name: "Dark" }).check();
-  await expect(page.getByRole("main")).toHaveCSS(
-    "background-color",
-    "rgb(11, 11, 12)",
-  );
+  await expect(page.getByRole("main")).toHaveCSS("background-color", DARK_BG);
   const darkResults = await builder.analyze();
   expect(darkResults.violations, "dark palette").toEqual([]);
 });
