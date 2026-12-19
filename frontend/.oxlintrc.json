@@ -528,7 +528,6 @@
     ],
     "typescript/no-unnecessary-boolean-literal-compare": ["error"],
     "typescript/no-unnecessary-type-arguments": ["error"],
-    "typescript/no-unnecessary-type-assertion": ["error"],
     "typescript/no-unnecessary-type-constraint": ["error"],
     "typescript/no-unnecessary-type-conversion": ["error"],
     "typescript/no-unsafe-argument": ["error"],

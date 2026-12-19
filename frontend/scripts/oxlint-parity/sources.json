@@ -38,8 +38,8 @@
   {
     "id": "typescript-eslint",
     "repo": "typescript-eslint/typescript-eslint",
-    "ref": "refs/tags/v8.74.0",
-    "sha256": "d603cd5c3c0c4357378d2ec93ff5d35e90f3e0c7e5614d79dbcf71cff9845efe"
+    "ref": "refs/tags/v8.76.0",
+    "sha256": "a79038f81bd056d8aad0109250d49ce808fd49d90d6a4f2261d07e17318e7375"
   },
   {
     "id": "import-x",
