@@ -8,6 +8,7 @@ import * as z from "zod";
 const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
 const HERO_FLAG = "landing-hero-graphic-v1";
 const HTTP_BAD_REQUEST = 400;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 
 const heroFlagPropertySchema = z.union([z.string().trim(), z.boolean()]);
 const relayEventSchema = z.object({
@@ -32,6 +33,12 @@ const makeFlags = (value?: unknown) => ({
       ? {}
       : { [HERO_FLAG]: { key: HERO_FLAG, metadata: {}, value } },
 });
+const FALLBACK_CASES = [
+  ["503 failure", { flagsStatus: HTTP_SERVICE_UNAVAILABLE }],
+  ["empty disabled", { rawFlags: makeFlags() }],
+  ["boolean invalid", { rawFlags: makeFlags(true) }],
+  ["aborted blocked", { isFlagsAborted: true }],
+] as const;
 
 type RelayEvent = z.output<typeof relayEventSchema>;
 
@@ -240,6 +247,17 @@ test("held layers flag transitions from pending to layers and exposes once", asy
     "layers",
   );
 });
+
+for (const [label, config] of FALLBACK_CASES) {
+  test(`flag ${label} settles to fallback without exposure`, async ({
+    page,
+  }) => {
+    const relay = await stubPostHogRelay(page, config);
+    await page.goto("/");
+    await expectArt(page, "fallback");
+    await assertNoExposure(page, relay.events);
+  });
+}
 
 test.describe("armed server, no scripting", () => {
   test.use({ javaScriptEnabled: false });
