@@ -1,6 +1,7 @@
-const LANDING_DOCUMENT_TITLE = "Actalog: undo for AI agents";
+const LANDING_DOCUMENT_TITLE =
+  "Actalog: validation, steering and undo for AI agents";
 const LANDING_META_DESCRIPTION =
-  "We're building undo for the AI coding agents teams already run. Early stage. Built by one developer.";
+  "We’re building validation, steering and undo for AI agents. See how Actalog could help agents finish long tasks with fewer approval prompts.";
 const LANDING_OG_IMAGE_PATH = "/og.png";
 export const NOT_FOUND_DOCUMENT_TITLE = "Page not found · Actalog";
 
