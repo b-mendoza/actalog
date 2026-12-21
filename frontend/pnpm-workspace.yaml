@@ -34,7 +34,6 @@ permissions:
     skills: [react-query-classic-migration, react-query-setup]
   posthog-js:
     skills: true
-saveExact: true
 skills:
   dirs:
     - ".agents/skills"
