@@ -69,7 +69,7 @@
     "@tanstack/eslint-plugin-query": "5.108.7",
     "@tanstack/eslint-plugin-router": "1.163.0",
     "@tanstack/eslint-plugin-start": "0.1.0",
-    "@tanstack/react-devtools": "0.10.15",
+    "@tanstack/react-devtools": "0.10.17",
     "@tanstack/react-query-devtools": "5.108.7",
     "@tanstack/react-router-devtools": "1.167.5",
     "@testing-library/dom": "10.4.2",
