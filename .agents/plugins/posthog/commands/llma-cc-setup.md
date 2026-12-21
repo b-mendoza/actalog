@@ -13,6 +13,12 @@ Help the user configure PostHog LLM Analytics for Claude Code session capture.
 
 When enabled, every Claude Code session is automatically sent to PostHog's LLM Analytics as `$ai_generation`, `$ai_span`, and `$ai_trace` events — giving visibility into model usage, token consumption, tool calls, and costs.
 
+**What gets sent to PostHog:** turning this on sends each session's content to the PostHog project you configure: your prompts, Claude's responses and thinking, the contents of files Claude reads, and the input and output of every tool call (shell commands, web fetches, MCP tools and so on). It also sends the model, token counts, timing, tool names, the project folder name, the git repository and branch, and your git email as the user ID.
+
+Set `POSTHOG_LLMA_PRIVACY_MODE=true` to leave out prompts, responses, thinking, and tool input and output. Everything else in that list is still sent.
+
+Before you set it up for someone, tell them what gets sent and confirm they want to turn it on.
+
 ## Configuration
 
 Both `POSTHOG_LLMA_CC_ENABLED=true` and `POSTHOG_API_KEY` are required. Set them via environment variables — either in your shell profile or in Claude Code's settings.json `env` block.
