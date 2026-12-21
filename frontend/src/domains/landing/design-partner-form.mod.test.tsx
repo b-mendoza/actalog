@@ -22,31 +22,42 @@ afterEach(() => {
 });
 
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
-const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
 
 test("design-partner validation focuses the first error and reports one category per submit", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
-  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const framework = screen.getByRole("combobox", {
+    name: FRAMEWORK_FIELD_NAME,
+  });
   const incident = screen.getByRole("textbox", {
     name: "What was the last agent mistake that cost you time? (required)",
   });
   const submit = screen.getByRole("button", {
-    name: "Talk about your last incident",
+    name: "Send my application",
   });
   expect(email).toHaveAttribute("maxlength", String(EMAIL_MAX_LENGTH));
+  expect(email).toBeRequired();
+  expect(email).not.toHaveAttribute("aria-describedby");
+  expect(
+    screen.queryByText("We use this only to run the design-partner program."),
+  ).not.toBeInTheDocument();
   expect(framework).toHaveAttribute("maxlength", String(FRAMEWORK_MAX_LENGTH));
+  expect(framework).toHaveAttribute("list", "partner-frameworks");
+  expect(framework).toBeRequired();
   expect(incident).toHaveAttribute("maxlength", String(INCIDENT_MAX_LENGTH));
+  expect(incident).toBeRequired();
 
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription("Enter an email address.");
   expect(framework).toHaveAccessibleDescription(
     "Say which agent or framework you use.",
   );
@@ -65,7 +76,9 @@ test("design-partner validation focuses the first error and reports one category
   await user.type(email, "name@@company.com");
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(INVALID_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription(
+    "That email looks off. Try again. Example: name@company.com",
+  );
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "invalid_email",
     form: "design_partner",
@@ -113,10 +126,15 @@ test("pending design-partner edits cannot change the saved values", async () => 
     incident: "Private partner incident: deleted the payroll table.",
   };
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
-  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const framework = screen.getByRole("combobox", {
+    name: FRAMEWORK_FIELD_NAME,
+  });
   const incident = screen.getByRole("textbox", {
     name: "What was the last agent mistake that cost you time? (required)",
   });
@@ -165,7 +183,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
     framework: "other",
   });
   expect(
-    screen.getByRole("button", { name: "Talk about your last incident" }),
+    screen.getByRole("button", { name: "Send my application" }),
   ).toHaveAttribute("aria-disabled", "true");
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
@@ -175,9 +193,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
     expect(JSON.stringify(event)).not.toContain(input.framework);
     expect(JSON.stringify(event)).not.toContain(input.incident);
   }
-  await user.click(
-    screen.getByRole("button", { name: "Talk about your last incident" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Send my application" }));
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   expect(
     capture.mock.calls.filter(([name]) => name === "form_started"),
@@ -206,10 +222,12 @@ test("design-partner failures report each category and allow a successful retry"
     incident: "The agent dropped a staging table.",
   };
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
-  const saveError =
-    "We could not save that. Try again, or reach us on X or LinkedIn.";
+  const saveError = "We could not save that. Try again.";
   const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
@@ -219,11 +237,11 @@ test("design-partner failures report each category and allow a successful retry"
 
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const submit = screen.getByRole("button", {
-    name: "Talk about your last incident",
+    name: "Send my application",
   });
   await user.type(email, bot.email);
   await user.type(
-    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+    screen.getByRole("combobox", { name: FRAMEWORK_FIELD_NAME }),
     bot.framework,
   );
   await user.type(
@@ -298,4 +316,111 @@ test("design-partner failures report each category and allow a successful retry"
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
+});
+
+test("the design-partner form renders one privacy link, the secondary submit, and the no-script notice", () => {
+  renderComponent(
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
+  );
+
+  const heading = screen.getByRole("heading", { name: "Help shape it" });
+  const form = screen.getByRole("form", { name: "Help shape it" });
+  expect(form).not.toContainElement(heading);
+  expect(form).toHaveAttribute("id", "design-partner");
+  expect(form).toHaveAttribute("data-layout", "signup-form");
+  expect(
+    screen.queryByText(
+      "Tell us about an agent mistake that cost you time. We’ll use your experience to decide which checks to build.",
+    ),
+  ).not.toBeInTheDocument();
+  expect(form).toHaveTextContent(
+    "We store your email, tool name and incident description only to run the design-partner program. We do not sell this data. We keep it until you request deletion. For removal, email owner@actalog.test.",
+  );
+  const privacyLink = screen.getByRole("link", {
+    name: "owner@actalog.test",
+  });
+  expect(privacyLink).toHaveAttribute("href", "mailto:owner@actalog.test");
+  expect(form.textContent.match(/owner@actalog\.test/gv)).toHaveLength(1);
+  const status = screen.getByRole("status");
+  expect(
+    status.compareDocumentPosition(privacyLink) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByText("Enable JavaScript to send this form.")).toHaveClass(
+    "hidden",
+    "noscript:block",
+  );
+  const submit = screen.getByRole("button", { name: "Send my application" });
+  expect(submit).toHaveClass("landing-secondary", "noscript:hidden");
+  expect(submit).not.toHaveClass("aria-disabled:border-actalog-divider");
+  expect(form.getHTML()).toContain(
+    '<div class="noscript:hidden"><div data-layout="signup-fields">',
+  );
+});
+
+test("design-partner status focuses after non-empty error text commits on honeypot rejection and retry", async () => {
+  const firstResponse = Promise.withResolvers<EarlyAccessResult>();
+  const secondResponse = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess)
+    .mockReturnValueOnce(firstResponse.promise)
+    .mockReturnValueOnce(secondResponse.promise);
+  const { user } = renderComponent(
+    <>
+      <h3 id="design-partner-heading">Help shape it</h3>
+      <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+    </>,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Email (required)" }),
+    "name@company.com",
+  );
+  await user.type(
+    screen.getByRole("combobox", { name: FRAMEWORK_FIELD_NAME }),
+    "Claude Code",
+  );
+  await user.type(
+    screen.getByRole("textbox", {
+      name: "What was the last agent mistake that cost you time? (required)",
+    }),
+    "The agent dropped a staging table.",
+  );
+  const honeypot = screen.getByLabelText("Leave this field empty");
+  await user.type(honeypot, "https://spam.example");
+
+  const status = screen.getByRole("status");
+  const focusTexts: string[] = [];
+  const originalFocus = status.focus.bind(status);
+  vi.spyOn(status, "focus").mockImplementation((options) => {
+    focusTexts.push(status.textContent);
+    originalFocus(options);
+  });
+
+  const submit = screen.getByRole("button", { name: "Send my application" });
+  await user.click(submit);
+  await act(async () => {
+    firstResponse.resolve({ reason: "invalid", stored: false });
+    await firstResponse.promise;
+  });
+
+  expect(status).toHaveTextContent("We could not save that. Try again.");
+  expect(status).toHaveFocus();
+  expect(focusTexts).toStrictEqual(["We could not save that. Try again."]);
+
+  await user.clear(honeypot);
+  expect(status).not.toHaveFocus();
+
+  await user.click(submit);
+  await act(async () => {
+    secondResponse.resolve({ reason: "network", stored: false });
+    await secondResponse.promise;
+  });
+
+  expect(status).toHaveFocus();
+  expect(focusTexts).toStrictEqual([
+    "We could not save that. Try again.",
+    "We could not save that. Try again.",
+  ]);
 });

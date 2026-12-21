@@ -335,7 +335,7 @@ export default defineConfig({
       name: "analytics",
       testMatch: /analytics\.test\.ts/v,
       use: {
-        baseURL: "http://127.0.0.1:3000",
+        baseURL: "http://127.0.0.1:3001",
         ...devices["Desktop Chrome"],
       },
     },
@@ -379,6 +379,44 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
 ```
 
 Read the tRPC client and the query client from their React contexts where you use them. Do not pass them as props. This also applies through a prop spread, a custom hook, or a re-export.
+
+## Responsive layout
+
+Keep the responsive rules for the landing page in `src/app.css`.
+Use one `max-width` block for each breakpoint, in this order: `1200px`, `1130px`, `970px`, `760px`, `560px`, `370px`.
+Use `data-layout` on the container.
+Do not add a second viewport rule in JSX or JavaScript.
+Use `minmax(0, 1fr)` and `min-width: 0` on shrinking tracks.
+
+```tsx
+<section data-layout="major">
+  <div data-layout="track">
+    <article>
+      <svg aria-hidden="true" data-layout="diagram" viewBox="0 0 200 150" />
+      <h3>Set the task</h3>
+    </article>
+  </div>
+</section>
+```
+
+```css
+.landing [data-layout="track"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 970px) {
+  .landing [data-layout="track"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .landing [data-layout="track"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+```
 
 ## File names
 

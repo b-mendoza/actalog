@@ -11,6 +11,9 @@ export function getLandingPageData() {
   } = environment;
   return {
     contactUrl,
+    heroExperimentArmed:
+      environment.NODE_ENV !== "development" &&
+      environment.LANDING_HERO_EXPERIMENT_ARMED,
     privacyContactEmail,
     siteUrl,
   };

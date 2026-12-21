@@ -1,7 +1,10 @@
-const LANDING_DOCUMENT_TITLE = "Actalog: undo for AI agents";
+const LANDING_DOCUMENT_TITLE =
+  "Actalog: validation, steering and undo for AI agents";
 const LANDING_META_DESCRIPTION =
-  "We're building undo for the AI coding agents teams already run. Early stage. Built by one developer.";
+  "We’re building validation, steering and undo for AI agents. See how Actalog could help agents finish long tasks with fewer approval prompts.";
 const LANDING_OG_IMAGE_PATH = "/og.png";
+const LANDING_OG_IMAGE_ALT =
+  "Actalog. Trust your agent with the whole task. Fewer approval prompts.";
 export const NOT_FOUND_DOCUMENT_TITLE = "Page not found · Actalog";
 
 export function buildRobotsTxt(siteUrl: string): string {
@@ -19,7 +22,7 @@ export const LANDING_STATIC_META: Array<Record<string, string>> = [
   { content: LANDING_META_DESCRIPTION, property: "og:description" },
   { content: "website", property: "og:type" },
   { content: "Actalog", property: "og:site_name" },
-  { content: LANDING_DOCUMENT_TITLE, property: "og:image:alt" },
+  { content: LANDING_OG_IMAGE_ALT, property: "og:image:alt" },
   {
     content: "1200",
     property: "og:image:width",
@@ -31,7 +34,7 @@ export const LANDING_STATIC_META: Array<Record<string, string>> = [
   { content: "summary_large_image", name: "twitter:card" },
   { content: LANDING_DOCUMENT_TITLE, name: "twitter:title" },
   { content: LANDING_META_DESCRIPTION, name: "twitter:description" },
-  { content: LANDING_DOCUMENT_TITLE, name: "twitter:image:alt" },
+  { content: LANDING_OG_IMAGE_ALT, name: "twitter:image:alt" },
 ];
 
 export function buildLandingHead(siteUrl: string): {

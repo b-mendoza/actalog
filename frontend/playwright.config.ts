@@ -12,7 +12,7 @@ export default defineConfig({
       name: "analytics",
       testMatch: /analytics\.test\.ts/v,
       use: {
-        baseURL: "http://127.0.0.1:3000",
+        baseURL: "http://127.0.0.1:3001",
         // Exercise human traffic without disabling the production SDK's bot filter.
         ...devices["Desktop Chrome"],
       },
