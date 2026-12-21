@@ -65,7 +65,7 @@
     "@oxlint/migrate": "1.98.0",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/devtools-vite": "0.8.7",
+    "@tanstack/devtools-vite": "0.8.8",
     "@tanstack/eslint-plugin-query": "5.108.7",
     "@tanstack/eslint-plugin-router": "1.163.0",
     "@tanstack/eslint-plugin-start": "0.1.0",
