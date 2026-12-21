@@ -6,15 +6,33 @@ permissions:
   "@tanstack/devtools-vite":
     skills: true
   "@tanstack/react-router":
-    skills: true
+    skills: [migrate-from-react-router, react-router, router-query]
   "@tanstack/react-start":
-    skills: true
+    skills: [migrate-from-nextjs, react-start]
   "@trpc/client":
-    skills: true
+    skills: [client-setup, links, superjson]
   "@trpc/server":
-    skills: true
+    skills:
+      [
+        adapter-aws-lambda,
+        adapter-express,
+        adapter-fastify,
+        adapter-fetch,
+        adapter-standalone,
+        auth,
+        caching,
+        error-handling,
+        middlewares,
+        non-json-content-types,
+        server-setup,
+        server-side-calls,
+        service-oriented-architecture,
+        subscriptions,
+        trpc-router,
+        validators,
+      ]
   "@trpc/tanstack-react-query":
-    skills: true
+    skills: [react-query-classic-migration, react-query-setup]
   posthog-js:
     skills: true
 saveExact: true
