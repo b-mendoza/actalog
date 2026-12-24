@@ -78,7 +78,7 @@
       "sourceType": "github"
     },
     "interview-me": {
-      "commit": "6d9652ef3c1d10676d2bd61284e66c86cd3c6b41",
+      "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
       "computedHash": "68615337944c1d56cd9db6b934e247ff1d67600dd9db3d41cc9bf7236b9d986c",
       "skillPath": "skills/interview-me/SKILL.md",
       "source": "addyosmani/agent-skills",
