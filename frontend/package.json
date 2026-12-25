@@ -62,7 +62,7 @@
     "@eslint-react/eslint-plugin": "5.30.9",
     "@eslint/js": "10.0.1",
     "@ninoseki/eslint-plugin-neverthrow": "0.4.0",
-    "@oxlint/migrate": "1.98.0",
+    "@oxlint/migrate": "1.99.0",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/devtools-vite": "0.8.8",
