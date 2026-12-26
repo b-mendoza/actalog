@@ -358,8 +358,8 @@ importers:
         specifier: 7.1.1
         version: 7.1.1(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react-you-might-not-need-an-effect:
-        specifier: 1.4.0
-        version: 1.4.0(eslint@10.17.0(jiti@2.7.0))
+        specifier: 1.4.1
+        version: 1.4.1(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-regexp:
         specifier: 3.3.3
         version: 3.3.3(eslint@10.17.0(jiti@2.7.0))
@@ -3798,8 +3798,8 @@ packages:
       eslint:
         optional: true
 
-  eslint-plugin-react-you-might-not-need-an-effect@1.4.0:
-    resolution: {integrity: sha512-CacSIQlQaGxZUuR8CETSPdjKTm8UZbZ//pZITtano7FeVAP/FJuWo5HBb23PQnDYdkmKItRrsmElUSV7BDt+zA==}
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.1:
+    resolution: {integrity: sha512-7IkVRjKk+B/je0h2dirOynhiga2bIpvegdOzjY585QQBRdYeV9zb3rwgAo5Se0J9BUphc/xLQgQWJoSTLylXlw==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
       eslint: '>=8.40.0'
@@ -8116,7 +8116,7 @@ snapshots:
       - supports-color
       - tsrs
 
-  eslint-plugin-react-you-might-not-need-an-effect@1.4.0(eslint@10.17.0(jiti@2.7.0)):
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.1(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)
 
