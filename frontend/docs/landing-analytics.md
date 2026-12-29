@@ -42,7 +42,7 @@ The application has no custom sanitizer or cookieless mode. It does not remove q
 
 The application does not identify visitors. `identified_only` limits person profiles to identified users; it does not disable anonymous events.
 
-Ingestion uses the first-party `/relay` path. [`vercel.json`](../../vercel.json) rewrites it to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites together. A first-party relay does not hide the request IP from the ingestion service.
+Ingestion uses the first-party `/relay` path. [`vercel.json`](../../vercel.json) rewrites it to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites together. Do not assume the relay hides the client IP.
 
 ## Owner-only settings
 
