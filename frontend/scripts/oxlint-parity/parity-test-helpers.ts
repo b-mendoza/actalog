@@ -41,13 +41,14 @@ const PARITY_ISOLATED_DIRECTORIES = [
   "app/node_modules/.bin",
 ] as const;
 
+type OnCleanup = (cleanup: () => Promise<void>) => void;
 type PluginSourceFiles = Readonly<
   Partial<Record<PluginAdapterId, Readonly<Record<string, string>>>>
 >;
 
 export const createTemporaryDirectory = async (
   prefix: string,
-  onCleanup: (cleanup: () => Promise<void>) => void,
+  onCleanup: OnCleanup,
 ): Promise<string> => {
   const created = await mkdtemp(path.join(os.tmpdir(), prefix));
   const directory = await realpath(created);
@@ -57,7 +58,7 @@ export const createTemporaryDirectory = async (
 
 export const createOxlintLauncher = async (
   script: string,
-  onCleanup: (cleanup: () => Promise<void>) => void,
+  onCleanup: OnCleanup,
 ): Promise<string> => {
   const directory = await createTemporaryDirectory(
     "oxlint-parity-bin-",
@@ -234,7 +235,7 @@ export const runParityCommand = async (input: {
   readonly accepted: AcceptedDifferences;
   readonly config: Readonly<Record<string, unknown>>;
   readonly files: PluginSourceFiles;
-  readonly onCleanup: Parameters<typeof createTemporaryDirectory>[1];
+  readonly onCleanup: OnCleanup;
   readonly oxlintLauncher?: string;
   readonly sources?: readonly SourceEntry[];
 }) => {
