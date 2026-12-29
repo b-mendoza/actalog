@@ -111,7 +111,7 @@ export const runParityHarness = async (
   for (const adapter of PLUGIN_ADAPTERS) {
     const rules = rulesByPlugin.get(adapter.id);
     if (rules != null) {
-      // oxlint-disable-next-line no-await-in-loop -- Adapters run in deterministic design order, each inside its own source lifetime.
+      // oxlint-disable-next-line no-await-in-loop -- Finish each adapter and its source cleanup before starting the next.
       await runAdapter(adapter, rules);
     }
   }
