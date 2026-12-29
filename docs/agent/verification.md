@@ -44,7 +44,7 @@ If you cannot run a surface because of an [environment gap](#verification-issues
 - **Environment gap:** A missing or broken tool, service, credential, browser, data set, or configured check stops or limits verification. Defects that [Blockers](workflow.md#blockers) covers are not environment gaps. Do not report a limit that the project records as a decision.
 - **Lint rule defect:** Use this kind instead if a lint rule rejects correct code, accepts code it must reject, stops with an error, or gives a message that does not state the problem and the fix. Do not report a documented limit of the rule. In the issue, give the rule name, the smallest code that shows the defect, and the expected and actual results.
 
-File only these two kinds of issue without a request. For a defect or a gap in a skill whose `source` in `skills-lock.json` is `b-mendoza/agent-skills`, use the `reporting-skill-issues` skill instead. Do not file that report in this repository. That skill keeps its own approval step.
+File only these two kinds of issue without a request. For a defect or a gap in a skill whose source in the skill lock is `b-mendoza/agent-skills`, use the `reporting-skill-issues` skill instead. Do not file that report in this repository. That skill keeps its own approval step.
 
 - Search the open and closed issues of this repository first. If an issue covers the problem, link it. Otherwise, file an issue in this repository with the shared [title form](#issue-titles).
 - In the issue, state the verification step, what is missing or broken, the action that you tried and its output, the effect on the task, and a proposed fix. Remove secrets.
