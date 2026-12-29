@@ -246,7 +246,7 @@ Cooperative-name uniqueness is separate from event retry identity. The pair of s
 Logical deletion alone leaves old payloads in bbolt free pages. The privacy operation therefore has two durable stages:
 
 1. Commit the restricted live state with `needs_rewrite` set.
-2. Use `bbolt.Compact` to copy live keys into a new private file without old free pages. Clear the marker in that copy. Close both files, replace the active path, sync the directory, and reopen the active database. Only explicit privacy changes perform this full copy.
+2. Use `bbolt.Compact` to copy live keys into a new private file without old free pages. Clear the marker in that copy. Close both files, replace the active path, sync the directory, and reopen the active database. A change that drops stored content triggers this copy. This includes consent restrictions, explicit deletion and retries that remove content through narrower consent or redaction.
 
 The store holds its mutex throughout both stages. The external owner must retain continuous ownership while the database inode changes. A crash before replacement leaves the marker in the original database. `OpenStore` completes the rewrite before it returns. One reserved `.rewrite` path bounds partial copies. Recovery removes a safe partial copy and builds it again. It refuses an unsafe object at that path. A rewrite failure is not successful privacy completion; access stays blocked until recovery.
 
