@@ -1,8 +1,6 @@
 # Current backend architecture
 
-> **Factual reference.** This file describes the current code. The code is the source of truth. Update this file when the code changes.
-
-The backend runs local recovery commands and a Go HTTP service with one health route. `dispatch_main.go` defines the route and logs response-write errors.
+The backend runs snapshot and rollback commands, an internal [capture relay](capture-contract.md) and a Go HTTP service with one health route. See [runtime requirements](nfr/runtime.md) for limits.
 
 ## Internal package layout
 
@@ -33,16 +31,10 @@ CORS middleware handles preflight requests. Request logging records the method, 
 
 ## Runtime
 
-[dispatch_main.go](../dispatch_main.go) starts HTTP and calls the telemetry factory only for `serve` with no extra arguments. [main.go](../main.go) holds only `main()`, which supplies that factory for every command.
-`runLocal` returns a usage result before it loads configuration for an empty argument list, unknown top-level commands, or extra `serve` arguments.
-For `snapshot`, `rollback`, and `pg`, it loads the local data directory with `config.LoadDataDir()`.
-`runCommand` then parses flags and runs the command.
-Invalid command names, flags, or argument counts use one usage message.
-Recovery commands ignore health credentials and port settings. They do not create telemetry clients or start HTTP.
+Only `serve` without extra arguments starts HTTP and telemetry. The internal `--capture-owner` target requires inherited descriptors. It runs the [private relay](capture-contract.md#private-runtime-and-ownership), not a user command. Recovery commands load the data directory, not health settings. Invalid public command shapes return a usage result.
+Recovery commands do not create telemetry clients or start HTTP.
 
 The CLI uses the shell environment. It has no `.env` loader.
-`runHealth` calls `config.LoadHealth()` before it creates telemetry clients.
-It passes the validated port to `newServer`.
 Local storage settings do not affect health startup.
 Request bindings precede request logging, CORS, and routing, so error logs can use validated browser IDs.
 The service handles SIGINT and SIGTERM with a bounded graceful shutdown.
@@ -226,14 +218,12 @@ Use the [demo script](../scripts/demo-postgres-undo.sh) only for disposable demo
 
 ## PostHog telemetry
 
-The production factory is the `newTelemetry` function literal in `main()` in [main.go](../main.go). It installs the OpenTelemetry error handler.
-It calls `telemetry.New` in [telemetry.go](../internal/telemetry/telemetry.go) to create both telemetry clients.
 Health telemetry requires a valid project token.
 
 The runtime keeps stdout JSON logging at Info level and higher. Only records sent through `runtime.Logger` enter the remote log handlers. Those handlers send all log levels to PostHog Logs. They also send Error-level records and higher as exceptions. The global slog logger stays local. Export and event queue errors stay local to prevent an export loop.
 
 Request bindings validate `X-POSTHOG-DISTINCT-ID` and `X-POSTHOG-SESSION-ID`. Each ID must contain only printable ASCII characters and have at most 200 bytes. Invalid or absent headers become empty IDs. They do not fail the request.
 
-`newRecorder` remains a tested event adapter. It reads browser IDs from request bindings. An absent distinct ID skips the event. The runtime does not create or inject this adapter. The health handler does not emit product events. Events and exceptions disable person-profile creation. Exceptions use the service name when the distinct ID is absent. Exception text can include response-write errors.
+The health handler does not emit product events. Events and exceptions disable person-profile creation. Exceptions use the service name when the distinct ID is absent. Exception text can include response-write errors.
 
 Delivery is best effort. Each telemetry client has its own five-second shutdown limit.
