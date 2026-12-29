@@ -26,10 +26,7 @@ During a save and after success, form fields stay `readOnly` and the submit cont
 
 ## Backend HTTP
 
-| Client                  | Attempt timeout       | Total timeout | Retry policy                                                            |
-| ----------------------- | --------------------- | ------------- | ----------------------------------------------------------------------- |
-| Health `httpClient`     | 3000 ms               | 5000 ms       | One retry. Backoff and `Retry-After` caps are 250 ms. No timeout retry. |
-| Early-access sink fetch | 5-second abort signal | Same request  | No retry loop.                                                          |
+The health procedure uses Ky. The early-access sink uses fetch with an abort signal. See [HTTP limits](nfr/requirements.md#http-limits).
 
 ## Telemetry forwarding
 
@@ -69,4 +66,4 @@ The CI workflow runs only lint and Vitest. Production builds and browser tests a
 
 ## Launch warning
 
-Before the early-access endpoint goes live, add a Vercel WAF rate-limit rule per IP address on the server function path. `submitEarlyAccess` is a public POST server function. CSRF checks and the honeypot do not rate-limit direct submissions. The build serves server functions under `/_serverFn/`. `submitEarlyAccess` is the only POST server function, so a rule on POST requests to that path covers it. See [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
+`submitEarlyAccess` is a public POST server function. CSRF and the honeypot do not rate-limit direct requests. See the [launch requirement](nfr/requirements.md#launch) and [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).

@@ -36,7 +36,7 @@ Use `section_viewed` with `section=comparison` to measure comparison views. Ther
 
 ## Privacy
 
-Explicit event properties omit email, names, and free-text form answers. Framework answers become fixed categories. Outbound links send the destination host, not the full URL.
+See the [explicit event restrictions](nfr/requirements.md#privacy).
 
 The application has no custom sanitizer or cookieless mode. It does not remove query strings, fragments, or nested fields from automatic SDK events. The SDK uses its default persistence and automatic capture rules. Do not treat the explicit event contract as a privacy guarantee for all SDK traffic.
 

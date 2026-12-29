@@ -99,44 +99,7 @@ export const getAppBindings = createServerOnlyFn(() => {
 });
 ```
 
-Change timeout or retry policy only for the use case that needs it. Set the change on that request.
-
-```ts
-httpClient.get("/api/health", {
-  signal: signal ?? null,
-  timeout: 20_000,
-  totalTimeout: 20_000,
-});
-```
-
-Do not change the shared client factory for one operation:
-
-```ts
-return ky.create({
-  baseUrl,
-  retry: 0,
-  timeout: 20_000,
-  totalTimeout: 20_000,
-});
-```
-
-Keep these limits when you replace Ky or Zod. A replacement must not run longer or accept new protocols.
-
-```ts
-ky.create({
-  baseUrl,
-  retry: {
-    backoffLimit: 250,
-    limit: 1,
-    maxRetryAfter: 250,
-    retryOnTimeout: false,
-  },
-  timeout: 3000,
-  totalTimeout: 5000,
-});
-
-z.httpUrl();
-```
+Keep timeout and retry overrides on the request that needs them, not the shared factory. When replacing Ky or Zod, preserve [HTTP limits](nfr/requirements.md#http-limits) and accepted protocols. For example, keep `z.httpUrl()` for the backend endpoint.
 
 ## Errors and asynchronous code
 
