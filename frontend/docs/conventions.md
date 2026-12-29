@@ -171,9 +171,7 @@ type MessageResponse = { status: string };
 When trimming can change an accepted value, keep the string schema untrimmed.
 Use an [ESLint exception](#lint-exceptions) on the schema declaration. Explain why the untrimmed value is safe.
 
-`zod-compiler` compiles exported schemas at build time.
-A compiled schema returns arrays and other pass-through containers by reference, not as copies.
-It also ignores per-call `parse` and `safeParse` parameters, so put error maps on the schema.
+For compiled schemas, do not rely on a fresh copy of pass-through containers or per-call parse options. Put error maps on the schema. Exercise compiled behavior in the production build.
 
 ## Tests
 
