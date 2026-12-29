@@ -213,7 +213,7 @@ expect.assert(handler != null);
 
 Put each `instanceof` check in `expect.assert`. Do not put it in another assertion, such as `expect.soft`.
 
-In tests, import the schema-derived type from its production module. Do not declare an object type, also not inside a union, an intersection, or an array.
+Import the production schema-derived type in tests. Avoid parallel object types even inside unions, intersections or arrays.
 
 Keep a direct fetch fake only when MSW cannot keep the behavior, such as an exact injected error or a timeout that stays the same.
 
@@ -224,8 +224,7 @@ const fetchMock = vi
 vi.stubGlobal("fetch", fetchMock);
 ```
 
-Run end-to-end tests against the production runtime. `compose.e2e.yaml` builds the services from the production Dockerfile and starts them.
-Keep the suites as named projects in one Playwright configuration.
+`compose.e2e.yaml` builds and starts only the frontend runtime target from the production Dockerfile. Keep browser suites as named projects in one Playwright configuration. This excerpt shows the project split:
 
 ```ts
 export default defineConfig({
@@ -248,7 +247,7 @@ export default defineConfig({
 });
 ```
 
-Point each external endpoint in the suite environment, such as the list sink, at a reserved `.invalid` host. The request then fails at once, and the suite does not depend on a third-party host.
+Use reserved `.invalid` hosts for external test backends and sinks so the suite does not depend on third-party services.
 
 ```yaml
 EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
@@ -284,7 +283,6 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
 
 ## File names
 
-Name tests `*.test.ts` or `*.test.tsx`. Vitest discovers only these names.
 A test name that matches a module does not show that the test covers the module.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
 
