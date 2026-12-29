@@ -68,11 +68,12 @@ func readRow[T diskRow](raw []byte) T {
 
 ## Database access
 
-- Use sqlc, not an ORM. Write each query in a `.sql` file. Pass input values as query parameters. Call the typed Go methods that sqlc generates. This keeps SQL explicit and Go types consistent with the schema.
-- Make CI fail when Go code outside the package that sqlc generates runs raw SQL. Exclude only `cli/internal/pgsnapshot` from this rule. The Postgres recovery demo in that package builds SQL with database names that change at runtime. The demo uses that SQL to copy and restore databases on the same server.
-- Enable gosec rules G201 and G202. Use forbidigo to ban `Exec`, `Query`, `QueryRow`, `ExecContext`, `QueryContext`, and `QueryRowContext` calls on pgx and `database/sql` handles outside those two packages. The ban stops Go callers from bypassing the generated methods for parameterized queries.
+[The sqlc decision](adr/0007-typed-queries.md) is planned for the main module. Neither generation nor the raw-SQL CI ban is in place there. The separate SQLite probe is not the service configuration.
 
-Declare the query in a `.sql` file:
+- Put parameterized queries in `.sql` files and call the generated typed methods.
+- The planned `forbidigo` check must reject `Exec`, `Query`, `QueryRow`, `ExecContext`, `QueryContext` and `QueryRowContext` on pgx and `database/sql` handles outside the generated package and `internal/pgsnapshot`. The demo needs dynamic database names to copy and restore databases on the same server. Keep the G201 and G202 security checks distinct from this ban.
+
+Illustrative query and call:
 
 ```sql
 -- name: GetWidgetName :one
