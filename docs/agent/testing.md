@@ -33,7 +33,8 @@
 ## Assertions
 
 - Import production constants when testing their use. For each constant whose wiring can change cost, behavior, or a contract without an error, check its exact wiring through the code that uses it.
-- Use inline literals for simple test data. Use a builder or factory when several tests share non-trivial setup. A builder or factory adds indirection without value in other cases.
+- Use a builder or factory only for non-trivial setup that several tests share.
+- Match only the fields the code under test controls in a call assertion. Require a full match only when it controls the whole value.
 
 ## Test failures
 
