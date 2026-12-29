@@ -153,7 +153,6 @@ export const sourceRules = defineConfig(
       "actalog/no-module-scope-time": "error",
     },
   },
-  // Select the audited source paths with files. Exclude tests with ignores.
   {
     files: sourceTypeScriptFiles,
     ignores: testFiles,

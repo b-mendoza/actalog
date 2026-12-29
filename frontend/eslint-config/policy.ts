@@ -190,7 +190,6 @@ export const policyConfigs = defineConfig(
   ...toolingRules,
   ...testRules,
   {
-    // TanStack route file and directory names stay exempt.
     files: ["**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"],
     ignores: ["src/routes/**"],
     rules: {

@@ -123,12 +123,10 @@ export const importRestrictionRules = defineConfig(
     rules: restrictedImports(queryPaths, globalPatterns),
   },
   {
-    // Source imports keep the global bans and use the stable #/ alias.
     files: sourceFiles,
     rules: restrictedImports(queryPaths, sourcePatterns),
   },
   {
-    // Server boundaries use ResultAsync and the source alias.
     files: serverFiles,
     rules: restrictedImports(queryPaths, serverPatterns),
   },
@@ -139,7 +137,6 @@ export const importRestrictionRules = defineConfig(
     rules: restrictedImports(routePaths, sourcePatterns),
   },
   {
-    // Route server boundaries use ResultAsync and keep route context bans.
     files: ["src/routes/**/*.server.ts"],
     rules: restrictedImports(routePaths, serverPatterns),
   },

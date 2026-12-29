@@ -190,7 +190,6 @@ export const globalRules = {
       },
     },
   ],
-  // The project keeps * prefixes in documentation comments.
   "unicorn/no-asterisk-prefix-in-documentation-comments": "off",
   "unicorn/no-null": "off",
   "unicorn/text-encoding-identifier-case": [
