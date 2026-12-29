@@ -55,7 +55,7 @@ It closes telemetry after the HTTP server stops.
 [Capture](../internal/snapshot/capture.go) saves local changes and restores them before it returns success.
 It temporarily changes the work tree and can leave a retained stash on failure.
 A clean capture returns `effect: none` and `snapshot_id: null`, with no stored snapshot.
-See [recovery decisions](../../docs/product-decisions.md#recovery-decisions) for product intent.
+See [recovery requirements](nfr/requirements.md#recovery) and [CLI decisions](adr/).
 
 ### Storage and transfer
 

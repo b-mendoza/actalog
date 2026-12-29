@@ -38,7 +38,7 @@ The source boundary is decided. The license is not.
 
 ## Recovery decisions
 
-See the [architecture decision records](adr/) and the [JSON result contract](../cli/docs/architecture.md#json-result-contract).
+See the [CLI decisions](../cli/docs/adr/) and the [JSON result contract](../cli/docs/architecture.md#json-result-contract).
 See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavior and limits.
 
 1. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name. See [capture rules](../cli/docs/architecture.md#supported-repositories-and-safety).
