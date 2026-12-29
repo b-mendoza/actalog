@@ -87,72 +87,22 @@ const isEnabled = posthog.isFeatureEnabled("session-timeline") === true;
 
 ## Environment values and dependencies
 
-Define environment variables only in the [frontend schema](../frontend/src/shared/config/env/environment.mod.server.ts) or [backend schema](../cli/internal/config/config.go). Reject missing or invalid values there.
-
-Read raw environment values only in frontend app-bindings middleware or in backend `config.LoadHealth()` and `config.LoadDataDir()`. Add no later checks, defaults, or fallbacks.
-
-Tests may set environment values to test schemas. Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are permitted.
-
-Read validated values and dependencies through request-scoped application bindings or pass them as parameters. Do not store dependencies in mutable module-level state.
+Define environment variables and reject missing or invalid values in the service schema. Read raw values only at its entry point. Tests may set them to exercise the schema. Do not add later checks, defaults or fallbacks. Inject validated values and dependencies by request or parameter, not mutable module state. For example:
 
 ```ts
 const { environment, httpClient } = getAppBindings();
 const { SITE_URL: siteUrl } = environment;
 ```
 
-Pass the validated port from `config.Health` to the server:
-
-```go
-server := newServer(cfg.Port, runtime.logger)
-```
-
-In `runHTTPServer`, use the `logger` parameter:
-
-```go
-logger.InfoContext(ctx, "actalog listening", slog.String(logKeyAddr, server.Addr))
-```
-
 ## Fixed data in functions
 
-Keep fixed object and array data outside the function that uses it. Give the data a constant name at module scope. In Go, use a package-level `var` for a fixed slice or map. Treat it as read-only.
+Name non-empty fixed objects and collections at module scope. A fixed literal reads no parameter, prop, state or enclosing local binding. Imports and module constants are fixed inputs. Read the constant directly unless a caller or test supplies another value. Keep clock reads, mutable buffers and other call-dependent data inside the call. This rule covers data, not dependencies. Follow stricter lint constraints.
 
-A static literal has content. It uses no parameter, prop, state, or other binding from an enclosing function or block. Module constants, imports, and fixed JSX can supply its values. This placement rule does not apply to empty arrays or objects.
-
-Read the module constant directly in the function when all callers use the same value. Add a parameter or prop with the named module constant as its default only when a caller or a test supplies a different value. In Go, have the caller pass the package value in that case.
-
-Keep data that depends on the call inside the function. If the function computes or changes the value, pass it in or build it for that call. Do not move a clock read or a mutable work buffer to module scope to move its enclosing literal.
-
-This preference applies to data. It does not apply to dependencies such as the React Query client and the tRPC client. Follow an existing lint rule if it requires a different pattern.
-
-If the function returns the shared value or passes it to other code, give the receiver a copy when it can change the value. Copy each nested part that the receiver can change. A new outer container does not protect shared nested values.
+Copy every part a receiver can mutate. When identity matters, create a fresh object even if its inputs are fixed. This illustration gives each receiver a separate identity and nested copy:
 
 ```ts
-const ROOT_META = [{ charSet: "utf-8" }];
-
-export const Route = createRootRouteWithContext<RouterContext>()({
-  head() {
-    const meta = structuredClone(ROOT_META);
-    return { meta };
-  },
-});
-```
-
-Do not share one object if the receiver compares objects by identity or uses them as keys. Build a new object each time the function needs one, even if the object contains only fixed data. Keep only the fixed inputs at module scope.
-
-```ts
-const buildFallbackHead = (meta = LANDING_STATIC_META) => ({ meta });
-```
-
-`Gap.valid` passes the package value to `slices.Contains`:
-
-```go
-var gapRemedies = map[GapReason][]Remedy{
-	GapCapacity: {RemedyRetry},
-}
-
-func (g Gap) valid() bool {
-	return slices.Contains(gapRemedies[g.Reason], g.Remedy)
-}
+const HEAD = { meta: [{ charSet: "utf-8" }] };
+const newHead = () => structuredClone(HEAD);
 ```
 
 ## Issue titles

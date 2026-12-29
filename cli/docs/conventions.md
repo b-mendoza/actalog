@@ -2,6 +2,34 @@
 
 Report code that disagrees with a convention. Do not copy that pattern.
 
+## Configuration and fixed data
+
+Read environment values only in `config.LoadHealth()` and `config.LoadDataDir()` in `internal/config/config.go`. Keep the two schemas separate so recovery needs no health credentials.
+
+Pass the validated port from `config.Health` to the server:
+
+```go
+server := newServer(cfg.Port, runtime.logger)
+```
+
+In `runHTTPServer`, use the `logger` parameter:
+
+```go
+logger.InfoContext(ctx, "actalog listening", slog.String(logKeyAddr, server.Addr))
+```
+
+Treat fixed slices and maps in a package `var` as read-only. When a caller or a test needs a different value, add a parameter and have the other callers pass the package value. Do not change the shared data. This excerpt omits other remedies and checks:
+
+```go
+var gapRemedies = map[GapReason][]Remedy{
+	GapCapacity: {RemedyRetry},
+}
+
+func (g Gap) valid() bool {
+	return slices.Contains(gapRemedies[g.Reason], g.Remedy)
+}
+```
+
 ## Response-write errors
 
 - Log response-write errors in the handler. The handler owns the request context and logger.
@@ -13,7 +41,6 @@ Report code that disagrees with a convention. Do not copy that pattern.
 ## Tests
 
 - Compare the full ordered log-record list with `require.Equal`. This rejects extra records and changes in record order. Capture only the fields that the test checks.
-
 - Test endpoint responses through the real handler. Keep each endpoint and its payload type explicit instead of selecting them with an enum or boolean. Helper-only tests do not cover endpoint wiring.
 - Inject a short timeout and coordinate goroutines with channels. Use deadlines to detect a stuck test, not to prove that work finishes at a particular speed. Machine load must not decide correctness.
 - Test one invalid input at a time and assert public results and effects. Do not assert struct field counts or names. Validation order and struct layout are not public contracts.
