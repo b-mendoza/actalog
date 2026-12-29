@@ -1,8 +1,6 @@
 # Current backend architecture
 
-> **Factual reference.** This file describes the current code. The code is the source of truth. Update this file when the code changes.
-
-The backend runs local recovery commands and a Go HTTP service with one health route. `dispatch_main.go` defines the route and logs response-write errors.
+The Go backend runs recovery commands, a private capture owner and one HTTP health route. `dispatch_main.go` defines the route and logs response-write errors.
 
 ## Internal package layout
 
@@ -15,6 +13,7 @@ The backend runs local recovery commands and a Go HTTP service with one health r
 | `snapshot`   | Runs [Git recovery](#git-recovery).                                                                                         |
 | `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo).                                                                 |
 | `recovery`   | Owns the shared [JSON result model and local result log](#json-result-contract).                                            |
+| `capture`    | Implements the [provisional relay contract](capture-contract.md), private Unix transport and owner-only bbolt storage.      |
 
 ## Tooling layout
 
@@ -31,6 +30,8 @@ The server registers `GET /api/health`. It returns HTTP `200 OK`, `Content-Type:
 CORS middleware handles preflight requests. Request logging records the method, path, status, byte count, and duration. Start records also include the client address and User-Agent. Request logging does not record request or response bodies. It records that a panic occurred. It does not log the panic value. It then panics with `http.ErrAbortHandler`.
 
 ## Runtime
+
+[Dispatch](../dispatch_main.go) checks `--capture-owner` first. The [private target](../capture_main.go) requires one directory argument and inherited owner and transition locks on descriptors 3 and 4. It sets the Go soft memory limit and runs the relay without health or recovery configuration, HTTP, telemetry or a JSON result. It returns 0 on success and 1 on failure.
 
 [dispatch_main.go](../dispatch_main.go) starts HTTP and calls the telemetry factory only for `serve` with no extra arguments. [main.go](../main.go) holds only `main()`, which supplies that factory for every command.
 `runLocal` returns a usage result before it loads configuration for an empty argument list, unknown top-level commands, or extra `serve` arguments.
