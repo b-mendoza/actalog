@@ -90,27 +90,7 @@ Wrap only the dependency call in `ResultAsync.fromPromise`, not the whole handle
 Throw the mapped error at the tRPC boundary.
 This keeps programming errors out of dependency error mapping.
 
-```ts
-const backendHealthStatusResult = await ResultAsync.fromPromise(
-  httpClient
-    .get("/api/health", {
-      signal: signal ?? null,
-    })
-    .json(messageResponseSchema),
-  (cause: unknown) =>
-    new TRPCError({
-      cause,
-      code: "BAD_GATEWAY",
-      message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
-    }),
-);
-
-if (backendHealthStatusResult.isErr()) {
-  throw backendHealthStatusResult.error;
-}
-
-return backendHealthStatusResult.value;
-```
+Keep the original cause internally. Do not put backend bodies, service URLs, schema issues or dependency error text in client messages. See the fixed `BAD_GATEWAY` message in [Server code](#server-code).
 
 Use `safeParse` when you check a value without throwing. Then branch on `success`.
 
