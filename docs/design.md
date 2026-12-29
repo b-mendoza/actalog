@@ -41,16 +41,16 @@ Follow the [recovery decisions](product-decisions.md#recovery-decisions) for pla
 
 ## Policy
 
-Evaluate policy from the effective settings after applying the hierarchy.
+This is the planned ACT-8 policy, not an ACT-6 delivery requirement. Evaluate policy from the effective settings after applying the hierarchy.
 Each rule matches an action pattern and assigns one of four outcomes.
 Scope access to the task, such as one repository or database branch without production access.
 
-| Outcome               | Selection                                                                                                                                                                                                                                                   | Effect                                                          |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `allow`               | The action matches the delegated task and risk is low.                                                                                                                                                                                                      | Run and log the action.                                         |
-| `snapshot-then-allow` | Validation allows a reversible destructive action. The MVP defaults to this outcome for reversible deletes, overwrites, and bulk operations.                                                                                                                | Snapshot the target. Run the action and log its snapshot ID.    |
-| `require-approval`    | The action matches the task but risk is high or its outcome is uncertain. Fail closed if validation cannot run, returns an error, or cannot reach a confident decision. The MVP defaults to this outcome for production connection strings and credentials. | Hold the action until a human approves.                         |
-| `deny`                | The action does not match the delegated task.                                                                                                                                                                                                               | Stop and log the denial. Do not snapshot or execute the action. |
+| Outcome               | Selection                                                                                                                                                                                                                                                               | Effect                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `allow`               | The action matches the delegated task and risk is low.                                                                                                                                                                                                                  | Run and log the action.                                         |
+| `snapshot-then-allow` | Validation allows a reversible destructive action. The proposed policy defaults to this outcome for reversible deletes, overwrites, and bulk operations.                                                                                                                | Snapshot the target. Run the action and log its snapshot ID.    |
+| `require-approval`    | The action matches the task but risk is high or its outcome is uncertain. Fail closed if validation cannot run, returns an error, or cannot reach a confident decision. The proposed policy defaults to this outcome for production connection strings and credentials. | Hold the action until a human approves.                         |
+| `deny`                | The action does not match the delegated task.                                                                                                                                                                                                                           | Stop and log the denial. Do not snapshot or execute the action. |
 
 If a rule does not match, try the next policy rule. The illustrative policy shape uses `version: 1`, `session.require_initiator: true`, and `default: allow`. Its `rules` entries use `match` and `action`. Match fields include `target`, `op`, `path`, `sql`, `env`, and `irreversible`. This is not a final schema.
 
@@ -99,7 +99,7 @@ One signer cannot prove that it left nothing out when it first wrote the log. If
 
 ### Open questions
 
-The MVP log uses only the hash chain. An extra [RFC 6962 Merkle tree](https://www.rfc-editor.org/rfc/rfc6962), [C2SP checkpoints](https://c2sp.org/tlog-checkpoint@v1.1.0), and a [customer-run witness](https://c2sp.org/tlog-witness@v1.1.0) remain under evaluation, outside the MVP. An external checkpoint could expose a later rewrite of published history, but not an action the writer never submitted.
+The planned signed log uses only the hash chain. An extra [RFC 6962 Merkle tree](https://www.rfc-editor.org/rfc/rfc6962), [C2SP checkpoints](https://c2sp.org/tlog-checkpoint@v1.1.0), and a [customer-run witness](https://c2sp.org/tlog-witness@v1.1.0) remain under evaluation, outside the first release. An external checkpoint could expose a later rewrite of published history, but not an action the writer never submitted.
 
 Does Actalog need external checkpoints and a witness? If so, what interval, default witness operator, and receipt-redaction rule should it use? Published checkpoints can leak metadata.
 
@@ -119,7 +119,7 @@ Should mismatch reports be public, customer-only, or both? What retry and failur
 
 ## Agent identity
 
-Every action has an owner. No action is recorded without the session claims. Every log entry and snapshot traces back to them.
+These are proposed signed-log claims, not ACT-6 correlation keys. Every action has an owner. No action is recorded without the session claims. Every log entry and snapshot traces back to them.
 
 | Claim         | Meaning                                          |
 | ------------- | ------------------------------------------------ |
