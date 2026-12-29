@@ -1,35 +1,8 @@
 # Frontend agent guide
 
-This guide describes general practices, not specific use cases or implementations. For facts, the code is the source of truth. Decided conventions in docs/conventions.md define the chosen patterns.
+The frontend serves the public landing page and a tRPC proxy to the Go backend.
 
-Use the package manager and version declared by the project manifest.
-
-[package.json](package.json) defines the available commands and scripts.
-
-## Runtime limits
-
-- Account for the runtime's limits when you design or review code.
-- Prevent concurrent work from interfering with other work.
-- Keep resource use within the runtime's limits.
-
-## Always
-
-- Check the required tools and versions before work. Use the configured setup process when a tool is missing or has the wrong version.
-- Give every generic an explicit, meaningful constraint. The constraint must name the accepted types or the operations that the generic code requires.
-- Use the formatter configured by the project.
-
-## Open when relevant
-
-- Read the [frontend design guide](docs/agent/code-conventions.md) for general practices.
-- Follow the [shared conventions](../docs/conventions.md) in new and changed code.
-- Follow the [decided frontend conventions](docs/conventions.md) in new and changed code. Report mismatches.
-- Follow [Route data](docs/conventions.md#route-data) for loader waits, query reads, and client access.
-
-## Factual references
-
-These references describe current facts. Check them against the code.
-
-- [Architecture](docs/architecture.md) describes the framework, source layout, server boundaries, bindings, telemetry, and testing status.
-- [Lint plugin](eslint-plugin-actalog/README.md) describes the rules and their static limits.
-
-Read the [root agent guide](../AGENTS.md) for shared general practices.
+- Before edits, read the [root guide](../AGENTS.md) and [shared conventions](../docs/agent/conventions.md). For frontend changes, generic constraints or conflicting patterns, read [frontend conventions](docs/agent/conventions.md). For loaders and client access, read [route data](docs/agent/conventions.md#route-data).
+- For runtime limits and server boundaries, read [architecture](docs/architecture.md), [requirements](docs/nfr/runtime.md) and [decisions](docs/adr/). For tracking changes, read [landing analytics](docs/landing-analytics.md).
+- For tooling, check [known issues](docs/known-issues.md), [lint limits](eslint-plugin-actalog/README.md#known-limitations) and [tool ownership](docs/architecture.md#testing-and-tooling). For missing or mismatched Node or pnpm versions, see the [setup script](scripts/setup-node.sh) and [manifest](package.json).
+- In `frontend/`, run `pnpm run lint` and `pnpm run test`. Browser checks use the production container: run `pnpm run e2e:up`, `pnpm run test:e2e` and `pnpm run e2e:down`.
