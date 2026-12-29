@@ -10,7 +10,7 @@ An identity provider supplies the [session claims](design.md#agent-identity) thr
 
 ### Permission policies
 
-The host calls `evaluate` once per classified action. The policy extension returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. Host [validation](design.md#policy) decides the outcome for every action. No extension result, including `evaluate` or `classify`, can loosen that decision. An extension may return a stricter outcome such as `deny`. If `evaluate` errors or returns an unreadable value, hold for `require-approval`. Do not return `allow`.
+The host calls `evaluate` once per classified action. The policy extension returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. Host [validation](design.md#policy) decides the outcome for every action. No extension result, including `evaluate` or `classify`, can loosen that decision. An extension may return a stricter outcome such as `deny`. If `evaluate` fails, times out or returns an unreadable value, fail open and report the gap. The [required snapshot exception](product-decisions.md#validation-and-ownership) still applies.
 
 ### Action types and target adapters
 
@@ -20,7 +20,7 @@ The host sets `irreversible` for built-in action types. For extension types, use
 
 The host calls the adapter's `snapshot` before executing a `snapshot-then-allow` action. The hook returns an ID. The host logs it and passes it to `restore` during rollback. If the adapter omits `snapshot`, the host changes `snapshot-then-allow` to `require-approval` for that target. A `deny` stays `deny`. See [snapshot limits](design.md#what-cannot-be-snapshotted). The host calls `execute` when it runs the action. A payment extension can add a provider adapter.
 
-- If `snapshot` errors, do not run the action. Hold for `require-approval`. Tell the approver that no snapshot exists. Log the error.
+- If a required snapshot fails, hold the action for `require-approval`. Tell the approver that no snapshot exists. Log the error.
 - If `execute` errors, stop the action. Log the error. Do not report success.
 - If `restore` errors, report unknown target state. Do not report a rollback. Log the error.
 
