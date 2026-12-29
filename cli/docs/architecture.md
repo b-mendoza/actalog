@@ -2,26 +2,17 @@
 
 The backend runs snapshot and rollback commands, an internal [capture relay](capture-contract.md) and a Go HTTP service with one health route. See [runtime requirements](nfr/runtime.md) for limits.
 
-## Internal package layout
+## Analyzer checks
 
-| Package      | Responsibility                                                                                                              |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `httpx`      | Provides CORS and request logging middleware.                                                                               |
-| `bindings`   | Validates browser analytics headers. Attaches browser IDs to each request context.                                          |
-| `telemetry`  | Connects events, slog exceptions, and OpenTelemetry logs to PostHog US Cloud. Owns the clients and bounds shutdown waits.   |
-| `config`     | `LoadHealth()` loads and validates HTTP and PostHog settings. `LoadDataDir()` loads and validates the local data directory. |
-| `snapshot`   | Runs [Git recovery](#git-recovery).                                                                                         |
-| `pgsnapshot` | Runs the [Postgres recovery demo](#postgres-recovery-demo).                                                                 |
-| `recovery`   | Owns the shared [JSON result model and local result log](#json-result-contract).                                            |
+Keep only `main()` in `main.go`. The telemetry import exception applies to that file, not just to the function. The environment loaders are in [config](../internal/config/config.go).
 
-## Tooling layout
+For an analyzer change, run `go -C cli tool task lint:analyzers:diff` and `go -C cli tool task lint:mutation` from the repository root. The diff needs `jq` on `PATH`. Minus rows are base-only findings. Plus rows are working-tree-only findings. Explain each difference. The [survivor list](../lint/mutation-survivors.txt) keys each reviewed exception by source location and file hash. Review the reason again when the hash changes. Replace a moved row instead of adding another one.
 
-[Taskfile.yml](../Taskfile.yml) defines the commands.
-The [analyzer entry point](../lint/cmd/analyzers/main.go) registers the custom checks.
-See [Git hooks](../../docs/architecture.md#git-hooks) for repository hooks.
+## Separate Go modules
+
 [Lefthook](../tools/lefthook/go.mod) uses a separate Go module because it and golangci-lint require incompatible versions of `github.com/gobwas/glob`.
-The [disposable SQLite trace probe](../scripts/sqlite-probe/README.md) has its own [`go.mod`](../scripts/sqlite-probe/go.mod).
-The Taskfile commands do not select the probe. The [backend CI workflow](../../.github/workflows/backend-checks.yaml) vets and tests it in separate steps. The probe tests build the command.
+
+The [disposable SQLite trace probe](../scripts/sqlite-probe/README.md) has its own [`go.mod`](../scripts/sqlite-probe/go.mod). The Taskfile commands do not select the probe. The [backend CI workflow](../../.github/workflows/backend-checks.yaml) vets and tests it in separate steps. The probe tests build the command.
 
 ## HTTP API
 
