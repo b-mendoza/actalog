@@ -1,10 +1,7 @@
 {
   "$schema": "https://react.doctor/schema/config.json",
-  // Fail CI on warnings and errors.
   "blocking": "warning",
-  // Skip the remote score API.
   "noScore": true,
-  // Keep the dependency supply-chain scan out of this check.
   "supplyChain": {
     "enabled": false,
   },
