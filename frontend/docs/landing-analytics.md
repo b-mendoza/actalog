@@ -13,7 +13,7 @@ The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_s
 | Automatic event | When                                                                |
 | --------------- | ------------------------------------------------------------------- |
 | `$pageview`     | The SDK captures a page view. Filter to `/` for the landing funnel. |
-| `$autocapture`  | The SDK captures supported user interactions.                       |
+| `$autocapture`  | Interaction capture depends on SDK defaults.                        |
 | `$exception`    | The SDK captures an unhandled browser error or promise rejection.   |
 | `$web_vitals`   | The SDK reports browser web vitals.                                 |
 
