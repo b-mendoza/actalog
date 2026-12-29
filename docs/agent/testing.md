@@ -9,6 +9,18 @@
 - Classify each test by its effect on application behavior. Place a test for one of two branches in core logic with the core behavior tests. It is not an edge case. An edge case is an input or a state at a limit of what the code accepts.
 - Do not test a dependency's contracts or internals. The dependency's maintainers own those tests. Do not assert that code returns a value supplied by a mock when the code passes that value through without a change. That test checks a direct return instead of an application decision. Do not make test infrastructure copy a library's internal structure. Such tests break after an internal library change even when application behavior stays the same. Validate a configuration file for an external tool with that tool's validator or with the behavior that the configuration produces. The validator can be a lint, check, or dry-run command. Do not copy the configuration contents into a test.
 
+## Test the source
+
+Make a test read the behavior from its source. A generated copy or a cache can supply the same behavior. Then the test passes after the source loses it. Remove the other path from the test, or break the source and confirm that the test fails.
+
+The suite loads the source configuration. Each case checks one path:
+
+```ts
+const linter = createSyntaxLinter(SYNTAX_RULE_IDS);
+
+expect(await linter.isPathIgnored(filePath)).toBe(true);
+```
+
 ## Test layers
 
 - Select each test layer from the surface that the change affects. A test in a different layer does not replace the required layer.
