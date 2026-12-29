@@ -60,9 +60,9 @@ Which user data may Actalog use to improve validation? Must the customer opt in?
 
 ## Timeline and rollback
 
-The timeline shows every action in a session, its identity claims, policy outcome, snapshot reference, and a diff where applicable. Each reversible action has a revert button. `actalog rollback <id>` reverses one action. A later extension can reverse a range, such as all actions after action N.
+The hosted timeline shows each recorded action, available identity or correlation, policy outcome, snapshot reference and applicable diff. Each reversible action has a revert button. The planned single-action rollback uses `actalog rollback <id>`. See [Git recovery](../cli/docs/architecture.md#git-recovery) and the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) for current limits. Range rollback is later work.
 
-Evaluate and execute a rollback as an action. Append it to the log so the original action and its reversal remain visible. If a later action depends on the action being reversed, report the conflict. Do not silently overwrite newer state.
+Evaluate a rollback as an action. Log it alongside the original and apply the [conflict rule](nfr/requirements.md#integrity-and-portability).
 
 ## Signed log
 
