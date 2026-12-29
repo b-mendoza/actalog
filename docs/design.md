@@ -47,15 +47,9 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 Payments, sent Slack or email messages and arbitrary external API effects are irreversible. Apply [validation](#policy) and the [MVP exclusions](product-decisions.md#first-release).
 
-## Settings hierarchy
-
-Follow the [recovery decisions](product-decisions.md#recovery-decisions) for planned settings precedence.
-
 ## Policy
 
-Evaluate policy from the effective settings after applying the hierarchy.
-Each rule matches an action pattern and assigns one of four outcomes.
-Scope access to the task, such as one repository or database branch without production access.
+Apply the [settings hierarchy](adr/0005-settings-precedence.md). Scope access to the delegated task, for example one repository or database branch without production access. Try rules in order until an action pattern matches.
 
 | Outcome               | Selection                                                                                                                                                                                                                                                   | Effect                                                          |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -150,5 +144,5 @@ The [build order](product-decisions.md#build-order) defines later identity and a
 The MVP runs locally.
 The CLI, proxy, policy, local snapshot copies, and log stay on the developer's machine.
 Postgres and S3/R2 snapshot operations use provider APIs.
-The [recovery decisions](product-decisions.md#recovery-decisions) define the planned paid remote snapshot store.
+[Phase 2](product-decisions.md#phase-2-developers-and-teams) includes the planned paid remote snapshot store.
 See [Phase 2](product-decisions.md#phase-2-developers-and-teams) for other planned hosted features.

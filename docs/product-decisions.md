@@ -38,13 +38,7 @@ The source boundary is decided. The license is not.
 
 ## Recovery decisions
 
-See the [CLI decisions](../cli/docs/adr/) and the [JSON result contract](../cli/docs/architecture.md#json-result-contract).
-See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavior and limits.
-
-1. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name. See [capture rules](../cli/docs/architecture.md#supported-repositories-and-safety).
-2. Add paid remote or cloud storage later so users can restore on another device. Remote storage is planned, not built.
-3. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
-4. Accept only `actalog_demo_*` databases in the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) to limit destructive tests to named targets. Refuse targets with database-level attributes the demo cannot restore to prevent silent loss.
+See the [CLI decisions](../cli/docs/adr/), [safety requirements](../cli/docs/nfr/requirements.md#recovery), [JSON contract](../cli/docs/architecture.md#json-result-contract), [Git recovery](../cli/docs/architecture.md#git-recovery) and [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo). The [settings hierarchy](adr/0005-settings-precedence.md) is planned.
 
 ## Text rules
 
@@ -80,7 +74,7 @@ Grok Bot, Codex CLI, Cursor, OpenCode and other harnesses are future integration
 
 ### Phase 2: Developers and teams
 
-- Add 30-day retention, recovery from multiple machines, and the [paid remote storage](#recovery-decisions) for the Postgres/S3 snapshots.
+- Add 30-day retention, recovery from multiple machines, and the paid remote snapshot storage, including Postgres and S3, for cross-device restore.
 - Add shared team policies, Slack/mobile approval routing, signed audit export, and 1-year retention.
 - Start with 10 design partners on one stack: Claude Code, git, and Postgres.
 - Write guides and examples for the signed log specification so other harnesses can write the log.
