@@ -60,18 +60,17 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 
 ## First release
 
-ACT-6 is the current experiment. Its planned first-release scope is the list below. The [build order](#build-order) adds no requirement to ACT-6.
+The first release is the MVP. ACT-6 is the current capture experiment. The following scope is planned, not a list of shipped features.
 
-- The hook connects to the relay through one shared private Unix path. Thin adapters and one-time native setup use this path. Normal launch commands stay unchanged. No wrapper is required.
-- Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement. Adapters for Codex CLI and Cursor come later.
+- Claude Code is the only harness. Cover the complete agreed event set. Use the [common adapter interface](adr/0006-harness-adapters.md) with native hooks and the relay. No MCP proxy or `actalog run` wrapper is needed.
+- Cursor, Codex CLI, OpenCode, Grok Bot (including the cooperative skill) and all other harnesses are for later releases.
 - Teams, organizations, and individuals connect remotely through the hosted GUI or the hosted Actalog MCP server. The hosted timeline is the first GUI. Clerk is the OAuth 2.1 authorization provider. The Actalog MCP server is not an MCP proxy. The optional proxy is deferred.
-- Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through the hosted MCP server. The server returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
 - The relay bundles only SQLite (`modernc.org/sqlite`, pure Go), as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
 - The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or its SQLite outbox.
 - A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
 - [Release constraints](nfr/product.md#release-constraints) include the approved ACT-6 distribution safeguards.
 
-Out of scope for the first release and the MVP:
+Out of scope for the first release:
 
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, and Windows.
