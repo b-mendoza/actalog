@@ -1,8 +1,6 @@
 # Verifying your work
 
-Use the [pull request template](../../.github/pull_request_template.md) for each pull request description. The comments in the template state what each section requires. For a change that goes in a pull request, read all comments in the template before you run checks or capture evidence. Remove the comments from the description that you publish.
-
-Complete these steps after a substantive change.
+Read the [repository pull request template](../../.github/pull_request_template.md) before collecting PR evidence. Remove its comments from the published description. Run the affected service’s lint check after substantive changes. Run its test suite before a commit.
 
 - Read the project manifest before choosing a check. If a missing or broken configured check is an [environment gap](#verification-issues), report the gap. For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
@@ -22,16 +20,20 @@ State what the checks cannot detect. Report each part of the change that you can
 
 Give the evidence in each task result. Include the evidence in the pull request description when you create the pull request. Attach each evidence file that the task produced. Do not ask the user whether to attach evidence. Do not offer to attach it later. A description without its evidence is incomplete.
 
-If the tool that creates the pull request cannot attach files, use the GitHub command line to attach them in the same task before you report the pull request.
+Attach evidence when you create the pull request. If the first tool cannot attach it, use the GitHub CLI attachment option in the same task. Match each relative path in the description to its attachment. Keep videos in separate paragraphs so the player can load them.
 
-Use these rules to select the evidence:
+The Before state is the merge base with the target branch. The After state is the head commit. Label each with its short commit. Show both for an existing behavior and only After for a new one. Give repeatable steps. Use video for timing or motion. If either commit changes, rerun checks and recapture evidence. If you retain older evidence, give its commit and list the scenario under Known gaps. For a change without runtime behavior, write “No runtime behavior” under each scenario and put the check output under Checks.
+
+For a bug fix, give the failing result on the merge base and the passing result on the head. Add a new regression test to a scratch copy of the base for that comparison. List every file added or changed in that copy.
 
 - For a page or interaction, use a browser. Show each state with a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
-- For terminal output that a product user sees, give a video of each state for each affected scenario. This includes CLI output, scripts that users run, and probe or benchmark reports. Record the real built binary in a terminal. If the scenario has a state on the merge base, record the merge base (Before) and the head commit (After) with the same steps. Otherwise, record the head commit only. Show all states, layout shifts, and timing. Use a screenshot only as extra evidence. Put any raw text output in a closed `<details>` block below the videos. Text alone is not evidence. Keep check output, such as test and lint results, as text under `Checks`.
+- For terminal output that a product user sees, give a video of each state for each affected scenario. This includes CLI output, scripts that users run, and probe or benchmark reports. Record the real built binary in a terminal. Show all states, layout shifts, and timing. Use a screenshot only as extra evidence. Put any raw text output in a closed `<details>` block below the videos. Text alone is not evidence. Keep check output, such as test and lint results, as text under `Checks`.
 - If a change alters a measured value, give a Before and After chart image in the pull request description. This includes time, memory, size, cost, counts, and resource use. Measure both states with the same command on the same machine. Run at least five measurements per state. Show the spread. Label the axes and give the units. Label each state with its short commit. Use a scratch script to render a PNG with matplotlib through `uv run --with matplotlib`. Do not commit the script. Put a table of raw measurements in a closed `<details>` block below the chart. A table or prose alone is not evidence.
 - For an HTTP endpoint, send a request. Give the request and response as text.
 - Use another tool when the behavior needs it.
 - Treat a new or changed documented command, procedure, or example as runtime behavior. Run it as its reader would and give the evidence. If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.
+
+Use VHS for terminal recordings. Show screenshots in a Before and After table with captions when both states exist. Give HTTP requests and responses in separate code blocks.
 
 Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
 
