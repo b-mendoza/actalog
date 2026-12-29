@@ -38,13 +38,10 @@ The source boundary is decided. The license is not.
 
 ## Recovery decisions
 
-See the [architecture decision records](adr/) and the [JSON result contract](../cli/docs/architecture.md#json-result-contract).
-See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavior and limits.
+See the [CLI decisions](../cli/docs/adr/), [Git safety limits](../cli/docs/architecture.md#supported-repositories-and-safety), [Postgres demo limits](../cli/docs/architecture.md#postgres-recovery-demo) and [JSON result contract](../cli/docs/architecture.md#json-result-contract).
 
-1. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name. See [capture rules](../cli/docs/architecture.md#supported-repositories-and-safety).
-2. Only snapshots and backups are local-only today. Which remote storage solution should they use?
-3. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
-4. Accept only `actalog_demo_*` databases in the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) to limit destructive tests to named targets. Refuse targets with database-level attributes the demo cannot restore to prevent silent loss.
+- Only snapshots and backups are local-only today. Which remote storage solution should they use?
+- Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
 
 ## Product claims
 
