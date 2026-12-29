@@ -73,7 +73,7 @@ Evaluate and execute a rollback as an action. Append it to the log so the origin
 
 ## Signed log
 
-Each session has an append-only, hash-chained log. The customer owns this tamper-evident log, independent of any vendor console. A receipt is one signed log entry. A portable specification lets any harness write the log and any verifier check it.
+Each session has an append-only, hash-chained log. See the [remote storage requirement](nfr/product.md#release-constraints). A receipt is one signed log entry. A portable specification lets any harness write the log and any verifier check it.
 
 - Generate a keypair at session start. The session header binds the public key to the [identity claims](#agent-identity) and start time.
 - Each entry carries the action, identity claims, delegated task reference, classification, policy outcome, validation evidence, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. The task reference points to the `task` claim in the signed session header. Validation evidence records the inputs, task-match judgment, risk judgment, and reason for the outcome. If validation cannot complete, record the available inputs and the reason it failed. Increase the sequence number by one.
@@ -136,8 +136,4 @@ The [build order](product-decisions.md#build-order) defines later identity and a
 
 ## Deployment
 
-The MVP runs locally.
-The CLI, proxy, policy, local snapshot copies, and log stay on the developer's machine.
-Postgres and S3/R2 snapshot operations use provider APIs.
-The [recovery decisions](product-decisions.md#recovery-decisions) define the planned paid remote snapshot store.
-See [Phase 2](product-decisions.md#phase-2-developers-and-teams) for other planned hosted features.
+The [storage requirement](nfr/product.md#release-constraints) gives the CLI, hosted MCP server and GUI one source for agent events and audit logs. The [outbox](product-decisions.md#first-release) is a delivery queue. Remote storage for [snapshots and backups](product-decisions.md#recovery-decisions) remains open.

@@ -28,7 +28,7 @@ The judges run in the hosted system. A judge that uses the user's own Claude Cod
 
 ## Open source boundary
 
-- Build first and publish source later, not at the first release. Later publication includes the thin local hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier.
+- Build first and publish source later, not at the first release. Later publication includes the thin hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier.
 - These parts remain closed source: undo, extensions and their interface contract, Actalog-built integrations outside the parts listed above, and the engine that runs and manages them.
 - Only Actalog builds extensions.
 - Reason for the open parts: open trust layers help people trust Actalog. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
@@ -42,7 +42,7 @@ See the [architecture decision records](adr/) and the [JSON result contract](../
 See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavior and limits.
 
 1. Never capture Git-ignored untracked files. Honor Git defaults. A tracked file remains in scope even if an ignore pattern matches its name. See [capture rules](../cli/docs/architecture.md#supported-repositories-and-safety).
-2. Add paid remote or cloud storage later so users can restore on another device. Remote storage is planned, not built.
+2. Only snapshots and backups are local-only today. Which remote storage solution should they use?
 3. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
 4. Accept only `actalog_demo_*` databases in the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) to limit destructive tests to named targets. Refuse targets with database-level attributes the demo cannot restore to prevent silent loss.
 
@@ -64,9 +64,9 @@ The first release is the MVP. ACT-6 is the current capture experiment. The follo
 
 - Claude Code is the only harness. Cover the complete agreed event set. Use the [common adapter interface](adr/0006-harness-adapters.md) with native hooks and the relay. No MCP proxy or `actalog run` wrapper is needed.
 - Cursor, Codex CLI, OpenCode, Grok Bot (including the cooperative skill) and all other harnesses are for later releases.
-- Teams, organizations, and individuals connect remotely through the hosted GUI or the hosted Actalog MCP server. The hosted timeline is the first GUI. Clerk is the OAuth 2.1 authorization provider. The Actalog MCP server is not an MCP proxy. The optional proxy is deferred.
-- The relay bundles only SQLite (`modernc.org/sqlite`, pure Go), as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
-- The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or its SQLite outbox.
+- Teams, organizations and individuals connect through the hosted GUI or hosted Actalog MCP server. The hosted timeline is the first GUI. Clerk is the OAuth 2.1 authorization provider. This server is not an MCP proxy.
+- The relay uses SQLite (`modernc.org/sqlite`, pure Go) only as a durable local delivery queue. A sender delivers queued events to the hosted system. It writes them to hosted Postgres before returning feedback. See the [implementation gap](../cli/docs/capture-contract.md).
+- The CLI, hosted MCP server and GUI read the same [remote records](nfr/product.md#release-constraints) from hosted Postgres, not from the relay or its outbox.
 - A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
 - [Release constraints](nfr/product.md#release-constraints) include the approved ACT-6 distribution safeguards.
 
