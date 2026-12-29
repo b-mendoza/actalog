@@ -10,7 +10,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-// G3: the default client and a stricter owner remove content before send and queue.
+// the default client and a stricter owner remove content before send and queue.
 func TestTransportRedactsBeforeSendAndQueue(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -32,7 +32,7 @@ func TestTransportRedactsBeforeSendAndQueue(t *testing.T) {
 	require.Equal(t, Content{}, (<-queued).Data.Content)
 }
 
-// G7.6: malformed pending data stays inspectable without blocking valid replay.
+// malformed pending data stays inspectable without blocking valid replay.
 func TestMalformedPendingDoesNotBlockOtherWork(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -66,7 +66,7 @@ func TestMalformedPendingDoesNotBlockOtherWork(t *testing.T) {
 	require.NoError(t, store.Close())
 }
 
-// G7.5/G9.5/G11.2: owner replay preserves causal parents, existing identity,
+// owner replay preserves causal parents, existing identity,
 // current privacy, and failed items. Off cannot consume the remaining item.
 func TestOwnerReplayCausalPrivacyAndFrozenOff(t *testing.T) {
 	dir := runtimeDirectory(t)
