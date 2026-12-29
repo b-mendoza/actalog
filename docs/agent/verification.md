@@ -44,7 +44,22 @@ If you cannot run a surface because of an [environment gap](#verification-issues
 
 File only these two kinds of issue without a request. For a defect or a gap in a skill whose `source` in `skills-lock.json` is `b-mendoza/agent-skills`, use the `reporting-skill-issues` skill instead. Do not file that report in this repository. That skill keeps its own approval step.
 
-- Search the open and closed issues of this repository first. If an issue covers the problem, link it. Otherwise, file an issue in this repository with the shared [title form](../conventions.md#issue-titles).
+- Search the open and closed issues of this repository first. If an issue covers the problem, link it. Otherwise, file an issue in this repository with the shared [title form](#issue-titles).
 - In the issue, state the verification step, what is missing or broken, the action that you tried and its output, the effect on the task, and a proposed fix. Remove secrets.
 - If you cannot search for or file the issue, state that in your result. Give the action that failed, its output, and the text of the issue. Do not invent a link.
 - Continue with the checks that you can run. Give the issue link in your result and under `Known gaps` in the pull request.
+
+## Issue titles
+
+Give the title of each environment gap issue and each lint rule defect issue the form `<kind> (<effect>): <item> <problem>`. Use the rule name as the item for a lint rule defect. The fixed start lets maintainers find these issues with one search and order them by effect.
+
+For `Environment gap`, use `blocks` when the verification step cannot run. Use `limits` when the step runs but checks less than it must.
+
+For `Lint rule defect`, use `false negative` when the rule accepts code that it must reject. Use `error` when the rule stops with an error. Use `false positive` when the rule rejects correct code. Use `message` when the message does not state the problem and the fix.
+
+Use the first effect that applies in the order shown. Give the other effects in the issue body.
+
+```text
+Environment gap (blocks): browser cannot start
+Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a module initializer
+```
