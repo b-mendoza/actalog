@@ -68,9 +68,6 @@ const writeSourceTree = async (
   );
 };
 
-const writeJsonFile = async (filePath: string, value: unknown): Promise<void> =>
-  writeFile(filePath, JSON.stringify(value), "utf-8");
-
 const createTarballBytes = async (
   inputsRoot: string,
   adapterId: PluginAdapterId,
@@ -190,11 +187,7 @@ export const runParityCommand = async (input: {
     mkdir(stagingRoot),
     mkdir(cacheRoot, { recursive: true }),
     mkdir(binRoot, { recursive: true }),
-    writeFile(
-      path.join(canonicalRoot, "package.json"),
-      COMMONJS_PACKAGE_JSON,
-      "utf-8",
-    ),
+    writeFile(path.join(canonicalRoot, "package.json"), COMMONJS_PACKAGE_JSON),
     ...PARITY_APP_FILES.map(async (name) =>
       cp(path.join(FRONTEND_DIRECTORY, name), path.join(appRoot, name), {
         recursive: true,
@@ -222,15 +215,18 @@ export const runParityCommand = async (input: {
   const appParityRoot = path.join(appRoot, PARITY_DIRECTORY);
   const oxlintBin = path.join(binRoot, "oxlint");
   await Promise.all([
-    writeJsonFile(
+    writeFile(
       path.join(appParityRoot, "sources.json"),
-      input.sources ?? generatedSources,
+      JSON.stringify(input.sources ?? generatedSources),
     ),
-    writeJsonFile(
+    writeFile(
       path.join(appParityRoot, "accepted-differences.json"),
-      input.accepted,
+      JSON.stringify(input.accepted),
     ),
-    writeJsonFile(path.join(appRoot, ".oxlintrc.json"), input.config),
+    writeFile(
+      path.join(appRoot, ".oxlintrc.json"),
+      JSON.stringify(input.config),
+    ),
     symlink(
       path.join(FRONTEND_BIN_DIRECTORY, "tsrs-lint"),
       path.join(binRoot, "tsrs-lint"),
