@@ -46,9 +46,7 @@ export const testRules = defineConfig(
       "vitest/prefer-to-have-been-called-times": "error",
       "vitest/require-to-throw-message": "error",
 
-      // Upstream turned this off because a testing-library query throws when
-      // it matches nothing, so a test with no literal `expect` can still
-      // assert something.
+      // A Testing Library getBy query can throw on a missing match even without an explicit expect.
       "vitest/expect-expect": "off",
       "vitest/no-disabled-tests": "error",
 
@@ -64,7 +62,7 @@ export const testRules = defineConfig(
       "vitest/prefer-comparison-matcher": "error",
       "vitest/prefer-equality-matcher": "error",
 
-      // Our addition: pass `import()` as the first `vi.mock` argument so TypeScript checks the module path and the factory type.
+      // Pass import() as the first vi.mock argument so TypeScript checks the module path and the factory type.
       "vitest/prefer-import-in-mock": "error",
       "vitest/prefer-to-be": "error",
       "vitest/prefer-to-contain": "error",
