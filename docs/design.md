@@ -79,9 +79,9 @@ Each session has an append-only, hash-chained log. See the [remote storage requi
 - Sign each entry with the session key.
 - For copies in other stores, see [receipt sinks](extensions.md#receipt-sinks).
 
-### Local verification (MVP)
+### Log verification
 
-The verifier checks a copy on the local machine without an external party. It checks every receipt's signature, previous-receipt hash link, and sequence number. A missing number is a detectable gap. Repeated numbers are a detectable clash.
+The verifier checks a copy of the remote audit log. It checks every receipt's signature, previous-receipt hash link, and sequence number. A missing number is a detectable gap. Repeated numbers are a detectable clash.
 
 These checks detect edits, reordering, and removal inside the chain. This is tamper evidence on the copy the holder has. Without a checkpoint held outside the writer, the verifier cannot detect a cut at the end or a full rewrite that the writer signs again.
 
