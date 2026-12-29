@@ -40,10 +40,15 @@ expect(await linter.isPathIgnored(filePath)).toBe(true);
 ## Local end-to-end tests
 
 - Make the application testable end to end on a local machine without a push or deploy. Run the built binaries and other build outputs for components such as the CLI, relay, app, and MCP server.
-- Use containers where possible to make the test environment like production.
+- Use Docker where possible to match the production environment.
 - Build binaries for multiple platforms, such as Linux and macOS.
 - Hide unreleased features behind feature flags so you can test them without making them available to all users.
-- Recommendation: Remove each flag after its feature ships.
+- Recommendation: Use PostHog feature flags to hide unreleased features.
+
+  ```ts
+  const isEnabled = posthog.isFeatureEnabled("session-timeline") === true;
+  ```
+
 - Do not add workarounds or extra infrastructure to force local coverage. Some behavior needs a push and deploy before you can test it.
 
 ## Assertions
