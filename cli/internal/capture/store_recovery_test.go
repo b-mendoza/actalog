@@ -13,7 +13,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-// G6.4: close the real database descriptor before a commit. The resulting
+// close the real database descriptor before a commit. The resulting
 // kernel write failure cannot be reported as durable or release a partial task.
 func TestStoreKernelWriteFailure(t *testing.T) {
 	t.Parallel()
@@ -44,7 +44,7 @@ func TestStoreKernelWriteFailure(t *testing.T) {
 	require.False(t, found)
 }
 
-// G6.3/G4.4: a killed process that committed but sent no response still issued once.
+// a killed process that committed but sent no response still issued once.
 func TestStoreCommittedProcessReplyLoss(t *testing.T) {
 	t.Parallel()
 	path := privateStorePath(t)
@@ -61,7 +61,7 @@ func TestStoreCommittedProcessReplyLoss(t *testing.T) {
 	require.Equal(t, got.Issued, retry.Durable.Issued)
 }
 
-// G3.5/G6.3: the committed privacy marker forces a private rewrite after a crash.
+// the committed privacy marker forces a private rewrite after a crash.
 func TestStorePrivacyRewriteRecovery(t *testing.T) {
 	t.Parallel()
 	path := privateStorePath(t)

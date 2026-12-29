@@ -20,7 +20,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-// G6.1: a transaction held after Put has no durable response or visible partial task.
+// a transaction held after Put has no durable response or visible partial task.
 func TestStoreHeldTransaction(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -40,7 +40,7 @@ func TestStoreHeldTransaction(t *testing.T) {
 	require.NotNil(t, result.Durable.Issued.BindingID)
 }
 
-// G8.2: a failed randomness source must not produce a task or a partial session.
+// a failed randomness source must not produce a task or a partial session.
 func TestStoreRandomFailure(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -51,7 +51,7 @@ func TestStoreRandomFailure(t *testing.T) {
 	require.Nil(t, result.Durable)
 }
 
-// G9.3: an enqueued control record is not an accepted call or a usable binding.
+// an enqueued control record is not an accepted call or a usable binding.
 func TestStorePendingFailureAndNoExpiry(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -74,7 +74,7 @@ func TestStorePendingFailureAndNoExpiry(t *testing.T) {
 	require.Len(t, items, 1)
 }
 
-// G3.1/G3.4: inspect actual fresh database bytes for forbidden data at rest.
+// inspect actual fresh database bytes for forbidden data at rest.
 func TestStoreMetadataDiskAndFirstWriteWins(t *testing.T) {
 	t.Parallel()
 	path := privateStorePath(t)
@@ -104,7 +104,7 @@ func TestStoreMetadataDiskAndFirstWriteWins(t *testing.T) {
 	require.Equal(t, Content{}, retry.Durable.Record.Event.Data.Content)
 }
 
-// G9.3/G9.4: a completion may not move to a new binding or start a second completion.
+// a completion may not move to a new binding or start a second completion.
 func TestStoreInvalidCompletions(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -161,7 +161,7 @@ func seedPerformanceHistory(t *testing.T, store *Store, history int) EventID {
 	return oldest
 }
 
-// G5.5/G7.4: both accepted history and pending capacity fail visibly without eviction.
+// both accepted history and pending capacity fail visibly without eviction.
 func TestStoreCapacity(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -237,7 +237,7 @@ func killStoreAtBoundary(t *testing.T, mode string, path string, event Event) {
 	require.Error(t, cmd.Wait())
 }
 
-// G6.3: kill a process inside a real bbolt write transaction; no task or retry
+// kill a process inside a real bbolt write transaction; no task or retry
 // result is visible after recovery. The process never acknowledged acceptance.
 func TestStoreProcessCrash(t *testing.T) {
 	t.Parallel()
@@ -278,7 +278,7 @@ func storeChild(t *testing.T, mode string, path string, event Event) *exec.Cmd {
 	return exec.CommandContext(ctx, executable, "-test.run=^TestStoreProcess$", "--", "act6-store-child", mode, path, string(payload))
 }
 
-// G8.6: separate fake Bot processes use one actual store in sequence. The second
+// separate fake Bot processes use one actual store in sequence. The second
 // process cannot borrow the first Bot's task or binding, including after reopen.
 func TestStoreSeparateBotProcesses(t *testing.T) {
 	t.Parallel()
@@ -403,7 +403,7 @@ func TestStoreRebindingRejectsStaleAction(t *testing.T) {
 
 func closeTestStore(t *testing.T, s *Store) { t.Helper(); require.NoError(t, s.Close()) }
 
-// G3.6: optional content remains first-write-wins, narrower consent sticks, and explicit redaction removes content.
+// optional content remains first-write-wins, narrower consent sticks, and explicit redaction removes content.
 func TestStoreRetryContentRestrictions(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -429,7 +429,7 @@ func TestStoreRetryContentRestrictions(t *testing.T) {
 	require.Nil(t, restricted.Durable.Record.Event.Data.Content.Prompt)
 }
 
-// G9.6: injected time is not a session lease; only an explicit end changes liveness.
+// injected time is not a session lease; only an explicit end changes liveness.
 func TestStoreLivenessAndAllTriggers(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
