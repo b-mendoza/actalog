@@ -63,25 +63,6 @@ The workspace does not configure `tsrs` as the TypeScript language server.
 
 The fallback rewrites build-info files in `frontend/node_modules/.cache/`. These files did not hide a type-error probe from a later `lint:types` run.
 
-### Evaluation evidence
-
-- A frozen install passed. A clean `lint:types` run returned exit code `0`.
-- Type-error probes in the app, node, and lint-plugin projects each returned exit code `2`. Each check reported `TS2322` for its probe.
-- Full `pnpm run lint` returned exit code `0`.
-- A `linux/arm64` container with Node.js `26.15.1` passed a fresh frozen install. Its clean `lint:types` run returned exit code `0`. Its type-error probe returned exit code `2`.
-- With all core and `typescript` Oxlint rules enabled, `tsrs-lint` and `tsgolint` gave the same findings on 230 files. These findings include 977 type-aware findings from 22 rules.
-- `check:oxlint-parity` gave the same output with each backend.
-- The Oxlint language server reported `typescript/no-floating-promises` for a probe file with the configured `tsrs-lint` path.
-- In the `linux/arm64` container, `lint:oxlint` returned exit code `0`. Oxlint reported `typescript/no-floating-promises` for a probe file.
-
-### Not verified
-
-- The Oxc extension in a running editor. The evaluation started the Oxlint language server directly.
-- Behavior on Windows or Intel macOS.
-- GitHub Actions CI on `linux/amd64`.
-- Watch mode.
-- Equal checker or backend results beyond the current code, the parity cases, and the recorded probes.
-
 ## Revisit criteria
 
 Recheck this reference when one of these changes occurs:
