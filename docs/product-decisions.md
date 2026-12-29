@@ -44,7 +44,7 @@ See the [CLI decisions](../cli/docs/adr/), [safety requirements](../cli/docs/nfr
 
 The first release is the Phase 1 MVP. Claude Code is its only harness. ACT-6 is the current capture experiment, not the entire milestone. The estimates below assume about 4 to 6 weeks of solo work. They do not expand ACT-6.
 
-1. **Capture and feedback (week 1).** Cover the agreed Claude Code events, including shell hooks. Send every intercepted action to the hosted system. Correlate events and return feedback. Unsigned records suffice only for this intermediate step. ACT-6 also requires [release integrity](../cli/docs/nfr/requirements.md#distribution), not yet delivered.
+1. **Capture and feedback (week 1).** Cover the agreed Claude Code events, including shell hooks, through the [standard adapter interface](design.md#interception). Send every intercepted action to the hosted system. Correlate events and return feedback. Unsigned records suffice only for this intermediate step. ACT-6 also requires [release integrity](../cli/docs/nfr/requirements.md#distribution), not yet delivered.
 2. **[Policy](design.md#policy) (week 2).** Apply project or user rules and defaults. Classify filesystem, Git, SQL and S3 actions. Outside ACT-6, use the CLI queue for `require-approval`, including uncertainty after the last validation step.
 3. **[Filesystem and Git](design.md#local-filesystem-and-git) (week 3).** Protect Git, snapshot before actions and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
 4. **[Postgres](design.md#postgres) and [object storage](design.md#s3--r2) (weeks 4 to 5).** Support pre-action snapshots and restores on Neon, Supabase, S3 and R2.

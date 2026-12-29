@@ -1,25 +1,15 @@
 # Planned design
 
-This is the planned design, not a description of the current code. See [repository architecture](architecture.md) for current code and [product decisions](product-decisions.md) for product scope.
-
-Proposed commands in this document are design examples, not a list of current commands.
-[Taskfile.yml](../cli/Taskfile.yml) defines the build and demo tasks.
-[Command dispatch](../cli/dispatch_main.go) defines the current CLI.
+[Product decisions](product-decisions.md#first-release) set scope. See [architecture](architecture.md) for current behavior and [dispatch](../cli/dispatch_main.go) for shipped commands. The current [capture relay](../cli/docs/capture-contract.md) uses bbolt and does not send events off the machine. Its durable results and the recovery commands’ unsigned result logs are not hosted audit records.
 
 ## Interception
 
-The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#build-order) defines the supported harnesses.
+Use one harness-independent interface. A thin Claude Code hook adapter connects to the relay over a shared private Unix path after one-time native setup. Normal launch commands do not change. Future adapters implement the same interface, including for harnesses without hooks. The [hosted MCP server](adr/0003-hosted-mcp.md) is a remote interface, not the interception path.
 
-The proxy runs as an MCP server in front of the configured target MCP servers. The harness talks only to the proxy. For each tool call, the host:
-
-1. Classifies the target system, operation, resource, and whether the action is destructive or irreversible.
-2. Evaluates the policy.
-3. Validates each action against the delegated task. Judges its risk and likelihood of success or failure under the [policy rules](#policy).
-4. Takes a snapshot, executes, queues for approval, or denies the action according to the final outcome.
-5. Appends the result and [validation evidence](#signed-log) to the session log.
-6. Forwards the response to the agent.
-
-`actalog run -- <harness> [args]` starts a session and launches the harness. Before launch, it creates the session identity. It registers available harness hooks for shell commands before execution. It wraps the shell environment so `rm`, `git`, `psql`, and cloud CLI commands pass through policy evaluation. It injects the MCP proxy configuration.
+1. Correlate the event with the [session](#agent-identity). The relay queues it in the [planned outbox](../cli/docs/adr/0006-sqlite-outbox.md). A sender forwards it through the CLI to the hosted system.
+2. Persist the event in [hosted Postgres](adr/0001-hosted-records.md). For ACT-6, return feedback after persistence. The block capability applies to one pending event, not a session hold or resume.
+3. For ACT-8, classify target, operation, resource, destructiveness and reversibility. Evaluate [policy](#policy) and validate task match and risk with [hosted judges](adr/0004-hosted-judges.md) before action. Return the resulting guidance through the feedback channel.
+4. Apply the decision and append the outcome and [validation evidence](#signed-log). Distinguish [validation errors and uncertainty](nfr/requirements.md#validation) from a [missing or failed required snapshot](nfr/requirements.md#required-snapshot).
 
 ## Pre-action snapshots
 
@@ -141,8 +131,4 @@ The [build order](product-decisions.md#build-order) defines later identity and a
 
 ## Deployment
 
-The MVP runs locally.
-The CLI, proxy, policy, local snapshot copies, and log stay on the developer's machine.
-Postgres and S3/R2 snapshot operations use provider APIs.
-[Phase 2](product-decisions.md#phase-2-developers-and-teams) includes the planned paid remote snapshot store.
-See [Phase 2](product-decisions.md#phase-2-developers-and-teams) for other planned hosted features.
+Use [Clerk authorization](adr/0002-authorization.md) for hosted access. The [remote record requirement](nfr/requirements.md#record-authority) applies to all clients and servers. Local snapshots and backups are separate from the hosted log. Postgres and S3/R2 snapshot operations use provider APIs. [Phase 2](product-decisions.md#phase-2-developers-and-teams) adds remote snapshot storage.

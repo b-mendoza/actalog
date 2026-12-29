@@ -20,3 +20,4 @@
 - **Planned.** Customers must own the tamper-evident session log. A portable public specification must let others check it independently of a vendor console. Preserve task and validation evidence, including failure reasons when available. See [signed log limits](../design.md#signed-log).
 - **Planned.** Report conflicting later actions instead of silently overwriting newer state during rollback. This is not a guarantee of the [destructive database demo](../../cli/docs/architecture.md#postgres-recovery-demo).
 - **Planned.** For large targets, snapshot storage cost should track changes rather than total size.
+- **Planned.** One integration interface must support harnesses with or without hooks.
