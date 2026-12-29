@@ -7,8 +7,12 @@
 
 ## Validation
 
-- **Planned.** Fail open and report the gap only on Actalog errors, timeouts, relay failure, record-write failure or judge unavailability.
+- **Planned.** Fail open and report the gap only on Actalog errors, timeouts, relay failure, record-write failure or judge unavailability. The required snapshot exception below takes precedence.
 - **Planned.** Neither policy permission nor an extension may bypass validation or weaken a stricter decision.
+
+### Required snapshot
+
+- **Planned.** If a required snapshot is missing or fails, block the action and tell the agent why. This includes an adapter that omits `snapshot`. Do not execute the action or request human approval. The agent can retry or choose a safer approach. This is an exception to failing open: without the snapshot, data could be lost with no way to undo the action.
 
 ## Integrity and portability
 

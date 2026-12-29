@@ -18,9 +18,9 @@ An action type names an operation the host can classify. The host calls its `cla
 
 The host sets `irreversible` for built-in action types. For extension types, use the signed manifest's `irreversible` field for `kind: action_type`. An absent field means irreversible. Always treat `payment` as irreversible. No extension result can change the flag.
 
-The host calls the adapter's `snapshot` before executing a `snapshot-then-allow` action. The hook returns an ID. The host logs it and passes it to `restore` during rollback. If the adapter omits `snapshot`, the host changes `snapshot-then-allow` to `require-approval` for that target. A `deny` stays `deny`. See [snapshot limits](design.md#what-cannot-be-snapshotted). The host calls `execute` when it runs the action. A payment extension can add a provider adapter.
+For `snapshot-then-allow`, call the adapter’s `snapshot` before execution. Log the returned ID and call `execute` only after `snapshot` succeeds. Pass the ID to `restore` during rollback. A `deny` stays `deny`. See [snapshot limits](design.md#what-cannot-be-snapshotted). A future payment extension can add a provider adapter.
 
-- If `snapshot` errors, do not run the action. Hold for `require-approval`. Tell the approver that no snapshot exists. Log the error.
+- If the adapter omits `snapshot` or the call fails, apply the [required snapshot exception](nfr/requirements.md#required-snapshot). Log the failure when possible.
 - If `execute` errors, stop the action. Log the error. Do not report success.
 - If `restore` errors, report unknown target state. Do not report a rollback. Log the error.
 

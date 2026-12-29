@@ -23,7 +23,7 @@ The proxy runs as an MCP server in front of the configured target MCP servers. T
 
 ## Pre-action snapshots
 
-Take each snapshot immediately before the action. Limit it to the state that the action touches. Record its ID in the log. Snapshot storage can be costly for large data. Large data stays in the target's branch or version history. Storage cost should follow the amount of change, not the total data size.
+Snapshot only the affected state immediately before execution. If a required snapshot is missing or fails, apply the [required snapshot exception](nfr/requirements.md#required-snapshot). On success, record the snapshot ID in the log. Keep large data in the target’s branch or version history to meet the [storage goal](nfr/requirements.md#integrity-and-portability).
 
 ### Local filesystem and git
 
