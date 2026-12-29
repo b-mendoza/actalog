@@ -85,7 +85,7 @@ The broader product offer leads with validation. The roadmap below starts with r
 2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults for project or user policy with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
 3. **[Local filesystem and git pre-action snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
 4. **[Postgres](design.md#postgres) on Neon/Supabase and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support pre-action snapshots and restores for both targets.
-5. **[Signed log](design.md#signed-log), [hosted timeline](design.md#timeline-and-rollback), and [demo](hot-swap-database-demo.md), weeks 5 to 6.** Give teams hosted access to the signed log. Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. The demo design specifies the planned local cutover.
+5. **[Signed log](design.md#signed-log) and [hosted timeline](design.md#timeline-and-rollback), weeks 5 to 6.** Give teams hosted access to the signed log. Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command.
 
 Exit the MVP only when every in-scope harness and target works, including reversal of destructive actions. Check the [local verification guarantees and limits](design.md#local-verification-mvp). One question remains open: which surfaces let Actalog capture state before an action without blocking the action?
 
