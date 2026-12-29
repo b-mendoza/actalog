@@ -81,11 +81,12 @@ Load extensions at session start. Complete steps 2 to 7 for identity providers b
 
 The host cannot sign entries before the header exists. Keep results from steps 3 to 7 and append their entries after step 8. Call `on_session_end` when the session closes. Call `on_unload` before the host drops the extension.
 
-- If a non-identity package fails a check in steps 3 to 5, do not load it. Refuse the session if it is required.
-- If an identity provider fails any of those checks, refuse the session even if it is not required. Do not write the header.
-- If an identity provider errors in `on_load` or `issue_claims`, refuse the session. Do not write the header.
-- If an identity provider errors in `on_session_start`, refuse the session before the first action. Log the error.
-- If another extension errors in `on_load` or `on_session_start`, refuse the session before the first action if it is required. Otherwise, drop it and do not use it for any action. Never use a partly initialized extension. Log the error.
+These failures concern the Actalog extension session, not permission to launch the harness. Report the gap to the operator. Never use an invalid or partly initialized extension.
+
+- Reject a package that fails steps 3 to 5. Stop extension session setup if the package is required or is an identity provider.
+- If a provider fails before the header, including in `on_load` or `issue_claims`, do not write the header. If `on_session_start` fails for a provider, stop the extension session before its first action and log the error.
+- If another extension fails in `on_load` or `on_session_start`, log the error. Stop the extension session before its first action if the extension is required. Otherwise drop it.
+- Apply the [validation rules](nfr/requirements.md#validation), including the [required snapshot exception](nfr/requirements.md#required-snapshot), to the underlying agent action.
 
 Append a signed entry for each `evaluate` decision and target adapter call. Every receipt that names an extension includes its `name`, `version`, and `host_api`. The [log contract](design.md#signed-log) defines the other entry fields.
 
