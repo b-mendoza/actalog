@@ -8,6 +8,7 @@
 ## Validation
 
 - **Planned.** Fail open and report the gap only on Actalog errors, timeouts, relay failure, record-write failure or judge unavailability. The required snapshot exception below takes precedence.
+- **Planned.** Uncertainty is not an error. If a step is uncertain, try the next step. If all steps finish without a confident decision, ask a person through `require-approval` as a last resort.
 - **Planned.** Neither policy permission nor an extension may bypass validation or weaken a stricter decision.
 
 ### Required snapshot

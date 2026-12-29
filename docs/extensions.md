@@ -10,7 +10,7 @@ For the later [identity and permissions layer](design.md#agent-identity), `issue
 
 ### Permission policies
 
-The host calls `evaluate` once per classified action. The policy extension returns a [policy outcome](design.md#policy). It can add a rule or replace the evaluator for a match it owns. Host [validation](design.md#policy) decides the outcome for every action. No extension result, including `evaluate` or `classify`, can loosen that decision. An extension may return a stricter outcome such as `deny`. If `evaluate` errors or returns an unreadable value, hold for `require-approval`. Do not return `allow`.
+Call `evaluate` once per classified action. The extension can add a rule or replace the evaluator for a match it owns. It returns a [policy outcome](design.md#policy). It may tighten the decision, for example to `deny`. Neither `evaluate` nor `classify` can loosen hosted validation. An `evaluate` error or unreadable result is an [Actalog error](nfr/requirements.md#validation), not an uncertain decision. Apply the [required snapshot exception](nfr/requirements.md#required-snapshot) where applicable. Do not treat a failed check as a positive validation.
 
 ### Action types and target adapters
 

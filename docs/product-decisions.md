@@ -19,8 +19,8 @@ Validation uses [hosted judges](adr/0004-hosted-judges.md).
 - Prevention comes first. Check task match and the likelihood of success for the operator so agents can work without constant supervision. Actalog is not a firewall.
 - Risk depends on impact and likelihood, not reversibility. A database rollback can lose data or cause downtime. A database delete is not inherently less serious than an unwanted payment.
 - Validation judges a simple file or database table read as low risk and lets it run.
-- When a check cannot reach a confident decision, use the [next validation step](design.md#policy). Improve the checks when user data shows gaps.
-- Use blocking and human escalation only as a last resort. Constant approval prompts cause decision fatigue and mistakes. Uncertainty or a failed check does not automatically require human approval. Fail open and report the gap on Actalog errors, timeouts, relay failure, record-write failure, or judge unavailability. ACT-8 must assess risk even when the action matches the task. Buying the requested domain at too high a price is a failure for the operator, but ACT-8 does not automatically hold purchases.
+- When a step is uncertain, follow the [validation requirements](nfr/requirements.md#validation). Improve the checks when user data shows gaps.
+- Reserve blocking and human escalation for last resorts. Constant prompts cause fatigue and mistakes. Only [validation errors](nfr/requirements.md#validation) fail open and require a gap report. The [required snapshot exception](nfr/requirements.md#required-snapshot) takes precedence. Even a matching action can fail the operator: the requested domain may cost too much. Do not automatically hold purchases.
 - Undo is the safety net. Recover if something still fails.
 - Actalog provides validation as a service to agents already in use. It fills gaps in their checks against the delegated task. It does not require a new frontier model. This work happens after launch. It is not model training or pre-launch testing.
 - Playgrounds, environments, and sandboxes are internal fidelity tools. A sandbox can support validation by running a destructive or irreversible task in a controlled way.
@@ -45,7 +45,7 @@ See the [CLI decisions](../cli/docs/adr/), [safety requirements](../cli/docs/nfr
 The first release is the Phase 1 MVP. Claude Code is its only harness. ACT-6 is the current capture experiment, not the entire milestone. The estimates below assume about 4 to 6 weeks of solo work. They do not expand ACT-6.
 
 1. **Capture and feedback (week 1).** Cover the agreed Claude Code events, including shell hooks. Send every intercepted action to the hosted system. Correlate events and return feedback. Unsigned records suffice only for this intermediate step. ACT-6 also requires [release integrity](../cli/docs/nfr/requirements.md#distribution), not yet delivered.
-2. **[Policy](design.md#policy) (week 2).** Apply project or user rules and defaults. Classify filesystem, Git, SQL and S3 actions. Outside ACT-6, use the CLI queue for `require-approval`.
+2. **[Policy](design.md#policy) (week 2).** Apply project or user rules and defaults. Classify filesystem, Git, SQL and S3 actions. Outside ACT-6, use the CLI queue for `require-approval`, including uncertainty after the last validation step.
 3. **[Filesystem and Git](design.md#local-filesystem-and-git) (week 3).** Protect Git, snapshot before actions and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
 4. **[Postgres](design.md#postgres) and [object storage](design.md#s3--r2) (weeks 4 to 5).** Support pre-action snapshots and restores on Neon, Supabase, S3 and R2.
 5. **Hosted access and [signed log](design.md#signed-log) (weeks 5 to 6).** Give individuals, teams and organizations remote access through the [timeline](design.md#timeline-and-rollback), the first GUI, and the [hosted MCP server](adr/0003-hosted-mcp.md). Include team access to the signed log.
