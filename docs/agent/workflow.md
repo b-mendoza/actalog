@@ -20,14 +20,12 @@
 
 ## Review
 
-- Read the pull request description and the linked issue before you read the diff. Review the change against the stated intent.
+- Read the pull request description and the linked issue before the diff. Then review the change against the stated intent.
 - Report each scenario or measured claim that does not have the evidence that [Task evidence](verification.md#task-evidence) requires. Mark each one as a required repair.
-- Separate each required repair from each suggestion.
-- Give a verdict.
+- Give a verdict. Separate required repairs from suggestions.
 - Check the CI status of the head commit. A local check does not replace it.
 - If you can run the code, repeat each scenario in the pull request on the head commit. Also repeat it on the merge base if the pull request shows the state before the change. Report each result that differs from the pull request. Check each short commit that the pull request uses as an evidence label or as the name of the head commit or the merge base. Report each one that identifies neither commit.
 
 ## Task management
 
-- Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to the [issues that verification requires](verification.md#verification-issues).
-- Split a large task into units that developers can merge, test, and review independently. Give each unit a clear definition of done. Avoid dependencies that block its work.
+- Propose a tracked work item for each multi-step or non-trivial task. Split large tasks into independently testable, reviewable and mergeable units. Give each a definition of done.
