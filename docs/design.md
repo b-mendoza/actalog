@@ -45,7 +45,7 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 ### What cannot be snapshotted
 
-Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply [host validation](#policy) and the [MVP adapter exclusions](product-decisions.md#first-release).
+Payments, sent Slack or email messages and arbitrary external API effects are irreversible. Apply [validation](#policy) and the [MVP exclusions](product-decisions.md#first-release).
 
 ## Settings hierarchy
 

@@ -60,37 +60,23 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 
 ## First release
 
-ACT-6 is the current experiment. Its planned first-release scope is the list below. The [build order](#build-order) adds no requirement to ACT-6.
+The first release is the Phase 1 MVP. Claude Code is its only harness. ACT-6 is the current capture experiment, not the entire milestone. The estimates below assume about 4 to 6 weeks of solo work. They do not expand ACT-6.
 
-- The hook connects to the relay through one shared private Unix path. Thin adapters and one-time native setup use this path. Normal launch commands stay unchanged. No wrapper is required.
-- Claude Code and cooperative Grok Bot. Complete coverage of the agreed Claude Code event set remains a delivery requirement. Adapters for Codex CLI and Cursor come later.
-- Teams, organizations, and individuals connect remotely through the hosted GUI or the hosted Actalog MCP server. The hosted timeline is the first GUI. Clerk is the OAuth 2.1 authorization provider. The Actalog MCP server is not an MCP proxy. The optional proxy is deferred.
-- Grok Bot is an explicit exception to the requirement for complete coverage of an integration's event set. A skill asks the Bot to report before and after high-impact actions through the hosted MCP server. The server returns feedback in the same turn. Skipped calls are invisible. This path does not provide independent complete capture, an individual-plan pre-action hook, automatic next-turn injection, or skill-enforced blocking.
-- The relay bundles only SQLite (`modernc.org/sqlite`, pure Go), as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
-- The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or its SQLite outbox.
-- A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
-- Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
+1. **Capture and feedback (week 1).** Cover the agreed Claude Code events, including shell hooks. Send every intercepted action to the hosted system. Correlate events and return feedback. Unsigned records suffice only for this intermediate step. ACT-6 also requires [release integrity](../cli/docs/nfr/requirements.md#distribution), not yet delivered.
+2. **[Policy](design.md#policy) (week 2).** Apply project or user rules and defaults. Classify filesystem, Git, SQL and S3 actions. Outside ACT-6, use the CLI queue for `require-approval`.
+3. **[Filesystem and Git](design.md#local-filesystem-and-git) (week 3).** Protect Git, snapshot before actions and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
+4. **[Postgres](design.md#postgres) and [object storage](design.md#s3--r2) (weeks 4 to 5).** Support pre-action snapshots and restores on Neon, Supabase, S3 and R2.
+5. **Hosted access and [signed log](design.md#signed-log) (weeks 5 to 6).** Give individuals, teams and organizations remote access through the [timeline](design.md#timeline-and-rollback), the first GUI, and the [hosted MCP server](adr/0003-hosted-mcp.md). Include team access to the signed log.
 
-Out of scope for the first release and the MVP:
+Exit only when Claude Code and all listed targets work, including reversal of destructive actions. Which surfaces allow pre-action capture without blocking the action?
 
-- Payment and message adapters, including Slack/email "unsend".
-- Arbitrary SaaS APIs, enterprise SSO, and Windows.
+Excluded: all other harnesses, an MCP proxy, payment and message adapters (including Slack or email “unsend”), arbitrary SaaS APIs, enterprise SSO and Windows.
 
 ## Build order
 
-The broader product offer leads with validation. The roadmap below starts with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from the broader product scope.
+Capture and recovery support the validation goal. Bundled offerings such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer and compete with later work. See the [stack decision](adr/0006-service-stack.md).
 
-The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
-
-### Phase 1: MVP, about 4 to 6 weeks solo
-
-1. **[Session identity](design.md#agent-identity) and [interception](design.md#interception), week 1.** Support Cursor and Claude Code, including Claude Code shell hooks. Send every intercepted action to the hosted system. An unsigned record is enough at this milestone.
-2. **[Policy engine](design.md#policy), week 2.** Implement the rules and defaults for project or user policy with the [settings hierarchy](design.md#settings-hierarchy). Add an approval queue in the CLI. Classify filesystem, git, SQL, and S3 actions.
-3. **[Local filesystem and git pre-action snapshots](design.md#local-filesystem-and-git), week 3.** Protect git and support [CLI rollback](design.md#timeline-and-rollback) for both targets.
-4. **[Postgres](design.md#postgres) on Neon/Supabase and [S3/R2](design.md#s3--r2), weeks 4 to 5.** Support pre-action snapshots and restores for both targets.
-5. **[Signed log](design.md#signed-log), [hosted timeline](design.md#timeline-and-rollback), and [demo](hot-swap-database-demo.md), weeks 5 to 6.** Give teams hosted access to the signed log. Add the local verify command and Codex CLI integration. Replay the "agent deleted prod DB" scenario and reverse it in one command. The demo design specifies the planned local cutover.
-
-Exit the MVP only when every in-scope harness and target works, including reversal of destructive actions. Check the [local verification guarantees and limits](design.md#local-verification-mvp). One question remains open: which surfaces let Actalog capture state before an action without blocking the action?
+Grok Bot, Codex CLI, Cursor, OpenCode and other harnesses are future integrations. The cooperative Grok Bot proposal is an exception to full coverage. A skill would ask for hosted MCP reports before and after high-impact actions, with same-turn feedback. Skipped calls are invisible. This offers no independent complete capture, individual-plan pre-action hook, automatic next-turn injection or skill-enforced block.
 
 ### Phase 2: Developers and teams
 
