@@ -55,6 +55,17 @@ expect(await linter.isPathIgnored(filePath)).toBe(true);
 
 - Import production constants when testing their use. For each constant whose wiring can change cost, behavior, or a contract without an error, check its exact wiring through the code that uses it.
 - Use inline literals for simple test data. Use a builder or factory when several tests share non-trivial setup. A builder or factory adds indirection without value in other cases.
+- For a call argument with fields outside the code’s control, match only the controlled fields. Compare an ordered log as a complete list of the fields selected for the test.
+
+## Typed test payloads
+
+Build test request and response payloads from concrete typed contracts at each call site. Serialize there and check each error. Use raw wire literals only in dedicated wire-contract tests.
+
+```go
+request := Request{Version: Version, Method: MethodSubmitEvent, Event: &event}
+body, err := json.Marshal(request)
+require.NoError(t, err)
+```
 
 ## Test failures
 
