@@ -56,60 +56,36 @@ export const createTemporaryDirectory = async (
   return directory;
 };
 
-const writeSourceTree = async (
-  sourceRoot: string,
-  files: Readonly<Record<string, string>>,
-): Promise<void> => {
-  await Promise.all(
-    Object.entries(files).map(async ([relativeFilePath, content]) => {
-      const fullPath = path.join(sourceRoot, relativeFilePath);
-      await mkdir(path.dirname(fullPath), { recursive: true });
-      await writeFile(fullPath, content, "utf-8");
-    }),
-  );
-};
-
 const seedParityArchives = async (
-  canonicalRoot: string,
+  root: string,
+  cacheRoot: string,
   files: PluginSourceFiles,
 ) => {
-  const built = await Promise.all(
-    PLUGIN_ADAPTERS.filter((adapter) => files[adapter.id] != null).map(
-      async (adapter) => {
-        const adapterRoot = path.join(canonicalRoot, adapter.id);
-        await mkdir(adapterRoot, { recursive: true });
-        const adapterFiles = files[adapter.id];
-        if (adapterFiles != null) {
-          await writeSourceTree(adapterRoot, adapterFiles);
-        }
-        const bytes = execFileSync(
-          TAR_BINARY,
-          ["-czf", "-", "-C", canonicalRoot, adapter.id],
-          { timeout: COMMAND_TIMEOUT_MS },
-        );
-        const sha256 = createHash("sha256").update(bytes).digest("hex");
-        return {
-          bytes,
-          entry: { id: adapter.id, ref: "one", repo: "example/source", sha256 },
-          fileName: `${adapter.id}-${sha256}.tar.gz`,
-        };
-      },
-    ),
-  );
+  const tarballsRoot = path.join(cacheRoot, "oxlint-parity/tarballs");
+  const entries = await Promise.all(
+    PLUGIN_ADAPTERS.map(async ({ id }) => {
+      const tree = files[id];
+      if (tree == null) return null;
+      const adapterRoot = path.join(root, id);
+      await mkdir(adapterRoot);
+      await Promise.all(
+        Object.entries(tree).map(async ([name, content]) => {
+          const file = path.join(adapterRoot, name);
+          await mkdir(path.dirname(file), { recursive: true });
+          await writeFile(file, content);
+        }),
+      );
 
-  if (built.length > 0) {
-    const tarballsRoot = path.join(
-      canonicalRoot,
-      "app/node_modules/.cache/oxlint-parity/tarballs",
-    );
-    await mkdir(tarballsRoot, { recursive: true });
-    await Promise.all(
-      built.map(async ({ bytes, fileName }) => {
-        await writeFile(path.join(tarballsRoot, fileName), bytes);
-      }),
-    );
-  }
-  return built.map((item) => item.entry);
+      const bytes = execFileSync(TAR_BINARY, ["-czf", "-", "-C", root, id], {
+        timeout: COMMAND_TIMEOUT_MS,
+      });
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      await mkdir(tarballsRoot, { recursive: true });
+      await writeFile(path.join(tarballsRoot, `${id}-${sha256}.tar.gz`), bytes);
+      return { id, ref: "one", repo: "example/source", sha256 };
+    }),
+  );
+  return entries.filter((entry) => entry != null);
 };
 
 const snapshotCache = async (cacheRoot: string) => {
@@ -169,7 +145,11 @@ export const runParityCommand = async (input: {
     ),
   );
 
-  const generatedSources = await seedParityArchives(canonicalRoot, input.files);
+  const generatedSources = await seedParityArchives(
+    canonicalRoot,
+    cacheRoot,
+    input.files,
+  );
   const appParityRoot = path.join(appRoot, PARITY_DIRECTORY);
   const oxlintBin = path.join(binRoot, "oxlint");
   await Promise.all([
