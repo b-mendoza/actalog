@@ -98,7 +98,7 @@ Actalog targets validation before action, plus a readable, cross-vendor log with
 
 ## Interview plan
 
-Interviews do not gate build work. Build a small, scoped, useful product that works. Then approach people with that product and do the interviews in this plan. The first ACT-6 experimental users are individuals using CLI harnesses, ADEs, and AI assistants. The startup segment remains the commercial hypothesis, not the ACT-6 experimental audience.
+Interviews do not gate development. Approach participants with a working product. Start the ACT-6 experiment with individuals who use CLI harnesses, ADEs and AI assistants. This sample does not restrict who can connect. The team interviews test the startup market hypothesis.
 
 Developers expect near-free tools. Pricing remains open. Use interviews to test price and answer one question: which single paying segment should Actalog serve first? These segments are hypotheses, in the proposed order:
 
