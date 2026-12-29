@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import {
-  chmod,
   cp,
   mkdir,
   mkdtemp,
@@ -54,20 +53,6 @@ export const createTemporaryDirectory = async (
   const directory = await realpath(created);
   onCleanup(async () => rm(directory, { force: true, recursive: true }));
   return directory;
-};
-
-export const createOxlintLauncher = async (
-  script: string,
-  onCleanup: OnCleanup,
-): Promise<string> => {
-  const directory = await createTemporaryDirectory(
-    "oxlint-parity-bin-",
-    onCleanup,
-  );
-  const launcherPath = path.join(directory, "oxlint");
-  await writeFile(launcherPath, script, "utf-8");
-  await chmod(launcherPath, EXECUTABLE_MODE);
-  return launcherPath;
 };
 
 const writeSourceTree = async (
@@ -235,6 +220,7 @@ export const runParityCommand = async (input: {
     input.files,
   );
   const appParityRoot = path.join(appRoot, PARITY_DIRECTORY);
+  const oxlintBin = path.join(binRoot, "oxlint");
   await Promise.all([
     writeJsonFile(
       path.join(appParityRoot, "sources.json"),
@@ -245,18 +231,13 @@ export const runParityCommand = async (input: {
       input.accepted,
     ),
     writeJsonFile(path.join(appRoot, ".oxlintrc.json"), input.config),
-  ]);
-
-  const oxlintTarget =
-    input.oxlintLauncher == null
-      ? path.join(FRONTEND_BIN_DIRECTORY, "oxlint")
-      : await createOxlintLauncher(input.oxlintLauncher, input.onCleanup);
-  await Promise.all([
     symlink(
       path.join(FRONTEND_BIN_DIRECTORY, "tsrs-lint"),
       path.join(binRoot, "tsrs-lint"),
     ),
-    symlink(oxlintTarget, path.join(binRoot, "oxlint")),
+    input.oxlintLauncher == null
+      ? symlink(path.join(FRONTEND_BIN_DIRECTORY, "oxlint"), oxlintBin)
+      : writeFile(oxlintBin, input.oxlintLauncher, { mode: EXECUTABLE_MODE }),
   ]);
 
   const child = spawn(
