@@ -47,11 +47,11 @@ Allow a suppression only when an external API boundary forces it. Follow [failed
 - Compare the full ordered log-record list with `require.Equal`. This rejects extra records and changes in record order. Capture only the fields that the test checks.
 - Test endpoint responses through the real handler. Keep each endpoint and its payload type explicit instead of selecting them with an enum or boolean. Helper-only tests do not cover endpoint wiring.
 - Inject a short timeout and coordinate goroutines with channels. Use deadlines to detect a stuck test, not to prove that work finishes at a particular speed. Machine load must not decide correctness.
-- Test one invalid input at a time and assert public results and effects. Do not assert struct field counts or names. Validation order and struct layout are not public contracts.
+- Assert public results and effects, not validation order, struct field counts or names. Layout is not a public contract.
 
 ## Telemetry wiring
 
-- Keep only `main()` in `main.go`. Write the telemetry factory inline at the `newTelemetry` field. Lint permits the telemetry import in `main.go`, so lint cannot reject a function that is added to this file.
+- Keep only `main()` in `main.go`. Its telemetry import exemption would cover any other function added there.
 
 Write the factory at the field in `main()`:
 
