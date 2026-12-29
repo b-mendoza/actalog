@@ -154,7 +154,6 @@ type SessionLink struct {
 	ParentRecordID RecordID `json:"parent_record_id"`
 }
 
-// Action marks the phase of one tool call.
 type Action struct {
 	Phase ActionPhase `json:"phase"`
 }
@@ -221,7 +220,6 @@ type DurableResult struct {
 	Issued *IssuedResult `json:"issued"`
 }
 
-// Record is the stored view of an event.
 type Record struct {
 	Event      Event     `json:"event"`
 	RecordedAt time.Time `json:"recorded_at"`
@@ -251,7 +249,6 @@ type Feedback struct {
 	Text    string        `json:"text"`
 }
 
-// Gap states why capture did not complete and what the caller can do next.
 type Gap struct {
 	Reason GapReason `json:"reason"`
 	Remedy Remedy    `json:"remedy"`

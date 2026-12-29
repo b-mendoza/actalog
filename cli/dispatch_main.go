@@ -70,7 +70,6 @@ func dispatch(ctx context.Context, args []string, output io.Writer, dependencies
 	return 0
 }
 
-// runHealth constructs clients and closes telemetry after the HTTP server stops.
 func runHealth(ctx context.Context, logger *slog.Logger, dependencies startupDependencies) error {
 	cfg, err := config.LoadHealth()
 	var runtime healthRuntime
@@ -176,7 +175,6 @@ func runCommand(ctx context.Context, dataDir string, args []string) recovery.Res
 	if err := flags.Parse(args); err != nil {
 		return usageResult()
 	}
-	// Case labels are <command>/<id count> signatures.
 	switch fmt.Sprintf("%s/%d", command, flags.NArg()) {
 	case "snapshot/0":
 		return snapshot.Snapshot(ctx, target, dataDir)

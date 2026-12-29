@@ -25,7 +25,6 @@ type record struct {
 	Database string `json:"database"`
 }
 
-// Snapshot creates a retained database copy and a local record.
 func Snapshot(ctx context.Context, targetURL string, storeDir string) recovery.Result {
 	result := recovery.New("pg.snapshot")
 	destination, err := parseTarget(targetURL)

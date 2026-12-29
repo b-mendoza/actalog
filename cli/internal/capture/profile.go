@@ -47,7 +47,6 @@ func newCallBudget(start time.Time, callerDeadline time.Time, waits time.Duratio
 	return CallBudget{deadline: deadline, waits: waits}
 }
 
-// Deadline is the absolute end of every wait in this call.
 func (b CallBudget) Deadline() time.Time {
 	return b.deadline
 }
@@ -62,7 +61,6 @@ func (b CallBudget) ReadinessDeadline(now time.Time, event Event) time.Time {
 	return b.within(now.Add(profileWait(b.waits, ControlReadinessWait)))
 }
 
-// FeedbackDeadline returns the end of a feedback read that starts at now.
 func (b CallBudget) FeedbackDeadline(now time.Time) time.Time {
 	return b.within(now.Add(profileWait(b.waits, FeedbackWait)))
 }
