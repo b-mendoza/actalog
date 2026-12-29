@@ -24,14 +24,14 @@ The judges run in the hosted system. A judge that uses the user's own Claude Cod
 - Undo is the safety net. Recover if something still fails.
 - Actalog provides validation as a service to agents already in use. It fills gaps in their checks against the delegated task. It does not require a new frontier model. This work happens after launch. It is not model training or pre-launch testing.
 - Playgrounds, environments, and sandboxes are internal fidelity tools. A sandbox can support validation by running a destructive or irreversible task in a controlled way.
-- Actalog builds controls that are specific to payments. Payment providers have their own checks. Actalog does not depend on those checks. Stripe Link Agent Wallet asks the customer to approve a spend request before the agent gets a payment credential. Source: https://docs.stripe.com/agentic-commerce/agents/link-agent-wallet/use-link-wallet-pay-online
+- Actalog builds controls that are specific to payments. Payment providers have their own checks. Actalog does not depend on those checks.
 
 ## Open source boundary
 
 - Build first and publish source later, not at the first release. Later publication includes the thin hook, relay, MCP server, redaction, identity and permissions layer, records, reports, signed log specification, and verifier.
 - These parts remain closed source: undo, extensions and their interface contract, Actalog-built integrations outside the parts listed above, and the engine that runs and manages them.
 - Only Actalog builds extensions.
-- Reason for the open parts: open trust layers help people trust Actalog. Competitors such as Keycard and Agent Fabriq already exist. A closed version of these layers adds no value. Open layers let companies and individuals build on Actalog instead of paying for a competitor service.
+- Reason for the open parts: open trust layers help people trust Actalog. Open layers let companies and individuals build on Actalog.
 - Reason for the closed parts: open extensions and the other closed integrations give other people what they need to build a replacement. Those tested integrations are the hard part.
 
 The source boundary is decided. The license is not.
@@ -53,7 +53,7 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 - Do not write that Actalog has no code. Do not write that undo works before it works.
 - Do not write that human approval gates are the main control.
 - Do not present playgrounds, environments, or sandboxes as the sold headline.
-- Do not write "nobody does undo". Name Rubrik and the open source and source-available tools in [Alternatives](#alternatives).
+- Do not claim that nobody else offers undo.
 - Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
 - Sign outreach with "Bryan" only. Write "teams", not "small teams".
 - Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
@@ -74,19 +74,6 @@ Out of scope for the first release:
 
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, and Windows.
-
-## Alternatives
-
-- [Rubrik Agent Cloud](https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code) includes Agent Rewind for Claude Code and Cowork. It offers one-click repository recovery and organization recovery. The sources checked did not describe external database or SaaS recovery.
-- [Keycard for Coding Agents](https://www.keycard.ai/blog/announcing-keycard-for-coding-agents/) checks each tool call against policy. It uses step-up authorization at policy thresholds. The sources checked showed no rollback.
-- [moholo-founder/agent-rewind](https://github.com/moholo-founder/agent-rewind) is an MCP interception proxy under Business Source License 1.1. Everyone can use it for non-production work. Production use outside the Additional Use Grant needs a commercial license.
-- [PHclaw/agent-rewind](https://github.com/PHclaw/agent-rewind) has an MIT license label. It is a git snapshot CLI, not an MCP proxy.
-- Other examples are belay-mcp, chronomcp, and agentsgate. Their adoption is unverified. They were listed on Oct 29, 2026 and have not been checked again.
-
-Actalog targets validation before action, plus a readable, cross-vendor log with the state before each action, for teams that Rubrik does not serve. This market gap is a hypothesis. The [interview plan](#interview-plan) tests it.
-
-- Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files.
-- Tilde.run could expand beyond its sandbox.
 
 ## Interview plan
 
