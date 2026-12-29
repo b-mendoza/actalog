@@ -4,7 +4,7 @@
 
 TanStack Start uses file-based routes. The index route renders `/` on each request. Its loader calls `getLandingPageData()` through a GET server function. The result contains the contact URL, privacy email, and public site origin. The landing does not request the backend health query.
 
-The router creates the tRPC client and query context. It mounts `TRPCProvider` and connects TanStack Query to server rendering through `setupRouterSsrQueryIntegration`.
+The router creates the tRPC client and query context. It mounts `TRPCProvider` and connects TanStack Query to server rendering through `setupRouterSsrQueryIntegration`. Server rendering creates a `QueryClient` per request. The browser reuses one across suspended renders.
 
 The root route supplies the document shell, head links, and not-found component. Its loader calls `getPostHogBrowserConfig()` through a GET server function. `RootComponent` mounts `PostHogProvider` when the loader returns a configuration. The provider owns SDK initialization. Explicit landing events use the same `posthog-js` singleton. See [analytics events and privacy](landing-analytics.md).
 
@@ -14,13 +14,13 @@ The root shows the TanStack Query and Router development panels only in developm
 
 The `.server` module suffix marks server-only code. Other modules can enter the browser bundle, even when they contain a server callback. `getAppBindings()` uses `createServerOnlyFn` because its module lacks that suffix.
 
-`appBindingsMiddleware` validates the environment before downstream code runs. It stores the parsed environment and health client in request-scoped `AsyncLocalStorage`. `getAppBindings()` reads that store. The Ky client uses the validated backend URL.
+CSRF middleware runs before `appBindingsMiddleware` for all server functions and all methods except GET, HEAD and OPTIONS on other routes. The bindings middleware validates the environment and creates the health client with the validated backend URL. It stores both in request-scoped `AsyncLocalStorage`, which `getAppBindings()` reads.
 
 The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Production and test require a PostHog project token. Development has no PostHog configuration, so the root does not mount the provider. The schema checks the required URL schemes and email format. It normalizes the public site URL to its origin.
 
 The root tRPC router registers only `products`. Its `getMessage` procedure requests relative `/api/health` through `httpClient`. It passes the request signal and validates the success body with Zod. Every outbound failure becomes a safe `BAD_GATEWAY` error.
 
-`requestEarlyAccess` calls a public POST server function. Its handler reads the validated endpoint from request bindings and passes it to `saveEarlyAccess`. Both lazy-loaded forms use React Hook Form with shared Zod schemas. The server store reuses those schemas and adds the empty-honeypot constraint. It rejects invalid input before making the sink request. The stored row omits the honeypot. Network and non-success HTTP responses return distinct failure results.
+`requestEarlyAccess` calls a public POST server function. Its handler reads the validated endpoint from request bindings and passes it to `saveEarlyAccess`. Both lazy-loaded forms use React Hook Form with shared Zod schemas. The shared `earlyAccessInputSchema` extends the form schemas with an empty-honeypot check. The server store validates against that schema. It rejects invalid input before making the sink request. The stored row omits the honeypot. Network and non-success HTTP responses return distinct failure results.
 
 During a save and after success, form fields stay `readOnly` and the submit control stays `aria-disabled`. Failed saves allow a retry. Completion moves focus to the status output. Each form gives the configured privacy email as the contact for removal requests.
 
