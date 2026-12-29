@@ -359,12 +359,12 @@ Register each custom rule in the plugin. Enable it in the topic module that owns
 
 ```ts
 {
-  files: ["src/**/*.server.{ts,tsx}"],
+  files: ["src/**/*.server.{ts,tsx}", "src/routes/api/**/*.{ts,tsx}"],
   rules: { "actalog/require-fetch-body-handling": "error" },
 }
 ```
 
-Add a positive fixture and a negative fixture for each custom rule. If the rule reports every file in its scope, test accepted and rejected paths with the real configuration instead. Record the exact messages in source order. Give the failing binding or source and the exact repair API or import path in each message.
+Add positive and negative fixtures for each custom rule. If every file in scope reports, test accepted and rejected paths with the real configuration instead. Record exact messages in source order. Apply [custom lint messages](../../docs/conventions.md#custom-lint-messages) and identify the failing binding or source and the repair API or import path.
 
 Name the `create` parameter `context`. The `actalog/require-rule-contract` rule checks `context.report` for inline messages. It does not check calls on other bindings:
 
@@ -378,18 +378,14 @@ create(context) {
 }
 ```
 
-Identify an external API member by its declaration in the module export, not by a compatible type. This keeps inherited and mapped members distinct from unrelated methods with the same name. Keep the syntax result when type information is absent or inconclusive. To filter syntax reports, skip a report only for `"no-match"`:
+Identify an external API member by its declaration in the module export, not by a compatible type. This keeps inherited and mapped members distinct from unrelated methods with the same name. Keep the syntax result when type information is absent or inconclusive. To filter syntax reports on a narrowed member expression `callee`, skip a report only for `"no-match"`:
 
 ```ts
-const member = matchMemberFromModule(node.callee, context, {
-  moduleName: "@playwright/test",
-  exportNames: ["BrowserContext", "Page"],
-});
-if (member === "no-match") return;
+if (matchMemberFromModule(callee, context, QUERY_CLIENT) === "no-match") return;
 context.report({ node, messageId: "policy" });
 ```
 
-To extend a syntax check, add reports only for `"match"`:
+To extend a syntax check on a narrowed member expression `callee`, add reports only for `"match"`:
 
 ```ts
 const isKyJson =
@@ -401,24 +397,10 @@ const isKyJson =
 if (!isKyJson) return;
 ```
 
-Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive.
+When a compatible shape suffices, check assignability to the global type, not a local namesake. After narrowing `node.callee` to a member expression, use `canBeRequest` to keep reports when type information is missing or inconclusive:
 
 ```ts
-const services = ESLintUtils.getParserServices(context, true);
-if (services.program == null) return true;
-const checker = services.program.getTypeChecker();
-const symbol = checker.resolveName(
-  "Request",
-  undefined,
-  ts.SymbolFlags.Type,
-  false,
-);
-if (symbol == null) return true;
-const target = checker.getDeclaredTypeOfSymbol(symbol);
-return constituentsOf(services.getTypeAtLocation(node)).some(
-  (part) =>
-    isInconclusiveType(part) || checker.isTypeAssignableTo(part, target),
-);
+if (!canBeRequest(node.callee.object, context)) return;
 ```
 
 Resolve a member key before you compare it. Use `getMemberName` to read a static name or a computed key with a single string literal type. Do not use the name of the variable that contains the key:
@@ -431,17 +413,15 @@ if (name !== "waitForTimeout") return;
 Use `doesReferToModuleExport` for a reference that can come from a direct import, a local `const` alias, or a re-export. Do not match by spelling. The helper checks direct imports without type information. The type check resolves re-exports, but it does not follow wrappers:
 
 ```ts
-const isBindingsGetter = doesReferToModuleExport(callee, context, {
-  moduleName: "#/shared/middlewares/app-bindings/app-bindings.mod",
-  exportName: "getAppBindings",
-});
+const SETUP_SERVER = { moduleName: "msw/node", exportName: "setupServer" };
+const isSetup = doesReferToModuleExport(node.callee, context, SETUP_SERVER);
 ```
 
 Compare type identity when a value must have the exact type of a module export. Accept object members and typed bindings with that type. Reject a compatible shape alone. Return `false` if type information is missing or inconclusive.
 
 ```ts
-const services = ESLintUtils.getParserServices(context, true);
-if (services.program == null) return false;
+const services = getTypeServices(context);
+if (services == null) return false;
 const exported = getExportSymbol(context, services.program, {
   moduleName: "@tanstack/react-query",
   exportName: "QueryClientProvider",
