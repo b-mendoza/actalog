@@ -5,6 +5,10 @@
       "description": "Documentation model and general practices for the repository."
     },
     {
+      "path": "docs/conventions.md",
+      "description": "Shared conventions and review criteria."
+    },
+    {
       "path": "docs/agent/code-design.md",
       "description": "General practices for code design."
     },
@@ -14,7 +18,7 @@
     },
     {
       "path": "docs/agent/workflow.md",
-      "description": "General practices for simplicity, task scope, and review."
+      "description": "Scope, review and documentation maintenance."
     },
     {
       "path": "docs/agent/verification.md",
@@ -22,15 +26,11 @@
     },
     {
       "path": "cli/AGENTS.md",
-      "description": "General backend practices for runtime limits and code design."
+      "description": "Entry point and documentation routes."
     },
     {
       "path": "frontend/AGENTS.md",
       "description": "General frontend practices for runtime limits and checks."
-    },
-    {
-      "path": "frontend/docs/agent/code-conventions.md",
-      "description": "General frontend practices for dependencies, resources, and checks."
     },
     {
       "path": "frontend/docs/conventions.md",
