@@ -8,18 +8,7 @@ Proposed commands in this document are design examples, not a list of current co
 
 ## Interception
 
-The MCP proxy and CLI shim feed the same policy engine, snapshot manager, and log. A destructive SQL statement gets the same treatment through MCP or `psql`. The [MVP scope](product-decisions.md#build-order) defines the supported harnesses.
-
-The proxy runs as an MCP server in front of the configured target MCP servers. The harness talks only to the proxy. For each tool call, the host:
-
-1. Classifies the target system, operation, resource, and whether the action is destructive or irreversible.
-2. Evaluates the policy.
-3. Validates each action against the delegated task. Judges its risk and likelihood of success or failure under the [policy rules](#policy).
-4. Takes a snapshot, executes, queues for approval, or denies the action according to the final outcome.
-5. Appends the result and [validation evidence](#signed-log) to the session log.
-6. Forwards the response to the agent.
-
-`actalog run -- <harness> [args]` starts a session and launches the harness. Before launch, it creates the session identity. It registers available harness hooks for shell commands before execution. It wraps the shell environment so `rm`, `git`, `psql`, and cloud CLI commands pass through policy evaluation. It injects the MCP proxy configuration.
+The [first release](product-decisions.md#first-release) uses the [harness adapter interface](adr/0006-harness-adapters.md). ACT-6 captures events, correlates them and provides feedback for a pending event. It does not judge the action. ACT-8 owns classification, qualification, policy evaluation and validation against the delegated task. The host applies the [policy](#policy), takes a required snapshot before execution and records the outcome and [validation evidence](#signed-log). These are design goals, not current relay behavior.
 
 ## Pre-action snapshots
 
@@ -45,7 +34,7 @@ Take each snapshot immediately before the action. Limit it to the state that the
 
 ### What cannot be snapshotted
 
-Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply [host validation](#policy) and the [MVP adapter exclusions](product-decisions.md#first-release).
+Payments, sent Slack or email messages, and arbitrary external API side effects cannot be reversed. Classify them as irreversible. Apply [host validation](#policy) and the [first-release adapter exclusions](product-decisions.md#first-release).
 
 ## Settings hierarchy
 
