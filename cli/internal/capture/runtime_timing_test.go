@@ -53,7 +53,7 @@ func TestColdStartMeasurements(t *testing.T) {
 	//nolint:gosec // The template path comes from this test's private real store.
 	templateBytes, err := os.ReadFile(templatePath)
 	require.NoError(t, err)
-	//nolint:usetesting // The task requires persistent raw timing evidence outside automatic test cleanup.
+	//nolint:usetesting // Keep raw timing evidence on disk after the test returns for inspection.
 	output, err := os.CreateTemp("", "act6-de-timing-*.jsonl")
 	require.NoError(t, err)
 	t.Logf("raw timing evidence: %s", output.Name())

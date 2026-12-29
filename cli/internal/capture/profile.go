@@ -2,9 +2,7 @@ package capture
 
 import "time"
 
-// The user approved these limits on 2026-11-09 as part of the 20-row resource
-// profile in docs/capture-contract.md. This file holds only the rows that the
-// wire contract enforces.
+// These are the wire limits from the resource profile in docs/capture-contract.md.
 const (
 	// FramePrefixBytes is the size of the big-endian body length that starts each frame.
 	FramePrefixBytes = 4

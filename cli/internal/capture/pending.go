@@ -102,8 +102,8 @@ func (s *Store) Replay(id EventID) SubmitResult {
 	return result
 }
 
-// Pending returns detached, sanitized records in a stable order. The future
-// owner chooses causal replay order; this list does not infer it from timestamps.
+// Pending returns detached, sanitized records in a stable order. The relay
+// chooses causal replay order. This list does not infer it from timestamps.
 func (s *Store) Pending() ([]Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
