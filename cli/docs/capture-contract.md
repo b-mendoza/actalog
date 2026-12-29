@@ -370,14 +370,14 @@ The repository has no version of its own, so the commit is the version for this 
 These capture fields have no OpenTelemetry name in the files read: `id`, `type` other than `action`, `parent_event_id`, `parent_call_id`, `surface`, `timestamp`, `task_id`, `binding_id`, `feedback_id`, `session.key` from bootstrap, `session.record_id`, `session.native_run_id`, `session.native_chat_id`, `data.class`, `data.consents`, `data.redactions`, `task.trigger`, `task.instructions`, `link`, `late`, the outcomes, and the gaps.
 
 - `session.agent_id` has no exact name. `gen_ai.agent.id` names a provider-assigned hosted agent resource. The registry says it is not recommended for transient in-memory instance IDs. `gen_ai.agent.name` must have low cardinality.
-- `content.prompt` has no exact name. `gen_ai.input.messages` and `gen_ai.system_instructions` exist in the registry, but capture holds one text value, not structured messages. This step did not read their definitions.
-- `surface` has no name. `gen_ai.provider.name` names a model provider, not the agent harness. This step did not read its definition.
+- `content.prompt` has no exact name. `gen_ai.input.messages` and `gen_ai.system_instructions` exist in the registry, but capture holds one text value, not structured messages. The cited review did not cover their definitions.
+- `surface` has no name. `gen_ai.provider.name` names a model provider, not the agent harness. The cited review did not cover its definition.
 - OpenTelemetry uses trace and span parents. Capture parent links are explicit IDs.
 - Capture has no error class field, so `error.type` has no source.
 
 ### Stability limits
 
-The GenAI conventions have status Development. Every GenAI attribute used above has the Development marker in the registry file. Names can change. The conventions page at `opentelemetry.io` now points to a different repository. This mapping gives no promise of a stable external schema. `error.type`, which this contract does not map, is marked Stable in the core conventions. Keep the code that uses the OpenTelemetry SDK unchanged when you adapt the mapping to a breaking change in the GenAI semantic conventions.
+At the cited revision, the mapped GenAI attributes were marked Development. Their names can change. This mapping does not promise a stable external schema. The unmapped `error.type` was marked Stable in the core conventions.
 
 ## Known limits
 
