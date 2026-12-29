@@ -12,9 +12,9 @@ The root shows the TanStack Query and Router development panels only in developm
 
 ## Server boundaries
 
-The `.server` module suffix marks server-only code. Other modules can enter the browser bundle, even when they contain a server callback. `getAppBindings()` uses `createServerOnlyFn` because its module lacks that suffix.
+[Request isolation](adr/0001-request-bindings.md) separates request dependencies from browser code. `getAppBindings()` uses `createServerOnlyFn` because its module lacks the `.server` suffix.
 
-CSRF middleware runs before `appBindingsMiddleware` for all server functions and all methods except GET, HEAD and OPTIONS on other routes. The bindings middleware validates the environment and creates the health client with the validated backend URL. It stores both in request-scoped `AsyncLocalStorage`, which `getAppBindings()` reads.
+CSRF middleware runs before `appBindingsMiddleware` for all server functions and all methods except GET, HEAD and OPTIONS on other routes. The bindings middleware validates the environment and creates the health client with the validated backend URL.
 
 The [environment schema](../src/shared/config/env/environment.mod.server.ts) is a discriminated union on `NODE_ENV`. It owns the rules and error messages. Production and test require a PostHog project token. Development has no PostHog configuration, so the root does not mount the provider. The schema checks the required URL schemes and email format. It normalizes the public site URL to its origin.
 
