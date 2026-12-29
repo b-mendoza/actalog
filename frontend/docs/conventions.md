@@ -256,22 +256,7 @@ BACKEND_URL: http://backend.invalid:8080
 
 ## Components and functions
 
-Use an Effect only to keep a component in sync with an external system, such as a browser API or an analytics client. Calculate derived values during render.
-Name each Effect hook for the work that it keeps in sync.
-
-```ts
-const useWindowResize = () => {
-  useEffect(() => {
-    const onResize = () => {
-      setWidth(window.innerWidth);
-    };
-    window.addEventListener("resize", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-};
-```
+Use Effects for external synchronization, not derived values. The custom hook must identify the external work, such as `useWindowResize` for a window resize listener.
 
 Keep anonymous callbacks inline when you pass or store them.
 
@@ -280,6 +265,8 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
   getLandingPageData(),
 );
 ```
+
+Fixed JSX can supply [fixed data](../../docs/conventions.md#fixed-data-in-functions). Use a named module constant as a prop or parameter default only for actual overrides. For example, `const FALLBACK_HEAD = { meta: LANDING_STATIC_META };` needs no factory. Clients are dependencies, not fixed data. See [Route data](#route-data).
 
 ## File names
 
