@@ -1,14 +1,14 @@
 # Capture contract
 
-This file defines the provisional wire and record contract of the local capture relay. The version is `capture-draft-1`. It is not a released v1. The package `internal/capture` implements the contract. The code is the source of truth. Change this file, the `Version` constant, and the files in `internal/capture/testdata` in the same change.
+`internal/capture` implements `capture-draft-1`. Its durable records describe local storage outcomes, not [hosted record availability](../../docs/nfr/requirements.md#record-authority). See [Version and conformance](#version-and-conformance) before changing the contract.
 
-Steps B and C define the contract and the owner-only bbolt record store. The D/E runtime adds private Unix transport, lazy launch, bounded admission, pending replay, and internal lifecycle operations. It sends nothing off the machine. It constructs no health service or telemetry exporter. Public lifecycle commands remain out of scope.
+The current relay uses an owner-only bbolt store, private Unix transport, lazy launch, bounded admission, pending replay and internal lifecycle operations. It sends nothing off the machine and starts no health service or telemetry exporter. Public lifecycle commands are out of scope. [SQLite](adr/0006-sqlite-outbox.md) is planned.
 
 ## Approved resource profile
 
 The user approved this profile on 2026-11-09. All waits of one call share one absolute deadline. A normal action never waits for relay readiness.
 
-| #   | Limit                              | Approved value               | Enforced in this step                                                                                                                           |
+| #   | Limit                              | Approved value               | Enforcement                                                                                                                                     |
 | --- | ---------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Caller wait                        | 500 ms                       | `CallerWait`, `NewCallBudget`                                                                                                                   |
 | 2   | Control readiness and startup wait | 350 ms, one shared allowance | `ControlReadinessWait`, `CallBudget.ReadinessDeadline`                                                                                          |
@@ -217,11 +217,10 @@ Wire errors use fixed `WireError` values. Storage errors use fixed `StoreError` 
 
 ## Design choices
 
-The implementer owns these reversible choices.
+The implementer owns these reversible choices:
 
 - **Length-prefixed JSON.** The prefix gives a bounded read before allocation. JSON keeps the wire readable and uses the Go standard library.
-- **Pre-checks before `encoding/json`.** The standard decoder keeps the last repeated key, matches keys without case, and accepts `null` for a plain field. Pre-checks reject these cases. The `encoding/json/v2` package in the installed Go 1.27.3 source needs the `goexperiment.jsonv2` build tag, so the contract does not use it.
-- **One package, files by responsibility.** `contract.go` holds the types. `codec.go` holds framing and decoding. `validate.go` holds the variant rules. `profile.go` holds the approved limits and `CallBudget`.
+- **Strict decoding.** Before `encoding/json` fills the value, reject repeated keys, incorrect key case and `null` on required fields.
 - **Relay-issued identifiers.** Only the relay issues task IDs, binding IDs, bootstrap keys, and session-record IDs. This keeps one authority.
 - **Strict variants.** Each event type has one shape, so a client cannot send an event that two relay versions read differently.
 - **UTC times and lowercase UUIDs.** One text form per value removes equal-value ambiguity.
@@ -230,15 +229,15 @@ The implementer owns these reversible choices.
 
 ### Owner-only storage
 
-`OpenStore` opens a separate capture database in an existing private directory. The directory needs mode `0700`. The database needs mode `0600`, the current UID, and one hard link. The final database component cannot be a symlink or a special file. The D/E owner checks ancestor paths and inherited ownership before this call. It retains ownership through open, recovery, all operations, and close. Hooks must not call this storage API.
+`OpenStore` opens a separate capture database in an existing private directory. The directory needs mode `0700`. The database needs mode `0600`, the current UID, and one hard link. The final database component cannot be a symlink or a special file. The owner checks ancestor paths and inherited ownership before this call. It retains ownership through open, recovery, all operations, and close. Hooks must not call this storage API.
 
-The store uses bbolt v1.5.0 with synchronous commits. This version supplies the native `MaxSize` file limit that v1.4.3 lacked. The step A prototype and its recorded measurements used v1.4.3. Its source and evidence are unchanged. `Submit` changes the record, immutable retry identity, issued identifiers, binding, accepted-call index, and lifecycle state in one transaction. A failed transaction publishes none of those changes. A successful response follows the bbolt commit and any required privacy rewrite. A persistence failure returns `unknown`, without usable issued IDs. The instance refuses further access until reopen. Errors contain no payload or storage path.
+The store uses bbolt with synchronous commits and a native `MaxSize` limit. `Submit` changes the record, immutable retry identity, issued identifiers, binding, accepted-call index, and lifecycle state in one transaction. A failed transaction publishes none of those changes. A successful response follows the bbolt commit and any required privacy rewrite. A persistence failure returns `unknown`, without usable issued IDs. The instance refuses further access until reopen. Errors contain no payload or storage path.
 
 All store methods are synchronous. One mutex serializes readers, writers, and privacy replacement. No store method creates a goroutine. The relay bounds admission outside this API. A client deadline closes its socket but does not release the queued or active persistence reservation. The store does not claim that cancellation stops file I/O or that a mutex bounds waiting callers.
 
 Separate buckets hold records, immutable retry identities, pending requests, sessions, cooperative names, tasks, bindings, active-binding links, accepted calls, and session-record ownership. The metadata bucket holds consent, the privacy-rewrite marker, the internal schema, and exact counters. A normal `Submit` reads only its two metadata keys and the entities needed by that event. It writes only changed keys in one bbolt transaction. It does not decode or rewrite unrelated history. Active-binding and session-record indexes replace history scans for rebinding and linked lifecycle events. Pending count and byte limits use transaction counters, not a full pending scan.
 
-The internal storage schema is `capture-store-2`; the B wire schema remains `capture-draft-1`. An unknown existing storage layout is preserved and rejected, not initialized over existing data. This unreleased change does not add an automatic importer for the rejected single-image layout.
+The internal storage schema is `capture-store-2`; the wire schema is `capture-draft-1`. Unknown layouts are preserved and rejected, not overwritten.
 
 ### Retry identity
 
@@ -285,17 +284,17 @@ CLI activity without binding evidence uses unbound `metadata` or `failure`. It d
 
 Both request and response bodies must fit 64 KiB before a new record can commit. A valid request that would produce an oversized issued response gets a capacity gap, not an unusable durable receipt.
 
-Pending request bodies have separate 16 MiB, 4096-item, and 64 KiB per-item limits. History has an 8192-record limit, including retained retry records. There is no combined 16 MiB state-image cap. The store rejects new work with a capacity gap when an approved limit is full. It never evicts accepted work. Actual disk capacity can still fill before the record count does.
+Pending request bodies have separate 16 MiB, 4096-item, and 64 KiB per-item limits. History has an 8192-record limit, including retained retry records. The store rejects new work with a capacity gap when an approved limit is full. It never evicts accepted work. Actual disk capacity can still fill before the record count does.
 
-The database uses bbolt's hard 80 MiB file limit. There is no 44 MiB active-file cap or speculative full-image reservation. A privacy-copy file receives only the remaining part of that 80 MiB total allowance after the source file. If the copy cannot fit, privacy completion fails honestly and access stays blocked for recovery. It never returns prohibited old content to make space. This may require the owning user operation to free storage before retry. Recovery rejects files larger than 128 MiB before mapping them. Existing files are never truncated to make room.
+The database uses bbolt's hard 80 MiB file limit. A privacy-copy file receives only the remaining part of that 80 MiB total allowance after the source file. If the copy cannot fit, privacy completion fails and access stays blocked for recovery. It never returns prohibited old content to make space. This may require the owning user operation to free storage before retry. Recovery rejects files larger than 128 MiB before mapping them. Existing files are never truncated to make room.
 
-Recovery checks required buckets, metadata, counts, pending encoded-byte totals, and key structure. It does not decode every historical payload. A loaded record is validated before it can be returned or retried. The 250 ms recovery check covers these structural checks. An exceeded check refuses readiness. It is not a deadline around ordinary open, sync, rewrite, or close calls. D/E must use the approved absolute caller deadline while the single owner keeps unfinished persistence charged. The D/E runtime adds the process memory target, admission queue, connection cap, single worker, launch ownership, idle timer, and bounded final reply wait. These limits do not make ordinary file I/O cancellable. No measured sample establishes a worst-case OS memory bound.
+Recovery checks required buckets, metadata, counts, pending encoded-byte totals, and key structure. It does not decode every historical payload. A loaded record is validated before it can be returned or retried. The 250 ms recovery check covers these structural checks. An exceeded check refuses readiness. It is not a deadline around ordinary open, sync, rewrite, or close calls. The runtime uses the absolute caller deadline. The owner keeps unfinished persistence charged. The approved limits do not make file I/O cancellable or establish a worst-case OS memory bound.
 
-### C verification boundary
+### Storage verification limits
 
-The C tests use real bbolt files, interrupted transactions, process death before commit and after commit, privacy-rewrite recovery, and separate Bot processes. They check duplicate issuance, concurrent submissions, lost replies, current consent, pending replay, invalid and stale binding, original-call late completion, retirement, and retained history. A closed real file descriptor also exercises a kernel write failure.
+Storage tests use real bbolt files, interrupted transactions, process death before commit and after commit, privacy-rewrite recovery, and separate simulated Bot processes. They check duplicate issuance, concurrent submissions, lost replies, current consent, pending replay, invalid and stale binding, original-call late completion, retirement, and retained history. A closed real file descriptor also exercises a kernel write failure.
 
-Process-crash tests are not power-loss tests. A held pre-commit callback is not an actual hung-filesystem measurement. C alone does not establish transport or process ownership. The runtime tests below exercise those separate requirements.
+Process-crash tests are not power-loss tests. A held pre-commit callback is not an actual hung-filesystem measurement. Storage testing alone does not establish transport or process ownership. The runtime tests below exercise those separate requirements.
 
 ## Private runtime and ownership
 
