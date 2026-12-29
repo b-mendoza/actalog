@@ -24,9 +24,8 @@ The script builds the probe and runs as a non-root user.
 set -eu
 p=cli/scripts/sqlite-probe
 image=$(awk 'toupper($1)=="FROM"{i=2;while(i<=NF&&$i~/^--/)i++; if($i~/^golang:[^@]+@sha256:/&&!s[$i]++){n++;p=$i}} END{if(n!=1)exit 1;print p}' cli/Dockerfile)
-out=.handoffs/ACT-299/$(date -u +%Y%m%dT%H%M%SZ)
-mkdir -p "${out%/*}"
-mkdir "$out"
+mkdir -p .handoffs
+out=$(mktemp -d .handoffs/sqlite-probe.XXXXXXXX)
 volume=$(docker volume create)
 rc=0
 docker run --rm -v "$volume":/store -v "$PWD/$p":/probe:ro -v "$PWD/$out":/out \
