@@ -258,14 +258,6 @@ BACKEND_URL: http://backend.invalid:8080
 
 Use Effects for external synchronization, not derived values. The custom hook must identify the external work, such as `useWindowResize` for a window resize listener.
 
-Keep anonymous callbacks inline when you pass or store them.
-
-```ts
-const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
-  getLandingPageData(),
-);
-```
-
 Fixed JSX can supply [fixed data](../../docs/conventions.md#fixed-data-in-functions). Use a named module constant as a prop or parameter default only for actual overrides. For example, `const FALLBACK_HEAD = { meta: LANDING_STATIC_META };` needs no factory. Clients are dependencies, not fixed data. See [Route data](#route-data).
 
 ## File names
