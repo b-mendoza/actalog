@@ -75,22 +75,4 @@ Out of scope for the first release:
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, and Windows.
 
-## Interview plan
-
-Interviews do not gate build work. Build a small, scoped, useful product that works. Then approach people with that product and do the interviews in this plan. The first ACT-6 experimental users are individuals using CLI harnesses, ADEs, and AI assistants. The startup segment remains the commercial hypothesis, not the ACT-6 experimental audience.
-
-Developers expect near-free tools. Pricing remains open. Use interviews to test price and answer one question: which single paying segment should Actalog serve first? These segments are hypotheses, in the proposed order:
-
-1. Solo developers and side projects using Claude Code, Codex, or Cursor. Problem: Lost files, git history, and local databases. Proposed role: Adoption and community.
-2. Startups with 2 to 50 engineers that give agents cloud and database credentials. Problem: Deleted production data and leaked secrets. Proposed role: First paying segment.
-3. Agent platform builders, including sandboxes and agent SaaS. Problem: Their customers' agents break things and the platform takes the blame. Proposed role: Embedded API and usage-based OEM offering.
-4. Media, fintech, and regulated organizations. Problem: Irreplaceable assets and compliance audits. Proposed role: Later, high-value contracts with long sales cycles.
-
-- Interview 10 teams. Ask what the agent may do without asking. Ask what it may not do. Ask what happened the last time it failed.
-- A qualifying incident is a real incident in the last 30 days that the team fixed by hand.
-- Extra questions: did an approval or permission control apply to the action? If yes, did the agent follow the control or bypass it? Count a team when one of its qualifying incidents had no control or a bypassed control. Do not count an incident where the agent followed the control.
-- After 10 interviews, choose Kill or pivot if fewer than 3 of 10 teams had a qualifying incident. Also choose it if most teams say existing approvals or limits are enough. Otherwise, Go needs both conditions. At least 3 of 10 had a qualifying incident with no control or a bypassed control. At least 2 of 10 name a price or accept to be design partners. For any other result, choose Continue. Interview 5 more teams, then decide for all 15.
-- After 15 interviews, Go needs all three conditions. At least 5 of 15 teams had a qualifying incident with no control or a bypassed control. At least 3 of 15 name a price or accept to be design partners. No majority says existing approvals or limits are enough. Otherwise, choose Kill or pivot. Never choose Continue after 15.
-- Contact goal: 20 to 100 people, starting with 5.
-
 Technical questions stay with the [planned design](design.md#open-questions) and the [extension contract](extensions.md#open-questions).
