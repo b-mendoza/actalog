@@ -131,8 +131,6 @@ Every action has an owner. No action is recorded without the session claims. Eve
 | `session_key` | Public key of the per-session keypair            |
 | `scope`       | Policy and resources the session may use         |
 
-The [build order](product-decisions.md#build-order) defines later identity and access requirements.
-
 ## Deployment
 
 The [storage requirement](nfr/product.md#release-constraints) gives the CLI, hosted MCP server and GUI one source for agent events and audit logs. The [outbox](product-decisions.md#first-release) is a delivery queue. Remote storage for [snapshots and backups](product-decisions.md#recovery-decisions) remains open.
