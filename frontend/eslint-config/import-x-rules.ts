@@ -2,9 +2,8 @@ import { defineConfig } from "eslint/config";
 import { createNodeResolver, importX } from "eslint-plugin-import-x";
 
 export const importXRules = defineConfig(
-  // This block replaces rules removed in Love v155.
-  // Reconsider it only when published Love provides equivalent rules,
-  // supported peers, and the same rule ownership.
+  // Reconsider this block only when Love provides equivalent rules,
+  // supported peers and the same rule ownership.
   {
     plugins: {
       "import-x": importX,

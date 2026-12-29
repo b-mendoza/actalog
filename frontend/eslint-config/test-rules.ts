@@ -70,7 +70,7 @@ export const testRules = defineConfig(
       "vitest/prefer-comparison-matcher": "error",
       "vitest/prefer-equality-matcher": "error",
 
-      // Our addition: pass `import()` as the first `vi.mock` argument so TypeScript checks the module path and the factory type.
+      // Pass `import()` as the first `vi.mock` argument so TypeScript checks the module path and the factory type.
       "vitest/prefer-import-in-mock": "error",
       "vitest/prefer-to-be": "error",
       "vitest/prefer-to-contain": "error",

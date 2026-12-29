@@ -183,7 +183,7 @@ export const importRestrictionRules = defineConfig(
     rules: restrictedImports(testPaths, e2ePatterns),
   },
   {
-    // The existing script exception includes test extensions other than .ts and .tsx.
+    // The script exception includes test extensions other than .ts and .tsx.
     files: testFiles.map((glob) => ["scripts/**", glob]),
     ignores: scriptTestIgnores,
     rules: restrictedImports(testPaths, scriptPatterns),
