@@ -73,11 +73,10 @@ const seedParityArchives = async (
   canonicalRoot: string,
   files: PluginSourceFiles,
 ) => {
-  const inputsRoot = path.join(canonicalRoot, "inputs");
   const built = await Promise.all(
     PLUGIN_ADAPTERS.filter((adapter) => files[adapter.id] != null).map(
       async (adapter) => {
-        const adapterRoot = path.join(inputsRoot, adapter.id);
+        const adapterRoot = path.join(canonicalRoot, adapter.id);
         await mkdir(adapterRoot, { recursive: true });
         const adapterFiles = files[adapter.id];
         if (adapterFiles != null) {
@@ -85,7 +84,7 @@ const seedParityArchives = async (
         }
         const bytes = execFileSync(
           TAR_BINARY,
-          ["-czf", "-", "-C", inputsRoot, adapter.id],
+          ["-czf", "-", "-C", canonicalRoot, adapter.id],
           { timeout: COMMAND_TIMEOUT_MS },
         );
         const sha256 = createHash("sha256").update(bytes).digest("hex");
@@ -146,7 +145,6 @@ export const runParityCommand = async (input: {
   const binRoot = path.join(appNodeModules, ".bin");
 
   await Promise.all([
-    mkdir(path.join(canonicalRoot, "inputs"), { recursive: true }),
     mkdir(stagingRoot),
     mkdir(cacheRoot, { recursive: true }),
     mkdir(binRoot, { recursive: true }),
