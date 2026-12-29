@@ -93,7 +93,7 @@ Offer an API for sandbox and agent-SaaS vendors to embed identity, validation, a
 
 Actalog targets validation before action, plus a readable, cross-vendor log with the state before each action, for teams that Rubrik does not serve. This market gap is a hypothesis. The [interview plan](#interview-plan) tests it.
 
-- Harness vendors may cover recovery themselves. Reports of Claude Code `/rewind` and Cursor checkpoints remain unverified here. Cover external systems across vendors, rather than one harness's files.
+- [Claude Code checkpoints](https://code.claude.com/docs/en/checkpointing) track changes made by file-editing tools, not changes made only by Bash commands. They cannot undo a database command. Actalog targets external systems across vendors.
 - Tilde.run could expand beyond its sandbox.
 
 ## Interview plan
