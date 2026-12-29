@@ -10,10 +10,6 @@ The setup script installs Git hooks in the shared Git directory. This also updat
 
 Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup on Unix. [`t3.json`](../t3.json) declares worktree mode and setup. T3 Code keeps a separate copy of imported actions. Changes to `t3.json` need a matching update to those actions.
 
-## Git hooks
-
-[`lefthook.yml`](../lefthook.yml) defines the Git hook jobs. They use [`scripts/lefthook`](../scripts/lefthook) to run from the repository root. The [pre-push script](../.lefthook/pre-push/reject-merge-commits) rejects pushes that add merge commits.
-
 ## Service integration
 
 The frontend's `products.getMessage` calls the Go backend's `/api/health`. The [backend HTTP API](../cli/docs/architecture.md#http-api) and [frontend backend HTTP reference](../frontend/docs/architecture.md#backend-http) describe each side of this call.
