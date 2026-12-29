@@ -119,7 +119,7 @@ Each event type is one fixed variant. "Required" means non-null. "Absent" means 
 - `task-start` with `task_id` carries a task that `task-issue` issued earlier. `task-start` without it asks the relay to create the task.
 - `metadata` and `failure` carry `task_id` and `binding_id` together or not at all. A CLI action without binding evidence uses `metadata` with both `null`. It is not a correlated action.
 - `session-clear`, `session-resume`, and `session-fork` carry `link.parent_record_id`. They never carry a task.
-- Parent links need `call_id`, so only `action`, `metadata`, and `failure` can carry them.
+- Only `action`, `metadata` and `failure` allow parent links. A non-null `parent_call_id` requires `call_id`. A `parent_event_id` can appear without `call_id` on `metadata` and `failure`.
 - `task.trigger` is `chat`, `routine`, `webhook`, `x-tag`, or `email`. `task.instructions` is prompt content.
 - `action.phase` is `begin` or `complete`.
 
