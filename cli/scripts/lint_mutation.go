@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -12,7 +13,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -29,12 +32,71 @@ func (m mutation) location(file string) string {
 	return fmt.Sprintf("%s:%d:%d:%s", file, m.Line, m.Column, m.Type)
 }
 
+type reportFile struct {
+	Name      string     `json:"file_name"`
+	Mutations []mutation `json:"mutations"`
+}
+
 type report struct {
-	Module string `json:"go_module"`
-	Files  []struct {
-		Name      string     `json:"file_name"`
-		Mutations []mutation `json:"mutations"`
-	} `json:"files"`
+	Module string       `json:"go_module"`
+	Files  []reportFile `json:"files"`
+}
+
+type mutationShard struct {
+	index int
+	total int
+}
+
+func parseMutationShard(value string) (mutationShard, error) {
+	left, right, _ := strings.Cut(value, "/")
+	index, indexErr := strconv.ParseUint(left, 10, strconv.IntSize-1)
+	total, totalErr := strconv.ParseUint(right, 10, strconv.IntSize-1)
+	if indexErr != nil || totalErr != nil || index < 1 || index > total {
+		return mutationShard{}, fmt.Errorf("invalid LINT_MUTATION_SHARD %q: use i/n with decimal integers and 1 <= i <= n", value)
+	}
+	return mutationShard{index: int(index), total: int(total)}, nil
+}
+
+func partitionMutationFiles(counts map[string]int, shards int) map[string]int {
+	files := slices.Collect(maps.Keys(counts))
+	slices.SortFunc(files, func(a string, b string) int {
+		if order := cmp.Compare(counts[b], counts[a]); order != 0 {
+			return order
+		}
+		return strings.Compare(a, b)
+	})
+	// No assignment can reach past the number of files. Bound the allocation
+	// independently of the value in the environment.
+	loads := make([]int, min(shards, len(files)))
+	assignments := make(map[string]int, len(files))
+	for _, file := range files {
+		lightest := slices.Index(loads, slices.Min(loads))
+		assignments[file] = lightest + 1
+		loads[lightest] += counts[file]
+	}
+	return assignments
+}
+
+func selectMutationShard(expected report, shard mutationShard) (report, string) {
+	counts := make(map[string]int, len(expected.Files))
+	for _, file := range expected.Files {
+		counts[file.Name] = len(file.Mutations)
+	}
+	assignments := partitionMutationFiles(counts, shard.total)
+	var excluded []string
+	for _, file := range expected.Files {
+		if assignments[file.Name] != shard.index {
+			excluded = append(excluded, regexp.QuoteMeta(file.Name))
+		}
+	}
+	if len(excluded) == 0 {
+		return expected, ""
+	}
+	expected.Files = slices.DeleteFunc(expected.Files, func(file reportFile) bool {
+		return assignments[file.Name] != shard.index
+	})
+	slices.Sort(excluded)
+	return expected, "--exclude-files=^(?:" + strings.Join(excluded, "|") + ")$"
 }
 
 func main() {
@@ -58,14 +120,23 @@ func run(args []string) error {
 		return errors.New("usage: go run scripts/lint_mutation.go [report.json]")
 	}
 
+	var shard mutationShard
+	if value, ok := os.LookupEnv("LINT_MUTATION_SHARD"); ok {
+		var err error
+		shard, err = parseMutationShard(value)
+		if err != nil {
+			return err
+		}
+	}
+
 	work, err := os.MkdirTemp("", "lint-mutation-")
 	if err != nil {
 		return err
 	}
-	return errors.Join(checkMutations(work), os.RemoveAll(work))
+	return errors.Join(checkMutations(work, shard), os.RemoveAll(work))
 }
 
-func checkMutations(work string) error {
+func checkMutations(work string, shard mutationShard) error {
 	// Integration mode runs all tests in its module. Copy only the analyzer
 	// tool and its fixtures, so it cannot run the application tests.
 	for _, name := range []string{"go.mod", "go.sum"} {
@@ -101,6 +172,17 @@ func checkMutations(work string) error {
 	dryResults, err := runGremlins(append(slices.Clone(gremlinsArgs), "--dry-run"), env, filepath.Join(work, "dry-run.json"))
 	if err != nil {
 		return err
+	}
+	if shard.total > 1 {
+		fileCount := len(dryResults.Files)
+		var excludeArg string
+		dryResults, excludeArg = selectMutationShard(dryResults, shard)
+		if len(dryResults.Files) == 0 {
+			return fmt.Errorf("LINT_MUTATION_SHARD=%d/%d selects no files: shard total exceeds the %d analyzer files", shard.index, shard.total, fileCount)
+		}
+		if excludeArg != "" {
+			gremlinsArgs = append(gremlinsArgs, excludeArg)
+		}
 	}
 	results, err := runGremlins(gremlinsArgs, env, filepath.Join(work, "report.json"))
 	if err != nil {

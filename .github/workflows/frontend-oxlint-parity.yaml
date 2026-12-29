@@ -1,5 +1,6 @@
 name: Frontend Oxlint Parity
 
+# Keep these paths equal to the inputs in the passed-run key.
 on:
   pull_request:
     paths: &paths
@@ -36,6 +37,9 @@ jobs:
     name: Check native Oxlint rule parity
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # The passed-run step lists artifacts of earlier runs.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,8 +92,85 @@ jobs:
           end
           RUBY
 
+      # The parity tool verifies pinned upstream archives by SHA-256 and gives
+      # the same result on the same inputs, so the job skips it after a prior pass.
+      # The key hashes runner OS, runner architecture, and the Git object IDs for
+      # all eight inputs. A pull_request run hashes the merge commit, so the push
+      # to main can reuse the pass.
+      # Artifacts record passes because a PR cache is not visible on main.
+      # Source pin validation runs first so every run checks the lockfile pins.
+      - name: Look for a passed run on the same files
+        id: passed-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+        run: |
+          if [ -z "${RUNNER_OS:-}" ] || [ -z "${RUNNER_ARCH:-}" ]; then
+            echo "::error::RUNNER_OS and RUNNER_ARCH must be non-empty."
+            exit 1
+          fi
+
+          object_ids=$(git rev-parse \
+            HEAD:.github/actions/frontend/setup-env \
+            HEAD:.github/workflows/frontend-oxlint-parity.yaml \
+            HEAD:frontend/.oxlintrc.json \
+            HEAD:frontend/package.json \
+            HEAD:frontend/pnpm-lock.yaml \
+            HEAD:frontend/pnpm-workspace.yaml \
+            HEAD:frontend/scripts/oxlint-parity.ts \
+            HEAD:frontend/scripts/oxlint-parity)
+          key=$(sha256sum <<< "$RUNNER_OS $RUNNER_ARCH $object_ids" | cut -d ' ' -f 1)
+          name="frontend-oxlint-parity-passed-$key"
+          echo "artifact-name=$name" >> "$GITHUB_OUTPUT"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/passed-run.txt"
+
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            echo "A manual run or rerun runs the parity check."
+            exit 0
+          fi
+
+          # Fork PR runs can upload artifacts. Count only non-expired runs from this repo.
+          if ! response=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name"); then
+            echo "::warning::Could not read the passed-run records. The parity check runs."
+            exit 0
+          fi
+
+          if ! source_run_id=$(jq -er --arg name "$name" --arg repo_id "$REPOSITORY_ID" '
+            ($repo_id | tonumber) as $id |
+            [
+              (.artifacts | if type == "array" then . else error("invalid artifacts") end)[]
+              | select(
+                  .expired == false
+                  and .name == $name
+                  and (.workflow_run | type == "object")
+                  and .workflow_run.repository_id == $id
+                  and .workflow_run.head_repository_id == $id
+                  and (.workflow_run.id | type == "number" and . > 0 and floor == .)
+                )
+              | .workflow_run.id
+            ] | first // ""
+          ' <<< "$response"); then
+            echo "::warning::Could not parse the passed-run records. The parity check runs."
+            exit 0
+          fi
+
+          if [ -n "$source_run_id" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Run $source_run_id already passed the parity check on the same files."
+          fi
+
       - name: Set up frontend dependencies
+        if: steps.passed-run.outputs.found != 'true'
         uses: $/.github/actions/frontend/setup-env
 
       - name: Run the Oxlint parity tool
+        if: steps.passed-run.outputs.found != 'true'
         run: pnpm run check:oxlint-parity
+
+      - name: Record the passed run
+        if: steps.passed-run.outputs.found != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.passed-run.outputs.artifact-name }}
+          path: ${{ runner.temp }}/passed-run.txt
+          overwrite: true

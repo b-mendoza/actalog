@@ -1,11 +1,13 @@
 package main_test
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,7 +41,72 @@ func TestPositive(t *testing.T) {
 	}
 }
 `
+
+	shardAddSource      = "package sample\n\nfunc add(n, k int) int { return n + k }\n"
+	shardMultiplySource = "package sample\n\nfunc multiply(n, k int) int { return n * k }\n"
+	shardArithmeticTest = `package sample
+
+import "testing"
+
+func TestArithmetic(t *testing.T) {
+	if add(2, 0) != 2 || multiply(2, 1) != 2 {
+		t.Fatal("wrong result")
+	}
+}
+`
 )
+
+// The standalone script is not in the scripts package. Test its functions by
+// passing its source directly to go test in a temporary directory.
+const mutationShardUnitTests = `package main
+
+import (
+	"maps"
+	"strings"
+	"testing"
+)
+
+func TestLintMutationParsesShard(t *testing.T) {
+	for _, input := range []string{"", "1", "1/", "/2", "1/2/3", "a/2", "1/b", "0/2", "1/0", "3/2", "-1/2", "+1/2", "1/ 2", "1/999999999999999999999"} {
+		t.Run(input, func(t *testing.T) {
+			_, err := parseMutationShard(input)
+			if err == nil || !strings.Contains(err.Error(), "LINT_MUTATION_SHARD") {
+				t.Fatalf("parseMutationShard(%q): got %v, want LINT_MUTATION_SHARD error", input, err)
+			}
+		})
+	}
+	for input, want := range map[string]mutationShard{
+		"1/1": {index: 1, total: 1}, "1/4": {index: 1, total: 4}, "4/4": {index: 4, total: 4},
+	} {
+		t.Run(input, func(t *testing.T) {
+			got, err := parseMutationShard(input)
+			if got != want || err != nil {
+				t.Fatalf("parseMutationShard(%q) = %v, %v; want %v, nil", input, got, err, want)
+			}
+		})
+	}
+}
+
+func TestLintMutationPartitionsFiles(t *testing.T) {
+	counts := map[string]int{"a.go": 8, "b.go": 7, "c.go": 7, "d.go": 6, "e.go": 5, "f.go": 4}
+	// Each file appears once. The three shard loads are 12, 13, and 12.
+	want := map[string]int{"a.go": 1, "b.go": 2, "c.go": 3, "d.go": 2, "e.go": 3, "f.go": 1}
+	for range 20 {
+		if got := partitionMutationFiles(counts, 3); !maps.Equal(got, want) {
+			t.Fatalf("partition = %v, want %v", got, want)
+		}
+	}
+}
+`
+
+var disjointShardCases = []struct {
+	shard     string
+	file      string
+	otherFile string
+}{
+	{shard: "1/2", file: "lint/sample/a,b.c.go", otherFile: "lint/sample/a,bxc.go"},
+	{shard: "2/2", file: "lint/sample/a,bxc.go", otherFile: "lint/sample/a,b.c.go"},
+}
 
 var mutationReportCases = []struct {
 	name      string
@@ -163,6 +230,74 @@ func TestLintMutationRunsGremlinsWithProjectSettings(t *testing.T) {
 	assert.Equal(t, sampleSource, string(source))
 }
 
+func TestLintMutationParsesShard(t *testing.T) {
+	t.Run("unit", func(t *testing.T) {
+		runMutationShardUnitTest(t, "TestLintMutationParsesShard")
+	})
+	t.Run("rejects-invalid-env", func(t *testing.T) {
+		root := mutationOpenRoot(t, t.TempDir())
+		cmd := mutationCommand(t, root.Name())
+		cmd.Env = append(cmd.Environ(), "LINT_MUTATION_SHARD=0/4")
+
+		output, err := cmd.CombinedOutput()
+
+		require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
+		assert.NotZero(t, cmd.ProcessState.ExitCode(), "%s", output)
+		assert.Contains(t, string(output), "LINT_MUTATION_SHARD")
+	})
+}
+
+func TestLintMutationPartitionsFiles(t *testing.T) {
+	runMutationShardUnitTest(t, "TestLintMutationPartitionsFiles")
+}
+
+func runMutationShardUnitTest(t *testing.T, name string) {
+	t.Helper()
+	source, err := os.ReadFile("lint_mutation.go")
+	require.NoError(t, err)
+	root := mutationOpenRoot(t, t.TempDir())
+	mutationWriteFile(t, root, "lint_mutation.go", string(source))
+	mutationWriteFile(t, root, "lint_mutation_test.go", mutationShardUnitTests)
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-v", "-run", "^"+name+"$", //nolint:gosec // G204: The test name and file names are fixed.
+		filepath.Join(root.Name(), "lint_mutation.go"), filepath.Join(root.Name(), "lint_mutation_test.go"))
+	output, err := cmd.CombinedOutput()
+	require.NoError(t, err, "%s", output)
+	t.Logf("%s", output)
+}
+
+func TestLintMutationRunsDisjointGremlinsShards(t *testing.T) {
+	reviews := fmt.Sprintf("LIVED:lint/sample/a,b.c.go:3:35:ARITHMETIC_BASE\t%x\t%s\n", sha256.Sum256([]byte(shardAddSource)), survivorReason) +
+		fmt.Sprintf("LIVED:lint/sample/a,bxc.go:3:40:ARITHMETIC_BASE\t%x\t%s\n", sha256.Sum256([]byte(shardMultiplySource)), survivorReason)
+	root := mutationModule(t, "", shardArithmeticTest, reviews)
+	require.NoError(t, root.Remove("lint/sample/sample.go"))
+	mutationWriteFile(t, root, "lint/sample/a,b.c.go", shardAddSource)
+	mutationWriteFile(t, root, "lint/sample/a,bxc.go", shardMultiplySource)
+
+	for _, tc := range disjointShardCases {
+		t.Run(tc.shard, func(t *testing.T) {
+			cmd := mutationCommand(t, root.Name())
+			cmd.Env = append(cmd.Environ(), "LINT_MUTATION_SHARD="+tc.shard)
+
+			output, err := cmd.CombinedOutput()
+
+			require.NoError(t, err, "%s", output)
+			assert.Contains(t, string(output), "Killed: 0. Lived: 1. Not covered: 0.")
+			assert.Contains(t, string(output), "LIVED ARITHMETIC_BASE at "+tc.file+":")
+			assert.NotContains(t, string(output), tc.otherFile)
+		})
+	}
+	t.Run("empty-shard", func(t *testing.T) {
+		cmd := mutationCommand(t, root.Name())
+		cmd.Env = append(cmd.Environ(), "LINT_MUTATION_SHARD=3/3")
+
+		output, err := cmd.CombinedOutput()
+
+		require.NotNil(t, cmd.ProcessState, "%v\n%s", err, output)
+		assert.Equal(t, 1, cmd.ProcessState.ExitCode(), "%s", output)
+		assert.Contains(t, string(output), "selects no files")
+	})
+}
+
 func TestLintMutationRejectsMissingMutant(t *testing.T) {
 	root := mutationModule(t, sampleSource, mutationSampleTest, reviewedBoundary)
 	mutationWriteFile(t, root, "lint/sample/locked.go", "package sample\n\nfunc zero(n int) bool { return n == 0 }\n")
@@ -269,5 +404,8 @@ func mutationCommand(t *testing.T, root string) *exec.Cmd {
 	require.NoError(t, err)
 	cmd := exec.CommandContext(t.Context(), "go", "run", script) //nolint:gosec // G204: The script path resolves a fixed name in the package directory.
 	cmd.Dir = root
+	cmd.Env = slices.DeleteFunc(cmd.Environ(), func(entry string) bool {
+		return strings.HasPrefix(entry, "LINT_MUTATION_SHARD=")
+	})
 	return cmd
 }
