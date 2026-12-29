@@ -1,6 +1,6 @@
 # Product decisions
 
-This file defines product intent, scope, and decisions. Its text rules apply to all product text. Update it when a decision changes. See [planned design](design.md) for technical requirements.
+[Planned design](design.md) describes how Actalog will support this scope. See [architecture](architecture.md) for current behavior.
 
 ## Purpose and problem
 
@@ -39,18 +39,6 @@ The source boundary is decided. The license is not.
 ## Recovery decisions
 
 See the [CLI decisions](../cli/docs/adr/), [safety requirements](../cli/docs/nfr/requirements.md#recovery), [JSON contract](../cli/docs/architecture.md#json-result-contract), [Git recovery](../cli/docs/architecture.md#git-recovery) and [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo). The [settings hierarchy](adr/0005-settings-precedence.md) is planned.
-
-## Text rules
-
-- Use the terms in the [glossary](../GLOSSARY.md). Do not write a word that the glossary lists under _Avoid_.
-- Pitch and application text describes what Actalog does and what Actalog builds. Describe the validation outcome.
-- Do not write that Actalog has no code. Do not write that undo works before it works.
-- Do not write that human approval gates are the main control.
-- Do not present playgrounds, environments, or sandboxes as the sold headline.
-- Do not write "nobody does undo". Name Rubrik and the open source and source-available tools in [Alternatives](#alternatives).
-- Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
-- Sign outreach with "Bryan" only. Write "teams", not "small teams".
-- Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
 
 ## First release
 
