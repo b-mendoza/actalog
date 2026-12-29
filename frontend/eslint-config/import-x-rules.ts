@@ -22,7 +22,6 @@ export const importXRules = defineConfig(
     rules: {
       "import-x/consistent-type-specifier-style": ["error", "prefer-top-level"],
       "import-x/newline-after-import": "error",
-      // Stable module boundaries prevent cycles and shared mutable exports.
       "import-x/no-mutable-exports": "error",
       "import-x/no-self-import": "error",
       "import-x/no-cycle": [

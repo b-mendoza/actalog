@@ -104,7 +104,6 @@ export const policyConfigs = defineConfig(
       regexp,
     },
     rules: {
-      // These checks prevent misleading captures and ineffective regex operations.
       "regexp/no-misleading-capturing-group": "error",
       "regexp/no-useless-assertions": "error",
       "regexp/no-missing-g-flag": "error",
@@ -115,7 +114,6 @@ export const policyConfigs = defineConfig(
       "no-unsanitized": noUnsanitized,
     },
     rules: {
-      // HTML sinks need sanitized values to prevent injection.
       "no-unsanitized/method": "error",
       "no-unsanitized/property": "error",
     },
@@ -131,7 +129,6 @@ export const policyConfigs = defineConfig(
       },
     },
     rules: {
-      // Invalid, conflicting, or partial classes can leave the UI without its styles.
       "better-tailwindcss/no-unknown-classes": "error",
       "better-tailwindcss/no-conflicting-classes": "error",
       "better-tailwindcss/no-concatenated-classes": "error",
@@ -140,12 +137,10 @@ export const policyConfigs = defineConfig(
   {
     files: ["src/**/*.tsx"],
     rules: {
-      // Explicit keys and names make component identity clear.
       "@eslint-react/no-duplicate-key": "error",
       "@eslint-react/no-implicit-key": "error",
       "@eslint-react/no-missing-component-display-name": "error",
       "@eslint-react/dom-no-unknown-property": "error",
-      // Native controls and valid labels keep the UI accessible.
       "jsx-a11y-x/anchor-ambiguous-text": "error",
       "jsx-a11y-x/control-has-associated-label": [
         "error",

@@ -20,7 +20,6 @@ export const testRules = defineConfig(
     ...testingLibrary.configs["flat/react"],
     rules: {
       ...testingLibrary.configs["flat/react"].rules,
-      // User-event sessions model real interactions and retain device state.
       "testing-library/prefer-user-event": "error",
       "testing-library/prefer-user-event-setup": "error",
       // The type-aware await rule already checks the real return type.
@@ -36,16 +35,13 @@ export const testRules = defineConfig(
       ...vitest.configs.recommended.rules,
 
       "actalog/no-test-instanceof-assertion": "error",
-      // Explicit registration keeps test coverage independent of runtime branches.
       "vitest/no-conditional-tests": "error",
       "vitest/prefer-each": "error",
       "vitest/warn-todo": "error",
-      // Isolated setup and restorable mocks prevent test order dependencies.
       "vitest/hoisted-apis-on-top": "error",
       "vitest/prefer-mock-promise-shorthand": "error",
       "vitest/prefer-spy-on": "error",
       "vitest/require-hook": "error",
-      // Specific matchers make failed assertions explain the wrong behavior.
       "vitest/prefer-expect-type-of": "error",
       "vitest/prefer-to-have-been-called-times": "error",
       "vitest/require-to-throw-message": "error",
@@ -65,8 +61,6 @@ export const testRules = defineConfig(
         },
       ],
 
-      // Use the matcher that names the assertion, so the failure message says
-      // which comparison broke.
       "vitest/prefer-comparison-matcher": "error",
       "vitest/prefer-equality-matcher": "error",
 
