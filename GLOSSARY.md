@@ -13,7 +13,7 @@ The append-only, hash-chained log of what happened in one agent session. Each en
 _Avoid_: signed record
 
 **Signed log specification**:
-The specification that lets a harness write the **Signed log** and a verifier check it.
+The public specification that lets a harness write the **Signed log** and others check it.
 _Avoid_: signed records specification
 
 **Identity and permissions layer**:

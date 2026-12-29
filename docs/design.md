@@ -66,30 +66,25 @@ Evaluate a rollback as an action. Log it alongside the original and apply the [c
 
 ## Signed log
 
-Each session has an append-only, hash-chained log. The customer owns this tamper-evident log, independent of any vendor console. A receipt is one signed log entry. A portable specification lets any harness write the log and any verifier check it.
+Use an append-only hash chain per session for the [customer-owned audit trail](nfr/requirements.md#integrity-and-portability). A receipt is one signed entry. The [public specification](product-decisions.md#open-source-boundary) lets any harness write the log and others check it.
 
-- Generate a keypair at session start. The session header binds the public key to the [identity claims](#agent-identity) and start time.
-- Each entry carries the action, identity claims, delegated task reference, classification, policy outcome, validation evidence, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. The task reference points to the `task` claim in the signed session header. Validation evidence records the inputs, task-match judgment, risk judgment, and reason for the outcome. If validation cannot complete, record the available inputs and the reason it failed. Increase the sequence number by one.
+- Generate a session signing keypair for the signed log. Bind its public key to start time, the delegated task and available [claims](#agent-identity) in the header. This is not an ACT-6 correlation key.
+- Each entry carries the action, available identity claims, delegated task reference, classification, policy outcome, validation evidence, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. The task reference points to the `task` claim in the signed session header. Validation evidence records the inputs, task-match judgment, risk judgment, and reason for the outcome. If validation cannot complete, record the available inputs and the reason it failed. Increase the sequence number by one.
 - Sign each entry with the session key.
 - For copies in other stores, see [receipt sinks](extensions.md#receipt-sinks).
 
-### Local verification (MVP)
+Receipt signatures, previous-receipt hash links and sequence numbers reveal edits, reordering and removal inside the chain. Missing numbers show gaps. Repeated numbers show clashes.
 
-The verifier checks a copy on the local machine without an external party. It checks every receipt's signature, previous-receipt hash link, and sequence number. A missing number is a detectable gap. Repeated numbers are a detectable clash.
-
-These checks detect edits, reordering, and removal inside the chain. This is tamper evidence on the copy the holder has. Without a checkpoint held outside the writer, the verifier cannot detect a cut at the end or a full rewrite that the writer signs again.
-
-One signer cannot prove that it left nothing out when it first wrote the log. If the writer omits an action before assigning a number or creating a receipt, the remaining chain can verify with a complete sequence.
+Without a checkpoint held outside the writer, the chain cannot reveal a cut tail or a full rewrite signed again by the writer. It cannot reveal an action omitted before the writer assigned a sequence number or created a receipt.
 
 ### Audit evidence
 
-1. An identifier that the writer supplies, such as a Postgres write identifier or git object hash, is only a correlation reference without a target signature. Only a verified target signature or a record the auditor gets directly from the target is evidence that the target recorded a related event. Call a receipt countersigned only after the verifier checks the target's signature on its acknowledgement. This does not prove that the host logged every target change or that the target recorded every host receipt.
+1. An identifier that the writer supplies, such as a Postgres write identifier or git object hash, is only a correlation reference without a target signature. Only a verified target signature or a record the auditor gets directly from the target is evidence that the target recorded a related event. Call a receipt countersigned only after checking the target’s signature on its acknowledgement. This does not prove that the host logged every target change or that the target recorded every host receipt.
 2. Compare receipts with target logs for a stated window. Publish a mismatch report. It shows a receipt without a target event, or a target event without a receipt, for the window both logs cover. It cannot prove completeness outside that window or when target logs are missing, truncated, or unavailable. Cloud audit logs can serve as target evidence when available.
 
    Postgres [WAL](https://www.postgresql.org/docs/current/wal-intro.html) records a change before the data file changes. WAL does not record which agent acted. WAL files are [recycled or removed after checkpoints unless archived](https://www.postgresql.org/docs/current/wal-configuration.html). Reconciliation needs WAL archiving or [logical decoding](https://www.postgresql.org/docs/current/logicaldecoding.html).
 
-3. Publish the verifier source and build instructions so others can rebuild it. The same source, environment, and instructions must yield bit-for-bit identical artifacts. A matching rebuild shows the artifact came from that source. A third party can check signatures, hashes, sequence numbers, and any checkpoints without the Actalog binary. This does not prove that the writer logged every action. See the [reproducible build definition](https://reproducible-builds.org/docs/definition/).
-4. Publish a threat model. Have an independent third party audit the log, verifier, and any witness path against it. This proves that an outside review happened on a stated date against a stated model. It does not prove future writer honesty or that the model covers every attack.
+3. Publish a threat model. Have an independent third party audit the log and any witness path against it. This proves that an outside review happened on a stated date against a stated model. It does not prove future writer honesty or that the model covers every attack.
 
 ### Open questions
 

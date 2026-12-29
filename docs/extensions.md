@@ -30,7 +30,7 @@ A receipt sink copies signed log entries to another store through `append`, afte
 
 The sink must make `append` idempotent per session and sequence number, including retries and replay. If it already holds identical signed bytes for that session and sequence number, return success without storing a second copy. If it already holds different bytes for that session and sequence number, return a conflict.
 
-A sink copy is complete only when every delivery succeeds. Failed delivery can leave a gap. Check the copy with the [local verifier](design.md#local-verification-mvp), subject to its stated detection limits.
+A sink copy is complete only when every delivery succeeds. Failed delivery can leave a gap. The [signed log limits](design.md#signed-log) apply to the copy.
 
 The host keeps delivery status in a separate log outside the signed hash chain. Status is `accepted`, `retried`, or `failed`. The host does not send delivery status to sinks. On a conflict response, it records `failed` and stops retrying that entry.
 
@@ -105,4 +105,4 @@ The host defines a `host_api` semantic version.
 - How should the host isolate extensions?
 - Which policy takes precedence when two extensions match one action?
 - How should the host select or merge claims from two identity providers?
-- The signed log verifier does not check the delivery status log. What rule should an audit of delivery status use?
+- Checks of the signed log do not cover the delivery status log. What rule should an audit of delivery status use?
