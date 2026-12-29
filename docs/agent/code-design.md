@@ -18,7 +18,6 @@
 - When a third-party specification is not stable, key inbound normalization by the specification version that each source reports.
 - Keep each breaking change in the specification inside the normalization layer.
 
-## Names and comments
+## Comments
 
-- Give a collection a name that matches its type. Do not call a map a list.
-- Use a comment to explain a reason that the code cannot express. The reason can be a constraint, a trade-off, or a non-obvious invariant. Do not use a comment to narrate code behavior or change history. Put change notes such as "removed X" and "now uses Y instead" in the commit message.
+Keep contracts, constraints, trade-offs and non-obvious invariants. Explain reasons the code cannot express. Do not narrate behavior or change history. Put change notes in the commit message.
