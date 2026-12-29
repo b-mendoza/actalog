@@ -18,15 +18,8 @@ const t = initTRPC.context<TRPCRequestContext>().create({
   },
 });
 
-export const {
-  // Utility for creating a tRPC router
-  router: createTRPCRouter,
+export const { router: createTRPCRouter, createCallerFactory } = t;
 
-  // Create a caller factory for making server-side tRPC calls from loaders or actions
-  createCallerFactory,
-} = t;
-
-// Utility for a public procedure (doesn't require an autheticated user)
 export const publicProcedure = t.procedure;
 
 // Create a utility function for protected tRPC procedures that require an authenticated user
