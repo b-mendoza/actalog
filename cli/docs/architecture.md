@@ -45,7 +45,7 @@ See [recovery decisions](../../docs/product-decisions.md#recovery-decisions) for
 [Local configuration](../internal/config/config.go) selects the data directory.
 Git recovery requires an absolute data directory. Both commands check the cleaned store path before they use it. Rollback checks the path before bundle lookup. Snapshot checks it before stash work. Above the data directory, the CLI checks each symlink target one component at a time. It refuses a dangling link. It refuses a route that enters the work tree or the common Git directory, even if the route later leaves it. The kernel must resolve each ancestor link to the directory found by the check. The CLI uses the original link path for the next lookup. The check permits at most 40 symlink hops. A lower kernel limit takes precedence. The CLI checks the data directory, `git`, and `git/snapshots` at their configured paths. Each entry must be absent or be a directory. None may be a symlink. The CLI compares each existing directory with both protected roots by file identity. Below a missing component, every longer prefix must also be missing. The check does not reserve the path. A store directory can change between the check and its use. The check does not detect a mount, such as a Linux bind mount, that exposes a directory strictly inside the work tree or the common Git directory at another path. It still refuses a mount of a protected directory itself because the mounted directory has the same identity. On macOS, it does not detect a `/dev/fd/<n>` path if descriptor `<n>` is open on a protected directory or on a directory inside one. The Git child process runs in the work tree, where a path can name a different file. The Git child process writes each bundle to a file that the CLI opened in the checked bundle directory, and it does not receive that path. Rollback resolves each symlink in the bundle path, confirms that the resolved path names the same file, and gives Git the resolved path. Git opens that path after the check. Rollback does not detect a bundle file that changes between the check and the time that Git opens the path.
 [Storage](../internal/snapshot/store.go) keeps one bundle at `git/snapshots/<uuid>.bundle` below the data directory.
-The unsigned result log is `git/log.jsonl`.
+The unsigned recovery journal is `git/log.jsonl`.
 The snapshot ID equals the capture attempt's `operation_id`.
 
 The bundle contains `refs/actalog/snapshots/<uuid>` and its stash commit SHA.
@@ -70,7 +70,7 @@ The agent or user must resolve conflicts.
 
 | Outcome                                  | Result                                                                                                          |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Apply succeeds                           | `ok: true`, `effect: completed`, if local logging and lock release also succeed.                                |
+| Apply succeeds                           | `ok: true`, `effect: completed`, if recovery journal writing and lock release also succeed.                     |
 | Git reports unmerged paths               | `MERGE_CONFLICTS`, `effect: partial`, and the paths in `conflicts`.                                             |
 | Current files block apply                | `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN`. Other paths may already have changed. Inspect `effect` and the work tree. |
 | Apply succeeds without restoring staging | `effect: completed`. The next message states that staged state was not restored.                                |
@@ -113,13 +113,15 @@ It does not promise file ownership, timestamps, ACLs, extended attributes, hard-
 ## JSON result contract
 
 The [recovery package](../internal/recovery/recovery.go) defines the shared Git and Postgres result.
-Local commands return one JSON result on stdout when stdout is writable.
+Recovery commands and usage errors return one JSON result on stdout when stdout is writable.
 The output keeps `<`, `>`, and `&` literal.
+
+The unsigned recovery journal records snapshot and rollback results, including effects and failures. It is not evidence that an agent event or audit entry reached the [remote store](../../docs/nfr/product.md#release-constraints).
 
 | Field            | Meaning                                                                                                        |
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | `schema_version` | `1`.                                                                                                           |
-| `ok`             | Whether the operation, required local logging, and required cleanup succeeded.                                 |
+| `ok`             | Whether the operation, required recovery journal writing, and required cleanup succeeded.                      |
 | `operation`      | `git.snapshot`, `git.rollback`, `pg.snapshot`, `pg.rollback`, or `usage`.                                      |
 | `operation_id`   | A new lowercase UUID v4 for this attempt.                                                                      |
 | `snapshot_id`    | The snapshot ID, or `null` when no ID is assigned. An assigned ID alone does not prove that capture succeeded. |
@@ -165,7 +167,7 @@ Inspect completed or partial effects before retrying.
 | `MERGE_CONFLICTS`                    | Git left unmerged paths.                                                  | `resolve_conflicts` |
 | `LOCAL_CHANGES_WOULD_BE_OVERWRITTEN` | Current or ignored files block Git apply.                                 | `inspect_state`     |
 | `OPERATION_FAILED`                   | Another operation, validation, or cleanup failure.                        | `inspect_state`     |
-| `LOG_FAILED`                         | Local logging failed after an otherwise successful operation.             | `inspect_state`     |
+| `LOG_FAILED`                         | Recovery journal writing failed after an otherwise successful operation.  | `inspect_state`     |
 
 The next actions are `correct_input`, `inspect_state`, `wait_for_lock`, and `resolve_conflicts`.
 Successful results can also request `inspect_state`.
@@ -177,7 +179,7 @@ It is advice for inspection and can include target error text or a suggested com
 
 [Postgres recovery](../internal/pgsnapshot/pgsnapshot.go) uses database copies on the same server.
 It does not export a database backup to the local store.
-Local records and unsigned logs live under the data directory's `postgres/` subdirectory.
+Snapshot records and the unsigned recovery journal are in the data directory's `postgres/` subdirectory.
 A record is `<uuid>.json`; the log is `log.jsonl`.
 Records contain no credentials.
 Rollback requires the record to match the target host, port, and database.
