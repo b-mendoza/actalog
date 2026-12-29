@@ -41,9 +41,7 @@ const ingestHost = new URL(relayRewrite.destination).hostname;
 
 ## Custom lint messages
 
-Make custom lint messages identify the problem, explain it, and give the fix. Do not explain how to silence or bypass the rule. Make the cause and the fix clear.
-
-Name the problem, its effect, and the repair:
+Identify the problem, its effect and the fix. Do not explain how to silence or bypass the rule.
 
 ```go
 const diagnosticMessage = "set a positive Timeout on this http.Client; a missing or nonpositive timeout lets a stalled response keep the request open"
