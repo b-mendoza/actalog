@@ -79,8 +79,6 @@ Out of scope for the first release:
 
 The broader product offer leads with validation. The roadmap below starts with recovery that developers can use. Bundled identity offers such as AWS AgentCore and Microsoft Agent 365 make identity alone a poor first offer. Bundled identity also competes with the later phases. This order does not remove identity or validation from the broader product scope.
 
-The MVP stack decision is Go for the backend/CLI and TypeScript/React for the frontend. This choice can change. It must support a fast local CLI and proxy, solid SQL parsing, and easy distribution on macOS and Linux.
-
 ### Phase 1: MVP, about 4 to 6 weeks solo
 
 1. **[Session identity](design.md#agent-identity) and [interception](design.md#interception), week 1.** Support Cursor and Claude Code, including Claude Code shell hooks. Send every intercepted action to the hosted system. An unsigned record is enough at this milestone.
