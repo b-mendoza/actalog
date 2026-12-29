@@ -4,7 +4,7 @@
 
 Write each use case explicitly. Keep duplication at application call sites. Delete application helpers that only remove duplication. In tests, call the code under test explicitly in each test.
 
-Each configuration loader calls the parser with its own type:
+Use an explicit generic constraint that names the accepted types or required operations. For example, `validate[T Health | dataDirectory]` limits validation to the two configuration types. Each loader calls the parser with its own type:
 
 ```go
 // In LoadHealth:
