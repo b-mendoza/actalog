@@ -28,15 +28,12 @@ const (
 	logKeyError     = "error"
 )
 
-// Runtime owns the telemetry clients and their logger.
 type Runtime struct {
 	Logger *slog.Logger
 	client posthog.Client
 	logs   *sdklog.LoggerProvider
 }
 
-// New creates PostHog clients with the validated project token.
-// It adds telemetry to the local logger.
 func New(ctx context.Context, token string, local *slog.Logger) (*Runtime, error) {
 	exporter, err := otlploghttp.New(ctx,
 		otlploghttp.WithEndpointURL(postHogHost+"/i/v1/logs"),
@@ -91,7 +88,6 @@ func newLogHandler(local slog.Handler, client posthog.EnqueueClient, provider ot
 	)
 }
 
-// newRecorder constructs the workflow-event adapter for a PostHog queue.
 func newRecorder(client posthog.EnqueueClient, local *slog.Logger) func(ctx context.Context, event string) {
 	return func(ctx context.Context, event string) {
 		requestBindings, _ := bindings.FromContext(ctx)

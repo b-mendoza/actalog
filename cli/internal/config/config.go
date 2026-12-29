@@ -10,7 +10,6 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-// Health holds the deployed HTTP service settings.
 type Health struct {
 	Port                int    `env:"PORT" envDefault:"8080" validate:"gte=1,lte=65535"`
 	PostHogProjectToken string `env:"POSTHOG_PROJECT_TOKEN" validate:"required,startswith=phc_"`
@@ -20,7 +19,6 @@ type dataDirectory struct {
 	DataDir string `env:"ACTALOG_DATA_DIR,expand" envDefault:"${HOME}/.local/share/actalog" validate:"required,absolute"`
 }
 
-// LoadHealth parses and validates the deployed HTTP service settings.
 func LoadHealth() (Health, error) {
 	cfg, err := env.ParseAs[Health]()
 	if err != nil {
@@ -33,7 +31,6 @@ func LoadHealth() (Health, error) {
 	return cfg, nil
 }
 
-// LoadDataDir parses and validates the local data directory.
 func LoadDataDir() (string, error) {
 	cfg, err := env.ParseAs[dataDirectory]()
 	if err != nil {

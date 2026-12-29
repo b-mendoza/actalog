@@ -8,7 +8,6 @@ const (
 	corsAllowedMethods = http.MethodGet + ", " + http.MethodPost + ", " + http.MethodOptions
 )
 
-// CORS applies a permissive, fixed cross-origin policy before dispatching requests.
 func CORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", corsAllowedOrigin)

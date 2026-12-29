@@ -78,7 +78,6 @@ var eventRules = map[EventType]eventRule{
 	EventFailure:  {session: required, task: optional, binding: optional, call: optional, paired: true},
 }
 
-// issuedRule states which identifiers the relay returns for one control event.
 type issuedRule struct {
 	sessionKey presence
 	taskID     presence
@@ -212,7 +211,6 @@ func (s SessionRef) valid() bool {
 		validOptionalID(s.RecordID) && s.nativeMatchesKey()
 }
 
-// nativeMatchesKey keeps the native session ID as the session key when one exists.
 func (s SessionRef) nativeMatchesKey() bool {
 	if s.NativeID == nil {
 		return true
@@ -225,7 +223,6 @@ func (e Event) payloadValid(rule eventRule) bool {
 	return e.payloadsMatch(rule.payload) && e.payloadFieldsValid()
 }
 
-// payloadsMatch requires the one payload that the rule names and no other.
 func (e Event) payloadsMatch(want payloadKind) bool {
 	set := [...]bool{
 		payloadBootstrap: e.Bootstrap != nil,
@@ -356,7 +353,6 @@ func (e Event) completes() bool {
 	return e.Type == EventAction && e.Action != nil && e.Action.Phase == ActionComplete
 }
 
-// issuedValid requires an issued result exactly for the event types that issue one.
 func (d DurableResult) issuedValid() bool {
 	rule := issuedRules[d.Record.Event.Type]
 	issues := rule != issuedRule{}

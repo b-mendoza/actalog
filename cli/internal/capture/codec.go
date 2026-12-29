@@ -43,7 +43,6 @@ func EncodeRequest(request Request) ([]byte, error) {
 	return encodeMessage(request)
 }
 
-// EncodeResponse validates response and returns one frame.
 func EncodeResponse(response Response) ([]byte, error) {
 	return encodeMessage(response)
 }
@@ -58,7 +57,6 @@ func DecodeRequest(frame []byte) (Request, error) {
 	return decodeMessage[Request](body)
 }
 
-// DecodeResponse decodes one complete frame.
 func DecodeResponse(frame []byte) (Response, error) {
 	body, err := unframe(frame)
 	if err != nil {

@@ -6,7 +6,6 @@ import (
 	"net/http"
 )
 
-// Bindings is the set of validated, request-scoped application values.
 type Bindings struct {
 	PostHogDistinctID string
 	PostHogSessionID  string
@@ -15,7 +14,6 @@ type Bindings struct {
 // contextKey is unexported, so no other package can forge the bindings key.
 type contextKey struct{}
 
-// Inject attaches validated browser IDs to every request context.
 func Inject(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Invalid or absent analytics headers must never fail a request.

@@ -21,7 +21,6 @@ const (
 
 var canonicalID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
-// CommandError gives clients a stable failure code and an explanation.
 type CommandError struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -49,7 +48,6 @@ type Result struct {
 	Next          *Next         `json:"next"`
 }
 
-// New assigns a canonical UUID v4 to each attempt.
 func New(operation string) Result {
 	return Result{SchemaVersion: 1, Operation: operation, OperationID: uuid.NewString(), Effect: "none", Conflicts: []string{}, Log: "not_attempted"}
 }
@@ -176,7 +174,6 @@ func makePrivateDirectory(path string) error {
 	return os.Mkdir(path, directoryMode)
 }
 
-// SyncDirectory persists directory entries after store writes.
 func SyncDirectory(path string) error {
 	//nolint:gosec // The caller supplies a constructed store directory to sync, not a file to deserialize.
 	dir, err := os.Open(path)
