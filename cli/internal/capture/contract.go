@@ -1,5 +1,5 @@
-// Package capture defines the provisional local capture contract and durable records.
-// It does not start services or export telemetry.
+// Package capture implements the provisional capture contract, durable
+// record store and private Unix-socket relay. It does not export telemetry.
 package capture
 
 import "time"

@@ -1,4 +1,4 @@
-// Package main runs local recovery commands and the Actalog HTTP API.
+// Package main runs snapshot and rollback commands, the private capture owner and the Actalog HTTP API.
 package main
 
 import (
