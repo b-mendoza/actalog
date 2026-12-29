@@ -77,7 +77,7 @@ Each session has an append-only, hash-chained log. See the [remote storage requi
 - Generate a keypair at session start. The session header binds the public key to the [identity claims](#agent-identity) and start time.
 - Each entry carries the action, identity claims, delegated task reference, classification, policy outcome, validation evidence, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. The task reference points to the `task` claim in the signed session header. Validation evidence records the inputs, task-match judgment, risk judgment, and reason for the outcome. If validation cannot complete, record the available inputs and the reason it failed. Increase the sequence number by one.
 - Sign each entry with the session key.
-- For copies in other stores, see [receipt sinks](extensions.md#receipt-sinks).
+- The hosted log is the authoritative store. Let each customer keep a copy in storage that the customer controls, through a [receipt sink](extensions.md#receipt-sinks). The customer can check that copy with the [verifier](#log-verification) without a vendor console.
 
 ### Log verification
 
