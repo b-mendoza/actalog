@@ -133,7 +133,7 @@ const lintFixture = async (
 
 beforeAll(async () => {
   const linter = new ESLint({ ...lintOptions, cwd: frontendDirectory });
-  // Build the TypeScript program before the first test starts.
+  // This lint run prepares the typed program; its diagnostics are not fixture results.
   await linter.lintFiles(import.meta.filename);
 }, TYPED_LINT_SETUP_TIMEOUT_MS);
 
