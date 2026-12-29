@@ -101,22 +101,7 @@ if (!parsed.success) {
 }
 ```
 
-Let tRPC `.input()` and Ky `.json()` own their schema checks. Give `.json()` a Zod schema.
-Do not parse the same value again after these APIs return:
-
-```ts
-const health = await httpClient
-  .get("/api/health", { signal: signal ?? null })
-  .json(messageResponseSchema);
-return messageResponseSchema.parse(health);
-```
-
-Chain `.json(schema)` directly on the request. Do not keep the request for a later `.json()` call:
-
-```ts
-const request = httpClient.get("/api/health", { signal: signal ?? null });
-const health = await request.json();
-```
+Let tRPC `.input()` and a directly chained Ky `.json(schema)` own validation. Supply a Zod schema and never parse the same result twice. The [health example](#server-code) shows both the signal and the response check.
 
 Let a direct `.parse()` at a boundary throw unless the handler maps that failure.
 
