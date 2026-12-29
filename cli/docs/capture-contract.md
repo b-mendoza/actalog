@@ -1,8 +1,8 @@
 # Capture contract
 
-This file defines the provisional wire and record contract of the local capture relay. The version is `capture-draft-1`. It is not a released v1. The package `internal/capture` implements the contract. The code is the source of truth. Change this file, the `Version` constant, and the files in `internal/capture/testdata` in the same change.
+This file defines the provisional capture wire and record contract. The version is `capture-draft-1`.
 
-Steps B and C define the contract and the owner-only bbolt record store. The D/E runtime adds private Unix transport, lazy launch, bounded admission, pending replay, and internal lifecycle operations. It sends nothing off the machine. It constructs no health service or telemetry exporter. Public lifecycle commands remain out of scope.
+Implementation gap: the relay currently writes to a bbolt store on this machine and has no sender to the [required remote store](../../docs/nfr/product.md#release-constraints). Its durable results describe this implementation, not hosted records. The [planned SQLite outbox](../../docs/product-decisions.md#first-release) is a delivery queue.
 
 ## Approved resource profile
 
