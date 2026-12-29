@@ -48,7 +48,6 @@ jobs:
             printf '## Lint corpus diff\n\n'
             if [[ -s "$diff" ]]; then
               bytes=$(wc -c < "$diff")
-              # Remove carriage returns before indenting each line as Markdown code.
               head -c 16384 "$diff" | LC_ALL=C tr -d '\r' | LC_ALL=C awk \
                 -v truncated="$((bytes > 16384))" '
                   NR <= 200 { print "    " $0 }
