@@ -63,7 +63,7 @@ docker run --rm -v "$PWD/$p":/probe -w /probe "$image" sh -ec '
 
 ## Historical Linux comparison (2026-12-03)
 
-The table below comes from one run on 2026-12-03 with an earlier commit workload (one event, a 64 × 64 KiB batch, and 20 more single-event commits) and an untraced latency run.
+The table records one run on 2026-12-03 with one single event, a 64 × 64 KiB batch and 20 more single-event commits, plus an untraced latency run.
 The raw output is not in the repository, and these numbers are not expectations for new runs.
 `J`, `S`, and `W` mean the `probe.db-journal`, `probe.db-shm`, and `probe.db-wal` files. File counts use
 `O_CREAT` opens and successful unlinks, in that order. An `O_CREAT` open can reuse a file.
