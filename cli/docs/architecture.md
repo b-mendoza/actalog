@@ -130,7 +130,7 @@ It does not promise file ownership, timestamps, ACLs, extended attributes, hard-
 ## JSON result contract
 
 The [recovery package](../internal/recovery/recovery.go) defines the shared Git and Postgres result.
-Local commands return one JSON result on stdout when stdout is writable.
+Recovery and usage return one JSON result on writable stdout. These unsigned local operation results are not the planned [hosted audit log](../../docs/design.md#signed-log).
 The output keeps `<`, `>`, and `&` literal.
 
 | Field            | Meaning                                                                                                        |
