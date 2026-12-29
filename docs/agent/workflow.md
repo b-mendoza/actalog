@@ -33,3 +33,9 @@ Update branches with Git rebase. After a rebase, use force-with-lease only on yo
 
 - Propose a tracked work item for each multi-step or non-trivial task. Create it only when the user asks. This rule does not apply to the [issues that verification requires](verification.md#verification-issues).
 - Split a large task into units that developers can merge, test, and review independently. Give each unit a clear definition of done. Avoid dependencies that block its work.
+
+## Documentation
+
+Keep changing facts in the top level of the relevant documentation set. Put shared practices in the shared [conventions](conventions.md) and service choices in the service conventions. Explain the choice with a reason. Keep code examples that clarify a pattern. Label illustrative names. Check claims about real APIs against the code.
+
+Link long-lived guides to documentation, not source, configuration or scripts. Keep versions and inventories in manifests. Remove rules that tools fully enforce. Record a constraint separately from the decision that meets it. Do not supply a missing rationale.
