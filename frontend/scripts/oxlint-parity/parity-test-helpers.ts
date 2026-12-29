@@ -17,6 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { text } from "node:stream/consumers";
+import { isDeepStrictEqual } from "node:util";
 
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import type {
@@ -97,7 +98,6 @@ const seedParityArchives = async (
     ),
   );
 
-  const seededTarballs = new Map<string, Buffer>();
   if (built.length > 0) {
     const tarballsRoot = path.join(
       canonicalRoot,
@@ -106,45 +106,25 @@ const seedParityArchives = async (
     await mkdir(tarballsRoot, { recursive: true });
     await Promise.all(
       built.map(async ({ bytes, fileName }) => {
-        seededTarballs.set(fileName, bytes);
         await writeFile(path.join(tarballsRoot, fileName), bytes);
       }),
     );
   }
-  return { generatedSources: built.map((item) => item.entry), seededTarballs };
+  return built.map((item) => item.entry);
 };
 
-const isParityCacheIntact = async (
-  cacheRoot: string,
-  seededTarballs: ReadonlyMap<string, Buffer>,
-): Promise<boolean> => {
-  const top = await readdir(cacheRoot);
-  if (seededTarballs.size === 0) {
-    return top.length === 0;
-  }
-  if (top.length !== 1 || top[0] !== "oxlint-parity") {
-    return false;
-  }
-  const parityEntries = await readdir(path.join(cacheRoot, "oxlint-parity"));
-  if (parityEntries.length !== 1 || parityEntries[0] !== "tarballs") {
-    return false;
-  }
-  const tarballsRoot = path.join(cacheRoot, "oxlint-parity/tarballs");
-  const tarballEntries = await readdir(tarballsRoot);
-  if (tarballEntries.length !== seededTarballs.size) {
-    return false;
-  }
-  const checks = await Promise.all(
-    tarballEntries.map(async (name) => {
-      const expected = seededTarballs.get(name);
-      if (expected == null) {
-        return false;
-      }
-      const actual = await readFile(path.join(tarballsRoot, name));
-      return actual.equals(expected);
+const snapshotCache = async (cacheRoot: string) => {
+  const entries = await readdir(cacheRoot, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  const contents = await Promise.all(
+    entries.map(async (entry) => {
+      const file = path.join(entry.parentPath, entry.name);
+      return [file, entry.isDirectory() ? null : await readFile(file)] as const;
     }),
   );
-  return checks.every(Boolean);
+  return new Map(contents);
 };
 
 export const runParityCommand = async (input: {
@@ -191,10 +171,7 @@ export const runParityCommand = async (input: {
     ),
   );
 
-  const { generatedSources, seededTarballs } = await seedParityArchives(
-    canonicalRoot,
-    input.files,
-  );
+  const generatedSources = await seedParityArchives(canonicalRoot, input.files);
   const appParityRoot = path.join(appRoot, PARITY_DIRECTORY);
   const oxlintBin = path.join(binRoot, "oxlint");
   await Promise.all([
@@ -219,6 +196,7 @@ export const runParityCommand = async (input: {
       : writeFile(oxlintBin, input.oxlintLauncher, { mode: EXECUTABLE_MODE }),
   ]);
 
+  const cacheBefore = await snapshotCache(cacheRoot);
   const child = spawn(
     process.execPath,
     [
@@ -244,12 +222,12 @@ export const runParityCommand = async (input: {
     text(child.stderr),
     once(child, "close"),
   ]);
-  const [staging, cacheIntact] = await Promise.all([
+  const [staging, cacheAfter] = await Promise.all([
     readdir(stagingRoot),
-    isParityCacheIntact(cacheRoot, seededTarballs),
+    snapshotCache(cacheRoot),
   ]);
   return {
-    cacheIntact,
+    cacheIntact: isDeepStrictEqual(cacheBefore, cacheAfter),
     code: child.exitCode,
     signal: child.signalCode,
     staging,
