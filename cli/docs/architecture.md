@@ -17,7 +17,6 @@ The Go backend runs recovery commands, a private capture owner and one HTTP heal
 
 ## Tooling layout
 
-[Taskfile.yml](../Taskfile.yml) defines the commands.
 The [analyzer entry point](../lint/cmd/analyzers/main.go) registers the custom checks.
 See [Git hooks](../../docs/architecture.md#git-hooks) for repository hooks.
 The [disposable SQLite trace probe](../scripts/sqlite-probe/README.md) is a second Go module with its own [`go.mod`](../scripts/sqlite-probe/go.mod).

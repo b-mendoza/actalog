@@ -1,27 +1,7 @@
-# Backend agent guide
+# CLI and backend guide
 
-This guide describes general practices. For facts, the code is the source of truth. Decided conventions in docs/conventions.md define the chosen patterns.
+This Go service provides recovery commands, an internal capture relay and the HTTP health service.
 
-[Taskfile.yml](Taskfile.yml) defines the available commands.
-
-## Runtime limits
-
-- Account for runtime limits when you design or review code.
-- Keep resource use within the runtime's limits.
-- Bound resource lifetimes even when cancellation does not stop work.
-- Keep accepted work within available capacity.
-
-## Code design
-
-- Give every generic an explicit, meaningful constraint. The constraint must name the accepted types or the operations that the generic code requires.
-- Keep a suppression only where an external API boundary forces it. State the reason.
-
-## Documentation
-
-The architecture reference describes the current code. Verify it against the code. Follow the decided conventions in new and changed code.
-
-- [Architecture](docs/architecture.md) describes the package layout and runtime wiring.
-- Read and follow [Shared conventions](../docs/conventions.md) before changing backend code.
-- Read and follow [Conventions](docs/conventions.md) before changing backend code.
-
-Read the [root agent guide](../AGENTS.md) for shared general practices. Follow that guidance in this service.
+- Start with the [root guide](../AGENTS.md) and [Go conventions](docs/conventions.md). Use [Taskfile.yml](Taskfile.yml) for commands.
+- Check [current architecture](docs/architecture.md) for dispatch, recovery limits and telemetry. For relay changes read the [capture contract](docs/capture-contract.md), including its conformance rules.
+- Check [service requirements](docs/nfr/requirements.md) and [decisions](docs/adr/) before changing limits or architecture. See the [SQLite probe](scripts/sqlite-probe/README.md) for the separate experiment.

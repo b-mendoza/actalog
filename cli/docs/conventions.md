@@ -30,6 +30,10 @@ func (g Gap) valid() bool {
 }
 ```
 
+## Suppressions
+
+Allow a suppression only when an external API boundary forces it. Follow [failed checks and exceptions](../../docs/conventions.md#failed-checks-and-exceptions).
+
 ## Response-write errors
 
 - Log response-write errors in the handler. The handler owns the request context and logger.
