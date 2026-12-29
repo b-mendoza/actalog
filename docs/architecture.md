@@ -4,9 +4,9 @@ The two services are the [Go backend in `cli/`](../cli/docs/architecture.md) and
 
 ## Worktree setup
 
-[`scripts/setup-worktree.sh`](../scripts/setup-worktree.sh) is the setup entry point. It copies `cli/.env` and `frontend/.env` from the main checkout when the source exists and the worktree lacks it. It does not print their contents.
+[Worktree setup](../scripts/setup-worktree.sh) runs [frontend setup](../frontend/scripts/setup-node.sh), downloads Go modules and copies `cli/.env` and `frontend/.env` from the main checkout only when available and absent at the destination. It prints the copied names, not their contents.
 
-The setup script installs Git hooks in the shared Git directory. This also updates hooks for the main checkout and every worktree. The step fails for a non-default local `core.hooksPath` or any global `core.hooksPath`.
+It then installs Git hooks in the shared Git directory for all worktrees. Check local and global `core.hooksPath` overrides if installation fails.
 
 Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup on Unix. [`t3.json`](../t3.json) declares worktree mode and setup. T3 Code keeps a separate copy of imported actions. Changes to `t3.json` need a matching update to those actions.
 
