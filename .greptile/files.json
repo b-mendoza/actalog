@@ -2,7 +2,7 @@
   "files": [
     {
       "path": "AGENTS.md",
-      "description": "Documentation model and general practices for the repository."
+      "description": "Entry point and documentation routes."
     },
     {
       "path": "docs/conventions.md",

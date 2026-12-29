@@ -1,17 +1,40 @@
 # Agent guide for Actalog
 
-Follow [product decisions](docs/product-decisions.md) for product intent and scope. Use the terms in the [glossary](GLOSSARY.md). Read the [architecture decision records](docs/adr/) before you change a recorded decision. [Planned design](docs/design.md) defines technical requirements. See [architecture](docs/architecture.md) for the current code layout.
+Actalog aims to validate agent actions before execution, record what happened and support recovery.
 
-## Work
+## Where to start
 
-- Review the request before acting. Explain wrong premises and give a reason for each objection. Propose a simpler approach when one exists. Help the user learn. Follow the request when no objection remains.
-- Before code edits, read the shared [conventions](docs/conventions.md). Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`.
-- For facts, the code is the source of truth. The shared guides apply to every service and language. Read the relevant [code design](docs/agent/code-design.md), [testing](docs/agent/testing.md), and [workflow](docs/agent/workflow.md) guides.
-- When a skill and a project guide disagree, follow the project guide.
-- Use each service's lint configuration as its style standard.
-- Run the affected service's lint check after substantive changes and its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
-- Complete [verification](docs/agent/verification.md) before you report a task as done.
-- Commit, push, open pull requests, or create issues only when the user asks. Without a request, file only the issues that [verification requires](docs/agent/verification.md#verification-issues). Stage only task paths.
+| When                                      | Read                                                                                                                                                                                                              |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product scope                             | [Product decisions](docs/product-decisions.md)                                                                                                                                                                    |
+| Product terms                             | [Glossary](GLOSSARY.md)                                                                                                                                                                                           |
+| Planned behavior                          | [Design](docs/design.md)                                                                                                                                                                                          |
+| Current architecture                      | [Architecture](docs/architecture.md). Check the code and report stale references.                                                                                                                                 |
+| Any code edit                             | [Shared conventions](docs/conventions.md) and [code design](docs/agent/code-design.md). Report conflicts instead of copying them.                                                                                 |
+| CLI edit                                  | [CLI guide](cli/AGENTS.md) and [Go conventions](cli/docs/conventions.md)                                                                                                                                          |
+| Frontend edit                             | [Frontend guide](frontend/AGENTS.md) and [frontend conventions](frontend/docs/conventions.md)                                                                                                                     |
+| Task scope                                | [Workflow](docs/agent/workflow.md)                                                                                                                                                                                |
+| Tests                                     | [Testing](docs/agent/testing.md)                                                                                                                                                                                  |
+| Review                                    | [Review](docs/agent/workflow.md#review), [review routes and required tests](.cursor/BUGBOT.md) and the affected service’s conventions                                                                             |
+| Verification                              | [Verification](docs/agent/verification.md)                                                                                                                                                                        |
+| Pull request                              | [Template](.github/pull_request_template.md) and [evidence instructions](docs/conventions.md#pull-request-evidence). Read all template comments before checks or evidence capture. Remove them before publishing. |
+| Changing a limit or architecture decision | [Shared requirements](docs/nfr/requirements.md), [decisions](docs/adr/) and the affected service’s records                                                                                                        |
+| Editing documentation                     | [Documentation maintenance](docs/agent/workflow.md#documentation-maintenance)                                                                                                                                     |
+
+## Documentation map
+
+- `docs/`: Short-lived references and conventions, updated often.
+- `docs/agent/`: Long-lived practices. No paths or links except links to other guides in the same directory.
+- `docs/adr/`: Development decisions made to meet non-functional requirements.
+- `docs/nfr/`: Constraints and goals the system must meet.
+- Root files cover all services. Each service owns its guide, language rules, conventions, idiomatic patterns, `docs/adr/` and `docs/nfr/`.
+
+## Hard rules
+
+- Project guides take precedence over skills. Code determines current behavior. Product decisions take precedence over design for scope.
+- Run the affected service’s lint after substantive changes and its tests before a commit. Complete [verification](docs/agent/verification.md) before reporting completion. Escalate unresolved correctness doubts. Do not claim success while doubts remain.
+- Commit, push, open pull requests or create issues only on request, except for [verification issues](docs/agent/verification.md#verification-issues). Use the [issue title form](docs/conventions.md#issue-titles). Stage only task paths.
+- For defects or gaps in skills with `source` equal to `b-mendoza/agent-skills` in [the skill lock](skills-lock.json), use `reporting-skill-issues` instead. Do not file here. Keep the skill’s approval step.
 - Update branches with `git rebase`, not merge commits. After a rebase, use `git push --force-with-lease` only on your own branch.
 
 ## Subagents

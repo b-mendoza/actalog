@@ -2,7 +2,7 @@
 
 ## Test scope
 
-- Test current application decisions, not hypothetical ones. A change needs a test if it adds or changes an application decision or if [Test layers](#test-layers) requires one for the changed surface. Otherwise, it needs no new test. Decisions include branching logic, routing, wiring, and code-owned transformations. A pass-through, a getter, and a guarantee from the type system are not decisions.
+- Test current application decisions, not hypothetical ones. A change needs a test if it adds or changes an application decision or if the Test layers section requires one for the changed surface. Otherwise, it needs no new test. Decisions include branching logic, routing, wiring, and code-owned transformations. A pass-through, a getter, and a guarantee from the type system are not decisions.
 - Make the test input reach the branch under test. Satisfy all other guards so that only the condition under test decides the result.
 - Add a test case only if it detects at least one plausible regression that all other cases miss.
 - Classify each test by its effect on application behavior. Place a test for one of two branches in core logic with the core behavior tests. It is not an edge case. An edge case is an input or a state at a limit of what the code accepts.
@@ -40,7 +40,7 @@
 
 - Write the required test first. Run it. Confirm that it fails for the expected reason. Then write the code.
 - If the code exists before its test, break or revert the change. For a bug fix, run the test without the fix. Confirm that the test fails for the expected reason.
-- Before a refactor, use [Test layers](#test-layers) to find the layers that the affected behavior requires. If it requires none, run the existing suites. Otherwise, break the code that you will change. Confirm that a test fails at each required layer. If no test fails at a required layer, add one at that layer and repeat the check before you refactor.
+- Before a refactor, use Test layers to find the layers that the affected behavior requires. If it requires none, run the existing suites. Otherwise, break the code that you will change. Confirm that a test fails at each required layer. If no test fails at a required layer, add one at that layer and repeat the check before you refactor.
 - Before you keep or delete a test, break the code that it claims to guard. Confirm that the test fails.
 - Run each temporary check in a scratch copy outside the shared worktree.
 - If the test is wrong, change it in a separate step and explain that change.

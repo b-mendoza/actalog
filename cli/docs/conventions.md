@@ -1,7 +1,5 @@
 # Backend decided conventions
 
-Report code that disagrees with a convention. Do not copy that pattern.
-
 ## Configuration and fixed data
 
 Read environment values only in `config.LoadHealth()` and `config.LoadDataDir()` in `internal/config/config.go`. Keep the two schemas separate so recovery needs no health credentials.
