@@ -1,10 +1,8 @@
 # Happy DOM fetch network-error log
 
-> **Factual reference.** This file records an observed tool issue. Update it when its evidence changes. The code is the source of truth. If this document and the code disagree, the code wins.
-
 ## Summary
 
-**Open.** `pnpm run test` prints three `TypeError: Network error` traces without a Vitest test label. The evaluated suite passed all 19 test files and all 173 tests. The command exited with status 0.
+**Open.** In the recorded evaluation, `pnpm run test` printed three `TypeError: Network error` traces without a Vitest test label. The evaluated suite passed all 19 test files and all 173 tests. The command exited with status 0.
 
 Happy DOM logs expected request failures before it rejects the fetch promise. These traces are not failed tests or unhandled rejections. The project keeps the traces and uses no workaround.
 
