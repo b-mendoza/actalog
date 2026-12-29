@@ -23,7 +23,7 @@ The proxy runs as an MCP server in front of the configured target MCP servers. T
 
 ## Pre-action snapshots
 
-Take each snapshot immediately before the action. Limit it to the state that the action touches. Record its ID in the log. Snapshot storage can be costly for large data. Large data stays in the target's branch or version history. Storage cost should follow the amount of change, not the total data size.
+Take each snapshot immediately before the action. Limit it to the state that the action touches. Record its ID in the log. Snapshot storage can be costly for large data. See [storage cost](nfr/product.md#release-constraints).
 
 ### Local filesystem and git
 
@@ -106,7 +106,7 @@ One signer cannot prove that it left nothing out when it first wrote the log. If
 
    Postgres [WAL](https://www.postgresql.org/docs/current/wal-intro.html) records a change before the data file changes. WAL does not record which agent acted. WAL files are [recycled or removed after checkpoints unless archived](https://www.postgresql.org/docs/current/wal-configuration.html). Reconciliation needs WAL archiving or [logical decoding](https://www.postgresql.org/docs/current/logicaldecoding.html).
 
-3. Publish the verifier source and build instructions so others can rebuild it. The same source, environment, and instructions must yield bit-for-bit identical artifacts. A matching rebuild shows the artifact came from that source. A third party can check signatures, hashes, sequence numbers, and any checkpoints without the Actalog binary. This does not prove that the writer logged every action. See the [reproducible build definition](https://reproducible-builds.org/docs/definition/).
+3. Publish the verifier source and build instructions so others can rebuild it. Meet the [rebuild requirement](nfr/product.md#release-constraints). A matching rebuild shows the artifact came from that source. A third party can check signatures, hashes, sequence numbers, and any checkpoints without the Actalog binary. This does not prove that the writer logged every action. See the [reproducible build definition](https://reproducible-builds.org/docs/definition/).
 4. Publish a threat model. Have an independent third party audit the log, verifier, and any witness path against it. This proves that an outside review happened on a stated date against a stated model. It does not prove future writer honesty or that the model covers every attack.
 
 ### Open questions

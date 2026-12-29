@@ -69,7 +69,7 @@ ACT-6 is the current experiment. Its planned first-release scope is the list bel
 - The relay bundles only SQLite (`modernc.org/sqlite`, pure Go), as a local durable outbox. A sender pushes queued events to the hosted system. The hosted system persists the events in hosted Postgres. It then returns the response that steers the agent.
 - The GUI and the hosted MCP server read records only from hosted Postgres. They do not read the relay or its SQLite outbox.
 - A record exists only when it is durable in the hosted store and reachable through every interface. An event that is only in the outbox is queued. It does not exist as a record.
-- Signed releases, published checksums, and install hash pinning are approved ACT-6 requirements. They are not yet delivered or published.
+- [Release constraints](nfr/product.md#release-constraints) include the approved ACT-6 distribution safeguards.
 
 Out of scope for the first release and the MVP:
 
