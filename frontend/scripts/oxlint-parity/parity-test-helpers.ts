@@ -300,8 +300,8 @@ export const runParityCommand = async (input: {
       : await createOxlintLauncher(input.oxlintLauncher, input.onCleanup);
   await Promise.all([
     symlink(
-      path.join(FRONTEND_BIN_DIRECTORY, "tsgolint"),
-      path.join(binRoot, "tsgolint"),
+      path.join(FRONTEND_BIN_DIRECTORY, "tsrs-lint"),
+      path.join(binRoot, "tsrs-lint"),
     ),
     symlink(oxlintTarget, path.join(binRoot, "oxlint")),
   ]);
