@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// G5.1/G5.5: timed-out requests remain charged until the real writer resumes.
+// Timed-out requests remain charged until the real writer resumes.
 func TestPersistenceReservationSurvivesCallerTimeout(t *testing.T) {
 	fixture := startAdmissionFixture(t, Consents{}, nil)
 	var accepted []EventID
@@ -57,7 +57,7 @@ func TestPersistenceReservationSurvivesCallerTimeout(t *testing.T) {
 	require.NoError(t, store.Close())
 }
 
-// G5.5: encoded bytes can fill admission before its item-count limit.
+// Encoded bytes can fill admission before its item-count limit.
 func TestAdmissionEncodedByteLimit(t *testing.T) {
 	consents := Consents{Prompt: true, Command: true, File: true}
 	// Admission is already checked when the worker resumes. Fail the record
@@ -168,7 +168,7 @@ func waitForError(t *testing.T, exited <-chan error) {
 	}
 }
 
-// G5.11/G15.5: one held spawn has one claim, even after all callers return.
+// One held spawn has one claim, even after all callers return.
 func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -200,7 +200,7 @@ func TestSpawnSlotSurvivesCallerExpiry(t *testing.T) {
 	require.NoError(t, claim.close())
 }
 
-// G4.3/G5.2: a held real store-open path outlives callers without a second owner or late readiness.
+// A held real store-open path outlives callers without a second owner or late readiness.
 func TestHeldRecoveryBoundsControlAndSkipsActionReadiness(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -253,7 +253,7 @@ func TestHeldRecoveryBoundsControlAndSkipsActionReadiness(t *testing.T) {
 	require.False(t, waited)
 }
 
-// G12.3/G15.4: unsafe existing objects fail closed without touching a target.
+// Unsafe existing objects fail closed without touching a target.
 func TestControlObjectsRejectSymlinks(t *testing.T) {
 	for _, name := range []string{controlName, fenceName, ownerName} {
 		t.Run(name, func(t *testing.T) {
@@ -293,7 +293,7 @@ func TestCaptureStoreRejectsHardLinkedFile(t *testing.T) {
 	require.ErrorIs(t, openErr, ErrStore)
 }
 
-// G12.4: a singleton claim cannot justify deleting an unrelated live socket.
+// A singleton claim cannot justify deleting an unrelated live socket.
 func TestLiveSocketIsNotRemoved(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))

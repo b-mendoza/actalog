@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// G11.2/G11.7/G11.8: only a durable explicit on can permit capture after off.
+// Only a durable explicit on can permit capture after off.
 func TestOffStopsThenPersistsAndEnableRestarts(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -51,7 +51,7 @@ func TestSubmitReportsDisabledAfterCancellation(t *testing.T) {
 	require.Equal(t, &Gap{Reason: GapDisabled, Remedy: RemedyEnable}, result.Gap)
 }
 
-// G10.1/G10.2/G10.3: production transport rechecks after the producer has waited.
+// Production transport rechecks after the producer has waited.
 func TestFeedbackRevocationDuringDelivery(t *testing.T) {
 	for _, kind := range []EventType{EventTaskClose, EventKeyRetire, EventSessionEnd, EventBind} {
 		t.Run(string(kind), func(t *testing.T) { feedbackRevocationDuringDelivery(t, kind) })
@@ -110,7 +110,7 @@ func feedbackRevocationDuringDelivery(t *testing.T, kind EventType) {
 	require.Zero(t, transportErrors.Load())
 }
 
-// G11.3-G11.5: real audit/stop/control boundaries abort without later effects.
+// Real audit/stop/control boundaries abort without later effects.
 func TestOffFailureStopsAtFirstFailedBoundary(t *testing.T) {
 	for _, test := range []struct {
 		failed  string
@@ -152,7 +152,7 @@ func TestOffFailureStopsAtFirstFailedBoundary(t *testing.T) {
 	}
 }
 
-// G12.2: neither endpoint accepts an injected wrong UID as proof of identity.
+// Neither endpoint accepts an injected wrong UID as proof of identity.
 func TestPeerMismatchAtBothEnds(t *testing.T) {
 	for _, test := range []struct {
 		name                   string
@@ -190,7 +190,7 @@ func mismatchedPeer(connection *net.UnixConn) (uint32, error) {
 	return uid ^ 1, err
 }
 
-// G5.5/G10.1: feedback reads are non-consuming, scoped by agent, and share one control-read reservation.
+// Feedback reads are non-consuming, scoped by agent, and share one control-read reservation.
 func TestFeedbackReadsAndControlReservation(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))

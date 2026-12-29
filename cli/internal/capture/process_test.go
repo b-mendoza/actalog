@@ -68,7 +68,7 @@ func assertFreshDisabledHook(t *testing.T, dir string) {
 	require.NoError(t, err, "%s", output)
 }
 
-// G4.1/G4.2/G4.4/G5.3/G5.8: the actual child inherits one continuous claim.
+// The actual child inherits one continuous claim.
 func TestLazyProcessBootstrapTaskAndAction(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))

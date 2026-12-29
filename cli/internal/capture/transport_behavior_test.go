@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// G9.4-G9.6/G10: the socket path preserves completion and revocation semantics.
+// The socket path preserves completion and revocation semantics.
 func TestTransportCompletionAndRetirement(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -70,7 +70,7 @@ func TestIdleRestartPreservesLiveBinding(t *testing.T) {
 	waitForValue(t, finished)
 }
 
-// G5.5: the seventeenth slow peer is closed without a handler or allocation.
+// The seventeenth slow peer is closed without a handler or allocation.
 func TestConnectionCapWithSlowPeers(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -96,7 +96,7 @@ func TestConnectionCapWithSlowPeers(t *testing.T) {
 	require.Empty(t, admitted)
 }
 
-// G2.3/G5.4/G12: malformed peers cannot prevent a later valid transaction.
+// Malformed peers cannot prevent a later valid transaction.
 func TestMalformedSocketPeersReleaseConnections(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))
@@ -152,7 +152,7 @@ func TestConcurrentColdCallsShareOneOwner(t *testing.T) {
 	waitForExit(t, exited)
 }
 
-// G11.2/G11.10: stop closes other clients before the final durable off write.
+// Stop closes other clients before the final durable off write.
 func TestOffStopsServingBeforeControlPersistence(t *testing.T) {
 	dir := runtimeDirectory(t)
 	require.NoError(t, Setup(dir, true))

@@ -57,7 +57,7 @@ func TestStoreCloseTwice(t *testing.T) {
 	require.NoError(t, store.Close())
 }
 
-// G6.1/G6.2/G4.4: lost replies return the same complete durable transition after restart.
+// Lost replies return the same complete durable transition after restart.
 func TestStoreRestartAndReplyLoss(t *testing.T) {
 	t.Parallel()
 	path := privateStorePath(t)
@@ -86,7 +86,7 @@ func TestStoreRestartAndReplyLoss(t *testing.T) {
 	require.True(t, live)
 }
 
-// G6.1/G6.4: failure before commit rolls back issuance and records together.
+// Failure before commit rolls back issuance and records together.
 func TestStoreInterruptedTransaction(t *testing.T) {
 	t.Parallel()
 	path := privateStorePath(t)
@@ -107,7 +107,7 @@ func TestStoreInterruptedTransaction(t *testing.T) {
 	require.Equal(t, OutcomeRecorded, s.Submit(start).Outcome)
 }
 
-// G3.5/G3.6/G7.5: privacy restriction cannot conflict with or restore an accepted retry.
+// Privacy restriction cannot conflict with or restore an accepted retry.
 func TestStorePrivacyReplay(t *testing.T) {
 	t.Parallel()
 	for _, loseCleanup := range []bool{false, true} {
@@ -156,7 +156,7 @@ func TestStorePrivacyReplay(t *testing.T) {
 	}
 }
 
-// G8.1/G8.2/G6.2: concurrent issuance is serialized; cooperative names have a separate unique mapping.
+// Concurrent issuance is serialized; cooperative names have a separate unique mapping.
 func TestStoreConcurrentIssuanceAndBootstrap(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -237,7 +237,7 @@ func TestStoreNativeSubagentsAndMultipleTasks(t *testing.T) {
 	}
 }
 
-// G8.3-G8.5/G9.2-G9.6: only original accepted calls can complete late; retirement permits no new event.
+// Only original accepted calls can complete late; retirement permits no new event.
 func TestStoreBindingLifecycle(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -292,7 +292,7 @@ func TestStoreRetiredKeyRejectsNewWork(t *testing.T) {
 	}
 }
 
-// G9.1/G9.7/G8.4: explicit links, routine pre-issuance, and unbound CLI activity retain their meaning.
+// Explicit links, routine pre-issuance, and unbound CLI activity retain their meaning.
 func TestStoreLinksRoutineAndUnbound(t *testing.T) {
 	t.Parallel()
 	s := newTestStore(t)
@@ -320,7 +320,7 @@ func TestStoreLinksRoutineAndUnbound(t *testing.T) {
 	require.Equal(t, OutcomeExisting, s.Submit(issue).Outcome)
 }
 
-// G3.1/G3.2: the store never persists a content class that current consent forbids.
+// The store never persists a content class that current consent forbids.
 func TestStoreIndependentConsents(t *testing.T) {
 	t.Parallel()
 	for mask := range 8 {
@@ -348,7 +348,7 @@ func TestNativeBootstrapCannotWait(t *testing.T) {
 	require.Equal(t, testTime(), NewCallBudget(testTime(), time.Time{}).ReadinessDeadline(testTime(), e))
 }
 
-// G6.5/G9.5: payload deletion preserves old results and durable revocation.
+// Payload deletion preserves old results and durable revocation.
 func TestStoreDeletionAndRevocationSurviveRestart(t *testing.T) {
 	t.Parallel()
 	path := privateStorePath(t)

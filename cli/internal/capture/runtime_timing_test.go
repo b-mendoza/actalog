@@ -38,7 +38,7 @@ type coldMeasurement struct {
 	OS            string  `json:"os"`
 }
 
-// G4/G5: these are measurements, not timing-dependent correctness assertions.
+// These are measurements, not timing-dependent correctness assertions.
 // Run this test on a quiet machine because it measures real cold starts
 // against the production deadlines.
 // Run from the repository root:

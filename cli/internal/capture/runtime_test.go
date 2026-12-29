@@ -24,7 +24,7 @@ func runtimeDirectory(t *testing.T) string {
 	return filepath.Join(canonical, "capture")
 }
 
-// G15.1/G15.3/G15.4: missing and unsafe state never grants launch permission.
+// Missing and unsafe state never grants launch permission.
 func TestHookRequiresExplicitSetup(t *testing.T) {
 	dir := runtimeDirectory(t)
 	client := Client{Directory: dir}

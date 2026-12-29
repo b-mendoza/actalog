@@ -131,7 +131,7 @@ func readFixture(t *testing.T, name string) []byte {
 	return body
 }
 
-// G2.1: every event type is a submit-event variant, and consented content round-trips.
+// Every event type is a submit-event variant, and consented content round-trips.
 func TestLifecycleVariantsRoundTrip(t *testing.T) {
 	t.Parallel()
 	start := lifecycleEvent(EventTaskStart)
@@ -162,7 +162,7 @@ func TestLifecycleVariantsRoundTrip(t *testing.T) {
 	}
 }
 
-// G3.3: task instructions are prompt content, so they need prompt consent.
+// Task instructions are prompt content, so they need prompt consent.
 func TestInstructionsNeedPromptConsent(t *testing.T) {
 	t.Parallel()
 	start := lifecycleEvent(EventTaskStart)
@@ -175,7 +175,7 @@ func TestInstructionsNeedPromptConsent(t *testing.T) {
 	require.ErrorIs(t, err, ErrSchema)
 }
 
-// G2.4: each outcome keeps its documented members.
+// Each outcome keeps its documented members.
 func TestSubmitOutcomesRoundTrip(t *testing.T) {
 	t.Parallel()
 	event := actionFixture()
@@ -208,7 +208,7 @@ func TestSubmitOutcomesRoundTrip(t *testing.T) {
 	}
 }
 
-// G2.2: the relay returns the issued identifiers with the durable record, for each issuing event.
+// The relay returns the issued identifiers with the durable record, for each issuing event.
 func TestIssuedResultMatchesEventType(t *testing.T) {
 	t.Parallel()
 	key := new(SessionKey("issued-key"))
@@ -252,7 +252,7 @@ func TestIssuedResultMatchesEventType(t *testing.T) {
 	}
 }
 
-// G2.4: a result must describe the event it answers, only durable outcomes carry a record, and only a completion can be late.
+// A result must describe the event it answers, only durable outcomes carry a record, and only a completion can be late.
 func TestDurableResultRules(t *testing.T) {
 	t.Parallel()
 	completion := lifecycleEvent(EventAction)
@@ -382,7 +382,7 @@ func TestFeedbackStatusMatchesMembers(t *testing.T) {
 	}
 }
 
-// G2.1: a message carries exactly the member that its method names.
+// A message carries exactly the member that its method names.
 func TestUnionMembersMatchMethod(t *testing.T) {
 	t.Parallel()
 	event := actionFixture()
@@ -410,7 +410,7 @@ func TestUnionMembersMatchMethod(t *testing.T) {
 	require.ErrorIs(t, err, ErrSchema)
 }
 
-// G2.3: version and method are checked before the schema, in both directions.
+// Version and method are checked before the schema, in both directions.
 func TestVersionAndMethodErrors(t *testing.T) {
 	t.Parallel()
 	event := actionFixture()
@@ -433,7 +433,7 @@ func TestVersionAndMethodErrors(t *testing.T) {
 	require.ErrorIs(t, err, ErrMethod)
 }
 
-// G14.3: each fixture decodes, re-encodes to the same JSON, and carries the current version.
+// Each fixture decodes, re-encodes to the same JSON, and carries the current version.
 func TestFixturesMatchTheCodec(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{
@@ -456,7 +456,7 @@ func TestFixturesMatchTheCodec(t *testing.T) {
 	}
 }
 
-// G14.3: changing Version without the fixtures fails here, so both change together.
+// Changing Version without the fixtures fails here, so both change together.
 func TestFixturesTrackVersion(t *testing.T) {
 	t.Parallel()
 	entries, err := os.ReadDir("testdata")
@@ -473,7 +473,7 @@ func TestFixturesTrackVersion(t *testing.T) {
 	}
 }
 
-// G2.3: each case changes one condition of a valid wire document or supplies a non-object body.
+// Each case changes one condition of a valid wire document or supplies a non-object body.
 func TestWireRejectsInvalidRequests(t *testing.T) {
 	t.Parallel()
 	body := readFixture(t, "capture-draft-1-bootstrap.json")
@@ -526,7 +526,7 @@ func TestWireRejectsInvalidRequests(t *testing.T) {
 	}
 }
 
-// G2.3: a rejected response document is a schema error too.
+// A rejected response document is a schema error too.
 func TestWireRejectsInvalidResponses(t *testing.T) {
 	t.Parallel()
 	body := readFixture(t, "capture-draft-1-submit-recorded.json")
@@ -552,7 +552,7 @@ func TestWireRejectsInvalidResponses(t *testing.T) {
 	}
 }
 
-// G2.3: framing errors are separate from schema errors and never read past the limit.
+// Framing errors are separate from schema errors and never read past the limit.
 func TestFrameBounds(t *testing.T) {
 	t.Parallel()
 	for _, size := range []uint32{0, MaxBodyBytes + 1} {
@@ -575,7 +575,7 @@ func TestFrameBounds(t *testing.T) {
 	require.ErrorIs(t, err, ErrFrame)
 }
 
-// G2.3: a failed read keeps its cause for errors.Is but not in the message.
+// A failed read keeps its cause for errors.Is but not in the message.
 func TestReadFailureIsTransportError(t *testing.T) {
 	t.Parallel()
 	_, err := ReadRequest(iotest.ErrReader(os.ErrDeadlineExceeded))
@@ -586,7 +586,7 @@ func TestReadFailureIsTransportError(t *testing.T) {
 	require.ErrorIs(t, err, ErrTransport)
 }
 
-// G2.1 and G2.3: a stream read takes one complete request and leaves the next frame unread.
+// A stream read takes one complete request and leaves the next frame unread.
 func TestReadLeavesNextFrame(t *testing.T) {
 	t.Parallel()
 	event := actionFixture()
@@ -612,7 +612,7 @@ func TestReadLeavesNextFrame(t *testing.T) {
 	require.ErrorIs(t, err, ErrFrame)
 }
 
-// G2.3: the body limit holds at the exact boundary on both sides.
+// The body limit holds at the exact boundary on both sides.
 func TestBodyLimitAtBoundary(t *testing.T) {
 	t.Parallel()
 	event := actionFixture()
@@ -636,7 +636,7 @@ func TestBodyLimitAtBoundary(t *testing.T) {
 	require.ErrorIs(t, err, ErrFrame)
 }
 
-// G2.1 and G8.3: the relay issues IDs and validates variant and binding rules.
+// The relay issues IDs and validates variant and binding rules.
 func TestEventVariantRules(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -687,7 +687,7 @@ func TestEventVariantRules(t *testing.T) {
 	}
 }
 
-// G3.1, G3.2, and G3.3: content needs its own consent, a class, and a record of removal.
+// Content needs its own consent, a class, and a record of removal.
 func TestDataRules(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -741,7 +741,7 @@ func TestDataRules(t *testing.T) {
 	}
 }
 
-// G2.3: identifiers, event IDs, and times use one fixed syntax.
+// Identifiers, event IDs, and times use one fixed syntax.
 func TestIdentifierAndTimeSyntax(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
@@ -775,7 +775,7 @@ func TestIdentifierAndTimeSyntax(t *testing.T) {
 	require.ErrorIs(t, err, ErrSchema)
 }
 
-// G5.6: the waits of one call share an absolute deadline and never add up.
+// The waits of one call share an absolute deadline and never add up.
 func TestApprovedDeadlinesShareCallerLimit(t *testing.T) {
 	t.Parallel()
 	start := testTime()
@@ -794,7 +794,7 @@ func TestApprovedDeadlinesShareCallerLimit(t *testing.T) {
 	require.Equal(t, start.Add(CallerWait), unset.Deadline())
 }
 
-// G4.1 and G4.5: only bootstrap and task start wait for a cold relay. Every other event gets no wait.
+// Only bootstrap and task start wait for a cold relay. Every other event gets no wait.
 func TestOnlyControlStartEventsWaitForReadiness(t *testing.T) {
 	t.Parallel()
 	start := testTime()
@@ -808,7 +808,7 @@ func TestOnlyControlStartEventsWaitForReadiness(t *testing.T) {
 	require.ElementsMatch(t, []EventType{EventBootstrap, EventTaskStart}, waiting)
 }
 
-// G14.3: the contract document names every wire value, limit, and source that the code defines.
+// The contract document names every wire value, limit, and source that the code defines.
 func TestContractDocumentNamesEveryWireValue(t *testing.T) {
 	t.Parallel()
 	body, err := os.ReadFile(filepath.Join("..", "..", "docs", "capture-contract.md"))
