@@ -16,8 +16,8 @@ These validation goals belong to ACT-8, not ACT-6. ACT-6 supplies only a block c
 
 Validation uses [hosted judges](adr/0004-hosted-judges.md).
 
-- Actalog leads with prevention and validation. Before the agent acts, it checks task match. It judges the likelihood of success or failure for the operator. Teams and individuals can then delegate destructive or irreversible tasks to an agent. They can give the agent more ownership. The agent can act without active supervision. Actalog is not a firewall. It builds validation that reduces the risk and the impact of destructive or irreversible actions.
-- Judge risk by impact and the likelihood of success or failure. Reversibility does not lower risk. A database migration rollback can cause data loss or downtime.
+- Prevention comes first. Check task match and the likelihood of success for the operator so agents can work without constant supervision. Actalog is not a firewall.
+- Risk depends on impact and likelihood, not reversibility. A database rollback can lose data or cause downtime. A database delete is not inherently less serious than an unwanted payment.
 - Validation judges a simple file or database table read as low risk and lets it run.
 - When a check cannot reach a confident decision, use the [next validation step](design.md#policy). Improve the checks when user data shows gaps.
 - Use blocking and human escalation only as a last resort. Constant approval prompts cause decision fatigue and mistakes. Uncertainty or a failed check does not automatically require human approval. Fail open and report the gap on Actalog errors, timeouts, relay failure, record-write failure, or judge unavailability. ACT-8 must assess risk even when the action matches the task. Buying the requested domain at too high a price is a failure for the operator, but ACT-8 does not automatically hold purchases.
