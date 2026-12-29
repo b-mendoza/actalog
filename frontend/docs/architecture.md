@@ -52,18 +52,6 @@ Vitest runs tooling and server tests in Node. Client tests run in happy-dom. Pla
 
 The CI workflow runs only lint and Vitest. Production builds and browser tests are local checks, not CI gates. The local browser suite does not prove successful external storage or Vercel relay routing. Health transport tests check the attempt timeout and retry count. They do not test the total timeout or either retry-delay cap.
 
-## Open owner questions
-
-- What exact CLI command and quickstart should the page show?
-- What can the product restore today, rather than in the planned design?
-- Where do snapshots live? What encrypts them? Who holds the signing key? What is the default retention?
-- What does "signed log" mean in the shipped design?
-- Is there an uncut demo video?
-- What founder bio and design-partner terms are approved?
-- Do the competitor descriptions and planned coverage rows still match the intended first release?
-- Who owns hosting, Search Console, and the Open Graph image?
-- Should a later hero experiment compare different copy?
-
 ## Launch warning
 
 Before the early-access endpoint goes live, add a Vercel WAF rate-limit rule per IP address on the server function path. `submitEarlyAccess` is a public POST server function. CSRF checks and the honeypot do not rate-limit direct submissions. The build serves server functions under `/_serverFn/`. `submitEarlyAccess` is the only POST server function, so a rule on POST requests to that path covers it. See [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
