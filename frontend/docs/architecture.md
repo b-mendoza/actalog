@@ -58,9 +58,9 @@ The CI workflow runs only lint and Vitest. Production builds and browser tests a
 ## Open owner questions
 
 - What exact CLI command and quickstart should the page show?
-- What can the product restore today, rather than in the planned design?
-- Where do snapshots live? What encrypts them? Who holds the signing key? What is the default retention?
-- What does "signed log" mean in the shipped design?
+- Which [current recovery capabilities](../../cli/docs/architecture.md#git-recovery) and [demo limits](../../cli/docs/architecture.md#postgres-recovery-demo) should the page show?
+- Which snapshot locations, encryption, signing-key custody and retention terms are approved for publication?
+- How should the page describe the [planned signed log](../../docs/design.md#signed-log) without presenting it as shipped?
 - Is there an uncut demo video?
 - What founder bio and design-partner terms are approved?
 - Do the competitor descriptions and planned coverage rows still match the intended first release?
