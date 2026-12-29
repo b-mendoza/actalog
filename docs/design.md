@@ -125,7 +125,9 @@ Should mismatch reports be public, customer-only, or both? What retry and failur
 
 ## Agent identity
 
-Every action has an owner. No action is recorded without the session claims. Every log entry and snapshot traces back to them.
+ACT-6 session keys correlate events. Native session IDs identify sessions and agent IDs distinguish agents within a session. Unknown bindings remain unbound. Capture does not require authentication claims or a signing keypair.
+
+The later identity and permissions layer aims to trace every action, log entry and snapshot to an owner. Its proposed claims are:
 
 | Claim         | Meaning                                          |
 | ------------- | ------------------------------------------------ |

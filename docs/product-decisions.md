@@ -8,7 +8,7 @@ The broader product goal is to validate AI agent actions before they run, with a
 
 The goal is a system of record for agent identity, permissions, and actions, not an add-on behind an IdP. It must answer who acted, what the task permits, what happened, whether the next action matches the delegated task, and how to reverse a supported action. Agents act for humans across tools that no single vendor owns. Revoking a token alone does not reverse an action. The identity and permissions layer remains a later product goal, outside ACT-6. The signed log will record the delegated task and validation evidence. This evidence will show why the agent erred and why validation did not stop it.
 
-ACT-6 session keys provide deterministic correlation, not authentication or reusable identity. Native session IDs identify sessions. Agent IDs identify agents within those sessions. Unknown bindings remain unbound.
+ACT-6 provides [session correlation](design.md#agent-identity), not authentication.
 
 ## Validation and ownership
 

@@ -6,7 +6,7 @@ This is the planned extension interface. Field names can change. Extensions add 
 
 ### Identity providers
 
-An identity provider supplies the [session claims](design.md#agent-identity) through `issue_claims`. The host calls it after `on_load` and before the session header. The host adds `session_key` from its per-session keypair. See [Load process](#load-process) for header ordering. A later provider can issue a persistent identity. The host binds each action to the supplied claims.
+For the later [identity and permissions layer](design.md#agent-identity), `issue_claims` supplies session claims after `on_load` and before the header. The host adds the public signing key as `session_key` and binds actions to the supplied claims. A provider may issue persistent identity. See [Load process](#load-process). These claims do not gate ACT-6 capture.
 
 ### Permission policies
 
@@ -74,7 +74,7 @@ Load extensions at session start. Complete steps 2 to 7 for identity providers b
    Pass no raw credentials, connection strings, or session private key. A brokered, task-scoped credential needs a declared capability and operator approval.
 
 7. For each identity provider, call `on_load`, then `issue_claims`.
-8. Generate the per-session keypair. Write the session header with the claims from step 7.
+8. Create the [signed log header](design.md#signed-log) with the claims from step 7.
 9. Append a signed entry for each identity provider load and each capability grant.
 10. For each other extension, call `on_load`. Append a signed entry for each load and each capability grant.
 11. Call `on_session_start` on every remaining extension, before the first action.
