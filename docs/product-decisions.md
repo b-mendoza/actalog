@@ -1,6 +1,6 @@
 # Product decisions
 
-This file defines product intent, scope, and decisions. Its text rules apply to all product text. Update it when a decision changes. See [planned design](design.md) for technical requirements.
+This file defines product intent and scope. See [planned design](design.md) for technical requirements and [current architecture](architecture.md) for implemented behavior.
 
 ## Purpose and problem
 
@@ -46,16 +46,12 @@ See [Git recovery](../cli/docs/architecture.md#git-recovery) for current behavio
 3. Apply dashboard defaults first. Let repository or directory settings override those defaults. This gives users shared defaults and local control. This hierarchy is planned, not built.
 4. Accept only `actalog_demo_*` databases in the [Postgres demo](../cli/docs/architecture.md#postgres-recovery-demo) to limit destructive tests to named targets. Refuse targets with database-level attributes the demo cannot restore to prevent silent loss.
 
-## Text rules
+## Product claims
 
-- Use the terms in the [glossary](../GLOSSARY.md). Do not write a word that the glossary lists under _Avoid_.
-- Pitch and application text describes what Actalog does and what Actalog builds. Describe the validation outcome.
 - Do not write that Actalog has no code. Do not write that undo works before it works.
 - Do not write that human approval gates are the main control.
 - Do not present playgrounds, environments, or sandboxes as the sold headline.
 - Do not claim that nobody else offers undo.
-- Factual references, such as `docs/architecture.md`, stay exact with the code. Never copy their status lines into pitch text.
-- Sign outreach with "Bryan" only. Write "teams", not "small teams".
 - Do not describe a destructive action as easy to reverse. A database restore can lose data and cause downtime. Do not rank a database delete as less serious than an unwanted payment.
 
 ## First release
