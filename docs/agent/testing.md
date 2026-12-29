@@ -2,12 +2,11 @@
 
 ## Test scope
 
-- Test the decisions that application code makes. A change needs a test if it adds or changes an application decision or if [Test layers](#test-layers) requires one for the changed surface. Otherwise, it needs no new test. Decisions include branching logic, routing, wiring, and code-owned transformations. A pass-through, a getter, and a guarantee from the type system are not decisions.
+- Test current application decisions, not hypothetical ones. A change needs a test if it adds or changes an application decision or if [Test layers](#test-layers) requires one for the changed surface. Otherwise, it needs no new test. Decisions include branching logic, routing, wiring, and code-owned transformations. A pass-through, a getter, and a guarantee from the type system are not decisions.
 - Make the test input reach the branch under test. Satisfy all other guards so that only the condition under test decides the result.
-- Test current behavior. Do not test possible future logic.
 - Add a test case only if it detects at least one plausible regression that all other cases miss.
 - Classify each test by its effect on application behavior. Place a test for one of two branches in core logic with the core behavior tests. It is not an edge case. An edge case is an input or a state at a limit of what the code accepts.
-- Do not test a dependency's contracts or internals. The dependency's maintainers own those tests. Do not assert that code returns a value supplied by a mock when the code passes that value through without a change. That test checks a direct return instead of an application decision. Do not make test infrastructure copy a library's internal structure. Such tests break after an internal library change even when application behavior stays the same. Validate a configuration file for an external tool with that tool's validator or with the behavior that the configuration produces. The validator can be a lint, check, or dry-run command. Do not copy the configuration contents into a test.
+- Do not test dependency contracts, mirror library internals or assert unchanged mock returns. Validate external configuration with the tool’s validator or the resulting behavior, not a test that copies settings.
 
 ## Test layers
 
