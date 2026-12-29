@@ -29,3 +29,11 @@
 ## Task management
 
 - Propose a tracked work item for each multi-step or non-trivial task. Split large tasks into independently testable, reviewable and mergeable units. Give each a definition of done.
+
+## Documentation maintenance
+
+- Keep general practices independent of specific implementations. Keep one owner for each rule. Keep guidance that changes agent behavior. Turn observed failures into reusable practices or decided conventions. Remove isolated fixes that establish neither.
+- Update conventions when decisions change. State the reason for a choice and show a concrete code or command example instead of linking to source segments. Distinguish illustrative names from current identifiers. Keep only the part lint cannot enforce.
+- Keep versions and file or command inventories out of conventions. Keep command and environment inventories in manifests and schemas.
+- Update stale factual references in the same change. Keep implementation instructions out of them. When you rename or move a heading, update every link to it, including links in review tool configuration.
+- Record only confirmed requirements and reasons. If the reason for a decision is unknown, write `Reason: not recorded`.

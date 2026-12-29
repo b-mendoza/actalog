@@ -8,9 +8,7 @@ Complete these steps after a substantive change.
 - Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
 - When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
-- Confirm on disk each file, path, or symbol that you reference.
-- Let the owning tool change generated and tooling-managed files. Change the source or generator. Regenerate the managed file.
-- Update a factual reference when the code makes it wrong. Include the reference update in the same change. Keep implementation instructions out of the reference.
+- Verify cited files and symbols on disk. Regenerate managed outputs with their owning tool.
 
 State what the checks cannot detect. Report each part of the change that you cannot exercise. Report each area that has no automated check. Treat each item as a known gap. A gap does not permit you to skip verification. A passing result does not show coverage that the check lacks. When the environment causes a gap, follow [Verification issues](#verification-issues).
 
