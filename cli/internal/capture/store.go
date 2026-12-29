@@ -38,7 +38,7 @@ const (
 
 // Store is an owner-only synchronous persistence API, not a hook API. The caller
 // must retain singleton ownership until Close returns. Methods serialize bbolt
-// transactions, but do not implement the later relay's bounded admission queue.
+// transactions, but do not implement the relay's bounded admission queue.
 // A caller deadline does not cancel these ordinary file operations.
 type Store struct {
 	mu            sync.Mutex

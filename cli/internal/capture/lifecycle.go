@@ -6,7 +6,7 @@ import (
 	"os"
 )
 
-// LifecycleResult is an internal owner notification for Task 6. A failed off
+// LifecycleResult reports an internal owner transition. A failed off
 // never masquerades as the durable audit that preceded it. The wire remains
 // capture-draft-1 and returns a persistence gap; the owner names the failed step.
 type LifecycleResult struct {
