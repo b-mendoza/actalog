@@ -313,8 +313,7 @@ Keep cleanup scripts independent of what they delete. For example, `scripts/hard
 
 ### Lint exceptions
 
-Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-exceptions).
-Use the rule ID from the tool that reports the error.
+Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-exceptions). Use the directive and rule ID of the tool that reports the error, ESLint or Oxlint.
 
 ```ts
 // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Spaces are part of the external ID.
