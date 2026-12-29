@@ -201,7 +201,7 @@ Rollback requires the record to match the target host, port, and database.
 The [shared result contract](#json-result-contract) also defines store and log rules.
 
 [Target validation](../internal/pgsnapshot/target.go) requires a database name that starts with `actalog_demo_`.
-Recovery connects to the `postgres` maintenance database, not the target.
+Recovery connects to the `postgres` maintenance database, not the target. It sets connection fields explicitly so driver environment defaults cannot select a different database.
 It rejects invalid URLs before connecting.
 A `postgres` or `postgresql` URL must supply a host, user, and database, with no fragment.
 Only `sslmode` is accepted in the URL query.
