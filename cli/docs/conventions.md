@@ -85,17 +85,7 @@ go -C cli tool task lint:mutation
 
 Do not implement a third-party interface that requires `any` in a method signature. Use the library's typed API behind an [Actalog-owned interface](../../docs/agent/code-design.md#third-party-integrations). If that is not possible, ask the owner. The owner decides each case. Add each approved signature with its reason to `allowedMethodSignatures` in the `noemptyinterface` analyzer.
 
-For example, name the types that `readRow` accepts instead of using `[T any]`:
-
-```go
-type diskRow interface{ ~string | ~[]byte }
-
-func readRow[T diskRow](raw []byte) T {
-	return T(raw)
-}
-```
-
-`func (v *value) Scan(src any) error` is a permitted signature because `sql.Scanner` requires it. `func (e *parseError) As(target any) bool` is permitted because `errors.As` requires it.
+`func (v *value) Scan(src any) error` can satisfy `sql.Scanner` when `database/sql` is in the package dependency graph. `func (e *parseError) As(target any) bool` has an explicit exception for `errors.As`.
 
 ## Database access
 
