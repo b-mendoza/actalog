@@ -30,7 +30,6 @@ Use the package manager and version declared by the project manifest.
 These references describe current facts. Check them against the code.
 
 - [Architecture](docs/architecture.md) describes the framework, source layout, server boundaries, bindings, telemetry, and testing status.
-- [Known issues](docs/known-issues/README.md) describes observed dependency and tooling issues.
 - [Lint plugin](eslint-plugin-actalog/README.md) describes the rules and their static limits.
 
 Read the [root agent guide](../AGENTS.md) for shared general practices.
