@@ -37,18 +37,7 @@ getMessage: publicProcedure.query(async ({ signal }) => {
 }),
 ```
 
-Do not add a shared transport wrapper that many procedures call:
-
-```ts
-const requestBackend = <T>(path: string, schema: z.ZodType<T>) =>
-  httpClient.get(path).json(schema);
-
-getMessage: publicProcedure.query(() =>
-  requestBackend("/api/health", messageResponseSchema),
-),
-```
-
-Create server clients in `appBindingsMiddleware` for each request. Read them with `getAppBindings()`.
+Use service URLs from request-scoped app bindings. Read raw server environment values only in `appBindingsMiddleware` and validate them with the schema in `src/shared/config/env/environment.mod.server.ts`. Build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are separate. Create clients per request and read them with `getAppBindings()`:
 
 ```ts
 export const appBindingsMiddleware = createMiddleware({
@@ -65,15 +54,10 @@ export const appBindingsMiddleware = createMiddleware({
 });
 ```
 
-Do not create a client at module scope. This also applies to a local factory wrapper:
+Keep client creation inside the request even through chains of factory wrappers.
 
-```ts
-const createBackendClient = () => ky.create({ baseUrl });
-const backendClient = createBackendClient();
-```
-
-Set `signal` on each backend call to the request `AbortSignal` from the procedure options.
-Do not create a new signal or pass a signal from another request.
+Use the procedure’s request `AbortSignal` even through helpers.
+Do not substitute a new signal or one from another request:
 
 ```ts
 httpClient.get("/api/health", { signal: signal ?? null });
@@ -86,8 +70,7 @@ Do not interpolate an origin or a full URL.
 httpClient.get(`/api/products/${productId}`, { signal: signal ?? null });
 ```
 
-Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`.
-This prevents a browser from executing the server implementation.
+Trace every import path into the browser, including re-exports and modules with server callbacks. Keep server dependencies such as `neverthrow` out of client code. Use `.server` for server-only modules. In mixed modules wrap exported server-only functions with `createServerOnlyFn` to prevent client execution:
 
 ```ts
 export const getAppBindings = createServerOnlyFn(() => {
@@ -345,7 +328,6 @@ Read the tRPC client and the query client from their React contexts where you us
 
 ## File names
 
-Add the `.server` suffix to each server-only module. The suffix keeps the module out of browser bundles.
 Name tests `*.test.ts` or `*.test.tsx`. Vitest discovers only these names.
 A test name that matches a module does not show that the test covers the module.
 Keep only setup and shared helpers in `src/tests/`. The colocated-test check skips that directory.
