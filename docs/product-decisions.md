@@ -14,7 +14,7 @@ ACT-6 session keys provide deterministic correlation, not authentication or reus
 
 These validation goals belong to ACT-8, not ACT-6. ACT-6 supplies only a block capability tied to one pending event. It does not supply a session hold or a hold/resume product.
 
-The judges run in the hosted system. A judge that uses the user's own Claude Code subscription or a local model is a later option.
+Validation uses [hosted judges](adr/0004-hosted-judges.md).
 
 - Actalog leads with prevention and validation. Before the agent acts, it checks task match. It judges the likelihood of success or failure for the operator. Teams and individuals can then delegate destructive or irreversible tasks to an agent. They can give the agent more ownership. The agent can act without active supervision. Actalog is not a firewall. It builds validation that reduces the risk and the impact of destructive or irreversible actions.
 - Judge risk by impact and the likelihood of success or failure. Reversibility does not lower risk. A database migration rollback can cause data loss or downtime.
