@@ -3,10 +3,8 @@
 Read the [repository pull request template](../../.github/pull_request_template.md) before collecting PR evidence. Remove its comments from the published description. Run the affected service’s lint check after substantive changes. Run its test suite before a commit.
 
 - Read the project manifest before choosing a check. If a missing or broken configured check is an [environment gap](#verification-issues), report the gap. For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
-- Report a check as passing after you run it against the current change and see it pass. Include failures and warnings in the result. Do not make the result appear cleaner than the command output.
 - When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
-- Confirm on disk each file, path, or symbol that you reference.
 - Let the owning tool change generated and tooling-managed files. Change the source or generator. Regenerate the managed file.
 - Update a factual reference when the code makes it wrong. Include the reference update in the same change. Keep implementation instructions out of the reference.
 
@@ -30,7 +28,6 @@ For a bug fix, give the failing result on the merge base and the passing result 
 - For terminal output that a product user sees, give a video of each state for each affected scenario. This includes CLI output, scripts that users run, and probe or benchmark reports. Record the real built binary in a terminal. Show all states, layout shifts, and timing. Use a screenshot only as extra evidence. Put any raw text output in a closed `<details>` block below the videos. Text alone is not evidence. Keep check output, such as test and lint results, as text under `Checks`.
 - If a change alters a measured value, give a Before and After chart image in the pull request description. This includes time, memory, size, cost, counts, and resource use. Measure both states with the same command on the same machine. Run at least five measurements per state. Show the spread. Label the axes and give the units. Label each state with its short commit. Use a scratch script to render a PNG with matplotlib through `uv run --with matplotlib`. Do not commit the script. Put a table of raw measurements in a closed `<details>` block below the chart. A table or prose alone is not evidence.
 - For an HTTP endpoint, send a request. Give the request and response as text.
-- Use another tool when the behavior needs it.
 - Treat a new or changed documented command, procedure, or example as runtime behavior. Run it as its reader would and give the evidence. If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.
 
 Use VHS for terminal recordings. Show screenshots in a Before and After table with captions when both states exist. Give HTTP requests and responses in separate code blocks.
