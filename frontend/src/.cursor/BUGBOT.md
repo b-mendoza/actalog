@@ -1,16 +1,3 @@
-These rules apply to `frontend/src/**`.
+For `frontend/src/**`, apply the [frontend conventions](../../docs/conventions.md). Block violations of [server URL ownership](../../docs/conventions.md#server-code) and [client-safe errors](../../docs/conventions.md#errors-and-asynchronous-code).
 
-Report as a blocking bug.
-
-- **Boundary contracts:** Require each boundary to declare and validate external
-  input before domain logic runs. Require contract violations and unknown values
-  to fail with a clear error.
-- **Frontend server HTTP boundaries:** Require service URLs from request-scoped
-  application bindings. Require server code to return client-safe errors. Reject
-  client-facing messages that include backend response bodies, service URLs,
-  schema issues, or dependency error text.
-
-Report as a non-blocking bug.
-
-- **Partial call assertions:** Require a partial matcher when the code controls
-  only part of a value.
+Check [browser tests](../../e2e/) for HTTP route request and response assertions and changes to requests sent by the browser. Check colocated component and client unit tests, and `*.server.test.ts` for server modules and middleware. For [start](../start.ts), check [its server test](../start.mod.server.test.ts).

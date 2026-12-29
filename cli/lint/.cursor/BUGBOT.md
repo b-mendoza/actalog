@@ -1,10 +1,3 @@
-These rules apply to `cli/lint/**`.
+For `cli/lint/**`, block violations of [custom lint messages](../../../docs/conventions.md#custom-lint-messages).
 
-## Custom lint rule messages
-
-Report as a blocking bug.
-
-- Require each custom lint rule message to be descriptive, actionable, and
-  educational.
-- Require each message to explain the required fix.
-- Do not accept text that states how to silence or bypass the rule.
+Check `cli/lint/<rule>/testdata/src/` and, for new analyzers, the [registration test](../cmd/analyzers/main_test.go).

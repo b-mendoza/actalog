@@ -1,10 +1,1 @@
-These rules apply to `frontend/eslint-plugin-actalog/**`.
-
-## Custom lint rule messages
-
-Report as a blocking bug.
-
-- Require each custom lint rule message to be descriptive, actionable, and
-  educational.
-- Require each message to explain the required fix.
-- Do not accept text that states how to silence or bypass the rule.
+For `frontend/eslint-plugin-actalog/**`, block violations of [custom lint messages](../../../docs/conventions.md#custom-lint-messages). Check the [plugin fixtures](../README.md).
