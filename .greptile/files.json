@@ -30,7 +30,7 @@
     },
     {
       "path": "frontend/AGENTS.md",
-      "description": "General frontend practices for runtime limits and checks."
+      "description": "Entry point and documentation routes."
     },
     {
       "path": "frontend/docs/conventions.md",

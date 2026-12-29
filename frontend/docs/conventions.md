@@ -1,9 +1,5 @@
 # Decided frontend conventions
 
-This file records the frontend patterns the project chose.
-Follow these choices in new and changed code.
-Report code that conflicts with a choice instead of copying that code.
-
 ## Server code
 
 Keep the frontend server a small proxy to the Go backend.
