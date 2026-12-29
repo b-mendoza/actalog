@@ -119,7 +119,7 @@ Each event type is one fixed variant. "Required" means non-null. "Absent" means 
 - `task-start` with `task_id` carries a task that `task-issue` issued earlier. `task-start` without it asks the relay to create the task.
 - `metadata` and `failure` carry `task_id` and `binding_id` together or not at all. A CLI action without binding evidence uses `metadata` with both `null`. It is not a correlated action.
 - `session-clear`, `session-resume`, and `session-fork` carry `link.parent_record_id`. They never carry a task.
-- Parent links need `call_id`, so only `action`, `metadata`, and `failure` can carry them.
+- Only `action`, `metadata` and `failure` allow parent links. `parent_call_id` requires a non-null `call_id`; `parent_event_id` does not.
 - `task.trigger` is `chat`, `routine`, `webhook`, `x-tag`, or `email`. `task.instructions` is prompt content.
 - `action.phase` is `begin` or `complete`.
 
@@ -267,7 +267,7 @@ This implementation removes content by consent and recorded redaction. It does n
 
 Native session IDs remain session keys. Main agents and subagents can share a native session and use distinct agent IDs. Grok-style Bot clients can use their permanent Bot ID for both. An unknown non-native key cannot authorize work. Native task start, task issue, metadata, or failure can register a native session without a cooperative bootstrap.
 
-`task-issue` creates an open, not-yet-started task. A later `task-start` must carry that task ID, session record, and trigger. It starts once and issues a binding. A new `task-start` without a task ID creates and starts a task atomically. Multiple open tasks are permitted. IDs use UUID v4 from `crypto/rand`; a randomness failure issues no usable result.
+`task-issue` creates an open, not-yet-started task. A later `task-start` must carry that task ID and trigger under the same active session record. The event may omit the record value by using `null` for `session.record_id`. It starts once and issues a binding. A new `task-start` without a task ID creates and starts a task atomically. Multiple open tasks are permitted. IDs use UUID v4 from `crypto/rand`; a randomness failure issues no usable result.
 
 Every action begin needs an open started task and a matching explicit binding. A bind event can bind another agent to that task. Rebinding the same agent invalidates its old binding for new actions. Parent call and event links must match the original attribution. The store never chooses a latest task or infers a semantic assignment.
 
