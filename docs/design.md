@@ -25,7 +25,6 @@ Snapshot only the affected state immediately before execution. If a required sna
 - Start with Neon and Supabase. Parse and classify SQL before execution.
 - Block or snapshot destructive statements according to policy. These include `DROP`, `TRUNCATE`, and `DELETE` without `WHERE`.
 - Create a provider branch at the current point before the statement runs. Restore from that branch on rollback.
-- A planned local demo of table rename and pooler cutover is in the [hot-swap database demo](hot-swap-database-demo.md). That demo does not replace this provider-branch path.
 
 ### S3 / R2
 
