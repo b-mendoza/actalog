@@ -309,6 +309,8 @@ For other Vitest projects, check that the ESLint test patterns cover each new di
 
 Keep React Doctor checks on the full frontend with the configured ignored paths. A changed-file scan can miss relationships between files.
 
+Keep cleanup scripts independent of what they delete. For example, `scripts/hard-clean.ts` removes `node_modules/`, so it uses only Node built-ins.
+
 ### Lint exceptions
 
 Follow the [shared exception rules](../../docs/conventions.md#failed-checks-and-exceptions).
