@@ -7,7 +7,7 @@
     "**/routeTree.gen.ts": true
   },
   "oxc.configPath": "./frontend/.oxlintrc.json",
-  "oxc.path.tsgolint": "./frontend/node_modules/.bin/tsgolint",
+  "oxc.path.tsgolint": "./frontend/node_modules/.bin/tsrs-lint",
   "search.exclude": {
     "**/routeTree.gen.ts": true
   }
