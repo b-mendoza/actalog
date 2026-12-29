@@ -122,7 +122,7 @@ Lint rule defect (false negative): no-module-scope-time accepts Date.now() in a 
 
 ## Pull request evidence
 
-Use the attach option of the GitHub command line when you create or edit the pull request description. The attach option uploads media without a browser. GitHub hosts the attachments. On a private repository, only people with access can open the attachments. Your account needs push access to the repository. Follow the [task evidence rules](agent/verification.md#task-evidence). Use them to select the medium and remove secrets and personal data before upload.
+Follow [Task evidence](agent/verification.md#task-evidence). Use the GitHub CLI attach option when creating or editing the description. If another PR tool cannot attach evidence, finish the upload with the GitHub CLI in the same task before reporting the PR. This needs push access. GitHub hosts the attachments under the repository’s access controls.
 
 In the pull request description, refer to each image and video attachment by its local path. The GitHub command line replaces the local path with the attachment URL. Keep the description file in the same directory as the attachments. Run the attachment command from that directory. Use the same relative path for each attachment in the description and in the attach option.
 
@@ -224,7 +224,7 @@ Put any raw terminal text below the video pair. Use one code block per state. Th
 </details>
 ````
 
-For a chart, save this example as `chart.py` in `.handoffs/pr-evidence`. Replace the example commits and measurements with the values that you recorded. The bars show medians. The error bars show the minimum and maximum.
+Render charts as PNGs with matplotlib through `uv run --with matplotlib`. Do not commit the scratch script. Save this example as `chart.py` in `.handoffs/pr-evidence`. Replace the example commits and measurements with the values that you recorded. The bars show medians. The error bars show the minimum and maximum.
 
 ```python
 from pathlib import Path

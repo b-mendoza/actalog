@@ -20,15 +20,12 @@ State what the checks cannot detect. Report each part of the change that you can
 
 Give the evidence in each task result. Include the evidence in the pull request description when you create the pull request. Attach each evidence file that the task produced. Do not ask the user whether to attach evidence. Do not offer to attach it later. A description without its evidence is incomplete.
 
-If the tool that creates the pull request cannot attach files, use the GitHub command line to attach them in the same task before you report the pull request.
-
 Use these rules to select the evidence:
 
 - For a page or interaction, use a browser. Show each state with a screenshot, a video, or both. Select the medium that shows the change. A screenshot cannot show motion or timing.
 - For terminal output that a product user sees, give a video of each state for each affected scenario. This includes CLI output, scripts that users run, and probe or benchmark reports. Record the real built binary in a terminal. If the scenario has a state on the merge base, record the merge base (Before) and the head commit (After) with the same steps. Otherwise, record the head commit only. Show all states, layout shifts, and timing. Use a screenshot only as extra evidence. Put any raw text output in a closed `<details>` block below the videos. Text alone is not evidence. Keep check output, such as test and lint results, as text under `Checks`.
-- If a change alters a measured value, give a Before and After chart image in the pull request description. This includes time, memory, size, cost, counts, and resource use. Measure both states with the same command on the same machine. Run at least five measurements per state. Show the spread. Label the axes and give the units. Label each state with its short commit. Use a scratch script to render a PNG with matplotlib through `uv run --with matplotlib`. Do not commit the script. Put a table of raw measurements in a closed `<details>` block below the chart. A table or prose alone is not evidence.
+- If a change alters a measured value, give a Before and After chart image in the pull request description. This includes time, memory, size, cost, counts, and resource use. Measure both states with the same command on the same machine. Run at least five measurements per state. Show the spread. Label the axes and give the units. Label each state with its short commit. Put a table of raw measurements in a closed `<details>` block below the chart. A table or prose alone is not evidence.
 - For an HTTP endpoint, send a request. Give the request and response as text.
-- Use another tool when the behavior needs it.
 - Treat a new or changed documented command, procedure, or example as runtime behavior. Run it as its reader would and give the evidence. If the change has no runtime behavior, state that instead of running the application. Run the check that fits the change and give its output.
 
 Use synthetic input data when possible. Remove secrets, tokens, and personal data before you save or share evidence. Save evidence files in a location that git ignores. Give each path in the result.
