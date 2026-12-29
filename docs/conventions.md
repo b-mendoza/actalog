@@ -77,7 +77,7 @@ require.NoError(t, err)
 
 ## Local end-to-end test tools
 
-Use Docker where possible as the container tool for local end-to-end tests. For example, in `frontend`, `docker compose -f compose.e2e.yaml up --build --wait` builds and starts the `runtime` target of the production Dockerfile.
+Use Docker where possible for production-like local tests. For example, in `frontend`, `docker compose -f compose.e2e.yaml up --build --wait` starts the production runtime target.
 
 Recommendation: Use PostHog feature flags to hide unreleased features.
 
