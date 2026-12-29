@@ -1,6 +1,6 @@
 # Actalog
 
-Actalog builds undo for AI agent actions, with a signed log of what happened.
+Actalog aims to validate AI agent actions before they run, keep a signed log and offer undo when recovery is possible. The demos show recovery today.
 See [product decisions](docs/product-decisions.md) for scope and [architecture](docs/architecture.md) for the current code.
 
 ## Demo
