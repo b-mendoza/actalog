@@ -1,21 +1,12 @@
 # Agent guide for Actalog
 
-Follow [product decisions](docs/product-decisions.md) for product intent, scope, and product text. Use the terms in the [glossary](GLOSSARY.md). Read the [architecture decision records](docs/adr/) before you change a recorded decision. [Planned design](docs/design.md) defines technical requirements. See [architecture](docs/architecture.md) for the current code layout.
+Actalog is building validation and recovery for agent actions. The [current system](docs/architecture.md) is not the [planned design](docs/design.md).
 
-## Work
-
-- Review the request before acting. Explain wrong premises and give a reason for each objection. Propose a simpler approach when one exists. Help the user learn. Follow the request when no objection remains.
-- Before code edits, read the shared [conventions](docs/conventions.md). Before service edits, read that service's `AGENTS.md` and `docs/conventions.md`.
-- For facts, the code is the source of truth. The shared guides apply to every service and language. Read the relevant [code design](docs/agent/code-design.md), [testing](docs/agent/testing.md), and [workflow](docs/agent/workflow.md) guides.
-- When a skill and a project guide disagree, follow the project guide.
-- Use each service's lint configuration as its style standard.
-- Run the affected service's lint check after substantive changes and its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
-- Complete [verification](docs/agent/verification.md) before you report a task as done.
-- Commit, push, open pull requests, or create issues only when the user asks. Without a request, file only the issues that [verification requires](docs/agent/verification.md#verification-issues). Stage only task paths.
-- Update branches with `git rebase`, not merge commits. After a rebase, use `git push --force-with-lease` only on your own branch.
-
-## Subagents
-
-- Delegate broad searches, multi-file audits, self-contained investigations, parallel subtasks, and tasks that require delegation. Keep intermediate file dumps out of the main thread and conclusions in it. Give each agent a bounded goal, definition of done, scope, and result format. Ask before dispatch when unsure.
-- Reject a subagent result if it does not give the evidence that [Task evidence](docs/agent/verification.md#task-evidence) requires.
+- For product scope, claims or vocabulary, read [product decisions](docs/product-decisions.md) and the [glossary](GLOSSARY.md). For extension work, read the [planned interface](docs/extensions.md).
+- Before changing a decision, read the applicable [requirements](docs/nfr/product.md) and [decisions](docs/adr/) and their service counterparts.
+- Before code edits or dependency choices, read [shared conventions](docs/agent/conventions.md) and [testing](docs/agent/testing.md). Before any service edit, read the [CLI](cli/AGENTS.md) or [frontend](frontend/AGENTS.md) guide. Use code for current facts. Project guides take precedence over skills.
+- For task scope, blockers, branch updates, cleanup, documentation or review, read [workflow](docs/agent/workflow.md).
+- After substantive changes and before checks, commits, pull requests or completion, read [verification](docs/agent/verification.md). Reject delegated results without the required [evidence](docs/agent/verification.md#task-evidence).
+- Commit, push or open pull requests only on request. Stage only task paths. Create issues only on request, except for the [issues that verification requires](docs/agent/verification.md#verification-issues).
+- Delegate broad searches, multi-file audits, self-contained investigations, parallel subtasks and work that requires delegation. Ask before dispatch when unsure.
 - Claude Code sessions follow [model topology](docs/agent/model-topology.md). `CLAUDE.md` loads it automatically.
