@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { existsSync } from "node:fs";
 import {
   chmod,
-  copyFile,
+  cp,
   mkdir,
   mkdtemp,
   readdir,
@@ -28,13 +28,18 @@ import type {
 
 const EXECUTABLE_MODE = 0o755;
 const COMMAND_TIMEOUT_MS = 25_000;
-const PARITY_DIRECTORY = import.meta.dirname;
-const FRONTEND_DIRECTORY = path.resolve(PARITY_DIRECTORY, "../..");
+const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
 const FRONTEND_NODE_MODULES = path.join(FRONTEND_DIRECTORY, "node_modules");
 const FRONTEND_BIN_DIRECTORY = path.join(FRONTEND_NODE_MODULES, ".bin");
 const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
 const COMMONJS_PACKAGE_JSON = '{"type":"commonjs"}\n';
-const PARITY_ENTRY_RELATIVE_PATH = "scripts/oxlint-parity.ts";
+const PARITY_DIRECTORY = "scripts/oxlint-parity";
+const PARITY_ENTRY_RELATIVE_PATH = `${PARITY_DIRECTORY}.ts`;
+const PARITY_APP_FILES = [
+  "package.json",
+  PARITY_ENTRY_RELATIVE_PATH,
+  PARITY_DIRECTORY,
+];
 
 type OnCleanup = (cleanup: () => Promise<void>) => void;
 type PluginSourceFiles = Readonly<
@@ -80,34 +85,6 @@ const writeSourceTree = async (
 
 const writeJsonFile = async (filePath: string, value: unknown): Promise<void> =>
   writeFile(filePath, JSON.stringify(value), "utf-8");
-
-const copyParityAppSources = async (appRoot: string): Promise<void> => {
-  const appParityRoot = path.join(appRoot, "scripts/oxlint-parity");
-  await mkdir(appParityRoot, { recursive: true });
-  const parityEntries = await readdir(PARITY_DIRECTORY);
-  const files = parityEntries.filter(
-    (name) =>
-      name.endsWith(".ts") &&
-      !name.endsWith(".test.ts") &&
-      name !== "parity-test-helpers.ts",
-  );
-  await Promise.all([
-    copyFile(
-      path.join(FRONTEND_DIRECTORY, "package.json"),
-      path.join(appRoot, "package.json"),
-    ),
-    copyFile(
-      path.join(FRONTEND_DIRECTORY, PARITY_ENTRY_RELATIVE_PATH),
-      path.join(appRoot, PARITY_ENTRY_RELATIVE_PATH),
-    ),
-    ...files.map(async (name) =>
-      copyFile(
-        path.join(PARITY_DIRECTORY, name),
-        path.join(appParityRoot, name),
-      ),
-    ),
-  ]);
-};
 
 const createTarballBytes = async (
   inputsRoot: string,
@@ -233,7 +210,11 @@ export const runParityCommand = async (input: {
       COMMONJS_PACKAGE_JSON,
       "utf-8",
     ),
-    copyParityAppSources(appRoot),
+    ...PARITY_APP_FILES.map(async (name) =>
+      cp(path.join(FRONTEND_DIRECTORY, name), path.join(appRoot, name), {
+        recursive: true,
+      }),
+    ),
   ]);
 
   const installedEntries = await readdir(FRONTEND_NODE_MODULES);
@@ -253,7 +234,7 @@ export const runParityCommand = async (input: {
     canonicalRoot,
     input.files,
   );
-  const appParityRoot = path.join(appRoot, "scripts/oxlint-parity");
+  const appParityRoot = path.join(appRoot, PARITY_DIRECTORY);
   await Promise.all([
     writeJsonFile(
       path.join(appParityRoot, "sources.json"),
