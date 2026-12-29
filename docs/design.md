@@ -119,7 +119,7 @@ Should mismatch reports be public, customer-only, or both? What retry and failur
 
 ## Agent identity
 
-These are proposed signed-log claims, not ACT-6 correlation keys. Every action has an owner. No action is recorded without the session claims. Every log entry and snapshot traces back to them.
+These are proposed signed-log claims, not ACT-6 correlation keys. Every action has an owner. Every log entry and snapshot traces back to the session claims. If an optional identity provider fails, record which claims are missing. See the [load process](extensions.md#load-process).
 
 | Claim         | Meaning                                          |
 | ------------- | ------------------------------------------------ |
