@@ -65,7 +65,6 @@ export const shouldSkipImportCase = (testCase: CapturedCase): boolean => {
   );
 };
 
-// Adapter order matches the approved design.
 export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
   singleFileAdapter("eslint", ["tests/lib/rules/", ".js"]),
   singleFileAdapter("promise", ["__tests__/", ".js"]),
