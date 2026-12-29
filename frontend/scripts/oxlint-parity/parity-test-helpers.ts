@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
@@ -16,7 +16,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { buffer, text } from "node:stream/consumers";
+import { text } from "node:stream/consumers";
 
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import type {
@@ -68,27 +68,6 @@ const writeSourceTree = async (
   );
 };
 
-const createTarballBytes = async (
-  inputsRoot: string,
-  adapterId: PluginAdapterId,
-): Promise<Buffer> => {
-  const child = spawn(TAR_BINARY, ["-czf", "-", "-C", inputsRoot, adapterId], {
-    signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const [stdout, stderr] = await Promise.all([
-    buffer(child.stdout),
-    text(child.stderr),
-    once(child, "close"),
-  ]);
-  if (child.exitCode !== 0) {
-    throw new Error(
-      `tar failed for ${adapterId} (${String(child.exitCode)}): ${stderr.trim()}`,
-    );
-  }
-  return stdout;
-};
-
 const seedParityArchives = async (
   canonicalRoot: string,
   files: PluginSourceFiles,
@@ -103,7 +82,11 @@ const seedParityArchives = async (
         if (adapterFiles != null) {
           await writeSourceTree(adapterRoot, adapterFiles);
         }
-        const bytes = await createTarballBytes(inputsRoot, adapter.id);
+        const bytes = execFileSync(
+          TAR_BINARY,
+          ["-czf", "-", "-C", inputsRoot, adapter.id],
+          { timeout: COMMAND_TIMEOUT_MS },
+        );
         const sha256 = createHash("sha256").update(bytes).digest("hex");
         return {
           bytes,
