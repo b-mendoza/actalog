@@ -81,11 +81,14 @@ Load extensions at session start. Complete steps 2 to 7 for identity providers b
 
 The host cannot sign entries before the header exists. Keep results from steps 3 to 7 and append their entries after step 8. Call `on_session_end` when the session closes. Call `on_unload` before the host drops the extension.
 
-- If a non-identity package fails a check in steps 3 to 5, do not load it. Refuse the session if it is required.
-- If an identity provider fails any of those checks, refuse the session even if it is not required. Do not write the header.
-- If an identity provider errors in `on_load` or `issue_claims`, refuse the session. Do not write the header.
-- If an identity provider errors in `on_session_start`, refuse the session before the first action. Log the error.
-- If another extension errors in `on_load` or `on_session_start`, refuse the session before the first action if it is required. Otherwise, drop it and do not use it for any action. Never use a partly initialized extension. Log the error.
+These rules apply to every extension kind, including identity providers:
+
+- If a package fails a check in steps 3 to 5, do not load it.
+- If an extension errors in `on_load`, `issue_claims` or `on_session_start`, drop it and do not use it for any action. Never use a partly initialized extension.
+- If the failed extension is `required`, refuse the session before the first action. If it fails before step 8, do not write the header.
+- If it is not `required`, start the session without it and report the gap.
+- If an optional identity provider fails before step 8, write the header with the available claims and record which claims are missing.
+- Log each error.
 
 Append a signed entry for each `evaluate` decision and target adapter call. Every receipt that names an extension includes its `name`, `version`, and `host_api`. The [log contract](design.md#signed-log) defines the other entry fields.
 
