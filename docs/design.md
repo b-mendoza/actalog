@@ -2,9 +2,7 @@
 
 This is the planned design, not a description of the current code. See [repository architecture](architecture.md) for current code and [product decisions](product-decisions.md) for product scope.
 
-Proposed commands in this document are design examples, not a list of current commands.
-[Taskfile.yml](../cli/Taskfile.yml) defines the build and demo tasks.
-[Command dispatch](../cli/dispatch_main.go) defines the current CLI.
+Examples below describe proposals. See [current CLI behavior](../cli/docs/architecture.md).
 
 ## Interception
 
