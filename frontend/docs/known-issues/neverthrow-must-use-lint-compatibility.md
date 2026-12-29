@@ -1,12 +1,8 @@
 # `neverthrow` must-use lint compatibility
 
-> **Factual reference.** This file records an observed tool issue. Update it when its evidence changes. The code is the source of truth. If this document and the code disagree, the code wins.
-
 ## Summary
 
-The project uses `neverthrow@8.2.0`.
-
-We evaluated `eslint-plugin-neverthrow@1.1.4` and rejected it. Its published must-use rule failed against the ESLint API in that evaluation. The project does not install that plugin.
+**Open compatibility issue.** The earlier evaluation reported an ESLint API failure in the must-use rule of `eslint-plugin-neverthrow@1.1.4`. The original diagnostic and exact cause are not recorded here. The project does not install that plugin.
 
 The project uses `@ninoseki/eslint-plugin-neverthrow`. ESLint runs its `must-use-result` rule with an `isErr()` repair message. [package.json](../../package.json) pins the dependency version.
 
@@ -32,8 +28,4 @@ Oxlint runs the active copy of this rule. `.oxlintrc.json` enables its `checkThe
 
 The plugin skips calls with an immediate TypeScript wrapper. The ESLint adapter checks discarded calls under `as`, `satisfies`, non-null assertions, and angle-bracket assertions. It also checks these wrappers with `await` or unary `void`. It uses the same rule ID and repair message. It adds no report if the plugin already reports the call or its call chain.
 
-`actalog/no-result-unwrap` checks how code uses a result. It reports calls to `match()`, `unwrapOr()`, `_unsafeUnwrap()`, and `_unsafeUnwrapErr()` on neverthrow results. Use `isErr()` instead. The rule does not report calls when it cannot identify the receiver type.
-
-## Revisit criteria
-
-Recheck this reference when its evidence or dependencies change.
+See [result handling](../../eslint-plugin-actalog/README.md#result-handling) for the separate unwrap check and its [limits](../../eslint-plugin-actalog/README.md#known-limitations).
