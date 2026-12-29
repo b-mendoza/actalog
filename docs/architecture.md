@@ -12,7 +12,7 @@ Cursor uses [`.cursor/worktrees.json`](../.cursor/worktrees.json) to run setup o
 
 ## Git hooks
 
-[`lefthook.yml`](../lefthook.yml) defines the Git hook jobs. They use [`scripts/lefthook`](../scripts/lefthook) to run from the repository root. The [pre-push script](../.lefthook/pre-push/reject-merge-commits) rejects pushes that add merge commits.
+[Hook jobs](../lefthook.yml) use [the repository wrapper](../scripts/lefthook). Pre-commit formats and lints code and checks frontend types. The [pre-push check](../.lefthook/pre-push/reject-merge-commits) rejects added merge commits. The commit-message job removes the Cursor co-author trailer.
 
 ## Service integration
 
