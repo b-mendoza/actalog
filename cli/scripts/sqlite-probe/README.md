@@ -12,7 +12,7 @@ sh linux.sh <store-parent> <out-dir>
 
 `DELETE` sets `synchronous=EXTRA` (`3`). `WAL` sets `synchronous=FULL` (`2`).
 `N` is a decimal integer from `1` through `4096` for extra 200-byte single commits after one 200-byte single commit and one 64 × 65,536-byte batch commit. `linux.sh` runs `N=20`.
-Exit codes are `0` on success, `2` on usage errors, invalid paths, symlink aliases, or shell guard failures, `1` on runtime, trace, or output errors, and `137` (`SIGKILL`) for `interrupt`.
+The probe returns 0 on success, 2 for usage and path errors, and 1 for runtime, trace or output errors. The interrupt case ends with SIGKILL (shell status 137). The Linux runner expects that status. Its explicit guard and evidence checks exit 2. Other failed shell commands can return their own status.
 Four store lifetimes apply per journal: `commit`, shared `interrupt`/`recover`, `privacy`, and separate `untraced`.
 
 ## Run on Linux
