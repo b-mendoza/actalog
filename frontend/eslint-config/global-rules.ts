@@ -48,7 +48,6 @@ const restrictedSyntax = [
 ];
 
 export const globalRules = {
-  // Explicit returns and numeric conversion prevent silent value errors.
   "getter-return": "error",
   "no-implicit-coercion": [
     "error",
@@ -58,23 +57,17 @@ export const globalRules = {
       string: false,
     },
   ],
-  // Distinct bindings and trailing defaults keep argument use clear.
   "@typescript-eslint/default-param-last": "error",
   "@typescript-eslint/no-shadow": "error",
   "unicorn/consistent-destructuring": "error",
-  // Promise APIs and strict assertions give Node calls clear contracts.
   "n/prefer-import/assert-strict": "error",
   "n/prefer-promises/dns": "error",
   "n/prefer-promises/fs": "error",
   "unicorn/prefer-import-meta-properties": "error",
-  // Direct modules and used properties keep dependencies visible.
   "unicorn/no-barrel-files": "error",
   "unicorn/no-unused-properties": "error",
-  // Safe DOM calls prevent HTML injection.
   "unicorn/no-unsafe-dom-html": "error",
-  // A shared collator avoids allocation in each sort comparison.
   "e18e/prefer-static-collator": "error",
-  // Block declarations and iterable keys can behave unlike their intent.
   "sonarjs/no-function-declaration-in-block": "error",
   "sonarjs/no-for-in-iterable": "error",
 

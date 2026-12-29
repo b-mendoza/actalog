@@ -153,7 +153,6 @@ export const sourceRules = defineConfig(
       "actalog/no-module-scope-time": "error",
     },
   },
-  // Select the audited source paths with files. Exclude tests with ignores.
   {
     files: sourceTypeScriptFiles,
     ignores: testFiles,
@@ -193,12 +192,10 @@ export const sourceRules = defineConfig(
       },
     },
     rules: {
-      // Render purity prevents shared state changes and premature ref access.
       "@eslint-react/globals": "error",
       "@eslint-react/immutability": "error",
       "@eslint-react/refs": "error",
       "react-hooks/capitalized-calls": "error",
-      // Context names make component diagnostics useful.
       "@eslint-react/no-missing-context-display-name": "error",
     },
   },

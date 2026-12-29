@@ -34,7 +34,6 @@ const queryPaths = [
   },
 ];
 
-// Route data must use the route context rather than separate client contexts.
 const routePaths = [
   ...queryPaths,
   {
@@ -53,7 +52,6 @@ const routePaths = [
   },
 ];
 
-// Result wrappers belong only at server dependency boundaries and in scripts.
 const restrictedNeverthrowImport = {
   regex: "^neverthrow(?:/|$)",
   caseSensitive: true,
@@ -61,7 +59,6 @@ const restrictedNeverthrowImport = {
     "neverthrow is not allowed outside non-test src/**/*.server.ts files and scripts. Use async/await in this file. Keep ResultAsync.fromPromise in a non-test server module for dependency failures.",
 };
 
-// The zod package root is the only supported entry point.
 const scriptPatterns = [
   {
     regex: "^zod/.+$",
@@ -70,7 +67,6 @@ const scriptPatterns = [
   },
 ];
 
-// The alias keeps source imports independent of the caller's directory.
 const serverPatterns = [
   ...scriptPatterns,
   {
@@ -123,28 +119,23 @@ export const importRestrictionRules = defineConfig(
     rules: restrictedImports(queryPaths, globalPatterns),
   },
   {
-    // Source imports keep the global bans and use the stable #/ alias.
     files: sourceFiles,
     rules: restrictedImports(queryPaths, sourcePatterns),
   },
   {
-    // Server boundaries use ResultAsync and the source alias.
     files: serverFiles,
     rules: restrictedImports(queryPaths, serverPatterns),
   },
   {
-    // Route tests do not read route data. Route components use their context.
     files: ["src/routes/**/*.ts", "src/routes/**/*.tsx"],
     ignores: sourceTestFiles,
     rules: restrictedImports(routePaths, sourcePatterns),
   },
   {
-    // Route server boundaries use ResultAsync and keep route context bans.
     files: ["src/routes/**/*.server.ts"],
     rules: restrictedImports(routePaths, serverPatterns),
   },
   {
-    // Scripts can use ResultAsync without adding it to browser or test code.
     files: ["scripts/**"],
     ignores: scriptTestIgnores,
     rules: restrictedImports(queryPaths, scriptPatterns),
@@ -162,7 +153,6 @@ export const importRestrictionRules = defineConfig(
     ]),
   },
   {
-    // End-to-end tests exercise the running services, not mocked responses.
     files: ["e2e/**"],
     rules: restrictedImports(queryPaths, e2ePatterns),
   },
