@@ -4,26 +4,26 @@
 
 ## Summary
 
-Open. The project uses two TypeScript checker versions. `lint:types` uses the TypeScript 7.1 nightly in `tsrs`. ESLint type-aware rules use `typescript@6.0.3`.
+Open. The project uses two TypeScript checker versions. `lint:types` uses TypeScript 7.1 in `tsrs`. The type-aware ESLint rules use `typescript@6.0.3`.
 
-`tsrs` is an experimental Rust port of the TypeScript 7 compiler and language server. Its published native packages do not cover Windows or Intel macOS.
+`tsrs` is a Rust port of the TypeScript 7 compiler and language server.
 
 ## Evaluated versions
 
 The evaluation used these versions.
 
-| Package             | Version                       | Result                               |
-| ------------------- | ----------------------------- | ------------------------------------ |
-| `tsrs`              | `0.18.0-ts7.1.0-dev.20260929` | Installed and evaluated.             |
-| `typescript`        | `6.0.3`                       | Installed and evaluated.             |
-| `typescript-eslint` | `8.71.2`                      | Installed and evaluated.             |
-| `eslint`            | `10.12.0`                     | Installed and evaluated.             |
-| Node.js             | `24.22.0`                     | Used for local and container checks. |
+| Package             | Version   | Result                               |
+| ------------------- | --------- | ------------------------------------ |
+| `tsrs`              | `7.1.0`   | Installed and evaluated.             |
+| `typescript`        | `6.0.3`   | Installed and evaluated.             |
+| `typescript-eslint` | `8.76.0`  | Installed and evaluated.             |
+| `eslint`            | `10.17.0` | Installed and evaluated.             |
+| Node.js             | `26.15.1` | Used for local and container checks. |
 
 `tsrs --version` reports:
 
 ```text
-Version 7.1.0-dev.20260930.4 (tsrs 0.18.0-ts7.1.0-dev.20260929, microsoft/TypeScript@b85298b6a81f)
+Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)
 ```
 
 ## Current setup
@@ -32,43 +32,34 @@ Version 7.1.0-dev.20260930.4 (tsrs 0.18.0-ts7.1.0-dev.20260929, microsoft/TypeSc
 
 `frontend/package.json` sets `lint:types` to `tsrs --build --pretty`.
 
-`frontend/eslint.config.ts` enables type-aware rules and `projectService`. The ESLint parser resolves `typescript@6.0.3`. The installed `typescript-eslint` package declares the TypeScript peer range `>=4.8.4 <6.1.0`.
+The ESLint configuration enables type-aware rules and `projectService`. The ESLint parser resolves `typescript@6.0.3`. The installed `typescript-eslint` package declares the TypeScript peer range `>=4.8.4 <6.1.0`.
 
 The two checker versions can report different results for the same code. No such difference appeared on the current code. This evaluation does not prove that the checkers give the same results on other code.
 
-### Platform limit and fallback
+### Platforms and fallback
 
-The `optionalDependencies` in `frontend/node_modules/tsrs/package.json` list native packages only for `darwin-arm64`, `linux-x64-gnu`, `linux-x64-musl`, `linux-arm64-gnu`, and `linux-arm64-musl`.
-
-This version has no Windows or `darwin-x64` native package. With the published packages, `lint:types` fails on those platforms. The package list and default launcher confirm this limit. The evaluation did not run on Windows or Intel macOS.
+`tsrs@7.1.0` has native packages for macOS, Windows, and Linux on `x64` and `arm64`. The Linux packages cover glibc and musl.
 
 `typescript@6.0.3` remains installed. The fallback `pnpm exec tsc --build --pretty` checked the current project with exit code `0`. It uses the older checker version.
 
-The fallback rewrites build-info files in `frontend/node_modules/.cache/`. A later `pnpm run lint:types` returned exit code `0` and restored the `tsrs` build-info files.
+The fallback rewrites build-info files in `frontend/node_modules/.cache/`. These files did not hide a type-error probe from a later `lint:types` run.
 
 ### Evaluation evidence
 
-An earlier evaluation recorded these results:
-
 - A frozen install passed. A clean `lint:types` run returned exit code `0`.
-- Type-error probes in the app, node, and oxlint-plugin projects each returned exit code `2`. Each check reported its probe error.
-- TypeScript 6 build-info files did not hide the probe errors.
+- Type-error probes in the app, node, and lint-plugin projects each returned exit code `2`. Each check reported `TS2322` for its probe.
 - Full `pnpm run lint` returned exit code `0`.
-- A `linux/amd64` container with `node:24.22.0` passed a fresh frozen install. Its clean check returned exit code `0`. Its probe check returned exit code `2`.
-
-Local checks for this update confirmed the package versions, the TypeScript peer range, and the compiler version output. They also confirmed the ESLint parser's TypeScript resolution and the fallback result above.
+- A `linux/arm64` container with Node.js `26.15.1` passed a fresh frozen install. Its clean `lint:types` run returned exit code `0`. Its type-error probe returned exit code `2`.
 
 ### Not verified
 
 - Behavior on Windows or Intel macOS.
+- GitHub Actions CI on `linux/amd64`.
 - Watch mode.
 - Equal checker results beyond the current code and recorded probes.
-- GitHub Actions CI on real Linux hardware.
 
 ## Revisit criteria
 
 Recheck this reference when one of these changes occurs:
 
-- `tsrs` releases a stable version for TypeScript 7.1.
 - `typescript-eslint` supports TypeScript 7.x.
-- `tsrs` adds Windows or `darwin-x64` native packages.
