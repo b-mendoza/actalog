@@ -6,7 +6,7 @@ The `actalog/*` rules run only in ESLint. The Oxlint configuration generator exc
 
 `fixtures.test.ts` runs ESLint with type information in the Vitest `tooling` project. Its inline configuration enables all registered rules except `require-module-file-name`. The configuration tests check that rule against accepted and rejected file names.
 
-Name each fixture with its rule ID. Use a period or hyphen after the ID. The test uses the longest matching ID and requires a file or directory with the same name in both fixture folders. `backend-request-scope.server.test.ts` is a positive-only fixture for three HTTP rules.
+Use the exact rule ID or the ID followed by a period or hyphen and a suffix. The test uses the longest matching ID and requires a file or directory with the same name in both fixture folders. `backend-request-scope.server.test.ts` is a positive-only fixture for three HTTP rules.
 
 Positive fixtures expect no reports from the rule under test. The text snapshots record only negative fixture reports from the rule under test. Each line has one report with the fixture path, a tab, and a JSON tuple with the rule ID, message, start line and column, and end line and column. The check fails on parser or project-service errors and on empty lint results. Separate checks cover the default JavaScript parser and the TypeScript parser without a program. These checks run in `pnpm test`.
 
