@@ -215,16 +215,7 @@ Wire errors use fixed `WireError` values. Storage errors use fixed `StoreError` 
 
 `Version` is `capture-draft-1`. The files in `internal/capture/testdata` have names that start with the version, and each holds the version in its `version` member. A test fails when `Version` changes without the files. A contract change updates `Version`, the fixtures, and this file together. A released v1 needs an explicit decision.
 
-## Design choices
-
-The implementer owns these reversible choices.
-
-- **Length-prefixed JSON.** The prefix gives a bounded read before allocation. JSON keeps the wire readable and uses the Go standard library.
-- **Pre-checks before `encoding/json`.** The standard decoder keeps the last repeated key, matches keys without case, and accepts `null` for a plain field. Pre-checks reject these cases. The `encoding/json/v2` package in the installed Go 1.27.3 source needs the `goexperiment.jsonv2` build tag, so the contract does not use it.
-- **One package, files by responsibility.** `contract.go` holds the types. `codec.go` holds framing and decoding. `validate.go` holds the variant rules. `profile.go` holds the approved limits and `CallBudget`.
-- **Relay-issued identifiers.** Only the relay issues task IDs, binding IDs, bootstrap keys, and session-record IDs. This keeps one authority.
-- **Strict variants.** Each event type has one shape, so a client cannot send an event that two relay versions read differently.
-- **UTC times and lowercase UUIDs.** One text form per value removes equal-value ambiguity.
+See the [wire decision](adr/0007-capture-wire.md).
 
 ## Durable records and correlation
 
