@@ -260,14 +260,15 @@ func storeFailure(id EventID, err error) SubmitResult {
 	return SubmitResult{EventID: id, Outcome: OutcomeRejected, Gap: &gap}
 }
 
-// SetConsents persists current policy and removes disallowed content from all
-// records and pending copies in the same transaction. This is logical removal,
-// not physical erasure of bbolt free pages or filesystem snapshots.
+// SetConsents persists policy and restricts records and pending copies together.
+// When content is dropped, a successful rewrite excludes free pages from the
+// active database. It does not erase unlinked blocks, filesystem snapshots,
+// backups or open external copies.
 func (s *Store) SetConsents(consents Consents) error {
 	return s.update(func(state *storeState) error { state.Consents = consents; return state.restrictContent() })
 }
 
-// DeleteContent is explicit payload retention. It retains non-content event,
+// DeleteContent removes one event's payloads. It retains non-content event,
 // retry, issuance, accepted-call and revocation state. It is not full erasure.
 func (s *Store) DeleteContent(id EventID) error {
 	return s.update(func(state *storeState) error {
