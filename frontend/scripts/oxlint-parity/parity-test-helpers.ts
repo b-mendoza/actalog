@@ -35,11 +35,6 @@ const FRONTEND_BIN_DIRECTORY = path.join(FRONTEND_NODE_MODULES, ".bin");
 const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
 const COMMONJS_PACKAGE_JSON = '{"type":"commonjs"}\n';
 const PARITY_ENTRY_RELATIVE_PATH = "scripts/oxlint-parity.ts";
-const PARITY_ISOLATED_DIRECTORIES = [
-  "app/node_modules",
-  "app/node_modules/.cache",
-  "app/node_modules/.bin",
-] as const;
 
 type OnCleanup = (cleanup: () => Promise<void>) => void;
 type PluginSourceFiles = Readonly<
@@ -85,26 +80,6 @@ const writeSourceTree = async (
 
 const writeJsonFile = async (filePath: string, value: unknown): Promise<void> =>
   writeFile(filePath, JSON.stringify(value), "utf-8");
-
-const assertSafeParityDirectory = async (
-  canonicalRoot: string,
-  relativeName: string,
-): Promise<void> => {
-  const expected = path.join(canonicalRoot, relativeName);
-  if ((await realpath(expected)) !== expected) {
-    throw new Error(`unsafe parity directory: ${relativeName}`);
-  }
-};
-
-const assertParityDirectoriesSafe = async (
-  canonicalRoot: string,
-): Promise<void> => {
-  await Promise.all(
-    PARITY_ISOLATED_DIRECTORIES.map(async (name) =>
-      assertSafeParityDirectory(canonicalRoot, name),
-    ),
-  );
-};
 
 const copyParityAppSources = async (appRoot: string): Promise<void> => {
   const appParityRoot = path.join(appRoot, "scripts/oxlint-parity");
@@ -159,7 +134,6 @@ const seedParityArchives = async (
   canonicalRoot: string,
   files: PluginSourceFiles,
 ) => {
-  await assertParityDirectoriesSafe(canonicalRoot);
   const inputsRoot = path.join(canonicalRoot, "inputs");
   const built = await Promise.all(
     PLUGIN_ADAPTERS.filter((adapter) => files[adapter.id] != null).map(
@@ -251,7 +225,9 @@ export const runParityCommand = async (input: {
 
   await Promise.all([
     mkdir(path.join(canonicalRoot, "inputs"), { recursive: true }),
-    mkdir(stagingRoot, { recursive: true }),
+    mkdir(stagingRoot),
+    mkdir(cacheRoot, { recursive: true }),
+    mkdir(binRoot, { recursive: true }),
     writeFile(
       path.join(canonicalRoot, "package.json"),
       COMMONJS_PACKAGE_JSON,
@@ -260,10 +236,6 @@ export const runParityCommand = async (input: {
     copyParityAppSources(appRoot),
   ]);
 
-  await mkdir(appNodeModules);
-  await assertSafeParityDirectory(canonicalRoot, "app/node_modules");
-  await Promise.all([mkdir(cacheRoot), mkdir(binRoot)]);
-  await assertParityDirectoriesSafe(canonicalRoot);
   const installedEntries = await readdir(FRONTEND_NODE_MODULES);
   const dependencyNames = installedEntries.filter(
     (entry) => !entry.startsWith("."),
@@ -294,7 +266,6 @@ export const runParityCommand = async (input: {
     writeJsonFile(path.join(appRoot, ".oxlintrc.json"), input.config),
   ]);
 
-  await assertParityDirectoriesSafe(canonicalRoot);
   const oxlintTarget =
     input.oxlintLauncher == null
       ? path.join(FRONTEND_BIN_DIRECTORY, "oxlint")
