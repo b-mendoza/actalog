@@ -26,10 +26,7 @@ During a save and after success, form fields stay `readOnly` and the submit cont
 
 ## Backend HTTP
 
-| Client                  | Attempt timeout       | Total timeout | Retry policy                                                            |
-| ----------------------- | --------------------- | ------------- | ----------------------------------------------------------------------- |
-| Health `httpClient`     | 3000 ms               | 5000 ms       | One retry. Backoff and `Retry-After` caps are 250 ms. No timeout retry. |
-| Early-access sink fetch | 5-second abort signal | Same request  | No retry loop.                                                          |
+See [request limits](nfr/runtime.md#request-limits) for the health client and early-access sink.
 
 ## Telemetry forwarding
 
