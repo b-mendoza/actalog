@@ -50,7 +50,6 @@ pre-push:
       runner: sh
       use_stdin: true
 
-# Remove the trailer that Cursor adds to commit messages.
 commit-msg:
   jobs:
     - name: remove-cursor-trailer
