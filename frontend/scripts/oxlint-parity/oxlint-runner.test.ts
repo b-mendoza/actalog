@@ -1,11 +1,11 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { runOxlintOnGroup } from "./oxlint-runner.ts";
-import { createOxlintLauncher } from "./parity-test-helpers.ts";
+import { createTemporaryDirectory } from "./parity-test-helpers.ts";
 import type { CapturedCase } from "./types.ts";
 
 const sourceModePlugin = vi.hoisted(() => ({ path: null as string | null }));
@@ -23,6 +23,7 @@ vi.mock(import("./oxlint-source-mode.ts"), async (importOriginal) => {
   };
 });
 
+const EXECUTABLE_MODE = 0o755;
 const PARSE_AND_REPORT_LAUNCHER = `#!/bin/sh
 printf '%s\\n' '{"diagnostics":[{"filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-0/case.mjs"},{"code":"eslint(no-var)","filename":"case-1/case.mjs"},{"filename":"case-1/case.mjs"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"sourceType:script"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"malformed"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"sourceType:module"},{"code":"parity-source-mode(observe-source-type)","filename":"case-2/eligible.js","message":"sourceType:unknown"},{"code":"parity-source-mode(observe-source-type)","filename":"case-3/typed.ts","message":"sourceType:module"}],"number_of_files":4}'
 `;
@@ -66,10 +67,14 @@ describe("oxlint runner", () => {
   });
 
   it("keeps parse-error above report and applies only valid markers to eligible rows", async () => {
-    const oxlintBin = await createOxlintLauncher(
-      PARSE_AND_REPORT_LAUNCHER,
+    const directory = await createTemporaryDirectory(
+      "oxlint-parity-bin-",
       onTestFinished,
     );
+    const oxlintBin = path.join(directory, "oxlint");
+    await writeFile(oxlintBin, PARSE_AND_REPORT_LAUNCHER, {
+      mode: EXECUTABLE_MODE,
+    });
 
     const result = await runOxlintOnGroup({
       cases: [
