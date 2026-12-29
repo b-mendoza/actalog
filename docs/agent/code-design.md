@@ -7,8 +7,8 @@
 
 ## Decisions
 
-- Make each decision in one place. Keep an independent guard at each trust boundary, even when another layer enforces the same decision. A trust boundary can be a network edge, a process boundary, or a write to storage. One guard must still protect its boundary if another guard fails.
-- Before you remove a duplicate decision, find its source. A generated file copies its source. It is not a second decision site. Keep the setting in the source.
+- Keep one source for each decision, but guard each trust boundary independently, including network, process and storage boundaries. One guard must still work if another fails.
+- Change the source of generated settings. A generated copy is not a second decision site.
 
 ## Third-party integrations
 
