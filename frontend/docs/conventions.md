@@ -111,8 +111,13 @@ const safeEnvironmentVariables = environmentSchema.parse(process.env);
 
 ## Route data
 
-Load route data in the `loader` through a GET server function. Read the result in the route component with `Route.useLoaderData()`.
-The loader also runs in the browser on client navigation. The server function keeps the server-only work, such as `getAppBindings()`, on the server.
+Wait only for data required to show useful content. Only the operator can mark data required. For required route data, call a GET server function from the loader and read `Route.useLoaderData()` in the route. Loaders also run in the browser on navigation. Keep server work inside the server function.
+
+Start optional query prefetches without returning or awaiting them. Handle rejection, for example `void queryClient.query(options).catch(() => null)`. Await a prerequisite query only when a later optional query needs it. Assign the result directly to a `const` and pass it to that query. Read query data with Suspense hooks such as `useSuspenseQuery`, with a parent Suspense boundary and error handling.
+
+Read `trpc` and `queryClient` from loader context in a loader and `Route.useRouteContext()` in a route component. Outside route files use `trpcContext.useTRPC()` and `useQueryClient()` in components. Except for provider setup, never pass clients as props, including through spreads, custom hooks or re-exports.
+
+Required data example:
 
 ```tsx
 const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
@@ -137,17 +142,7 @@ function IndexRoute() {
 }
 ```
 
-Do not call server-only code directly in the `loader`. That call fails when the loader runs in the browser.
-
-```ts
-export const Route = createFileRoute("/")({
-  loader() {
-    return getLandingPageData();
-  },
-});
-```
-
-The browser receives the loader result. Send values to the browser only through server data. Return only values that are safe to expose.
+Return only browser-safe loader data. Never call a server-only function directly from a loader.
 
 ## Contracts
 
@@ -288,8 +283,6 @@ const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
   getLandingPageData(),
 );
 ```
-
-Read the tRPC client and the query client from their React contexts where you use them. Do not pass them as props. This also applies through a prop spread, a custom hook, or a re-export.
 
 ## File names
 
