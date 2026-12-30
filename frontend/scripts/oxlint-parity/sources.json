@@ -32,8 +32,8 @@
   {
     "id": "unicorn",
     "repo": "sindresorhus/eslint-plugin-unicorn",
-    "ref": "refs/tags/v80.0.0",
-    "sha256": "acbe647fd10170f60d43f82272860affc3c1ff104f5e3080135cb588f8e84da6"
+    "ref": "refs/tags/v81.0.2",
+    "sha256": "856f30dca91f16a39654fad9d5c7bf23e9e1953b68636e1e71e9e01b8f4c63c8"
   },
   {
     "id": "typescript-eslint",
