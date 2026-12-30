@@ -142,11 +142,11 @@ const enabledSeverities: ReadonlySet<unknown> = new Set([
 ]);
 
 const overrides = (oxlintConfig.overrides ?? []).map(
-  ({ files, rules }, index) => ({
+  ({ files, rules = {} }, index) => ({
     files,
     index,
     scope: files.join(", "),
-    rules: rules ?? {},
+    rules,
   }),
 );
 
