@@ -5,7 +5,7 @@
     "n": 56,
     "vitest": 687,
     "jsx-a11y-x": 3885,
-    "unicorn": 2276,
+    "unicorn": 1903,
     "typescript-eslint": 8112,
     "import-x": 229,
     "react-hooks": 11
@@ -128,20 +128,6 @@
         "c7561e9391499c06",
         "e46b5f3ae902c809",
         "e7fc716d2193146b"
-      ]
-    },
-    {
-      "rule": "unicorn/prefer-class-fields",
-      "reason": "no-restricted-syntax bans the class that contains the constructor.",
-      "caseHashes": [
-        "078a6e6d5220b438",
-        "10f18ec8af8be4a5",
-        "2c8684b35de36852",
-        "2cf3753ae81779e0",
-        "6560a23d0c445a4a",
-        "6bcf088f8aaac0c6",
-        "d3e0a4e34d552b4a",
-        "dfdd61a32bc70e2f"
       ]
     },
     {
