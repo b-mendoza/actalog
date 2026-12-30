@@ -156,6 +156,16 @@ jobs:
           GOWORK=off go -C scripts/sqlite-probe test -count=1 -skip '^TestLinuxRunner$' ./...
         background: true
 
+      # The dependency check compares only cli/go.mod and cli/go.sum, so it does
+      # not see a change to this module. The module is small, so always check it.
+      - name: Check the Lefthook module
+        if: steps.passed-run.outputs.found != 'true'
+        run: |
+          go -C tools/lefthook mod tidy -diff
+          go -C tools/lefthook mod verify
+          go -C tools/lefthook tool lefthook version
+        background: true
+
       - name: Verify modules
         if: steps.dependencies.outputs.changed == 'true'
         run: go mod verify
