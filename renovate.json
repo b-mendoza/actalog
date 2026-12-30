@@ -1,10 +1,25 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "ignorePaths replaces the list from config:best-practices, so it repeats the paths of the :ignoreModulesAndTests preset. .agents and .claude hold third-party files, not project dependencies.",
   "extends": [
     ":automergeMinor",
     "config:best-practices",
     ":pinAllExceptPeerDependencies",
     "group:pnpm"
+  ],
+  "ignorePaths": [
+    ".agents/**",
+    ".claude/**",
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**"
   ],
   "lockFileMaintenance": {
     "enabled": true
