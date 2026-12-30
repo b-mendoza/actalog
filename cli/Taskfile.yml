@@ -102,6 +102,7 @@ tasks:
     desc: Scan dependencies for known vulnerabilities (networked)
     cmds:
       - go tool govulncheck ./...
+      - go tool govulncheck -C tools/lefthook github.com/evilmartians/lefthook/v2
 
   # Check custom rules after auto-fixes and formatting can change the source.
   fix:
