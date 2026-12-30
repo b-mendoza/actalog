@@ -117,6 +117,6 @@ tasks:
       - go mod tidy
 
   hooks:install:
-    desc: Install Git hooks with lefthook from this Go module
+    desc: Install Git hooks with Lefthook
     cmds:
-      - go tool lefthook install
+      - cd .. && scripts/lefthook install

@@ -1,8 +1,8 @@
 # Jobs run in order. Format runs before lint because format can change the files that lint reads.
 
 glob_matcher: doublestar
-# scripts/lefthook runs lefthook from the repository root. Git sets GIT_DIR in a
-# linked worktree, so `go -C cli tool lefthook` would use cli/ as the root.
+# Git sets GIT_DIR in a linked worktree. Run Lefthook from the repository root
+# so it does not use the tool module as the root.
 lefthook: scripts/lefthook
 
 pre-commit:
