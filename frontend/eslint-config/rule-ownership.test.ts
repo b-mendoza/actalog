@@ -123,10 +123,6 @@ const diagnosticLinter = new ESLint({
   ruleFilter: ({ ruleId }) => activationRuleIds.has(ruleId),
 });
 
-const toExpectedErrors = (
-  expected: (typeof activationCases)[number][1]["expected"],
-) => expected.map((report) => ({ ...report, severity: SEVERITY_LEVELS.Error }));
-
 const enabledSeverities: ReadonlySet<unknown> = new Set([
   "warn",
   "error",
@@ -265,7 +261,12 @@ describe("lint rule ownership", () => {
 
       expect.assert(result != null);
       expect(result.fatalErrorCount).toBe(0);
-      expect(result.messages).toMatchObject(toExpectedErrors(expected));
+      expect(result.messages).toMatchObject(
+        expected.map((report) => ({
+          ...report,
+          severity: SEVERITY_LEVELS.Error,
+        })),
+      );
     },
   );
 
