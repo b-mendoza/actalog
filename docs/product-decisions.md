@@ -77,6 +77,7 @@ Out of scope for the first release:
 
 - Payment and message adapters, including Slack/email "unsend".
 - Arbitrary SaaS APIs, enterprise SSO, and Windows.
+- Customer-held copies of the signed log.
 - The separate [signed log verifier](design.md#log-verification). It remains planned at low priority.
 
 Technical questions stay with the [planned design](design.md#open-questions) and the [extension contract](extensions.md#open-questions).

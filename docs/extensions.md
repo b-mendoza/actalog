@@ -26,7 +26,7 @@ The host calls the adapter's `snapshot` before executing a `snapshot-then-allow`
 
 ### Receipt sinks
 
-A receipt sink copies signed log entries to another store through `append`, after the host appends them. A sink is a copy, not the [authoritative remote store](nfr/product.md#release-constraints). The host sends every entry to each sink in sequence order. After a sink loads, it receives every earlier entry in the session before new entries. A payment extension can add a receipt sink for a finance log.
+A receipt sink copies signed log entries to another store through `append`, after the host appends them. A sink is a copy, not the [authoritative remote store](nfr/product.md#release-constraints). Customer-held copies are [outside the first release](product-decisions.md#first-release). The host sends every entry to each sink in sequence order. After a sink loads, it receives every earlier entry in the session before new entries. A payment extension can add a receipt sink for a finance log.
 
 The sink must make `append` idempotent per session and sequence number, including retries and replay. If it already holds identical signed bytes for that session and sequence number, return success without storing a second copy. If it already holds different bytes for that session and sequence number, return a conflict.
 
