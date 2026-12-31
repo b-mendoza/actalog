@@ -40,8 +40,8 @@
     {
       "id": "meaningful-generic-constraints",
       "severity": "high",
-      "scope": ["frontend/src/**"],
-      "rule": "Check the generic constraints in frontend/docs/agent/conventions.md."
+      "scope": ["cli/**", "frontend/src/**"],
+      "rule": "Check the generic constraints in cli/docs/agent/conventions.md for the CLI and frontend/docs/agent/conventions.md for the frontend."
     },
     {
       "id": "educational-custom-lint-messages",

@@ -12,7 +12,7 @@ reviews:
     - path: "**"
       instructions: |
         Review only what deterministic checks cannot enforce. Never waive a failing check.
-        Read docs/agent/conventions.md and docs/agent/testing.md. For cli/** and frontend/src/**, apply the relevant cli/docs/agent/conventions.md or frontend/docs/agent/conventions.md. Check boundary contracts, exception scope, explicit use cases, payloads and call assertions. Apply frontend generic and client-safe error rules only to frontend source.
+        Read docs/agent/conventions.md and docs/agent/testing.md. For cli/** and frontend/src/**, apply the relevant cli/docs/agent/conventions.md or frontend/docs/agent/conventions.md. Check boundary contracts, exception scope, explicit use cases, generic constraints, payloads and call assertions. Apply client-safe error rules only to frontend source.
         For cli/lint/** and frontend/eslint-plugin-actalog/**, apply Custom lint messages in docs/agent/conventions.md.
         For Markdown, apply Documentation in docs/agent/workflow.md. Check factual claims about real APIs, not illustrative local names.
 
