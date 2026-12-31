@@ -63,8 +63,16 @@
 # reads (exec's read-only verbs and `call`s of tools on the read list), asks for
 # everything else whatever the POSTHOG_MCP_EXEC_GATE_* variables say, and lets
 # runtime failures exit non-zero, so the caller can tell a pass from a crash.
+#
+# `--fail-closed-tunable` is for scripts/antigravity-gate-exec-write.sh. It is
+# fail-closed mode where ALLOW and DENY apply to every `call` whose tool name
+# was read, gateway tools included, and DENY defaults to `*`.
 fail_closed=0
-[[ "${1:-}" == --fail-closed ]] && fail_closed=1
+tunable=0
+case "${1:-}" in
+    --fail-closed) fail_closed=1 ;;
+    --fail-closed-tunable) fail_closed=1; tunable=1 ;;
+esac
 
 # Otherwise fail open — this gate must never break a Claude Code tool call.
 #
@@ -255,9 +263,6 @@ not_a_known_read() {
     ask "The PostHog exec command is not a known read — approve to run."
 }
 
-# Antigravity sets PLUGIN_ROOT too, so scripts/antigravity-gate-exec-write.sh
-# unsets it before calling this script.
-#
 # Codex compatibility: Codex's PreToolUse protocol does not support
 # `permissionDecision: "ask"` (it is parsed then rejected as unsupported), so
 # Codex runs this script through scripts/codex-gate-exec-write.sh instead. Skip the
@@ -325,7 +330,7 @@ if [[ "$exec_variant" == -read ]]; then
 fi
 exec_write=0
 [[ "$exec_variant" == -write ]] && exec_write=1
-(( exec_write && fail_closed )) && not_a_known_read
+(( exec_write && fail_closed && ! tunable )) && not_a_known_read
 
 # Extract the PostHog tool name from `"command":"call [--flag ...] <tool>..."`.
 # The server trims the command with JavaScript's trim() and skips any number of
@@ -386,14 +391,14 @@ fi
 
 # Third-party tools reached through the MCP gateway are named `<server>__<tool>`
 # (PostHog tool names never contain `__`) and follow their server's own policy.
-[[ "$posthog_tool" == *__* ]] && (( ! exec_write )) && not_a_known_read
+[[ "$posthog_tool" == *__* ]] && (( ! exec_write && ! tunable )) && not_a_known_read
 
 read_tools_file="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/read-tools.txt"
 if [[ -r "$read_tools_file" ]] && (( ! exec_write )); then
     read_tools=$'\n'"$(<"$read_tools_file")"$'\n'
     [[ "$read_tools" == *$'\n'"$posthog_tool"$'\n'* ]] && exit 0
 fi
-if (( fail_closed )); then
+if (( fail_closed && ! tunable )); then
     not_a_known_read
 fi
 
@@ -427,7 +432,9 @@ fi
 # Denylist selects which writes actually prompt. POSTHOG_MCP_EXEC_GATE_DENY
 # overrides the built-in default set; an empty/unset value falls back to it.
 deny_patterns="${POSTHOG_MCP_EXEC_GATE_DENY:-}"
-[[ -n "$deny_patterns" ]] || deny_patterns="$DEFAULT_DENY"
+if [[ -z "$deny_patterns" ]]; then
+    if (( tunable )); then deny_patterns='*'; else deny_patterns="$DEFAULT_DENY"; fi
+fi
 matches_any_glob "$posthog_tool" "$deny_patterns" || exit 0
 
 # `posthog_tool` is restricted to [a-zA-Z0-9_-]+ by the regex above, so
