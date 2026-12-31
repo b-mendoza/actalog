@@ -95,8 +95,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 ```
 
-Do not share one object if the receiver compares objects by identity or uses them as keys. Build a new object each time the function needs one, even if the object contains only fixed data. Keep only the fixed inputs at module scope.
+Do not share one object if the receiver compares objects by identity or uses them as keys. Build a new object each time the function needs one, even if the object contains only fixed data. Keep only the fixed inputs at module scope. In this example with illustrative names, each call returns a separate object and nested copy:
 
 ```ts
-const buildFallbackHead = (meta = LANDING_STATIC_META) => ({ meta });
+const HEAD = { meta: [{ charSet: "utf-8" }] };
+const newHead = () => structuredClone(HEAD);
 ```
