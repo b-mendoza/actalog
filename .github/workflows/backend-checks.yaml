@@ -74,28 +74,6 @@ jobs:
             echo "::notice::A run on this ref passed the deterministic checks on the same files. The vulnerability scan still runs."
           fi
 
-      # go mod verify reads each file in the module cache, and go mod tidy
-      # downloads modules that no build needs. Run them only when the module
-      # files differ from the base commit.
-      # The API gives the base object IDs without a deeper fetch.
-      # When the comparison is not possible, the checks run.
-      - name: Look for a dependency change
-        id: dependencies
-        if: steps.passed-run.outputs.found != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          head_ids=$(git rev-parse HEAD:cli/go.mod HEAD:cli/go.sum)
-          base_ids=$(gh api "repos/$GITHUB_REPOSITORY/contents/cli?ref=$BASE_SHA" \
-            --jq '[.[] | select(.name == "go.mod" or .name == "go.sum")] | sort_by(.name) | .[].sha') || base_ids=""
-
-          if [ "$base_ids" = "$head_ids" ]; then
-            echo "The module files equal the base commit. The dependency checks do not run."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
