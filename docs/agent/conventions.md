@@ -5,6 +5,7 @@
 - Construct a structured value when one part of it can vary. Accept the variable part as input. Keep the fixed parts in code. Check whether construction can remove a state before you add validation for it. When construction removes an invalid state, delete its validator and rejection tests.
 - Make each decision in one place. Keep an independent guard at each trust boundary, even when another layer enforces the same decision. A trust boundary can be a network edge, a process boundary, or a write to storage. One guard must still protect its boundary if another guard fails.
 - Declare and validate external input before domain logic. Return an explicit error for unknown or invalid values. Do not silently coerce, default or discard them.
+- A format check does not prove that a resource exists or that access is permitted. Validate an input-selected destination before you send trusted data to it.
 
 ## Third-party integrations
 
@@ -68,6 +69,10 @@ In `runHTTPServer`, use the `logger` parameter:
 ```go
 logger.InfoContext(ctx, "actalog listening", slog.String(logKeyAddr, server.Addr))
 ```
+
+## Comments
+
+Use a comment to explain a reason that the code cannot express, such as a constraint, a trade-off or a non-obvious invariant. Do not narrate code behavior or change history. Put change notes in the commit message.
 
 ## Fixed data in functions
 
