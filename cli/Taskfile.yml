@@ -104,7 +104,6 @@ tasks:
       - go tool govulncheck ./...
       - go tool govulncheck -C tools/lefthook github.com/evilmartians/lefthook/v2
 
-  # Check custom rules after auto-fixes and formatting can change the source.
   fix:
     desc: Apply lint auto-fixes and format the source code (writes files)
     cmds:
