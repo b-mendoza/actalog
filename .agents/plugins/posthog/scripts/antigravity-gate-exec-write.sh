@@ -23,6 +23,11 @@
 # "Always allow" for the tool, because the PostHog server runs reads and writes
 # through the same `exec` tool.
 #
+# hooks.json runs this script on macOS and Linux. On Windows, where `bash` may be
+# missing or an empty WSL stub, it runs antigravity-gate-exec-write.ps1, which
+# makes the same decisions. Its `test %OS% != Windows_NT` picks the script: `sh`
+# reads `%OS%` literally, and cmd.exe expands it or has no `test`.
+#
 # Every other answer is `{}`, which Antigravity reads as no decision, so its own
 # permission flow applies. The script never answers `allow`.
 #
