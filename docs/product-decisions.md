@@ -19,12 +19,21 @@ The judges run in the hosted system.
 - Actalog leads with prevention and validation. Before the agent acts, it checks task match. It judges the likelihood of success or failure for the operator. Teams and individuals can then delegate destructive or irreversible tasks to an agent. They can give the agent more ownership. The agent can act without active supervision. Actalog is not a firewall. It builds validation that reduces the risk and the impact of destructive or irreversible actions.
 - Judge risk by impact and the likelihood of success or failure. Reversibility does not lower risk. A database migration rollback can cause data loss or downtime.
 - Validation judges a simple file or database table read as low risk and lets it run.
-- When a check cannot reach a confident decision, use the [next validation step](design.md#policy). Improve the checks when user data shows gaps.
-- Use blocking and human escalation only as a last resort. Constant approval prompts cause decision fatigue and mistakes. Uncertainty or a failed check does not automatically require human approval. On a validation error or timeout, an unavailable judge or relay, a record-write failure or another Actalog error, fail open and report the gap. If a required snapshot fails or the target does not support one, hold the action for approval and report the reason. Otherwise it would run without a way to undo it. If an extension that the operator marked as required fails at startup, [refuse the session](extensions.md#load-process). ACT-8 must assess risk even when the action matches the task. Buying the requested domain at too high a price is a failure for the operator, but ACT-8 does not automatically hold purchases.
+- When a check cannot reach a confident decision, use the [next validation step](design.md#policy). If the last step is still uncertain, apply the [last resort rule](#last-resort). Improve the checks when user data shows gaps.
+- Use blocking and human escalation only as a [last resort](#last-resort). Constant approval prompts cause decision fatigue and mistakes. Uncertainty or a failed check does not automatically require human approval. On a validation error or timeout, an unavailable judge or relay, a record-write failure or another Actalog error, fail open and report the gap. A failed or unsupported required snapshot does not fail open. Apply the [last resort rule](#last-resort). If an extension that the operator marked as required fails at startup, [refuse the session](extensions.md#load-process). ACT-8 must assess risk even when the action matches the task. Buying the requested domain at too high a price is a failure for the operator, but ACT-8 does not automatically hold purchases.
 - Undo is the safety net. Recover if something still fails.
 - Actalog provides validation as a service to agents already in use. It fills gaps in their checks against the delegated task. It does not require a new frontier model. This work happens after launch. It is not model training or pre-launch testing.
 - Playgrounds, environments, and sandboxes are internal fidelity tools. A sandbox can support validation by running a destructive or irreversible task in a controlled way.
 - Actalog builds controls that are specific to payments. Payment providers have their own checks. Actalog does not depend on those checks.
+
+### Last resort
+
+Operators and users should be able to trust agents with end-to-end workflows. Customer trust is Actalog's most important asset. Actalog must therefore avoid needless prompts, but it must not proceed on its own when no safe path remains.
+
+This rule applies when a required snapshot fails, when the target does not support a required snapshot, or when the last validation step is still uncertain.
+
+1. Do not run the action. Tell the agent why, so that it can take another safe path if one exists.
+2. If no other option or safe path remains, always ask the operator or user to confirm whether to proceed. Earlier steps do not remove this requirement. State what failed or remains uncertain. If no snapshot exists, state that too.
 
 ## Open source boundary
 
