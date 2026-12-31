@@ -16,7 +16,10 @@ Update branches with Git rebase. After a rebase, use force-with-lease only on yo
 
 ## Review
 
+- Read the pull request description and the linked issue before you read the diff. Review the change against the stated intent.
 - Report each scenario or measured claim that does not have the evidence that [Task evidence](verification.md#task-evidence) requires. Mark each one as a required repair.
+- Separate each required repair from each suggestion.
+- Give a verdict.
 - Check the CI status of the head commit. A local check does not replace it.
 - If you can run the code, repeat each scenario in the pull request on the head commit. Also repeat it on the merge base if the pull request shows the state before the change. Report each result that differs from the pull request. Check each short commit that the pull request uses as an evidence label or as the name of the head commit or the merge base. Report each one that identifies neither commit.
 
