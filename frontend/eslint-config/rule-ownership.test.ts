@@ -12,22 +12,22 @@ import { addOxlintAliasDisables } from "./oxlint-aliases.ts";
 import { CONFIG_LOAD_TIMEOUT_MS } from "./syntax-linter.ts";
 
 const frontendDirectory = path.join(import.meta.dirname, "..");
+const oxlintConfigPath = path.join(frontendDirectory, ".oxlintrc.json");
 const rulesSchema = z.looseObject({});
 const oxlintOverrideSchema = z.object({
   files: z.array(z.string().trim()),
-  rules: rulesSchema.optional(),
+  rules: rulesSchema.default({}),
 });
 const oxlintConfigSchema = z.object({
   rules: rulesSchema,
-  overrides: z.array(oxlintOverrideSchema).optional(),
+  overrides: z.array(oxlintOverrideSchema).default([]),
 });
 const eslintConfigSchema = z.object({ rules: rulesSchema });
 
-const oxlintConfigText = readFileSync(
-  path.join(frontendDirectory, ".oxlintrc.json"),
-  "utf-8",
+const oxlintConfig = oxlintConfigSchema.parse(
+  JSON.parse(readFileSync(oxlintConfigPath, "utf-8")),
 );
-const oxlintConfig = oxlintConfigSchema.parse(JSON.parse(oxlintConfigText));
+const { overrides } = oxlintConfig;
 const linter = new ESLint({ cwd: frontendDirectory });
 
 const distinctRulePairs: Record<string, string> = {
@@ -131,20 +131,6 @@ const enabledSeverities: ReadonlySet<unknown> = new Set([
   SEVERITY_LEVELS.Error,
 ]);
 
-const overrides = (oxlintConfig.overrides ?? []).map(
-  ({ files, rules = {} }, index) => ({
-    files,
-    index,
-    scope: files.join(", "),
-    rules,
-  }),
-);
-
-const generatedBlocks = [
-  { scope: "root", rules: oxlintConfig.rules },
-  ...overrides,
-];
-
 const getEnabledRules = (rules: Record<string, unknown>) =>
   Object.entries(rules)
     .filter(([, value]) => {
@@ -192,7 +178,9 @@ const getFileOxlintOwnership = (file: string) => {
   const matchingOverrides = overrides.filter(({ files }) =>
     files.some((glob) => path.matchesGlob(file, glob)),
   );
-  const key = matchingOverrides.map(({ index }) => index).join(",");
+  const key = matchingOverrides
+    .map((override) => overrides.indexOf(override))
+    .join(",");
   const cached = oxlintOwnership.get(key);
   if (cached != null) return cached;
 
@@ -272,8 +260,9 @@ describe("lint rule ownership", () => {
 
   it("does not enable ESLint-only rules in the generated Oxlint config", () => {
     const conflicts: string[] = [];
-    for (const { scope, rules } of generatedBlocks) {
-      const enabledRules = getEnabledRules(rules);
+    for (const block of [oxlintConfig, ...overrides]) {
+      const scope = "files" in block ? block.files.join(", ") : "root";
+      const enabledRules = getEnabledRules(block.rules);
       for (const rule of enabledRules) {
         if (Object.hasOwn(ESLINT_ONLY_RULES, rule)) {
           conflicts.push(`${scope}: ${rule}`);
