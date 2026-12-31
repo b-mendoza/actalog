@@ -20,7 +20,7 @@ State what the checks cannot detect. Report each part of the change that you can
 
 Give the evidence in each task result. Include the evidence in the pull request description when you create the pull request. Attach each evidence file that the task produced. Do not ask the user whether to attach evidence. Do not offer to attach it later. A description without its evidence is incomplete.
 
-Attach evidence when you create the pull request. If the first tool cannot attach it, use the GitHub CLI attachment option in the same task. Match each relative path in the description to its attachment. Keep videos in separate paragraphs so the player can load them.
+Attach evidence when you create the pull request. If the first tool cannot attach it, use the GitHub CLI attachment option in the same task. Match each relative path in the description to its attachment. Keep videos in separate paragraphs so the player can load them. See the [worked examples](pull-request-evidence.md) for attachments, VHS recordings and charts.
 
 The Before state is the merge base with the target branch. The After state is the head commit. Label each with its short commit. Show both for an existing behavior and only After for a new one. Give repeatable steps. Use video for timing or motion. If either commit changes, rerun checks and recapture evidence. If you retain older evidence, give its commit and list the scenario under Known gaps. For a change without runtime behavior, write “No runtime behavior” under each scenario and put the check output under Checks.
 
