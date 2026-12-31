@@ -37,7 +37,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",
     "@fontsource-variable/geist-mono": "5.3.1",
-    "@hookform/resolvers": "7.0.36",
+    "@hookform/resolvers": "7.0.37",
     "@posthog/react": "1.11.3",
     "@tanstack/react-query": "5.109.0",
     "@tanstack/react-router": "1.172.1",
