@@ -152,6 +152,7 @@
   "typescript/no-duplicate-enum-values": "Oxlint misses duplicate negative enum values.",
   "typescript/no-invalid-void-type": "Oxlint reports valid overload implementation return types.",
   "typescript/no-mixed-enums": "Oxlint panics in its type-aware checker on upstream enum cases.",
+  "typescript/no-redundant-type-constituents": "Oxlint misses redundant tuples in unions and redundant arrays in intersections.",
   "typescript/no-unnecessary-template-expression": "Oxlint reports interpolated spaces near special line breaks.",
   "typescript/no-unnecessary-type-assertion": "Oxlint reports necessary non-null assertions on generic values and differs on assertions in generic call arguments and callback returns.",
   "typescript/no-unnecessary-type-parameters": "Oxlint reports generics that preserve callback and property relationships.",
