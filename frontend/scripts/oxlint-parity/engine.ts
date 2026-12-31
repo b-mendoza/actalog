@@ -2,10 +2,7 @@ import path from "node:path";
 
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import type { ParityFinding, ParityReport } from "./comparator.ts";
-import {
-  evaluateParityResults,
-  loadAcceptedDifferences,
-} from "./comparator.ts";
+import { evaluateParityResults } from "./comparator.ts";
 import { evaluateRuleCases } from "./evaluate-rule.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
@@ -67,7 +64,6 @@ export const runParityHarness = async (
     loadSourcesConfig().map((entry) => [entry.id, entry]),
   );
 
-  const capturedByPlugin = new Map<string, number>();
   const findings: ParityFinding[] = [];
   let uncoveredCount = allRules.length;
 
@@ -101,7 +97,6 @@ export const runParityHarness = async (
         onProgress: options.onProgress,
         sourceRoot: preparedSource.sourceRoot,
       });
-      capturedByPlugin.set(adapter.id, cases.length);
       await replayRules(rules, cases);
     } finally {
       await preparedSource.cleanup();
@@ -116,10 +111,5 @@ export const runParityHarness = async (
     }
   }
 
-  return evaluateParityResults({
-    acceptedDifferences: loadAcceptedDifferences(),
-    capturedByPlugin,
-    findings,
-    uncoveredCount,
-  });
+  return evaluateParityResults(findings, uncoveredCount);
 };

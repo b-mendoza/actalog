@@ -35,10 +35,7 @@ const acceptedDifferenceGroupSchema = z.object({
   reason: z.string().trim().min(1),
   rule: z.string().trim().min(1),
 });
-export const acceptedDifferencesSchema = z.object({
-  entries: z.array(acceptedDifferenceGroupSchema),
-  pinnedCounts: z.record(z.string().min(1), z.int().nonnegative()),
-});
+export const acceptedDifferencesSchema = z.array(acceptedDifferenceGroupSchema);
 export type AcceptedDifferences = z.output<typeof acceptedDifferencesSchema>;
 
 export const sourceTypeSchema = z.enum(["module", "script", "commonjs"]);
