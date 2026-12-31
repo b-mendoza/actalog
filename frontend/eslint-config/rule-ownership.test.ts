@@ -29,22 +29,6 @@ const oxlintConfigText = readFileSync(
 );
 const oxlintConfig = oxlintConfigSchema.parse(JSON.parse(oxlintConfigText));
 const linter = new ESLint({ cwd: frontendDirectory });
-const ACTIVATION_RULE_IDS = new Set([
-  "unicorn/no-array-callback-reference",
-  "no-misleading-character-class",
-  "unicorn/prefer-regexp-test",
-  "eqeqeq",
-  "import-x/no-absolute-path",
-  "@typescript-eslint/no-mixed-enums",
-  "n/no-path-concat",
-  "jsx-a11y-x/aria-role",
-  "vitest/no-disabled-tests",
-  "vitest/no-focused-tests",
-]);
-const diagnosticLinter = new ESLint({
-  cwd: frontendDirectory,
-  ruleFilter: ({ ruleId }) => ACTIVATION_RULE_IDS.has(ruleId),
-});
 
 const distinctRulePairs: Record<string, string> = {
   // SonarJS also checks RegExp patterns held in constants.
@@ -128,6 +112,16 @@ const activationCases = [
     },
   ],
 ] as const;
+
+const activationRuleIds: ReadonlySet<string> = new Set(
+  activationCases.flatMap(([, { expected }]) =>
+    expected.map(({ ruleId }) => ruleId),
+  ),
+);
+const diagnosticLinter = new ESLint({
+  cwd: frontendDirectory,
+  ruleFilter: ({ ruleId }) => activationRuleIds.has(ruleId),
+});
 
 const toExpectedErrors = (
   expected: (typeof activationCases)[number][1]["expected"],
