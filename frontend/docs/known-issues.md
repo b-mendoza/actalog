@@ -2,7 +2,7 @@
 
 ## Two TypeScript checkers
 
-`lint:types` and type-aware Oxlint rules use TypeScript 7.1.2 in `tsrs@7.1.0`. Type-aware ESLint uses `typescript@6.0.3`. The installed `typescript-eslint@8.79.0` declares `>=4.8.4 <6.1.0`. A pass in one checker does not establish a pass in the other. See [the manifest](../package.json).
+`lint:types` and type-aware Oxlint rules use TypeScript 7.1.2 in `tsrs@7.1.0`. Type-aware ESLint uses `typescript@6.0.3`. The installed `typescript-eslint` declares `>=4.8.4 <6.1.0`. A pass in one checker does not establish a pass in the other. See [the manifest](../package.json).
 
 Keep `oxc.path.tsgolint` in [the workspace settings](../../.vscode/settings.json). In a direct test from the repository root, the Oxlint 1.99.0 language server could not find `tsrs-lint` without an explicit path. It reported no type-aware findings. The suspected cause is that the repository root has no `node_modules`. The test did not cover the Oxc extension.
 
