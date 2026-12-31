@@ -7,7 +7,7 @@ Read [review requirements](../docs/agent/workflow.md#review), [evidence](../docs
 ## Blocking
 
 - Report missing [required tests](../docs/agent/testing.md#test-layers) for success, changed limits and failures. Decide from behavior, not the file path or a PR claim. Do not require tests for pins, documentation, tests or configuration alone when scope excludes them. Give the changed path, missing test layer and test path. Use the [test locations](#test-locations) to find it.
-- For CLI and frontend source, check boundary contracts, explicit use cases and exception scope. Apply the CLI suppression rule and frontend route, generic and client-safe error rules only to their services.
+- For CLI and frontend source, check boundary contracts, explicit use cases and exception scope. Check the generic constraints in both services' conventions. Apply the CLI suppression rule and the frontend route and client-safe error rules only to their services.
 - For Go analyzers and the frontend lint plugin, check [custom lint messages](../docs/agent/conventions.md#custom-lint-messages).
 
 ## Test locations
