@@ -219,7 +219,7 @@ When the variable is unset, these clients use `https://mcp.posthog.com/mcp`. In 
 
 Use your self-hosted MCP endpoint as the URL.
 
-**Antigravity:** the plugin connects to PostHog Cloud only, and its server address can't be changed. Skip the plugin, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, and add it to Antigravity's `mcp_config.json` with a personal API key. [`.antigravity-plugin/README.md`](.antigravity-plugin/README.md#self-hosted-posthog) has the steps.
+**Antigravity:** the plugin connects to PostHog Cloud only, and its server address can't be changed. Skip the plugin, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, and add it to Antigravity's `mcp_config.json` with a personal API key. [`.antigravity-plugin/README.md`](https://github.com/PostHog/ai-plugin/blob/main/.antigravity-plugin/README.md#self-hosted-posthog) has the steps.
 
 Cursor also supports [`${env:POSTHOG_MCP_URL}`](https://cursor.com/docs/mcp#config-interpolation) in your local `url` field if you set the variable before launching Cursor, but it does not support the `${POSTHOG_MCP_URL:-default}` fallback used by Claude Code and Gemini CLI.
 
