@@ -20,6 +20,7 @@ import { text } from "node:stream/consumers";
 import { isDeepStrictEqual } from "node:util";
 
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
+import { tarballName } from "./sources.ts";
 import type {
   AcceptedDifferences,
   PluginAdapterId,
@@ -81,8 +82,9 @@ const seedParityArchives = async (
       });
       const sha256 = createHash("sha256").update(bytes).digest("hex");
       await mkdir(tarballsRoot, { recursive: true });
-      await writeFile(path.join(tarballsRoot, `${id}-${sha256}.tar.gz`), bytes);
-      return { id, ref: "one", repo: "example/source", sha256 };
+      const entry = { id, ref: "one", repo: "example/source", sha256 };
+      await writeFile(path.join(tarballsRoot, tarballName(entry)), bytes);
+      return entry;
     }),
   );
   return entries.filter((entry) => entry != null);

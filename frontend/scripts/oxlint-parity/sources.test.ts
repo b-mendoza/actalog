@@ -27,7 +27,7 @@ import {
   onTestFinished,
 } from "vitest";
 
-import { prepareUpstreamSource } from "./sources.ts";
+import { prepareUpstreamSource, tarballName } from "./sources.ts";
 import type { SourceEntry } from "./types.ts";
 
 const TARBALL_URL = "https://codeload.github.com/example/source/tar.gz";
@@ -185,7 +185,7 @@ describe("upstream source cache", () => {
     }
 
     expect(await readdir(cacheRoot)).toEqual(TARBALLS_ONLY_ENTRIES);
-    const cachedTarballName = `${entry.id}-${entry.sha256}.tar.gz`;
+    const cachedTarballName = tarballName(entry);
     expect(await readdir(path.join(cacheRoot, "tarballs"))).toEqual([
       cachedTarballName,
     ]);
@@ -209,7 +209,7 @@ describe("upstream source cache", () => {
         const tarballs = path.join(cacheRoot, "tarballs");
         await mkdir(tarballs, { recursive: true });
         await writeFile(
-          path.join(tarballs, `${entry.id}-${entry.sha256}.tar.gz`),
+          path.join(tarballs, tarballName(entry)),
           tarballContent,
         );
       }
@@ -233,10 +233,7 @@ describe("upstream source cache", () => {
     const { bytes, entry } = await createArchive(fixtureDirectory);
     const tarballs = path.join(cacheRoot, "tarballs");
     await mkdir(tarballs, { recursive: true });
-    await writeFile(
-      path.join(tarballs, `${entry.id}-${entry.sha256}.tar.gz`),
-      bytes,
-    );
+    await writeFile(path.join(tarballs, tarballName(entry)), bytes);
     const legacyTreeRoot = await writeLegacyTree(
       cacheRoot,
       entry,
@@ -292,6 +289,13 @@ describe("upstream source cache", () => {
       stagingRoot,
     });
     try {
+      await expect(
+        prepareUpstreamSource(
+          { ...first.entry, ref: second.entry.ref },
+          false,
+          { cacheRoot, stagingRoot },
+        ),
+      ).rejects.toThrow("SHA-256 mismatch for eslint");
       const secondSource = await prepareUpstreamSource(second.entry, false, {
         cacheRoot,
         stagingRoot,
@@ -313,10 +317,7 @@ describe("upstream source cache", () => {
 
     const tarballs = await readdir(path.join(cacheRoot, "tarballs"));
     expect(new Set(tarballs)).toEqual(
-      new Set([
-        `${first.entry.id}-${first.entry.sha256}.tar.gz`,
-        `${second.entry.id}-${second.entry.sha256}.tar.gz`,
-      ]),
+      new Set([tarballName(first.entry), tarballName(second.entry)]),
     );
     expect(await readdir(stagingRoot)).toEqual([]);
   });
@@ -379,11 +380,7 @@ describe("upstream source cache", () => {
     const cacheRoot = path.join(fixtureDirectory, "cache");
     const stagingRoot = path.join(fixtureDirectory, "staging");
     const { bytes, entry } = await createArchive(fixtureDirectory);
-    const tarballPath = path.join(
-      cacheRoot,
-      "tarballs",
-      `${entry.id}-${entry.sha256}.tar.gz`,
-    );
+    const tarballPath = path.join(cacheRoot, "tarballs", tarballName(entry));
     await mkdir(path.dirname(tarballPath), { recursive: true });
     await writeFile(tarballPath, CORRUPT_ARCHIVE_BYTES);
     server.use(
@@ -413,7 +410,7 @@ describe("upstream source cache", () => {
     }
 
     expect(await readdir(path.dirname(tarballPath))).toEqual([
-      `${entry.id}-${entry.sha256}.tar.gz`,
+      tarballName(entry),
     ]);
     expect(await readdir(stagingRoot)).toEqual([]);
   });
