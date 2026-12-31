@@ -38,11 +38,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # Deterministic checks give the same result on the same input files, so
-      # the job skips them when a run on the same ref passed on those files.
-      # The key hashes the ref and the Git object IDs for all inputs to those checks.
-      # The ref is in the key because main must run the checks after each merge.
-      # Only that run saves the Go cache that all refs restore.
+      # Skip the deterministic checks when a run on the same ref passed on the same files.
+      # The ref is in the key so that a passed pull request run cannot stop main from saving the Go cache.
       - name: Look for a passed run on the same ref and files
         id: passed-run
         env:
@@ -78,7 +75,7 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ./cli/go.mod
-          # The built-in cache saves from every ref. Only main saves. See the save step.
+          # The built-in cache saves from every ref. See the save step.
           cache: false
 
       - name: Resolve the Go cache paths
@@ -89,7 +86,6 @@ jobs:
 
       # Every ref restores the newest cache of main, first for the same module files.
       # A cache entry cannot change, so the run ID gives each save a new key.
-      # Go downloads only the modules that the restored module cache does not have.
       - name: Restore the Go module, build, and golangci-lint caches
         id: go-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -157,7 +153,6 @@ jobs:
       # Only main saves. A cache from a pull request run is in the scope of that
       # pull request. No other ref can restore it, and it uses the cache quota.
       # Save after a failed check too, or a failed main leaves all refs with an old cache.
-      # A run that skips the checks compiles nothing new, so it does not save.
       # A rerun has the key of the first attempt. When that attempt saved, the restore step reports a hit.
       # Go builds from the extracted module directories, so the zip files only add size to the saved cache.
       - name: Remove the module zip files
