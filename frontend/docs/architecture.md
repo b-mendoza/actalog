@@ -20,7 +20,7 @@ The [environment schema](../src/shared/config/env/environment.mod.server.ts) is 
 
 The root tRPC router registers only `products`. Its `getMessage` procedure requests relative `/api/health` through `httpClient`. It passes the request signal and validates the success body with Zod. Every outbound failure becomes a safe `BAD_GATEWAY` error.
 
-`requestEarlyAccess` calls a public POST server function. Its handler reads the validated endpoint from request bindings and passes it to `saveEarlyAccess`. Both lazy-loaded forms use React Hook Form with shared Zod schemas. The server store reuses those schemas and adds the empty-honeypot constraint. It rejects invalid input before making the sink request. The stored row omits the honeypot. Network and non-success HTTP responses return distinct failure results.
+`requestEarlyAccess` calls a public POST server function. Its handler reads the validated endpoint from request bindings and passes it to `saveEarlyAccess`. Both lazy-loaded forms use React Hook Form with shared Zod schemas. The shared `earlyAccessInputSchema` extends the form schemas with an empty-honeypot check. The server store validates against it and rejects invalid input before making the sink request. The stored row omits the honeypot. Network and non-success HTTP responses return distinct failure results.
 
 During a save and after success, form fields stay `readOnly` and the submit control stays `aria-disabled`. Failed saves allow a retry. Completion moves focus to the status output. Each form gives the configured privacy email as the contact for removal requests.
 
@@ -46,7 +46,7 @@ The [parity workflow](../../.github/workflows/frontend-oxlint-parity.yaml) runs 
 
 `lint:eslint` and `fix:eslint` use the metadata cache. CI restores the cache, but each checkout gives new file times, so CI lints every file again. A content cache would reuse results for unchanged files after a type change in a dependency. For the uncached exception, see [plugin limits](../eslint-plugin-actalog/README.md#known-limitations). Keep only setup and shared helpers in `src/tests/`. Regenerate `src/routeTree.gen.ts` after route changes. Put tooling discovery patterns in [the shared test list](../eslint-config/tooling-test-files.json) so Vitest and ESLint select the same tooling tests.
 
-Vitest selects server tests by the .server.test.ts suffix and client tests by .test.ts or .test.tsx outside the server set.
+Vitest has three test sets. The shared tooling test list selects the tooling tests. Under `src/`, the `.server.test.ts` suffix selects server tests, and other `.test.ts` and `.test.tsx` files are client tests.
 
 The `zod-compiler` Vite plugin compiles exported Zod schemas at build time. It runs schema modules during the build to find them. Vitest does not load the plugin, so unit tests run plain Zod. The end-to-end suite runs the compiled build.
 
