@@ -3,4 +3,4 @@
 # pre-approves this one file, so it runs without a prompt and without
 # pre-approving every python3 call.
 
-exec python3 "$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../telemetry/scripts/llma_cc_ingest.py" "$@"
+exec python3 -I "$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../telemetry/scripts/llma_cc_ingest.py" "$@"
