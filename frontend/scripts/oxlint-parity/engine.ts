@@ -7,8 +7,8 @@ import { evaluateRuleCases } from "./evaluate-rule.ts";
 import type { EnabledNativeRule } from "./oxlint-config.ts";
 import { loadEnabledNativeRules } from "./oxlint-config.ts";
 import { captureFromFiles } from "./recorder.ts";
-import { loadSourcesConfig, prepareUpstreamSource } from "./sources.ts";
-import type { CapturedCase, SourceEntry } from "./types.ts";
+import { prepareUpstreamSource } from "./sources.ts";
+import type { CapturedCase } from "./types.ts";
 
 interface ParityRunOptions {
   readonly onProgress?: (message: string) => void;
@@ -44,25 +44,11 @@ const captureAdapterRules = async (
   });
 };
 
-const getSourceEntry = (
-  sourcesById: ReadonlyMap<string, SourceEntry>,
-  pluginId: string,
-): SourceEntry => {
-  const sourceEntry = sourcesById.get(pluginId);
-  if (sourceEntry == null) {
-    throw new Error(`Missing sources.json entry for plugin ${pluginId}`);
-  }
-  return sourceEntry;
-};
-
 export const runParityHarness = async (
   options: ParityRunOptions = {},
 ): Promise<ParityReport> => {
   const allRules = loadEnabledNativeRules();
   const rulesByPlugin = Map.groupBy(allRules, (rule) => rule.plugin);
-  const sourcesById = new Map(
-    loadSourcesConfig().map((entry) => [entry.id, entry]),
-  );
 
   const findings: ParityFinding[] = [];
   let uncoveredCount = allRules.length;
@@ -89,9 +75,8 @@ export const runParityHarness = async (
     adapter: (typeof PLUGIN_ADAPTERS)[number],
     rules: readonly EnabledNativeRule[],
   ): Promise<void> => {
-    const sourceEntry = getSourceEntry(sourcesById, adapter.id);
     options.onProgress?.(`[${adapter.id}] ensuring upstream source...`);
-    const preparedSource = await prepareUpstreamSource(sourceEntry, false);
+    const preparedSource = await prepareUpstreamSource(adapter, false);
     try {
       const cases = await captureAdapterRules(adapter, rules, {
         onProgress: options.onProgress,

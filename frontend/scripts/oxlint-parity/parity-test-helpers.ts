@@ -20,12 +20,9 @@ import { text } from "node:stream/consumers";
 import { isDeepStrictEqual } from "node:util";
 
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
+import sources from "./sources.json" with { type: "json" };
 import { tarballName } from "./sources.ts";
-import type {
-  AcceptedDifferences,
-  PluginAdapterId,
-  SourceEntry,
-} from "./types.ts";
+import type { AcceptedDifferences, PluginAdapterId } from "./types.ts";
 
 const EXECUTABLE_MODE = 0o755;
 const COMMAND_TIMEOUT_MS = 25_000;
@@ -63,10 +60,12 @@ const seedParityArchives = async (
   files: PluginSourceFiles,
 ) => {
   const tarballsRoot = path.join(cacheRoot, "oxlint-parity/tarballs");
-  const entries = await Promise.all(
-    PLUGIN_ADAPTERS.map(async ({ id }) => {
+  const generated = structuredClone(sources);
+  await Promise.all(
+    PLUGIN_ADAPTERS.map(async (adapter) => {
+      const { id } = adapter;
       const tree = files[id];
-      if (tree == null) return null;
+      if (tree == null) return;
       const adapterRoot = path.join(root, id);
       await mkdir(adapterRoot);
       await Promise.all(
@@ -76,18 +75,19 @@ const seedParityArchives = async (
           await writeFile(file, content);
         }),
       );
-
       const bytes = execFileSync(TAR_BINARY, ["-czf", "-", "-C", root, id], {
         timeout: COMMAND_TIMEOUT_MS,
       });
       const sha256 = createHash("sha256").update(bytes).digest("hex");
       await mkdir(tarballsRoot, { recursive: true });
-      const entry = { id, ref: "one", repo: "example/source", sha256 };
-      await writeFile(path.join(tarballsRoot, tarballName(entry)), bytes);
-      return entry;
+      generated[id].sha256 = sha256;
+      await writeFile(
+        path.join(tarballsRoot, tarballName({ ...adapter, sha256 })),
+        bytes,
+      );
     }),
   );
-  return entries.filter((entry) => entry != null);
+  return generated;
 };
 
 const snapshotCache = async (cacheRoot: string) => {
@@ -110,7 +110,7 @@ export const runParityCommand = async (input: {
   readonly files: PluginSourceFiles;
   readonly onCleanup: OnCleanup;
   readonly oxlintLauncher?: string;
-  readonly sources?: readonly SourceEntry[];
+  readonly sources?: typeof sources;
 }) => {
   const canonicalRoot = await createTemporaryDirectory(
     "oxlint-parity-cmd-",

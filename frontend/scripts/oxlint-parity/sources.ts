@@ -11,15 +11,17 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { findPackageJSON } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { text } from "node:stream/consumers";
 
-import type { SourceEntry } from "./types.ts";
-import { sourcesConfigSchema } from "./types.ts";
+import * as z from "zod";
+
+import sources from "./sources.json" with { type: "json" };
+import type { PluginAdapterId } from "./types.ts";
 
 const FRONTEND_DIRECTORY = path.resolve(import.meta.dirname, "../..");
-const SOURCES_JSON_PATH = path.join(import.meta.dirname, "sources.json");
 const CACHE_ROOT = path.join(
   FRONTEND_DIRECTORY,
   "node_modules/.cache/oxlint-parity",
@@ -27,6 +29,10 @@ const CACHE_ROOT = path.join(
 const PRIVATE_STAGING_PREFIX = "oxlint-parity-source-";
 const EXTRACT_TIMEOUT_MS = 120_000;
 const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
+
+const manifestSchema = z.object({ version: z.string().trim().min(1) });
+const digestSchema = z.hash("sha256");
+const commitSchema = z.hash("sha1", { error: "Use a full React Hooks commit" });
 
 export interface PreparedUpstreamSource {
   readonly cleanup: () => Promise<void>;
@@ -38,19 +44,38 @@ export interface UpstreamSourceOptions {
   readonly stagingRoot?: string;
 }
 
-export const loadSourcesConfig = (): readonly SourceEntry[] => {
-  const raw = readFileSync(SOURCES_JSON_PATH, "utf-8");
-  return sourcesConfigSchema.parse(JSON.parse(raw));
+export const resolveSource = (id: PluginAdapterId) => {
+  const { packageName, repo, sha256 } = sources[id];
+  const base =
+    id === "n" || id === "promise"
+      ? import.meta.resolve("eslint-config-love")
+      : import.meta.url;
+  const manifest = findPackageJSON(packageName, base);
+  if (manifest == null) {
+    throw new Error(`Cannot find package.json for ${packageName}`);
+  }
+  const { version } = manifestSchema.parse(
+    JSON.parse(readFileSync(manifest, "utf-8")),
+  );
+  let ref = `refs/tags/v${version}`;
+  if (id === "react-hooks") {
+    const hooks = sources[id];
+    if (version !== hooks.version) {
+      throw new Error(
+        `${packageName} ${version} does not match ${hooks.version}. Update the commit, version and SHA-256 in sources.json.`,
+      );
+    }
+    ref = commitSchema.parse(hooks.commit);
+  }
+  return { id, ref, repo, sha256: digestSchema.parse(sha256) };
 };
+export type SourceEntry = ReturnType<typeof resolveSource>;
 
 export const tarballName = (entry: SourceEntry): string =>
   `${entry.id}-${encodeURIComponent(entry.ref)}-${entry.sha256}.tar.gz`;
 
 const computeSha256 = (buffer: Buffer): string =>
   createHash("sha256").update(buffer).digest("hex");
-
-const buildCodeloadUrl = (entry: SourceEntry): string =>
-  `https://codeload.github.com/${entry.repo}/tar.gz/${entry.ref}`;
 
 const verifyTarballHash = (entry: SourceEntry, buffer: Buffer): void => {
   const actual = computeSha256(buffer);
@@ -99,7 +124,7 @@ const readCachedTarball = async (
 };
 
 const downloadVerifiedTarball = async (entry: SourceEntry): Promise<Buffer> => {
-  const url = buildCodeloadUrl(entry);
+  const url = `https://codeload.github.com/${entry.repo}/tar.gz/${entry.ref}`;
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(

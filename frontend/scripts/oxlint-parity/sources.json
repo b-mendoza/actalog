@@ -1,56 +1,49 @@
-[
-  {
-    "id": "eslint",
+{
+  "eslint": {
+    "packageName": "eslint",
     "repo": "eslint/eslint",
-    "ref": "refs/tags/v10.17.0",
     "sha256": "a0f157fa8c1a02a256cb270c33db775ca46a0465b898351aa353b50ccb77a967"
   },
-  {
-    "id": "promise",
+  "promise": {
+    "packageName": "eslint-plugin-promise",
     "repo": "eslint-community/eslint-plugin-promise",
-    "ref": "refs/tags/v7.3.0",
     "sha256": "e9f03455ad6c65e9b01cec0614f38b6aec651952d00946fddc5fc76128a2feb5"
   },
-  {
-    "id": "n",
+  "n": {
+    "packageName": "eslint-plugin-n",
     "repo": "eslint-community/eslint-plugin-n",
-    "ref": "refs/tags/v18.5.0",
     "sha256": "f0ed3f68027e962eedb57670f1c548ef070898d2b3fee3719d285c74a85b9eba"
   },
-  {
-    "id": "vitest",
+  "vitest": {
+    "packageName": "@vitest/eslint-plugin",
     "repo": "vitest-dev/eslint-plugin-vitest",
-    "ref": "refs/tags/v1.6.30",
     "sha256": "5e7f9b9b56a31f8141b97ca84564c5910a7c214b7851bbab26fd5ea24d5c909e"
   },
-  {
-    "id": "jsx-a11y-x",
+  "jsx-a11y-x": {
+    "packageName": "eslint-plugin-jsx-a11y-x",
     "repo": "es-tooling/eslint-plugin-jsx-a11y-x",
-    "ref": "refs/tags/v0.2.1",
     "sha256": "c9a9442451f42f0f3c3fab07c05ec306b3b21e2ff7c625364314a8ac482c1be5"
   },
-  {
-    "id": "unicorn",
+  "unicorn": {
+    "packageName": "eslint-plugin-unicorn",
     "repo": "sindresorhus/eslint-plugin-unicorn",
-    "ref": "refs/tags/v81.0.2",
     "sha256": "856f30dca91f16a39654fad9d5c7bf23e9e1953b68636e1e71e9e01b8f4c63c8"
   },
-  {
-    "id": "typescript-eslint",
+  "typescript-eslint": {
+    "packageName": "typescript-eslint",
     "repo": "typescript-eslint/typescript-eslint",
-    "ref": "refs/tags/v8.79.0",
     "sha256": "c7215613032e3ad40ac0a7158df0b02f08d3122b77fb07fbae9045a62f44d52d"
   },
-  {
-    "id": "import-x",
+  "import-x": {
+    "packageName": "eslint-plugin-import-x",
     "repo": "un-ts/eslint-plugin-import-x",
-    "ref": "refs/tags/v4.20.5",
     "sha256": "5b7f603a2f982cda545c2cdfb73201488701ac8345f2ad931ab038120f09d0ee"
   },
-  {
-    "id": "react-hooks",
+  "react-hooks": {
+    "packageName": "eslint-plugin-react-hooks",
     "repo": "facebook/react",
-    "ref": "1ddff43c41147b880c22eb363e07aade5a71c5d9",
-    "sha256": "60ada7ed3e00ec988e0d0ae03b7faad379d8e07fde114b21b9649294e8db6d82"
+    "sha256": "60ada7ed3e00ec988e0d0ae03b7faad379d8e07fde114b21b9649294e8db6d82",
+    "commit": "1ddff43c41147b880c22eb363e07aade5a71c5d9",
+    "version": "7.1.1"
   }
-]
+}
