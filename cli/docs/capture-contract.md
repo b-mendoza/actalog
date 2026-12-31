@@ -258,7 +258,7 @@ This implementation removes content by consent and recorded redaction. It does n
 
 Native session IDs remain session keys. Main agents and subagents can share a native session and use distinct agent IDs. Grok-style Bot clients can use their permanent Bot ID for both. An unknown non-native key cannot authorize work. Native task start, task issue, metadata, or failure can register a native session without a cooperative bootstrap.
 
-`task-issue` creates an open, not-yet-started task. A later `task-start` must carry that task ID, session record, and trigger. It starts once and issues a binding. A new `task-start` without a task ID creates and starts a task atomically. Multiple open tasks are permitted. IDs use UUID v4 from `crypto/rand`; a randomness failure issues no usable result.
+`task-issue` creates an open, not-yet-started task. A later `task-start` must carry that task ID and trigger. Its `session.record_id` may be `null`. A supplied value must match the active session record. It starts once and issues a binding. A new `task-start` without a task ID creates and starts a task atomically. Multiple open tasks are permitted. IDs use UUID v4 from `crypto/rand`; a randomness failure issues no usable result.
 
 Every action begin needs an open started task and a matching explicit binding. A bind event can bind another agent to that task. Rebinding the same agent invalidates its old binding for new actions. Parent call and event links must match the original attribution. The store never chooses a latest task or infers a semantic assignment.
 
