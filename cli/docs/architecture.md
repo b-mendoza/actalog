@@ -18,7 +18,7 @@ The [disposable SQLite trace probe](../scripts/sqlite-probe/README.md) has its o
 
 The server registers `GET /api/health`. It returns HTTP `200 OK`, `Content-Type: application/json`, and `{"status":"reachable"}` with a final newline. The response confirms HTTP reachability. It does not check external services.
 
-CORS middleware handles preflight requests. Request logging records the method, path, status, byte count, and duration. Start records also include the client address and User-Agent. Request logging does not record request or response bodies. It records that a panic occurred. It does not log the panic value. It then panics with `http.ErrAbortHandler`.
+CORS middleware handles preflight requests. Start and completion records include the method and path. Start records add the client address and User-Agent. Completion records add the status, byte count, and duration. Request logging does not record request or response bodies. It records that a panic occurred. It does not log the panic value. It then panics with `http.ErrAbortHandler`.
 
 ## Runtime
 
