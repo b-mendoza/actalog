@@ -1,10 +1,12 @@
 # Verifying your work
 
-Read the [repository pull request template](../../.github/pull_request_template.md) before collecting PR evidence. Remove its comments from the published description. Run the affected service’s lint check after substantive changes. Run its test suite before a commit.
+Read the [repository pull request template](../../.github/pull_request_template.md) before collecting PR evidence. Remove its comments from the published description. Run the affected service’s lint check after substantive changes. Run its test suite before a commit. Escalate doubts about correctness. Do not claim success while doubt remains.
 
 - Read the project manifest before choosing a check. If a missing or broken configured check is an [environment gap](#verification-issues), report the gap. For a lint rule that gives a wrong result or stops with an error, report a [lint rule defect](#verification-issues) instead. Do not guess a replacement.
+- Report a check as passing only after you run it against the current change and see it pass. Include failures and warnings. Do not make the result look cleaner than the command output.
 - When a check reports no failures or no findings, confirm that it selected at least one item. Match each selected item to its own result in the output. Report the check as inconclusive if the selection is empty or any selected item has no matching result.
 - Run each configured check that covers the changed code. Include checks that CI does not run.
+- Confirm on disk each file, path or symbol that you reference.
 - Let the owning tool change generated and tooling-managed files. Change the source or generator. Regenerate the managed file.
 - Update a factual reference when the code makes it wrong. Include the reference update in the same change. Keep implementation instructions out of the reference.
 
