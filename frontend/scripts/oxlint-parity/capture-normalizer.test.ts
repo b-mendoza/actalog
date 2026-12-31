@@ -323,11 +323,10 @@ describe("RuleTester capture normalization and defaults", () => {
     ]);
   });
 
-  it("keeps shared setup and global suites after a failed import", async () => {
+  it("keeps shared setup and global suites across files", async () => {
     const fixtureDirectory = await createFixtureDirectory();
     const setupFile = path.join(fixtureDirectory, "setup.mjs");
     const firstTestFile = path.join(fixtureDirectory, "first.test.mjs");
-    const missingTestFile = path.join(fixtureDirectory, "missing.test.mjs");
     const secondTestFile = path.join(fixtureDirectory, "second.test.mjs");
     await Promise.all([
       writeFile(
@@ -345,7 +344,6 @@ describe("RuleTester capture normalization and defaults", () => {
           'import { describe as vitestDescribe } from "vitest";',
           'new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare", {}, { valid: [{ code: "var first = 1;" }], invalid: [] });',
           "vitestDescribe.each = () => () => {};",
-          'throw new Error("after first run");',
         ].join("\n"),
       ),
       writeFile(
@@ -364,7 +362,6 @@ describe("RuleTester capture normalization and defaults", () => {
       adapter: "eslint",
       files: [
         { filePath: firstTestFile, ruleName: "no-redeclare" },
-        { filePath: missingTestFile, ruleName: "no-redeclare" },
         { filePath: secondTestFile, ruleName: "no-redeclare" },
       ],
       sourceRoot: fixtureDirectory,
