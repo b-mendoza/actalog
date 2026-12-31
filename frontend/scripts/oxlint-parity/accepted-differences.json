@@ -102,7 +102,7 @@
     {
       "rule": "typescript/prefer-return-this-type",
       "reason": "no-restricted-syntax bans the class that contains the method.",
-      "caseHashes": ["0d0a53eedb8ba0de", "76ac67e5ff4739c9"]
+      "caseHashes": ["76ac67e5ff4739c9"]
     },
     {
       "rule": "unicorn/no-static-only-class",
