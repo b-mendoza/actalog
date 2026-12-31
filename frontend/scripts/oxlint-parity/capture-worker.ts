@@ -255,12 +255,8 @@ const runCaptureWorker = async (): Promise<void> => {
   try {
     for (const file of input.files) {
       state.activeTarget = file;
-      try {
-        // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.activeTarget tracks the active rule.
-        await loadSingleTestFile(file.filePath, input.sourceRoot);
-      } catch {
-        // Skip a file that fails to load and capture the remaining files.
-      }
+      // oxlint-disable-next-line no-await-in-loop -- Capture files sequentially because state.activeTarget tracks the active rule.
+      await loadSingleTestFile(file.filePath, input.sourceRoot);
     }
   } finally {
     hooks.deregister();

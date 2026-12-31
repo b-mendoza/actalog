@@ -23,7 +23,6 @@ const OPTION_CASE_COUNT = 2;
 const IMPORT_CASE_COUNT = 5;
 const SETTINGS_PIN = 2;
 const TYPED_CASE_COUNT = 9;
-const STAGED_CASE_COUNT = 2;
 
 const NO_VAR_MISS_CODE = "/* oxlint-disable no-var */ var m = 1;";
 const NO_VAR_MISS_HASH = "dc026e62504b6027";
@@ -93,13 +92,13 @@ const anchorContentSuite = ruleSuite(
   [{ code: "<a>Text</a>;", languageOptions: JSX_OPTIONS }],
   [],
 );
-const largeCaptureThrowingEqeqeqSuite = String.raw`const { RuleTester } = require("eslint");
+const largeCaptureEqeqeqSuite = String.raw`const { RuleTester } = require("eslint");
 new RuleTester().run("eqeqeq", {}, {
   valid: [{ code: "/* " + "a".repeat(1_500_000) + " */\ntypeof x == 'string';", options: ["smart"] }],
   invalid: [],
-});
-throw new Error("");`;
+});`;
 const singleConstSuite = ruleSuite(["const ok = 1;"], []);
+const lateErrorSuite = `${singleConstSuite} throw new Error("after capture");`;
 const eqeqeqSingleAlwaysSuite = ruleSuite(
   [],
   [{ code: EQEQEQ_MISS_CODE, options: ["always"] }],
@@ -241,12 +240,12 @@ const REPORT_CASES = [
     },
   ],
   [
-    "covers smart equality and fails on raw pin shortfalls after a large capture and a file error",
+    "covers smart equality and fails on raw pin shortfalls after a large capture",
     {
       exitCode: 1,
       files: {
         eslint: {
-          [EQEQEQ_FILE]: largeCaptureThrowingEqeqeqSuite,
+          [EQEQEQ_FILE]: largeCaptureEqeqeqSuite,
           [NO_VAR_FILE]: singleConstSuite,
         },
         "jsx-a11y-x": {},
@@ -347,7 +346,6 @@ const REPORT_CASES = [
 
 const STAGED_CONST_INPUT = {
   files: { eslint: { [NO_VAR_FILE]: twoConstSuite } },
-  pinnedCounts: { eslint: STAGED_CASE_COUNT },
   rules: NO_VAR_RULES,
 };
 
@@ -381,7 +379,6 @@ const ABORT_CASES = [
     {
       expectedStderr: ["sha256"],
       files: {},
-      pinnedCounts: {},
       rules: {},
       sources: [
         { id: "eslint", ref: "one", repo: "example/source", sha256: "abc" },
@@ -389,11 +386,18 @@ const ABORT_CASES = [
     },
   ],
   [
+    "aborts if an upstream file throws after capture",
+    {
+      expectedStderr: ["Capture worker exited", "after capture"],
+      files: { eslint: { [NO_VAR_FILE]: lateErrorSuite } },
+      rules: NO_VAR_RULES,
+    },
+  ],
+  [
     "rejects worker exit 2 despite valid output",
     {
       expectedStderr: ["code 2", "worker boom"],
       files: { eslint: { [NO_VAR_FILE]: workerExitTwoSource } },
-      pinnedCounts: { eslint: 1 },
       rules: NO_VAR_RULES,
     },
   ],
@@ -402,7 +406,6 @@ const ABORT_CASES = [
     {
       expectedStderr: ["SyntaxError", "unexpected noise"],
       files: { eslint: { [NO_VAR_FILE]: workerNoisyStdoutSource } },
-      pinnedCounts: { eslint: 1 },
       rules: NO_VAR_RULES,
     },
   ],
@@ -444,7 +447,7 @@ describe.concurrent("oxlint-parity CLI command", () => {
   describe("aborts", () => {
     it.for(ABORT_CASES)("%s", async ([, spec], { expect, onTestFinished }) => {
       const { stderr, ...actual } = await runParityCommand({
-        accepted: { entries: [], pinnedCounts: spec.pinnedCounts },
+        accepted: { entries: [], pinnedCounts: {} },
         config: { rules: spec.rules },
         files: spec.files,
         onCleanup: onTestFinished,
