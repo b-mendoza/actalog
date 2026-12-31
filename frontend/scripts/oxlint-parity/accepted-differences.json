@@ -97,7 +97,7 @@
     {
       "rule": "typescript/prefer-readonly",
       "reason": "no-restricted-syntax bans the class that declares the private field.",
-      "caseHashes": ["0c339996a0c9f689", "5588bab12c5904e9", "f0417fa278b8596f"]
+      "caseHashes": ["0c339996a0c9f689", "f0417fa278b8596f"]
     },
     {
       "rule": "typescript/prefer-return-this-type",
