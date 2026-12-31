@@ -43,6 +43,9 @@ export const loadSourcesConfig = (): readonly SourceEntry[] => {
   return sourcesConfigSchema.parse(JSON.parse(raw));
 };
 
+export const tarballName = (entry: SourceEntry): string =>
+  `${entry.id}-${encodeURIComponent(entry.ref)}-${entry.sha256}.tar.gz`;
+
 const computeSha256 = (buffer: Buffer): string =>
   createHash("sha256").update(buffer).digest("hex");
 
@@ -165,8 +168,7 @@ export const prepareUpstreamSource = async (
 ): Promise<PreparedUpstreamSource> => {
   const cacheRoot = options.cacheRoot ?? CACHE_ROOT;
   const stagingRoot = options.stagingRoot ?? os.tmpdir();
-  const cacheKey = `${entry.id}-${entry.sha256}`;
-  const tarballPath = path.join(cacheRoot, "tarballs", `${cacheKey}.tar.gz`);
+  const tarballPath = path.join(cacheRoot, "tarballs", tarballName(entry));
 
   const cached = await readCachedTarball(entry, tarballPath, isOffline);
   const buffer = cached ?? (await downloadVerifiedTarball(entry));
