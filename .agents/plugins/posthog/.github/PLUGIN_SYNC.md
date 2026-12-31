@@ -2,7 +2,7 @@
 
 The daily sync (`.github/workflows/sync-plugin-files.yml`) regenerates `scripts/read-tools.txt` from the MCP tool definitions on PostHog/posthog master, regenerates the Gemini command files, and bumps the plugin versions when anything changed.
 
-PR creation and auto-merge use the `releaser-ai-plugin` GitHub App.
+PR creation and auto-merge use the `releaser-ai-plugin` GitHub App. The workflow gets its token through GitHub's workload federation, which gives a token only to scheduled and manual runs of this workflow on `main`.
 
 GitHub Actions supplies the approval using `GITHUB_TOKEN`.
 
