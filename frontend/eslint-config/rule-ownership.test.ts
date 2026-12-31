@@ -132,21 +132,14 @@ const enabledSeverities: ReadonlySet<unknown> = new Set([
 ]);
 
 const getEnabledRules = (rules: Record<string, unknown>) =>
-  Object.entries(rules)
-    .filter(([, value]) => {
-      const severity = Array.isArray(value) ? value[0] : value;
-      return enabledSeverities.has(severity);
-    })
-    .map(([rule]) => rule);
+  Object.keys(rules).filter((rule) => {
+    const value = rules[rule];
+    return enabledSeverities.has(Array.isArray(value) ? value[0] : value);
+  });
 
-const getEslintEnabledRules = async (file: string) => {
-  const config = eslintConfigSchema.parse(
-    await linter.calculateConfigForFile(file),
-  );
-  return getEnabledRules(config.rules);
-};
+const lastSegment = (rule: string) => rule.slice(rule.lastIndexOf("/") + 1);
 
-const getNativeEslintIds = (rules: Record<string, unknown>) => {
+const getOxlintOwnership = (rules: Record<string, unknown>) => {
   const bridge = oxlint.buildFromOxlintConfig(
     {
       plugins: [],
@@ -155,24 +148,17 @@ const getNativeEslintIds = (rules: Record<string, unknown>) => {
     },
     { typeAware: true },
   );
-  return new Set(
-    bridge.flatMap((config) =>
-      Object.keys(addOxlintAliasDisables(config.rules ?? {})),
+  return {
+    nativeEslintIds: new Set(
+      bridge.flatMap((config) =>
+        Object.keys(addOxlintAliasDisables(config.rules ?? {})),
+      ),
     ),
-  );
+    oxlintRulesByName: Map.groupBy(getEnabledRules(rules), lastSegment),
+  };
 };
 
-const lastSegment = (rule: string) => rule.slice(rule.lastIndexOf("/") + 1);
-
-const getOxlintOwnership = (rules: Record<string, unknown>) => ({
-  nativeEslintIds: getNativeEslintIds(rules),
-  oxlintRulesByName: Map.groupBy(getEnabledRules(rules), lastSegment),
-});
-
-const oxlintOwnership = new Map<
-  string,
-  ReturnType<typeof getOxlintOwnership>
->();
+const ownershipCache = new Map<string, ReturnType<typeof getOxlintOwnership>>();
 
 const getFileOxlintOwnership = (file: string) => {
   const matchingOverrides = overrides.filter(({ files }) =>
@@ -181,7 +167,7 @@ const getFileOxlintOwnership = (file: string) => {
   const key = matchingOverrides
     .map((override) => overrides.indexOf(override))
     .join(",");
-  const cached = oxlintOwnership.get(key);
+  const cached = ownershipCache.get(key);
   if (cached != null) return cached;
 
   const ownership = getOxlintOwnership(
@@ -190,7 +176,7 @@ const getFileOxlintOwnership = (file: string) => {
       ...matchingOverrides.flatMap(({ rules }) => Object.entries(rules)),
     ]),
   );
-  oxlintOwnership.set(key, ownership);
+  ownershipCache.set(key, ownership);
   return ownership;
 };
 
@@ -199,7 +185,10 @@ const findRuleConflicts = async (filePath: string) => {
     .relative(frontendDirectory, filePath)
     .split(path.sep)
     .join("/");
-  const eslintRules = await getEslintEnabledRules(file);
+  const eslintConfig = eslintConfigSchema.parse(
+    await linter.calculateConfigForFile(file),
+  );
+  const eslintRules = getEnabledRules(eslintConfig.rules);
   const { nativeEslintIds, oxlintRulesByName } = getFileOxlintOwnership(file);
   return {
     mapped: eslintRules
