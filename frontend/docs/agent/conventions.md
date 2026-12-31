@@ -285,16 +285,16 @@ Use an Effect only to keep a component in sync with an external system, such as 
 Name each Effect hook for the work that it keeps in sync.
 
 ```ts
-const useWindowResize = () => {
+const useEscapeKey = (onEscape: () => void) => {
   useEffect(() => {
-    const onResize = () => {
-      setWidth(window.innerWidth);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onEscape();
     };
-    window.addEventListener("resize", onResize);
+    addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("resize", onResize);
+      removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [onEscape]);
 };
 ```
 
@@ -404,7 +404,9 @@ create(context) {
 Identify an external API member by its declaration in the module export, not by a compatible type. This keeps inherited and mapped members distinct from unrelated methods with the same name. Keep the syntax result when type information is absent or inconclusive. To filter syntax reports, skip a report only for `"no-match"`:
 
 ```ts
-const member = matchMemberFromModule(node.callee, context, {
+const { callee } = node;
+if (callee.type !== AST_NODE_TYPES.MemberExpression) return;
+const member = matchMemberFromModule(callee, context, {
   moduleName: "@playwright/test",
   exportNames: ["BrowserContext", "Page"],
 });
@@ -424,24 +426,10 @@ const isKyJson =
 if (!isKyJson) return;
 ```
 
-Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive.
+Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive. For the global `Request`, use `canBeRequest` on the receiver of a narrowed member expression:
 
 ```ts
-const services = getTypeServices(context);
-if (services == null) return true;
-const checker = services.program.getTypeChecker();
-const symbol = checker.resolveName(
-  "Request",
-  undefined,
-  ts.SymbolFlags.Type,
-  false,
-);
-if (symbol == null) return true;
-const target = checker.getDeclaredTypeOfSymbol(symbol);
-return constituentsOf(services.getTypeAtLocation(node)).some(
-  (part) =>
-    isInconclusiveType(part) || checker.isTypeAssignableTo(part, target),
-);
+if (!canBeRequest(callee.object, context)) return;
 ```
 
 Resolve a member key before you compare it. Use `getMemberName` to read a static name or a computed key with a single string literal type. Do not use the name of the variable that contains the key:
