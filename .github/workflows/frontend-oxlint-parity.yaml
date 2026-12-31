@@ -41,53 +41,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Validate parity source pins
-        run: |
-          ruby -rjson -ryaml <<'RUBY'
-          source_packages = {
-            "eslint" => "eslint",
-            "typescript-eslint" => "typescript-eslint",
-            "unicorn" => "eslint-plugin-unicorn",
-            "import-x" => "eslint-plugin-import-x",
-            "jsx-a11y-x" => "eslint-plugin-jsx-a11y-x",
-            "promise" => "eslint-plugin-promise",
-            "n" => "eslint-plugin-n",
-            "vitest" => "@vitest/eslint-plugin",
-            "react-hooks" => "eslint-plugin-react-hooks"
-          }
-
-          # The first document locks pnpm itself. Use the dependency document.
-          lock = YAML.safe_load(File.read("pnpm-lock.yaml").split(/^---[ \t]*$/).last)
-          direct = lock.fetch("importers").fetch(".").fetch("devDependencies")
-          love = direct.fetch("eslint-config-love").fetch("version")
-          love_dependencies = lock.fetch("snapshots").fetch("eslint-config-love@#{love}").fetch("dependencies")
-
-          sources = JSON.parse(File.read("scripts/oxlint-parity/sources.json"))
-          abort "Update the parity package map to match sources.json." unless sources.map { |source| source.fetch("id") }.sort == source_packages.keys.sort
-
-          # The npm release gives a gitHead instead of a matching React tag.
-          react_hooks_refs = { "1ddff43c41147b880c22eb363e07aade5a71c5d9" => "7.1.1" }
-          sources.each do |source|
-            package = source_packages.fetch(source.fetch("id"))
-            digest = source.fetch("sha256", "")
-            abort "#{package} requires a valid SHA-256 in sources.json." unless digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)
-
-            # The parity runner gets eslint-plugin-n and eslint-plugin-promise from eslint-config-love.
-            resolution = %w[eslint-plugin-n eslint-plugin-promise].include?(package) ? love_dependencies.fetch(package) : direct.fetch(package).fetch("version")
-            locked = resolution.split("(", 2).first
-
-            ref = source.fetch("ref")
-            pin = ref[/\Arefs\/tags\/v(.+)\z/, 1]
-            pin ||= react_hooks_refs[ref] if package == "eslint-plugin-react-hooks"
-            next if pin == locked
-
-            message = "#{package} is locked at #{locked}, but sources.json pins #{ref}. " \
-                      "Update the source ref and SHA-256 to match the locked release."
-            message += " For a React Hooks commit, also update its release mapping here." if package == "eslint-plugin-react-hooks"
-            abort message
-          end
-          RUBY
-
       - name: Set up frontend dependencies
         uses: $/.github/actions/frontend/setup-env
 

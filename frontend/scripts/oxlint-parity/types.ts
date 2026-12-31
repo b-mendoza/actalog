@@ -2,33 +2,9 @@ import { types } from "node:util";
 
 import * as z from "zod";
 
-const PLUGIN_ADAPTER_IDS = [
-  "eslint",
-  "promise",
-  "n",
-  "vitest",
-  "jsx-a11y-x",
-  "unicorn",
-  "typescript-eslint",
-  "import-x",
-  "react-hooks",
-] as const;
+import type sources from "./sources.json";
 
-const pluginAdapterIdSchema = z.enum(PLUGIN_ADAPTER_IDS);
-export type PluginAdapterId = z.output<typeof pluginAdapterIdSchema>;
-
-const sourceEntrySchema = z.object({
-  id: pluginAdapterIdSchema,
-  ref: z.string().trim().min(1),
-  repo: z.string().trim().min(1),
-  sha256: z
-    .string()
-    .trim()
-    .regex(/^[0-9a-f]{64}$/v),
-});
-export type SourceEntry = z.output<typeof sourceEntrySchema>;
-
-export const sourcesConfigSchema = z.array(sourceEntrySchema);
+export type PluginAdapterId = keyof typeof sources;
 
 const acceptedDifferenceGroupSchema = z.object({
   caseHashes: z.tuple([z.string().trim().min(1)], z.string().trim().min(1)),

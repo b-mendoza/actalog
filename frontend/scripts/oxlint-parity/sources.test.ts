@@ -26,9 +26,14 @@ import {
   it,
   onTestFinished,
 } from "vitest";
+import * as z from "zod";
 
+import { PLUGIN_ADAPTERS } from "./adapters.ts";
+import sources from "./sources.json" with { type: "json" };
+import type { SourceEntry } from "./sources.ts";
 import { prepareUpstreamSource, tarballName } from "./sources.ts";
-import type { SourceEntry } from "./types.ts";
+
+const manifestSchema = z.object({ version: z.string().trim() });
 
 const TARBALL_URL = "https://codeload.github.com/example/source/tar.gz";
 const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
@@ -130,6 +135,30 @@ describe("upstream source cache", () => {
 
   afterAll(() => {
     server.close();
+  });
+
+  it("selects the installed tags and the React Hooks commit in adapter order", async () => {
+    expect(PLUGIN_ADAPTERS.map(({ id }) => id)).toEqual(Object.keys(sources));
+    const modules = path.resolve(import.meta.dirname, "../../node_modules");
+    const love = path.dirname(
+      await realpath(path.join(modules, "eslint-config-love")),
+    );
+    await Promise.all(
+      PLUGIN_ADAPTERS.map(async ({ id, ref }) => {
+        const base = id === "n" || id === "promise" ? love : modules;
+        const manifest = path.join(
+          base,
+          sources[id].packageName,
+          "package.json",
+        );
+        const { version } = manifestSchema.parse(
+          JSON.parse(await readFile(manifest, "utf-8")),
+        );
+        expect(ref).toBe(
+          id === "react-hooks" ? sources[id].commit : `refs/tags/v${version}`,
+        );
+      }),
+    );
   });
 
   it("isolates overlapping cold loads and publishes one verified archive", async () => {

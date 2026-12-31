@@ -4,7 +4,8 @@ import { describe, expect as vitestExpect, it, vi } from "vitest";
 
 import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import { runParityCommand } from "./parity-test-helpers.ts";
-import type { AcceptedDifferences, SourceEntry } from "./types.ts";
+import sources from "./sources.json" with { type: "json" };
+import type { AcceptedDifferences } from "./types.ts";
 
 // These tests run the real CLI entry, capture workers, and linters in child processes.
 const PARITY_TEST_TIMEOUT_MS = 30_000;
@@ -354,9 +355,31 @@ const ABORT_CASES = [
       expectedStderr: ["sha256"],
       files: {},
       rules: {},
-      sources: [
-        { id: "eslint", ref: "one", repo: "example/source", sha256: "abc" },
-      ] satisfies readonly SourceEntry[],
+      sources: { ...sources, eslint: { ...sources.eslint, sha256: "abc" } },
+    },
+  ],
+  [
+    "rejects a React Hooks release without a matching commit",
+    {
+      expectedStderr: ["eslint-plugin-react-hooks", "does not match 0.0.0"],
+      files: {},
+      rules: {},
+      sources: {
+        ...sources,
+        "react-hooks": { ...sources["react-hooks"], version: "0.0.0" },
+      },
+    },
+  ],
+  [
+    "rejects a React Hooks branch instead of a full commit",
+    {
+      expectedStderr: ["Use a full React Hooks commit"],
+      files: {},
+      rules: {},
+      sources: {
+        ...sources,
+        "react-hooks": { ...sources["react-hooks"], commit: "main" },
+      },
     },
   ],
   [

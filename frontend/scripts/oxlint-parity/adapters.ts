@@ -1,14 +1,15 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import type { SourceEntry } from "./sources.ts";
+import { resolveSource } from "./sources.ts";
 import type { CapturedCase, PluginAdapterId } from "./types.ts";
 
 const STRING_COLLATOR = new Intl.Collator("en");
 
-interface PluginAdapterSpec {
+interface PluginAdapterSpec extends SourceEntry {
   readonly findTestFiles: (sourceRoot: string, shortName: string) => string[];
   readonly fixturesSubpath?: string;
-  readonly id: PluginAdapterId;
 }
 
 const existingSingleFile = (candidate: string): string[] =>
@@ -24,7 +25,7 @@ const singleFileAdapter = (
     existingSingleFile(
       path.join(sourceRoot, `${pathParts[0]}${shortName}${pathParts[1]}`),
     ),
-  id,
+  ...resolveSource(id),
 });
 
 const findTypescriptEslintTestFiles = (
@@ -75,7 +76,7 @@ export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
   {
     findTestFiles: findTypescriptEslintTestFiles,
     fixturesSubpath: "packages/eslint-plugin/tests/fixtures",
-    id: "typescript-eslint",
+    ...resolveSource("typescript-eslint"),
   },
   singleFileAdapter("import-x", ["test/rules/", ".spec.ts"], {
     fixturesSubpath: "test/fixtures",
@@ -87,6 +88,6 @@ export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
         ? []
         : existingSingleFile(path.join(sourceRoot, relativePath));
     },
-    id: "react-hooks",
+    ...resolveSource("react-hooks"),
   },
 ];
