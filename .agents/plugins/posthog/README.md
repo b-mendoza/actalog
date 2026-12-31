@@ -113,7 +113,7 @@ Grok Bot (desktop and mobile) lists the same plugin from the Cursor Marketplace.
 
 2. Authenticate via OAuth: run `/mcp`, select `posthog_posthog`, and choose **Authenticate**. Open the link it shows, log into PostHog, and paste the authorization code back into Antigravity.
 
-The plugin installs the PostHog MCP server and the write-command gate described under [Write approval](#write-approval), which reads the same `POSTHOG_MCP_EXEC_GATE_*` variables. The gate needs `bash`, so it doesn't run on Windows. Claude Code's session capture doesn't run in Antigravity.
+The plugin installs the PostHog MCP server and the write-command gate described under [Write approval](#write-approval), which reads the same `POSTHOG_MCP_EXEC_GATE_*` variables. In Antigravity the gate asks before every write by default, tools from other servers connected to PostHog included. It runs in `bash` on macOS and Linux and in PowerShell on Windows. Claude Code's session capture doesn't run in Antigravity.
 
 ### Gemini CLI
 
