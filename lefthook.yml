@@ -1,4 +1,4 @@
-# Jobs run in order. Format runs before lint because format can change the files that lint reads.
+# Format runs before lint because format can change the files that lint reads.
 
 glob_matcher: doublestar
 # Git sets GIT_DIR in a linked worktree. Run Lefthook from the repository root
