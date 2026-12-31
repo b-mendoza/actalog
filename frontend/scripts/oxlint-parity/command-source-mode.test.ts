@@ -7,7 +7,7 @@ const PARITY_TEST_TIMEOUT_MS = 30_000;
 vi.setConfig({ testTimeout: PARITY_TEST_TIMEOUT_MS });
 
 const REPORT_LINE_RE =
-  /^(?:MISS:|FALSE POSITIVE:|PINNED DROP:|Stale accepted-difference entries:|Rules with zero matching-option coverage:)/mv;
+  /^(?:MISS:|FALSE POSITIVE:|Stale accepted-difference entries:|Rules with zero matching-option coverage:)/mv;
 
 const COMMAND_PASSED = {
   cacheIntact: true,
@@ -248,12 +248,7 @@ describe.concurrent("oxlint-parity CLI command source mode", () => {
     "%s",
     async ([, spec], { expect, onTestFinished }) => {
       const { stderr, stdout, ...actual } = await runParityCommand({
-        accepted: {
-          entries: [],
-          pinnedCounts: {
-            [spec.adapter]: spec.valid.length + spec.invalid.length,
-          },
-        },
+        accepted: [],
         config: { rules: { [spec.rule]: "error" } },
         files: {
           [spec.adapter]: {

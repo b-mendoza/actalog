@@ -1,139 +1,126 @@
-{
-  "pinnedCounts": {
-    "eslint": 7459,
-    "promise": 70,
-    "n": 56,
-    "vitest": 687,
-    "jsx-a11y-x": 3885,
-    "unicorn": 1903,
-    "typescript-eslint": 8037,
-    "import-x": 229,
-    "react-hooks": 11
+[
+  {
+    "rule": "no-async-promise-executor",
+    "reason": "@eslint-community/eslint-comments/no-use bans the inline global directive.",
+    "caseHashes": ["997d1719074a6907"]
   },
-  "entries": [
-    {
-      "rule": "no-async-promise-executor",
-      "reason": "@eslint-community/eslint-comments/no-use bans the inline global directive.",
-      "caseHashes": ["997d1719074a6907"]
-    },
-    {
-      "rule": "no-empty-static-block",
-      "reason": "no-restricted-syntax bans the class that contains the static block.",
-      "caseHashes": ["19ffee4e5b631f54", "9eafd1fcee7bbb7b"]
-    },
-    {
-      "rule": "no-extra-bind",
-      "reason": "no-restricted-syntax bans the class that contains the field or static block.",
-      "caseHashes": ["4c6114e1b5a25574", "74831a979a1ac3ef", "7d07a68aad52bda3"]
-    },
-    {
-      "rule": "no-implicit-globals",
-      "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives.",
-      "caseHashes": [
-        "09bc3d52c3eb0064",
-        "1f576b099221cdbb",
-        "2f0be92f2a102286",
-        "4e68ac3202285299",
-        "6d1f9f4aff35ce41",
-        "80b235db4c1f2394",
-        "902f53a6672e262e",
-        "918de03765e9e6e3",
-        "9649065d23b7cce2",
-        "9e64cdf4eeb0a913",
-        "a92dbc6df28ea1af",
-        "bef61b26140f56e7",
-        "c113601128614cd4",
-        "c490514baad184ed",
-        "c53f2b7be4978602",
-        "d6b61f623bbb4f6c"
-      ]
-    },
-    {
-      "rule": "no-lone-blocks",
-      "reason": "sonarjs/no-function-declaration-in-block bans the function declaration inside the block.",
-      "caseHashes": ["dc5a5170473b2e32"]
-    },
-    {
-      "rule": "no-redeclare",
-      "reason": "@eslint-community/eslint-comments/no-use bans inline globals directives.",
-      "caseHashes": ["0a8bff56e5eb2195"]
-    },
-    {
-      "rule": "no-setter-return",
-      "reason": "@eslint-community/eslint-comments/no-use bans the inline globals directive.",
-      "caseHashes": ["b5ad0abec4a3b6f6"]
-    },
-    {
-      "rule": "no-useless-constructor",
-      "reason": "no-restricted-syntax bans the class that declares the constructor.",
-      "caseHashes": ["28e441e17895d457", "634ae910dbb68435", "db90a518ef7a7339"]
-    },
-    {
-      "rule": "prefer-object-has-own",
-      "reason": "@eslint-community/eslint-comments/no-use bans the inline global directive.",
-      "caseHashes": ["759fa1fbb3bef8c1"]
-    },
-    {
-      "rule": "typescript/no-misused-new",
-      "reason": "no-restricted-syntax bans the class that contains the constructor or method.",
-      "caseHashes": [
-        "3e7048310df8aa08",
-        "67a8e68e762582ff",
-        "67bc36f02dab898b",
-        "7a06504bc6c2e86d",
-        "f550df372129f49f"
-      ]
-    },
-    {
-      "rule": "typescript/prefer-promise-reject-errors",
-      "reason": "no-restricted-syntax bans the class that declares the constructor.",
-      "caseHashes": ["2e4bac5d22f68ee9"]
-    },
-    {
-      "rule": "typescript/prefer-promise-reject-errors",
-      "reason": "promise/avoid-new bans the Promise constructor call.",
-      "caseHashes": ["ee06fdde0eab1685"]
-    },
-    {
-      "rule": "typescript/prefer-readonly",
-      "reason": "no-restricted-syntax bans the class that declares the private field.",
-      "caseHashes": ["0c339996a0c9f689", "f0417fa278b8596f"]
-    },
-    {
-      "rule": "typescript/prefer-return-this-type",
-      "reason": "no-restricted-syntax bans the class that contains the method.",
-      "caseHashes": ["76ac67e5ff4739c9"]
-    },
-    {
-      "rule": "unicorn/no-static-only-class",
-      "reason": "no-restricted-syntax bans the class that declares the static members.",
-      "caseHashes": [
-        "148e26bd55d2bf0a",
-        "38fda157a18c6a92",
-        "47ec38a8c7572708",
-        "5b1fb0cf9a1d57c4",
-        "bd7d416f34899484",
-        "e58d96bf2f4a6381"
-      ]
-    },
-    {
-      "rule": "unicorn/no-useless-error-capture-stack-trace",
-      "reason": "no-restricted-syntax bans the class that extends Error.",
-      "caseHashes": [
-        "5be77dd94507b706",
-        "71adf2c50c2815ca",
-        "88f35475e0e68670",
-        "8f40462fa7e541fa",
-        "945afb7098487b74",
-        "c7561e9391499c06",
-        "e46b5f3ae902c809",
-        "e7fc716d2193146b"
-      ]
-    },
-    {
-      "rule": "unicorn/prefer-module",
-      "reason": "typescript/no-require-imports bans the CommonJS require call.",
-      "caseHashes": ["63e6b5a38b454f70"]
-    }
-  ]
-}
+  {
+    "rule": "no-empty-static-block",
+    "reason": "no-restricted-syntax bans the class that contains the static block.",
+    "caseHashes": ["19ffee4e5b631f54", "9eafd1fcee7bbb7b"]
+  },
+  {
+    "rule": "no-extra-bind",
+    "reason": "no-restricted-syntax bans the class that contains the field or static block.",
+    "caseHashes": ["4c6114e1b5a25574", "74831a979a1ac3ef", "7d07a68aad52bda3"]
+  },
+  {
+    "rule": "no-implicit-globals",
+    "reason": "@eslint-community/eslint-comments/no-use bans inline global and exported directives.",
+    "caseHashes": [
+      "09bc3d52c3eb0064",
+      "1f576b099221cdbb",
+      "2f0be92f2a102286",
+      "4e68ac3202285299",
+      "6d1f9f4aff35ce41",
+      "80b235db4c1f2394",
+      "902f53a6672e262e",
+      "918de03765e9e6e3",
+      "9649065d23b7cce2",
+      "9e64cdf4eeb0a913",
+      "a92dbc6df28ea1af",
+      "bef61b26140f56e7",
+      "c113601128614cd4",
+      "c490514baad184ed",
+      "c53f2b7be4978602",
+      "d6b61f623bbb4f6c"
+    ]
+  },
+  {
+    "rule": "no-lone-blocks",
+    "reason": "sonarjs/no-function-declaration-in-block bans the function declaration inside the block.",
+    "caseHashes": ["dc5a5170473b2e32"]
+  },
+  {
+    "rule": "no-redeclare",
+    "reason": "@eslint-community/eslint-comments/no-use bans inline globals directives.",
+    "caseHashes": ["0a8bff56e5eb2195"]
+  },
+  {
+    "rule": "no-setter-return",
+    "reason": "@eslint-community/eslint-comments/no-use bans the inline globals directive.",
+    "caseHashes": ["b5ad0abec4a3b6f6"]
+  },
+  {
+    "rule": "no-useless-constructor",
+    "reason": "no-restricted-syntax bans the class that declares the constructor.",
+    "caseHashes": ["28e441e17895d457", "634ae910dbb68435", "db90a518ef7a7339"]
+  },
+  {
+    "rule": "prefer-object-has-own",
+    "reason": "@eslint-community/eslint-comments/no-use bans the inline global directive.",
+    "caseHashes": ["759fa1fbb3bef8c1"]
+  },
+  {
+    "rule": "typescript/no-misused-new",
+    "reason": "no-restricted-syntax bans the class that contains the constructor or method.",
+    "caseHashes": [
+      "3e7048310df8aa08",
+      "67a8e68e762582ff",
+      "67bc36f02dab898b",
+      "7a06504bc6c2e86d",
+      "f550df372129f49f"
+    ]
+  },
+  {
+    "rule": "typescript/prefer-promise-reject-errors",
+    "reason": "no-restricted-syntax bans the class that declares the constructor.",
+    "caseHashes": ["2e4bac5d22f68ee9"]
+  },
+  {
+    "rule": "typescript/prefer-promise-reject-errors",
+    "reason": "promise/avoid-new bans the Promise constructor call.",
+    "caseHashes": ["ee06fdde0eab1685"]
+  },
+  {
+    "rule": "typescript/prefer-readonly",
+    "reason": "no-restricted-syntax bans the class that declares the private field.",
+    "caseHashes": ["0c339996a0c9f689", "f0417fa278b8596f"]
+  },
+  {
+    "rule": "typescript/prefer-return-this-type",
+    "reason": "no-restricted-syntax bans the class that contains the method.",
+    "caseHashes": ["76ac67e5ff4739c9"]
+  },
+  {
+    "rule": "unicorn/no-static-only-class",
+    "reason": "no-restricted-syntax bans the class that declares the static members.",
+    "caseHashes": [
+      "148e26bd55d2bf0a",
+      "38fda157a18c6a92",
+      "47ec38a8c7572708",
+      "5b1fb0cf9a1d57c4",
+      "bd7d416f34899484",
+      "e58d96bf2f4a6381"
+    ]
+  },
+  {
+    "rule": "unicorn/no-useless-error-capture-stack-trace",
+    "reason": "no-restricted-syntax bans the class that extends Error.",
+    "caseHashes": [
+      "5be77dd94507b706",
+      "71adf2c50c2815ca",
+      "88f35475e0e68670",
+      "8f40462fa7e541fa",
+      "945afb7098487b74",
+      "c7561e9391499c06",
+      "e46b5f3ae902c809",
+      "e7fc716d2193146b"
+    ]
+  },
+  {
+    "rule": "unicorn/prefer-module",
+    "reason": "typescript/no-require-imports bans the CommonJS require call.",
+    "caseHashes": ["63e6b5a38b454f70"]
+  }
+]

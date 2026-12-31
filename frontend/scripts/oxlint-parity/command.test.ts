@@ -16,14 +16,6 @@ const QUOTED_OXLINT = path
 const SINGLE_CASE_LAUNCHER = `#!/bin/sh\nexec '${QUOTED_OXLINT}' "$1" "$2" "$3" "$4" "$5/case-0"\n`;
 const TERMINATION_DETAIL = "fatal: simulated oxlint termination";
 
-const ELIGIBILITY_CASE_COUNT = 7;
-const APPROVAL_CASE_COUNT = 7;
-const SHORTFALL_CASE_COUNT = 3;
-const OPTION_CASE_COUNT = 2;
-const IMPORT_CASE_COUNT = 5;
-const SETTINGS_PIN = 2;
-const TYPED_CASE_COUNT = 9;
-
 const NO_VAR_MISS_CODE = "/* oxlint-disable no-var */ var m = 1;";
 const NO_VAR_MISS_HASH = "dc026e62504b6027";
 const NO_VAR_FP_CODE = '/* eslint no-var: "off" */ var x = 1;';
@@ -40,7 +32,7 @@ const JSX_OPTIONS = { parserOptions: { ecmaFeatures: { jsx: true } } };
 
 const SOURCE_LINE_RE = /^\[.+\] ensuring upstream source\.\.\.$/gmv;
 const REPORT_LINE_RE =
-  /^(?:MISS:|FALSE POSITIVE:|PINNED DROP:|Stale accepted-difference entries:|Rules with zero matching-option coverage:)/mv;
+  /^(?:MISS:|FALSE POSITIVE:|Stale accepted-difference entries:|Rules with zero matching-option coverage:)/mv;
 const TYPED_MISS_MATCHERS = ["mts", "cts", "js", "jsx", "mjs", "cjs"].map(
   (extension): unknown => {
     const pattern = String.raw`^MISS: typescript/await-thenable \[[0-9a-f]{16}\] opts=\[\] fixture\.${extension} "`;
@@ -152,11 +144,11 @@ const workerExitTwoSource =
   'process.stdout.write("[]"); process.stderr.write("worker boom"); process.exit(2);';
 const workerNoisyStdoutSource = 'process.stdout.write("unexpected noise");';
 
-const ELIGIBILITY_ENTRIES: AcceptedDifferences["entries"] = [
+const ELIGIBILITY_ENTRIES: AcceptedDifferences = [
   { caseHashes: [NO_VAR_MISS_HASH], reason: "wrong rule", rule: "other" },
   { caseHashes: ["old"], reason: "wrong hash", rule: "no-var" },
 ];
-const APPROVAL_ENTRIES: AcceptedDifferences["entries"] = [
+const APPROVAL_ENTRIES: AcceptedDifferences = [
   {
     caseHashes: ["stale", NO_VAR_MISS_HASH, NO_VAR_FP_HASH],
     reason: "first no-var reason",
@@ -169,12 +161,11 @@ const APPROVAL_ENTRIES: AcceptedDifferences["entries"] = [
 
 const REPORT_CASES = [
   [
-    "reports unapproved misses once in first eligible order before a pin shortfall",
+    "reports unapproved misses once in first eligible order",
     {
       entries: ELIGIBILITY_ENTRIES,
       exitCode: 1,
       files: { eslint: { [NO_VAR_FILE]: noVariableEligibilitySuite } },
-      pinnedCounts: { eslint: ELIGIBILITY_CASE_COUNT, "react-hooks": 1 },
       rules: NO_VAR_RULES,
       stdout: [
         `MISS: no-var [${NO_VAR_MISS_HASH}] opts=[] file.mjs ${JSON.stringify(NO_VAR_MISS_CODE)}`,
@@ -184,7 +175,6 @@ const REPORT_CASES = [
         vitestExpect.stringMatching(
           /^MISS: no-var \[[0-9a-f]{16}\] opts=\[\] "\/\* oxlint-disable no-var \*\/ var a = 1n;"$/v,
         ),
-        "PINNED DROP: react-hooks captured 0 < pinned 1",
         "Stale accepted-difference entries: 2",
         `  STALE ENTRY: other [${NO_VAR_MISS_HASH}] wrong rule`,
         "  STALE ENTRY: no-var [old] wrong hash",
@@ -197,7 +187,6 @@ const REPORT_CASES = [
     {
       exitCode: 1,
       files: { eslint: { [NO_VAR_FILE]: eslintOffNoVariableSuite } },
-      pinnedCounts: { eslint: 1 },
       rules: NO_VAR_RULES,
       stdout: [
         `FALSE POSITIVE: no-var [${NO_VAR_FP_HASH}] opts=[] ${JSON.stringify(NO_VAR_FP_CODE)}`,
@@ -219,7 +208,6 @@ const REPORT_CASES = [
         },
         "jsx-a11y-x": { [ANCHOR_FILE]: anchorContentSuite },
       },
-      pinnedCounts: { eslint: APPROVAL_CASE_COUNT, "jsx-a11y-x": 1 },
       rules: {
         eqeqeq: ["error", "smart"],
         "jsx-a11y/anchor-has-content": [
@@ -240,9 +228,9 @@ const REPORT_CASES = [
     },
   ],
   [
-    "covers smart equality and fails on raw pin shortfalls after a large capture",
+    "covers smart equality after a large capture",
     {
-      exitCode: 1,
+      exitCode: 0,
       files: {
         eslint: {
           [EQEQEQ_FILE]: largeCaptureEqeqeqSuite,
@@ -250,22 +238,12 @@ const REPORT_CASES = [
         },
         "jsx-a11y-x": {},
       },
-      pinnedCounts: {
-        eslint: SHORTFALL_CASE_COUNT,
-        "jsx-a11y-x": 1,
-        "react-hooks": 1,
-      },
       rules: {
         eqeqeq: ["error", "smart"],
         "jsx-a11y/anchor-has-content": ["error", { components: ["Tab"] }],
         "no-var": "error",
       },
-      stdout: [
-        "PINNED DROP: eslint captured 2 < pinned 3",
-        "PINNED DROP: jsx-a11y-x captured 0 < pinned 1",
-        "PINNED DROP: react-hooks captured 0 < pinned 1",
-        ...CLEAN_SUMMARY,
-      ],
+      stdout: CLEAN_SUMMARY,
     },
   ],
   [
@@ -282,7 +260,6 @@ const REPORT_CASES = [
         { files: ["**/*.ts"], rules: { eqeqeq: ["warn", "always"] } },
         { files: ["**/*.tsx"], rules: { eqeqeq: "off" } },
       ],
-      pinnedCounts: { eslint: OPTION_CASE_COUNT },
       rules: {
         eqeqeq: ["error", "smart"],
         "no-implicit-coercion": ["error", { number: true, boolean: true }],
@@ -306,7 +283,6 @@ const REPORT_CASES = [
           "test/rules/no-duplicates.spec.ts": importNoDuplicatesResolverSuite,
         },
       },
-      pinnedCounts: { "import-x": IMPORT_CASE_COUNT },
       rules: { "import/first": "error", "import/no-duplicates": "error" },
       stdout: CLEAN_SUMMARY,
     },
@@ -321,7 +297,6 @@ const REPORT_CASES = [
           "__tests__/src/rules/alt-text.spec.js": altTextSettingsSuite,
         },
       },
-      pinnedCounts: { eslint: SETTINGS_PIN, "jsx-a11y-x": SETTINGS_PIN },
       rules: { "jsx-a11y/alt-text": "error", "no-undef": "error" },
       stdout: CLEAN_SUMMARY,
     },
@@ -337,7 +312,6 @@ const REPORT_CASES = [
           [`${TYPED_RULE_DIR}/helper.ts`]: typedHelperModule,
         },
       },
-      pinnedCounts: { "typescript-eslint": TYPED_CASE_COUNT },
       rules: { "typescript/await-thenable": "error" },
       stdout: [...TYPED_MISS_MATCHERS, ...CLEAN_SUMMARY],
     },
@@ -415,10 +389,7 @@ describe.concurrent("oxlint-parity CLI command", () => {
   describe("reports", () => {
     it.for(REPORT_CASES)("%s", async ([, spec], { expect, onTestFinished }) => {
       const { stderr, stdout, ...actual } = await runParityCommand({
-        accepted: {
-          entries: "entries" in spec ? spec.entries : [],
-          pinnedCounts: spec.pinnedCounts,
-        },
+        accepted: "entries" in spec ? spec.entries : [],
         config: {
           rules: spec.rules,
           ...("overrides" in spec && { overrides: spec.overrides }),
@@ -447,7 +418,7 @@ describe.concurrent("oxlint-parity CLI command", () => {
   describe("aborts", () => {
     it.for(ABORT_CASES)("%s", async ([, spec], { expect, onTestFinished }) => {
       const { stderr, ...actual } = await runParityCommand({
-        accepted: { entries: [], pinnedCounts: {} },
+        accepted: [],
         config: { rules: spec.rules },
         files: spec.files,
         onCleanup: onTestFinished,

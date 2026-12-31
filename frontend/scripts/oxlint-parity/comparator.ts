@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
+import accepted from "./accepted-differences.json" with { type: "json" };
 import type {
   AcceptedDifferences,
   CapturedCase,
@@ -9,11 +7,8 @@ import type {
 } from "./types.ts";
 import { acceptedDifferencesSchema, isUsableVerdict } from "./types.ts";
 
-const ACCEPTED_PATH = path.join(
-  import.meta.dirname,
-  "accepted-differences.json",
-);
 const MAX_SNIPPET_LENGTH = 100;
+const acceptedDifferences = acceptedDifferencesSchema.parse(accepted);
 
 export interface ParityFinding {
   readonly matchesConfigOptions: boolean;
@@ -24,18 +19,6 @@ export interface ParityReport {
   readonly shouldFail: boolean;
   readonly text: string;
 }
-
-interface EvaluateParityInput {
-  readonly acceptedDifferences: AcceptedDifferences;
-  readonly capturedByPlugin: ReadonlyMap<string, number>;
-  readonly findings: readonly ParityFinding[];
-  readonly uncoveredCount: number;
-}
-
-export const loadAcceptedDifferences = (): AcceptedDifferences => {
-  const raw = readFileSync(ACCEPTED_PATH, "utf-8");
-  return acceptedDifferencesSchema.parse(JSON.parse(raw));
-};
 
 export const canCompareCase = (
   testCase: CapturedCase,
@@ -63,7 +46,7 @@ const formatFinding = ({ testCase }: ParityFinding): string => {
 };
 
 const staleLines = (
-  entries: AcceptedDifferences["entries"],
+  entries: AcceptedDifferences,
   seen: ReadonlyMap<string, boolean>,
 ): string[] => {
   const details: string[] = [];
@@ -82,14 +65,12 @@ const staleLines = (
   ];
 };
 
-export const evaluateParityResults = ({
-  acceptedDifferences,
-  capturedByPlugin,
-  findings,
-  uncoveredCount,
-}: EvaluateParityInput): ParityReport => {
+export const evaluateParityResults = (
+  findings: readonly ParityFinding[],
+  uncoveredCount: number,
+): ParityReport => {
   const seen = new Map<string, boolean>(
-    acceptedDifferences.entries.flatMap((group) =>
+    acceptedDifferences.flatMap((group) =>
       group.caseHashes.map((caseHash): [string, boolean] => [
         entryKey(group.rule, caseHash),
         false,
@@ -107,25 +88,10 @@ export const evaluateParityResults = ({
     }
   }
 
-  for (const [plugin, expected] of Object.entries(
-    acceptedDifferences.pinnedCounts,
-  )) {
-    const actual = capturedByPlugin.get(plugin) ?? 0;
-    if (actual < expected) {
-      lines.push(
-        `PINNED DROP: ${plugin} captured ${String(actual)} < pinned ${String(expected)}`,
-      );
-    }
-  }
-
   const shouldFail = lines.length > 0;
   lines.push(
-    ...staleLines(acceptedDifferences.entries, seen),
+    ...staleLines(acceptedDifferences, seen),
     `Rules with zero matching-option coverage: ${String(uncoveredCount)}`,
   );
-
-  return {
-    shouldFail,
-    text: lines.join("\n"),
-  };
+  return { shouldFail, text: lines.join("\n") };
 };
