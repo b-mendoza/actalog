@@ -79,9 +79,11 @@ Each session has an append-only, hash-chained log. See the [remote storage requi
 - Generate a keypair at session start. The session header binds the public key to the [identity claims](#agent-identity) and start time.
 - Each entry carries the action, identity claims, delegated task reference, classification, policy outcome, validation evidence, snapshot reference, result, timestamp, sequence number, and hash of the previous entry. The task reference points to the `task` claim in the signed session header. Validation evidence records the inputs, task-match judgment, risk judgment, and reason for the outcome. If validation cannot complete, record the available inputs and the reason it failed. Increase the sequence number by one.
 - Sign each entry with the session key.
-- The hosted log is the authoritative store. Let each customer keep a copy in storage that the customer controls, through a [receipt sink](extensions.md#receipt-sinks). The customer can check that copy with the [verifier](#log-verification) without a vendor console.
+- The hosted log is the authoritative store. Let each customer keep a copy in storage that the customer controls, through a [receipt sink](extensions.md#receipt-sinks). The later [verifier](#log-verification) will check that copy without a vendor console.
 
 ### Log verification
+
+The separate verifier is low-priority later work, [outside the first release](product-decisions.md#first-release).
 
 The verifier checks a copy of the remote audit log. It checks every receipt's signature, previous-receipt hash link, and sequence number. A missing number is a detectable gap. Repeated numbers are a detectable clash.
 
@@ -90,6 +92,8 @@ These checks detect edits, reordering, and removal inside the chain. This is tam
 One signer cannot prove that it left nothing out when it first wrote the log. If the writer omits an action before assigning a number or creating a receipt, the remaining chain can verify with a complete sequence.
 
 ### Audit evidence
+
+The parts that need the [verifier](#log-verification) are later work.
 
 1. An identifier that the writer supplies, such as a Postgres write identifier or git object hash, is only a correlation reference without a target signature. Only a verified target signature or a record the auditor gets directly from the target is evidence that the target recorded a related event. Call a receipt countersigned only after the verifier checks the target's signature on its acknowledgement. This does not prove that the host logged every target change or that the target recorded every host receipt.
 2. Compare receipts with target logs for a stated window. Publish a mismatch report. It shows a receipt without a target event, or a target event without a receipt, for the window both logs cover. It cannot prove completeness outside that window or when target logs are missing, truncated, or unavailable. Cloud audit logs can serve as target evidence when available.
