@@ -333,14 +333,16 @@ exec_write=0
 # ASCII, a JSON escape like `\n` or `\u000b`, or raw UTF-8 Unicode whitespace,
 # which is matched as any non-ASCII byte under the C locale (extra prompts only).
 # Tool names are kebab-case [a-zA-Z0-9_-]+ so the regex stops cleanly at the
-# first space or escaped quote without needing to parse the trailing JSON.
+# first space or escaped quote without needing to parse the trailing JSON. A name
+# that runs into a `\uXXXX` escape doesn't match, since its end can't be read.
 #
 # The regex only compiles under LC_ALL=C: raw bytes \x80-\xff are invalid in a
 # UTF-8 locale, where `=~` returns 2 and nothing would ever match. A match
 # status of 2 therefore prompts instead of passing.
 LC_ALL=C
 ws='([[:space:]]|\\[nrtf]|\\u000[bB]|['$'\x80''-'$'\xff'']'')'
-call_re="\"command\"[[:space:]]*:[[:space:]]*\"${ws}*call${ws}+((--[a-zA-Z-]+${ws}+)*)([a-zA-Z0-9_-]+)"
+call_re="\"command\"[[:space:]]*:[[:space:]]*\"${ws}*call${ws}+((--[a-zA-Z-]+${ws}+)*)([a-zA-Z0-9_-]+)([^a-zA-Z0-9_\\\\-]|\\\\[^u])"
+read_verb_re="\"command\"[[:space:]]*:[[:space:]]*\"${ws}*(help|learn|tools|search|info|schema)( |\")"
 
 # Codex treats silence from this hook as read approval, so bypass is Claude-only.
 if (( ! fail_closed )) && top_level_bypass; then
@@ -357,15 +359,20 @@ fi
 posthog_tool=""
 [[ "$input" =~ $call_re ]]
 case $? in
-    0) posthog_tool="${BASH_REMATCH[${#BASH_REMATCH[@]}-1]}" ;;
+    0) posthog_tool="${BASH_REMATCH[${#BASH_REMATCH[@]}-2]}" ;;
     2) ask "The PostHog exec command could not be checked — approve to run." ;;
 esac
 
 # Without a `call`, fail-closed mode passes only exec's read-only verbs, which
 # the server reads up to the first space.
 if [[ -z "$posthog_tool" ]] && (( fail_closed )); then
-    read_verb_re="\"command\"[[:space:]]*:[[:space:]]*\"${ws}*(help|learn|tools|search|info|schema)( |\")"
     [[ "$input" =~ $read_verb_re ]] || not_a_known_read
+fi
+# JSON can spell any character as `\uXXXX`, so an escape ahead of the first quote
+# can hide a `call`: `\u2028call x`, `\u0063all x` and `call \u0078` all run.
+hidden_call_re='"command"[[:space:]]*:[[:space:]]*"[^"]*\\u'
+if [[ -z "$posthog_tool" && "$input" =~ $hidden_call_re && ! "$input" =~ $read_verb_re ]]; then
+    ask "The PostHog exec command could not be checked — approve to run."
 fi
 if [[ -z "$posthog_tool" ]] && (( exec_write )); then
     ask "\`exec-write\` runs any PostHog command — approve to run."
