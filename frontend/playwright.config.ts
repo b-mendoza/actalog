@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Start the Docker services with `pnpm run e2e:up` before the suite runs.
+// Start the frontend container with `pnpm run e2e:up` before the suite runs.
 export default defineConfig({
   projects: [
     {
