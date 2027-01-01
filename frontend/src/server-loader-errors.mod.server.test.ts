@@ -62,11 +62,14 @@ const LOADER_ERROR_SENTINEL = "SENTINEL_RAW_LOADER_FAILURE_MESSAGE";
 const ROOT_LOADER_ERROR_SENTINEL = "SENTINEL_ROOT_LOADER_FAILURE_MESSAGE";
 const CHILD_LOADER_ERROR_SENTINEL = "SENTINEL_CHILD_LOADER_FAILURE_MESSAGE";
 const LANDING_DEFECT_SENTINEL = "SENTINEL_LANDING_DATA_DEFECT_MESSAGE";
+const TWO_DEFECT_RECORDS = 2;
 const FIRST_RECORD_INDEX = 0;
 const LOADER_ERROR_FRAME_PATTERN =
   /^throwSyntheticLoaderError src\/server-loader-errors\.mod\.server\.test\.ts:\d+:\d+$/v;
 const ROOT_LOADER_ERROR_FRAME_PATTERN =
   /^throwRootLoaderError src\/server-loader-errors\.mod\.server\.test\.ts:\d+:\d+$/v;
+const CHILD_LOADER_ERROR_FRAME_PATTERN =
+  /^throwChildLoaderError src\/server-loader-errors\.mod\.server\.test\.ts:\d+:\d+$/v;
 const LANDING_DATA_FILE_FRAME_PATTERN =
   /src\/domains\/landing\/landing-page-data\.mod\.server\.ts:\d+:\d+$/v;
 
@@ -197,6 +200,71 @@ test("server entry reports the root loader failure when only the root loader thr
   expect(String(defectRecords[FIRST_RECORD_INDEX]?.["frame_0"])).toMatch(
     ROOT_LOADER_ERROR_FRAME_PATTERN,
   );
+});
+
+test("server entry reports both root and child loader server function defects when both fail concurrently", async () => {
+  stubTestEnvironment();
+  const stdoutLines = captureStdout();
+  const rootAction = harness.registerServerFunction({
+    handler: () => throwRootLoaderError(),
+    id: "root-loader-action",
+    method: "GET",
+  });
+  const childAction = harness.registerServerFunction({
+    handler: () => throwChildLoaderError(),
+    id: "child-loader-action",
+    method: "GET",
+  });
+
+  const response = await harness.fetchWithRouter(
+    new Request(`${BASE_ORIGIN}/`),
+    () => {
+      const rootRoute = createRootRoute({
+        component: DocumentShell,
+        loader: async () => rootAction.call(),
+      });
+      const childRoute = createRoute({
+        component: () => createElement("div", null, "never"),
+        getParentRoute: () => rootRoute,
+        loader: async () => childAction.call(),
+        path: "/",
+      });
+      return createRouter({ routeTree: rootRoute.addChildren([childRoute]) });
+    },
+  );
+
+  await flushMicrotasks();
+  expect(response.status).toBe(INTERNAL_SERVER_ERROR_STATUS_CODE);
+  const bodyText = await response.text();
+  expect(bodyText).toBe(SAFE_ERROR_MESSAGE);
+  expect(bodyText).not.toContain(ROOT_LOADER_ERROR_SENTINEL);
+  expect(bodyText).not.toContain(CHILD_LOADER_ERROR_SENTINEL);
+  const requestId = response.headers.get(REQUEST_ID_HEADER);
+  expect.assert(requestId != null);
+
+  const records = parseDiagnosticLines(stdoutLines);
+  const defectRecords = records.filter(
+    (record) =>
+      record["event"] === "operation.completed" &&
+      record["outcome"] === "defect",
+  );
+  expect(defectRecords).toHaveLength(TWO_DEFECT_RECORDS);
+  const frames = defectRecords.map((record) =>
+    typeof record["frame_0"] === "string" ? record["frame_0"] : "",
+  );
+  expect(
+    frames.some((frame) => ROOT_LOADER_ERROR_FRAME_PATTERN.test(frame)),
+  ).toBe(true);
+  expect(
+    frames.some((frame) => CHILD_LOADER_ERROR_FRAME_PATTERN.test(frame)),
+  ).toBe(true);
+  expect(
+    defectRecords.every(
+      (record) =>
+        record["operation"] === "server.function" &&
+        record["request_id"] === requestId,
+    ),
+  ).toBe(true);
 });
 
 test("server entry reports the router-selected root match when root and child throw raw loader errors", async () => {

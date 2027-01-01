@@ -6,6 +6,7 @@ import {
 
 import { csrfFailure } from "#/shared/libs/effect/request-runtime.mod.server";
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import { serverFunctionErrorsMiddleware } from "#/shared/middlewares/server-function-errors/server-function-errors.mod";
 
 const SAFE_REQUEST_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -21,8 +22,11 @@ const csrfMiddleware = createCsrfMiddleware({
     handlerType === "serverFn" || !SAFE_REQUEST_METHODS.has(request.method),
 });
 
+const FUNCTION_MIDDLEWARE = [serverFunctionErrorsMiddleware];
+
 export const startInstance = createStart(
   (bindings = appBindingsMiddleware) => ({
+    functionMiddleware: FUNCTION_MIDDLEWARE,
     requestMiddleware: [csrfMiddleware, bindings],
   }),
 );

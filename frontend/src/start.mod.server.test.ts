@@ -17,6 +17,7 @@ import {
   runInStartEntry,
 } from "#/shared/libs/effect/request-runtime-test-helpers.mod.server";
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import { serverFunctionErrorsMiddleware } from "#/shared/middlewares/server-function-errors/server-function-errors.mod";
 import { startInstance } from "#/start";
 
 const ATTACKER_ORIGIN = "https://attacker.invalid";
@@ -140,12 +141,15 @@ async function expectCsrfRejection(
   });
 }
 
-test("Start rejects unsafe router requests before app bindings", async () => {
+test("Start orders CSRF middleware ahead of app bindings and installs global server function error middleware", async () => {
   const options = await startInstance.getOptions();
   expect.assert(options.requestMiddleware != null);
   const [firstMiddleware, secondMiddleware] = options.requestMiddleware;
   expect(firstMiddleware).not.toBe(appBindingsMiddleware);
   expect(secondMiddleware).toBe(appBindingsMiddleware);
+  expect(options.functionMiddleware).toStrictEqual([
+    serverFunctionErrorsMiddleware,
+  ]);
 });
 
 test("Start rejects cross-origin GET server functions with 403, request ID, and CSRF_REJECTED log without app configuration", async () => {
