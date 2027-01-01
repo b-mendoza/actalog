@@ -12,7 +12,14 @@ const lifecycleHookNamePattern =
 const dynamicImportSelector = (pattern: string) =>
   `ImportExpression[source.value=/${pattern}/], ImportExpression[source.type='TemplateLiteral'][source.expressions.length=0][source.quasis.0.value.cooked=/${pattern}/]`;
 
-const restrictedSyntax = [
+const effectImportFormSelector = [
+  "ImportDeclaration[source.value=/^effect\\x2f/]:matches([specifiers.length!=1], [specifiers.0.type!='ImportNamespaceSpecifier'])",
+  "ExportNamedDeclaration[source.value=/^effect\\x2f/]",
+  "ExportAllDeclaration[source.value=/^effect\\x2f/]",
+  "TSImportEqualsDeclaration[moduleReference.type='TSExternalModuleReference'][moduleReference.expression.value=/^(?:effect(?:\\x2f|$)|@effect\\x2f)/]",
+].join(", ");
+
+const baseRestrictedSyntax = [
   {
     selector: "ClassDeclaration, ClassExpression",
     message:
@@ -31,19 +38,40 @@ const restrictedSyntax = [
       "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
   },
   {
-    selector: dynamicImportSelector(String.raw`^zod\x2f`),
-    message: "Import Zod from the zod package root, not from a subpath.",
+    selector: dynamicImportSelector(
+      String.raw`^(?:effect(?:\x2f|$)|@effect\x2f)`,
+    ),
+    message:
+      'A dynamic Effect import hides the module boundary. Use a static namespace import such as `import * as Schema from "effect/Schema"` in the owning module.',
   },
   {
-    selector: dynamicImportSelector(String.raw`^neverthrow(?:\x2f|$)`),
+    selector: effectImportFormSelector,
     message:
-      "Import neverthrow statically in a non-test server module or script. Use async/await in other files.",
+      'Effect modules require namespace imports from their subpaths. Replace this import with `import * as Schema from "effect/Schema"` for schemas or `import * as Effect from "effect/Effect"` for programs. Do not import the package root or re-export its modules.',
   },
   {
     selector:
       "CallExpression[callee.type=/^(FunctionExpression|ArrowFunctionExpression)$/]",
     message:
       "An immediately invoked function hides a one-off operation behind an anonymous call. Declare a named function, then call that name. Keep anonymous callbacks inline only when you pass or store them.",
+  },
+];
+
+const restrictedSyntax = [
+  ...baseRestrictedSyntax,
+  {
+    selector: dynamicImportSelector(String.raw`^zod\x2f`),
+    message:
+      'Tooling uses the Zod package root. Replace this subpath with `import * as z from "zod"`.',
+  },
+];
+
+export const sourceRestrictedSyntax = [
+  ...baseRestrictedSyntax,
+  {
+    selector: dynamicImportSelector(String.raw`^zod(?:\x2f|$)`),
+    message:
+      'Application validation must use the shared Effect Schema contract. Replace Zod with `import * as Schema from "effect/Schema"` and derive the value type from schema.Type.',
   },
 ];
 

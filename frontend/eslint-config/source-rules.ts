@@ -1,109 +1,26 @@
-import neverthrow, {
-  rules as neverthrowRules,
-} from "@ninoseki/eslint-plugin-neverthrow";
-import type { TSESTree } from "@typescript-eslint/utils";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { defineConfig } from "eslint/config";
 import globals from "globals";
 
-import { matchTypeMemberFromModule } from "../eslint-plugin-actalog/type-queries.ts";
-import {
-  isTransparentExpression,
-  unwrapExpression,
-} from "../eslint-plugin-actalog/utilities.ts";
 import { serverFiles, sourceFiles, testFiles } from "./constants.ts";
+import { sourceRestrictedSyntax } from "./global-rules.ts";
 
 const sourceTypeScriptFiles = ["src/**/*.{ts,tsx,mts,cts}"];
-
-const RESULT_TYPE = {
-  moduleName: "neverthrow",
-  exportNames: ["Ok", "Err", "ResultAsync"],
-  memberName: "match",
-};
-
-type ReportedNodes = WeakSet<TSESTree.Node | TSESTree.Token>;
-
-const isAwaitOrVoid = (
-  node: TSESTree.Node,
-): node is
-  | TSESTree.AwaitExpression
-  | (TSESTree.UnaryExpression & { operator: "void" }) =>
-  node.type === AST_NODE_TYPES.AwaitExpression ||
-  (node.type === AST_NODE_TYPES.UnaryExpression && node.operator === "void");
-
-const getUnreportedWrappedCall = (
-  node: TSESTree.Expression,
-  reported: ReportedNodes,
-): TSESTree.CallExpression | undefined => {
-  let expression: TSESTree.Node = node;
-  let hasTypeScriptWrapper = false;
-  while (!reported.has(expression)) {
-    if (isAwaitOrVoid(expression)) {
-      ({ argument: expression } = expression);
-      continue;
-    }
-    if (!isTransparentExpression(expression)) break;
-    hasTypeScriptWrapper ||= expression.type !== AST_NODE_TYPES.ChainExpression;
-    ({ expression } = expression);
-  }
-  return hasTypeScriptWrapper &&
-    expression.type === AST_NODE_TYPES.CallExpression &&
-    !reported.has(expression)
-    ? expression
-    : undefined;
-};
-
-const hasReportedReceiver = (
-  call: TSESTree.CallExpression,
-  reported: ReportedNodes,
-): boolean => {
-  const callee = unwrapExpression(call.callee);
-  if (callee.type !== AST_NODE_TYPES.MemberExpression) return false;
-  const receiver = unwrapExpression(callee.object);
-  return (
-    reported.has(receiver) ||
-    (receiver.type === AST_NODE_TYPES.CallExpression &&
-      hasReportedReceiver(receiver, reported))
-  );
-};
-
-const pluginMustUseResult = neverthrowRules["must-use-result"];
-const mustUseResult: typeof pluginMustUseResult = {
-  ...pluginMustUseResult,
-  meta: {
-    ...pluginMustUseResult.meta,
-    messages: {
-      mustUseResult:
-        "This code does not handle a neverthrow result, so its failure can disappear. Assign the result and check `isErr()`. Throw or return the error at the boundary: `const result = await operation(); if (result.isErr()) { throw result.error; } return result.value;`. You can also return the result to a caller that checks it. Do not use `match()`, `_unsafeUnwrap()`, or `_unsafeUnwrapErr()` for this repair.",
-    },
-  },
-  create(context) {
-    const reported: ReportedNodes = new WeakSet();
-    const pluginContext: typeof context = {
-      ...context,
-      report(descriptor) {
-        if ("node" in descriptor) reported.add(descriptor.node);
-        context.report(descriptor);
-      },
-    };
-    // The spread does not copy ESLint's inherited context properties.
-    Object.setPrototypeOf(pluginContext, context);
-    const listeners = pluginMustUseResult.create(pluginContext);
-    return {
-      ...listeners,
-      "ExpressionStatement:exit"(node: TSESTree.ExpressionStatement) {
-        listeners["ExpressionStatement:exit"]?.(node);
-        const call = getUnreportedWrappedCall(node.expression, reported);
-        if (call == null || hasReportedReceiver(call, reported)) return;
-        if (matchTypeMemberFromModule(call, context, RESULT_TYPE) === "match") {
-          context.report({ node: call, messageId: "mustUseResult" });
-        }
-      },
-    };
-  },
-};
+const effectProgramFiles = [
+  ...serverFiles,
+  "src/**/*.server.test.ts",
+  "scripts/**/*.{ts,tsx,mts,cts}",
+];
+const requestRuntimeFiles = [
+  "src/shared/libs/effect/request-runtime.mod.server.ts",
+];
 
 export const sourceRules = defineConfig(
+  {
+    files: ["src/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...sourceRestrictedSyntax],
+    },
+  },
   {
     files: [
       "src/**/*.mod.server.{ts,tsx}",
@@ -161,24 +78,22 @@ export const sourceRules = defineConfig(
     },
   },
   {
-    files: ["**/*.{ts,tsx,mts,cts}", "scripts/**/*.{js,jsx,mjs,cjs}"],
-    plugins: {
-      neverthrow: {
-        ...neverthrow,
-        rules: {
-          // @ts-expect-error TS2322: The typed plugin rule context includes legacy members that the ESLint 10 context lacks.
-          "must-use-result": mustUseResult,
-        },
-      },
-    },
+    files: effectProgramFiles,
     rules: {
-      "neverthrow/must-use-result": "error",
+      "actalog/no-discarded-effect-program": "error",
     },
   },
   {
-    files: ["**/*.{ts,tsx,mts,cts}"],
+    files: serverFiles,
     rules: {
-      "actalog/no-result-unwrap": "error",
+      "actalog/no-swallowed-effect-failure": "error",
+    },
+  },
+  {
+    files: serverFiles,
+    ignores: requestRuntimeFiles,
+    rules: {
+      "actalog/no-effect-runtime-escape": "error",
     },
   },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.

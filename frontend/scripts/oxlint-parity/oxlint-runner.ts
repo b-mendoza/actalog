@@ -30,9 +30,9 @@ const OXLINT_TIMEOUT_MS = 120_000;
 
 const oxlintDiagnosticSchema = z.object({
   code: z.string().trim().optional(),
-  // eslint-disable-next-line zod/prefer-string-schema-with-trim -- File paths come verbatim from Oxlint JSON output.
+  // File paths come verbatim from Oxlint JSON output.
   filename: z.string().optional(),
-  // eslint-disable-next-line zod/prefer-string-schema-with-trim -- Diagnostic messages are external output.
+  // Diagnostic messages are external output.
   message: z.string().optional(),
 });
 

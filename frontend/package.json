@@ -47,21 +47,18 @@
     "@trpc/server": "11.37.2",
     "@trpc/tanstack-react-query": "11.37.2",
     "devalue": "6.0.4",
-    "ky": "2.3.0",
-    "neverthrow": "8.2.0",
+    "effect": "4.2.3",
     "posthog-js": "1.467.15",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.94.0",
-    "tailwindcss": "4.3.5",
-    "zod": "4.6.7"
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@e18e/eslint-plugin": "0.8.1",
     "@eslint-react/eslint-plugin": "5.30.10",
     "@eslint/js": "10.0.1",
-    "@ninoseki/eslint-plugin-neverthrow": "0.4.0",
     "@oxlint/migrate": "1.100.0",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
@@ -100,7 +97,6 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "eslint-plugin-testing-library": "7.16.3",
     "eslint-plugin-unicorn": "81.0.2",
-    "eslint-plugin-zod": "5.6.4",
     "globals": "17.15.1",
     "happy-dom": "21.0.4",
     "jiti": "2.7.0",
@@ -118,7 +114,7 @@
     "typescript-eslint": "8.79.0",
     "vite": "8.4.6",
     "vitest": "5.1.2",
-    "zod-compiler": "2.0.14"
+    "zod": "4.6.7"
   },
   "devEngines": {
     "packageManager": {

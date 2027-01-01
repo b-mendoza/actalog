@@ -1,9 +1,13 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { effectTsResolver } from "@hookform/resolvers/effect-ts";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
+import type { FieldErrors } from "react-hook-form";
 import { useForm } from "react-hook-form";
 
-import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import {
+  requestEarlyAccess,
+  saveErrorMessage,
+} from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import {
   EMAIL_MAX_LENGTH,
@@ -15,15 +19,18 @@ import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const FORM_STARTED_PROPERTIES = { form: "waitlist" } as const;
 
+type WaitlistFormValues = typeof waitlistFormSchema.Encoded;
+
 export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
   const {
     register,
     handleSubmit,
+    getValues,
     setError,
     formState: { errors, isSubmitting, isSubmitSuccessful },
     // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
   } = useForm({
-    resolver: zodResolver(waitlistFormSchema),
+    resolver: effectTsResolver(waitlistFormSchema),
     defaultValues: {
       form: "waitlist",
     },
@@ -43,6 +50,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
   const submitLabel = isSubmitting ? "Sending…" : "Tell me when it is ready";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
+    setStatus("");
     const result = await requestEarlyAccess(input);
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
@@ -54,9 +62,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       // A resolved storage failure must not mark the form as successfully submitted.
       setError("root.server", { type: result.reason });
       submitLockRef.current = false;
-      setStatus(
-        "We could not save that. Try again, or reach us on X or LinkedIn.",
-      );
+      setStatus(saveErrorMessage(result.reference));
       trackLandingEvent("form_error", {
         error_type: result.reason === "invalid" ? "validation" : result.reason,
         form: "waitlist",
@@ -77,16 +83,8 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
     void handleSubmit(save, (fieldErrors) => {
       submitLockRef.current = false;
       setStatus("");
-      let errorType: "validation" | "empty_email" | "invalid_email" =
-        "validation";
-      if (fieldErrors.email != null) {
-        errorType =
-          fieldErrors.email.type === "too_small"
-            ? "empty_email"
-            : "invalid_email";
-      }
       trackLandingEvent("form_error", {
-        error_type: errorType,
+        error_type: classifyWaitlistValidationError(fieldErrors, getValues()),
         form: "waitlist",
       });
     })(event);
@@ -228,4 +226,14 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       </output>
     </form>
   );
+}
+
+function classifyWaitlistValidationError(
+  fieldErrors: FieldErrors<WaitlistFormValues>,
+  values: Partial<WaitlistFormValues>,
+): "empty_email" | "invalid_email" | "validation" {
+  if (fieldErrors.email != null) {
+    return (values.email ?? "") === "" ? "empty_email" : "invalid_email";
+  }
+  return "validation";
 }

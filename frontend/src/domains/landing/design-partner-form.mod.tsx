@@ -1,9 +1,13 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { effectTsResolver } from "@hookform/resolvers/effect-ts";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
+import type { FieldErrors } from "react-hook-form";
 import { useForm } from "react-hook-form";
 
-import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import {
+  requestEarlyAccess,
+  saveErrorMessage,
+} from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import {
   designPartnerFormSchema,
@@ -17,17 +21,20 @@ import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
 
+type DesignPartnerFormValues = typeof designPartnerFormSchema.Encoded;
+
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
 ) {
   const {
     register,
     handleSubmit,
+    getValues,
     setError,
     formState: { errors, isSubmitting, isSubmitSuccessful },
     // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
   } = useForm({
-    resolver: zodResolver(designPartnerFormSchema),
+    resolver: effectTsResolver(designPartnerFormSchema),
     defaultValues: {
       form: "design_partner",
     },
@@ -48,6 +55,7 @@ export function DesignPartnerForm(
     : "Talk about your last incident";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
+    setStatus("");
     const result = await requestEarlyAccess(input);
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
@@ -59,9 +67,7 @@ export function DesignPartnerForm(
       // A resolved storage failure must not mark the form as successfully submitted.
       setError("root.server", { type: result.reason });
       submitLockRef.current = false;
-      setStatus(
-        "We could not save that. Try again, or reach us on X or LinkedIn.",
-      );
+      setStatus(saveErrorMessage(result.reference));
       trackLandingEvent("form_error", {
         error_type: result.reason === "invalid" ? "validation" : result.reason,
         form: "design_partner",
@@ -82,23 +88,8 @@ export function DesignPartnerForm(
     void handleSubmit(save, (fieldErrors) => {
       submitLockRef.current = false;
       setStatus("");
-      let errorType: LandingEventProperties["form_error"]["error_type"] =
-        "validation";
-      if (fieldErrors.email != null) {
-        errorType =
-          fieldErrors.email.type === "too_small"
-            ? "empty_email"
-            : "invalid_email";
-      } else if (fieldErrors.framework?.type === "too_small") {
-        errorType = "empty_framework";
-      } else if (
-        fieldErrors.incident?.type === "too_small" &&
-        fieldErrors.framework == null
-      ) {
-        errorType = "empty_incident";
-      }
       trackLandingEvent("form_error", {
-        error_type: errorType,
+        error_type: classifyPartnerValidationError(fieldErrors, getValues()),
         form: "design_partner",
       });
     })(event);
@@ -263,6 +254,26 @@ export function DesignPartnerForm(
       </output>
     </form>
   );
+}
+
+function isBlankText(value = ""): boolean {
+  return value.trim() === "";
+}
+
+function classifyPartnerValidationError(
+  fieldErrors: FieldErrors<DesignPartnerFormValues>,
+  values: Partial<DesignPartnerFormValues>,
+): LandingEventProperties["form_error"]["error_type"] {
+  if (fieldErrors.email != null) {
+    return (values.email ?? "") === "" ? "empty_email" : "invalid_email";
+  }
+  if (fieldErrors.framework != null) {
+    return isBlankText(values.framework) ? "empty_framework" : "validation";
+  }
+  if (fieldErrors.incident != null && isBlankText(values.incident)) {
+    return "empty_incident";
+  }
+  return "validation";
 }
 
 function readPartnerEmailDescribedBy(hasError: boolean): string {

@@ -4,7 +4,6 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { getReferencedVariable, isGlobal } from "../binding-resolution.ts";
 import { defineRule } from "../define-rule.ts";
 import { BODY_READERS } from "../http-bindings.ts";
-import { importedName } from "../imports.ts";
 import {
   functionOwner,
   getStaticPropertyName,
@@ -16,7 +15,6 @@ const EMPTY_COUNT = 0;
 interface ResponseBinding {
   node: TSESTree.VariableDeclarator;
   owner: TSESTree.Node;
-  isWrapped: boolean;
   firstStatusStart: number;
   handled: TSESTree.Node[];
 }
@@ -28,34 +26,17 @@ const isMemberNamed = (
   node.type === AST_NODE_TYPES.MemberExpression &&
   getStaticPropertyName(node) === name;
 
-const isWrappedFetch = (
-  call: TSESTree.CallExpression,
-  sourceCode: TSESLint.SourceCode,
-): boolean => {
-  const callee = unwrapExpression(call.callee);
-  if (
-    !isMemberNamed(callee, "fromPromise") ||
-    importedName(callee.object, "neverthrow", sourceCode) !== "ResultAsync"
-  ) {
-    return false;
-  }
-  const [argument] = call.arguments;
-  return (
-    argument?.type === AST_NODE_TYPES.CallExpression &&
-    isGlobal(argument.callee, "fetch", sourceCode)
-  );
-};
-
-const fetchKind = (
+const isDirectFetch = (
   expression: TSESTree.Node,
   sourceCode: TSESLint.SourceCode,
-): "direct" | "wrapped" | null => {
+): boolean => {
   const node = unwrapExpression(expression);
-  if (node.type !== AST_NODE_TYPES.AwaitExpression) return null;
+  if (node.type !== AST_NODE_TYPES.AwaitExpression) return false;
   const call = unwrapExpression(node.argument);
-  if (call.type !== AST_NODE_TYPES.CallExpression) return null;
-  if (isGlobal(call.callee, "fetch", sourceCode)) return "direct";
-  return isWrappedFetch(call, sourceCode) ? "wrapped" : null;
+  return (
+    call.type === AST_NODE_TYPES.CallExpression &&
+    isGlobal(call.callee, "fetch", sourceCode)
+  );
 };
 
 export default defineRule({
@@ -78,15 +59,10 @@ export default defineRule({
       expression: TSESTree.Node,
     ): ResponseBinding | null => {
       const node = unwrapExpression(expression);
-      const isWrapped = isMemberNamed(node, "value");
-      const identifier = isWrapped ? node.object : node;
-      if (identifier.type !== AST_NODE_TYPES.Identifier) return null;
-      const variable = getReferencedVariable(identifier, sourceCode);
+      if (node.type !== AST_NODE_TYPES.Identifier) return null;
+      const variable = getReferencedVariable(node, sourceCode);
       const binding = variable == null ? null : bindings.get(variable);
-      return binding?.isWrapped === isWrapped &&
-        binding.owner === functionOwner(expression)
-        ? binding
-        : null;
+      return binding?.owner === functionOwner(expression) ? binding : null;
     };
 
     const recordFirstStatuses = () => {
@@ -187,22 +163,23 @@ export default defineRule({
           expression.operator === "void"
             ? expression.argument
             : expression;
-        if (fetchKind(target, sourceCode) != null) {
+        if (isDirectFetch(target, sourceCode)) {
           context.report({ node, messageId: "unhandled" });
         }
       },
       VariableDeclarator(node) {
-        if (node.id.type !== AST_NODE_TYPES.Identifier || node.init == null) {
+        if (
+          node.id.type !== AST_NODE_TYPES.Identifier ||
+          node.init == null ||
+          !isDirectFetch(node.init, sourceCode)
+        ) {
           return;
         }
-        const kind = fetchKind(node.init, sourceCode);
-        if (kind == null) return;
         const [variable] = sourceCode.getDeclaredVariables(node);
         if (variable != null) {
           bindings.set(variable, {
             node,
             owner: functionOwner(node),
-            isWrapped: kind === "wrapped",
             firstStatusStart: Infinity,
             handled: [],
           });

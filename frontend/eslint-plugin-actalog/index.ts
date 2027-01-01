@@ -2,22 +2,20 @@ import type { TSESTree } from "@typescript-eslint/utils";
 
 import { defineRule } from "./define-rule.ts";
 import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
+import noDiscardedEffectProgram from "./rules/no-discarded-effect-program.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
+import noEffectRuntimeEscape from "./rules/no-effect-runtime-escape.ts";
 import noFunctionScopeStaticLiteral from "./rules/no-function-scope-static-literal.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
-import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noModuleScopeTime from "./rules/no-module-scope-time.ts";
 import noPlaywrightElapsedWait from "./rules/no-playwright-elapsed-wait.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
-import noResultUnwrap from "./rules/no-result-unwrap.ts";
 import noSilentTestPrerequisite from "./rules/no-silent-test-prerequisite.ts";
+import noSwallowedEffectFailure from "./rules/no-swallowed-effect-failure.ts";
 import noTestInstanceofAssertion from "./rules/no-test-instanceof-assertion.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
-import requireBackendRequestSignal from "./rules/require-backend-request-signal.ts";
 import requireColocatedTest from "./rules/require-colocated-test.ts";
 import requireFetchBodyHandling from "./rules/require-fetch-body-handling.ts";
-import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
-import requireRelativeBackendPath from "./rules/require-relative-backend-path.ts";
 import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts";
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
@@ -82,7 +80,7 @@ export default {
           selector:
             "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
           message:
-            "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.",
+            "Concurrent requests share this module-level mutable state. Build request dependencies in appBindingsMiddleware and read services with yield* inside Effect.gen. Keep mutation inside the request; a module-level const object does not isolate its contents.",
         },
       ],
     ),
@@ -92,7 +90,7 @@ export default {
         {
           selector: 'TryStatement[handler.type="CatchClause"]',
           message:
-            "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
+            "A server catch clause can turn a programming defect into a dependency failure. Map only the dependency Effect with Effect.mapError, recover explicitly with Effect.catchTag, and translate the typed failure in runtime.run. Use try/finally for cleanup.",
         },
       ],
     ),
@@ -103,7 +101,7 @@ export default {
           selector:
             "TSTypeAliasDeclaration[typeAnnotation.type='TSTypeLiteral'], TSInterfaceDeclaration",
           message:
-            "This declaration defines a test-local object type. Export a schema-derived type beside its schema, such as `export type X = z.output<typeof xSchema>`, and import it into this test. Do not keep a parallel test-only object type.",
+            "A test-local object type can drift from production. Export the schema-derived type beside its schema, such as typeof schema.Type, and import it into this test.",
         },
       ],
     ),
@@ -140,19 +138,17 @@ export default {
     "no-cwd-relative-recursive-rm": noCwdRelativeRecursiveRm,
     "require-fetch-body-handling": requireFetchBodyHandling,
 
+    "no-discarded-effect-program": noDiscardedEffectProgram,
     "no-e2e-network-mock": noE2ENetworkMock,
+    "no-effect-runtime-escape": noEffectRuntimeEscape,
     "no-function-scope-static-literal": noFunctionScopeStaticLiteral,
     "no-late-request-body-read": noLateRequestBodyRead,
-    "no-module-scope-http-client": noModuleScopeHttpClient,
     "no-query-client-props": noQueryClientProps,
-    "no-result-unwrap": noResultUnwrap,
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
+    "no-swallowed-effect-failure": noSwallowedEffectFailure,
     "no-test-instanceof-assertion": noTestInstanceofAssertion,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
-    "require-backend-request-signal": requireBackendRequestSignal,
     "require-colocated-test": requireColocatedTest,
-    "require-ky-json-schema": requireKyJsonSchema,
-    "require-relative-backend-path": requireRelativeBackendPath,
     "require-strict-msw-server": requireStrictMswServer,
     "use-effect-in-custom-hook": useEffectInCustomHook,
     "use-shared-render-helper": useSharedRenderHelper,

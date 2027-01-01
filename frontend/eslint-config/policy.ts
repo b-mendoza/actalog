@@ -23,7 +23,6 @@ import regexp from "eslint-plugin-regexp";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
-import eslintPluginZod from "eslint-plugin-zod";
 import tseslint from "typescript-eslint";
 
 import actalog from "../eslint-plugin-actalog/index.ts";
@@ -64,14 +63,10 @@ export const policyConfigs = defineConfig(
     },
     rules: {
       "actalog/no-late-request-body-read": "error",
-      "actalog/no-module-scope-http-client": "error",
       "actalog/no-query-client-props": "error",
       "actalog/no-silent-test-prerequisite": "error",
       "actalog/prefetch-route-data-without-waiting": "error",
-      "actalog/require-backend-request-signal": "error",
       "actalog/require-colocated-test": "error",
-      "actalog/require-ky-json-schema": "error",
-      "actalog/require-relative-backend-path": "error",
       "actalog/require-strict-msw-server": "error",
       "actalog/use-effect-in-custom-hook": "error",
       "actalog/use-shared-render-helper": "error",
@@ -97,8 +92,6 @@ export const policyConfigs = defineConfig(
   pluginRouter.configs["flat/recommended"],
   pluginStart.configs["flat/recommended"],
   pluginQuery.configs["flat/recommended-strict"],
-  eslintPluginZod.configs.strict,
-  eslintPluginZod.configs.stylistic,
   {
     plugins: {
       regexp,

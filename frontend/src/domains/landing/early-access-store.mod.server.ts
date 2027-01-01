@@ -1,54 +1,96 @@
-import { ResultAsync } from "neverthrow";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as SchemaIssue from "effect/SchemaIssue";
 
-import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
+import type { EarlyAccessServerResult } from "#/domains/landing/early-access.mod";
 import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod";
+import type { RequestFailure } from "#/shared/libs/effect/failure.mod.server";
+import { failure } from "#/shared/libs/effect/failure.mod.server";
+import type { RequestRuntime } from "#/shared/libs/effect/request-runtime.mod.server";
+import { postEarlyAccess } from "#/shared/libs/http/http-client.mod.server";
 
-export const STORE_TIMEOUT_MS = 5000;
+type EarlyAccessField = NonNullable<RequestFailure["field"]>;
+type EarlyAccessFailureCode = Extract<
+  RequestFailure["code"],
+  `EARLY_ACCESS_${string}`
+>;
+
+const SAFE_ERROR_MESSAGE = "The request could not be completed.";
 
 const INVALID_RESULT = {
   reason: "invalid",
   stored: false,
-} satisfies EarlyAccessResult;
+} satisfies EarlyAccessServerResult;
+
 const NETWORK_RESULT = {
   reason: "network",
   stored: false,
-} satisfies EarlyAccessResult;
-const STORED_RESULT = { stored: true } satisfies EarlyAccessResult;
+} satisfies EarlyAccessServerResult;
+
 const SERVER_RESULT = {
   reason: "server",
   stored: false,
-} satisfies EarlyAccessResult;
-const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
+} satisfies EarlyAccessServerResult;
+
+const STORED_RESULT = { stored: true } satisfies EarlyAccessServerResult;
+
+const KNOWN_FIELDS: ReadonlyMap<unknown, EarlyAccessField> = new Map([
+  ["companyWebsite", "companyWebsite"],
+  ["email", "email"],
+  ["framework", "framework"],
+  ["incident", "incident"],
+]);
+
+const FAILURE_RESULTS = {
+  EARLY_ACCESS_INVALID: INVALID_RESULT,
+  EARLY_ACCESS_STATUS: SERVER_RESULT,
+  EARLY_ACCESS_TIMEOUT: NETWORK_RESULT,
+  EARLY_ACCESS_TRANSPORT: NETWORK_RESULT,
+} satisfies Record<EarlyAccessFailureCode, EarlyAccessServerResult>;
+
+const FAILURE_RESULT_MAP: ReadonlyMap<string, EarlyAccessServerResult> =
+  new Map(Object.entries(FAILURE_RESULTS));
+
+const formatIssuePaths = SchemaIssue.makeFormatterStandardSchemaV1({
+  checkHook: () => "",
+  leafHook: () => "",
+});
+
+function mapInvalidInput(error: Schema.SchemaError): RequestFailure {
+  const key = formatIssuePaths(error.issue).issues[0]?.path?.[0];
+  const field = KNOWN_FIELDS.get(key) ?? "form";
+  return failure("EARLY_ACCESS_INVALID", error, { field });
+}
+
+function mapFailureResult(error: RequestFailure): EarlyAccessServerResult {
+  const result = FAILURE_RESULT_MAP.get(error.code);
+  if (result == null) {
+    throw new Error(SAFE_ERROR_MESSAGE);
+  }
+  return result;
+}
+
+const RUN_OPTIONS = { onFailure: mapFailureResult } as const;
 
 export async function saveEarlyAccess(
+  runtime: RequestRuntime,
   data: unknown,
-  endpoint: string,
-): Promise<EarlyAccessResult> {
-  const parsed = earlyAccessInputSchema.safeParse(data);
-  if (!parsed.success) {
-    return INVALID_RESULT;
-  }
-  const { email, form, framework } = parsed.data;
-  const record = {
-    email,
-    form,
-    framework,
-    incident: parsed.data.form === "waitlist" ? "" : parsed.data.incident,
-  };
-  const responseResult = await ResultAsync.fromPromise(
-    fetch(endpoint, {
-      body: JSON.stringify(record),
-      headers: JSON_REQUEST_HEADERS,
-      method: "POST",
-      signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
+): Promise<EarlyAccessServerResult> {
+  return runtime.run<EarlyAccessServerResult>(
+    "early_access.store",
+    Effect.gen(function* () {
+      const value = yield* Schema.decodeUnknownEffect(earlyAccessInputSchema)(
+        data,
+      ).pipe(Effect.mapError(mapInvalidInput));
+      const { email, form, framework } = value;
+      yield* postEarlyAccess({
+        email,
+        form,
+        framework,
+        incident: form === "waitlist" ? "" : value.incident,
+      });
+      return STORED_RESULT;
     }),
-    (cause: unknown) => cause,
+    RUN_OPTIONS,
   );
-  if (responseResult.isErr()) {
-    return NETWORK_RESULT;
-  }
-  const saveResult = responseResult.value.ok ? STORED_RESULT : SERVER_RESULT;
-  // Releasing the body cannot change whether the sink stored the row.
-  await Promise.allSettled([responseResult.value.body?.cancel()]);
-  return saveResult;
 }

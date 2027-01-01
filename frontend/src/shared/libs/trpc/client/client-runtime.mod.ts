@@ -1,5 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createIsomorphicFn } from "@tanstack/react-start";
+import {
+  createIsomorphicFn,
+  getGlobalStartContext,
+} from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import type { TRPCClient } from "@trpc/client";
 import {
@@ -44,6 +47,7 @@ const initializeQueryClient = createIsomorphicFn()
   });
 
 const TRPC_PATH = "/api/trpc";
+const MISSING_REQUEST_CONTEXT_ERROR = "Request context is unavailable.";
 
 export const getBaseTRPCURL = createIsomorphicFn()
   .server(() => {
@@ -91,7 +95,13 @@ const initializeTRPCOptionsProxy = createIsomorphicFn()
     const request = getRequest();
 
     return createTRPCOptionsProxy({
-      ctx: () => createTRPCRequestContext(request),
+      ctx: () => {
+        const runtime = getGlobalStartContext()?.runtime;
+        if (runtime == null) {
+          throw new Error(MISSING_REQUEST_CONTEXT_ERROR);
+        }
+        return createTRPCRequestContext(request, runtime);
+      },
       queryClient,
       router: appRouter,
     });

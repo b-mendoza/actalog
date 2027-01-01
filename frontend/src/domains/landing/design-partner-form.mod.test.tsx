@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -13,17 +13,31 @@ import {
 } from "#/domains/landing/early-access-form.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-vi.mock(import("#/domains/landing/early-access.mod"), () => ({
-  requestEarlyAccess: vi.fn(),
-}));
+vi.mock(
+  import("#/domains/landing/early-access.mod"),
+  async (importOriginal) => {
+    const original = await importOriginal();
+    return {
+      ...original,
+      requestEarlyAccess: vi.fn(),
+    };
+  },
+);
 
 afterEach(() => {
   vi.mocked(requestEarlyAccess).mockReset();
+  vi.restoreAllMocks();
 });
 
 const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
+const INCIDENT_FIELD_NAME =
+  "What was the last agent mistake that cost you time? (required)";
 const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
+const INVALID_EMAIL_DESCRIPTION =
+  "We use this only to run the design-partner program. That email looks off. Check it and try again. Example: name@company.com";
+const SAVE_ERROR =
+  "We could not save that. Try again, or reach us on X or LinkedIn.";
+const REFERENCE_A = "40e67ac7ecdc8cd4";
 
 test("design-partner validation focuses the first error and reports one category per submit", async () => {
   const capture = vi
@@ -34,9 +48,7 @@ test("design-partner validation focuses the first error and reports one category
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
-  const incident = screen.getByRole("textbox", {
-    name: "What was the last agent mistake that cost you time? (required)",
-  });
+  const incident = screen.getByRole("textbox", { name: INCIDENT_FIELD_NAME });
   const submit = screen.getByRole("button", {
     name: "Talk about your last incident",
   });
@@ -117,9 +129,7 @@ test("pending design-partner edits cannot change the saved values", async () => 
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
-  const incident = screen.getByRole("textbox", {
-    name: "What was the last agent mistake that cost you time? (required)",
-  });
+  const incident = screen.getByRole("textbox", { name: INCIDENT_FIELD_NAME });
   await user.type(email, input.email);
   await user.type(framework, ` ${input.framework} `);
   await user.type(incident, ` ${input.incident} `);
@@ -206,8 +216,6 @@ test("design-partner failures report each category and allow a successful retry"
     incident: "The agent dropped a staging table.",
   };
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
-  const saveError =
-    "We could not save that. Try again, or reach us on X or LinkedIn.";
   const { user } = renderComponent(
     <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
   );
@@ -227,15 +235,13 @@ test("design-partner failures report each category and allow a successful retry"
     bot.framework,
   );
   await user.type(
-    screen.getByRole("textbox", {
-      name: "What was the last agent mistake that cost you time? (required)",
-    }),
+    screen.getByRole("textbox", { name: INCIDENT_FIELD_NAME }),
     bot.incident,
   );
   await user.type(companyWebsite, bot.companyWebsite);
 
   async function expectRecoverableFailure(errorTypes: readonly string[]) {
-    expect(screen.getByRole("status")).toHaveTextContent(saveError);
+    expect(screen.getByRole("status")).toHaveTextContent(SAVE_ERROR);
     expect(email).not.toHaveAttribute("readonly");
     expect(submit).toHaveAttribute("aria-disabled", "false");
     expect(
@@ -265,7 +271,7 @@ test("design-partner failures report each category and allow a successful retry"
   expect(submit).toHaveTextContent("Sending…");
   expect(submit).toHaveAttribute("aria-disabled", "true");
   expect(email).toHaveAttribute("readonly");
-  expect(screen.getByRole("status")).toHaveTextContent(saveError);
+  expect(screen.getByRole("status")).toHaveTextContent("");
   expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
 
   await act(async () => {
@@ -298,4 +304,141 @@ test("design-partner failures report each category and allow a successful retry"
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
+});
+
+test("design-partner displays server reference, clears it on retry, omits it offline, and never sends it to analytics", async () => {
+  const offlineRetry = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess)
+    .mockResolvedValueOnce({
+      reason: "server",
+      reference: REFERENCE_A,
+      stored: false,
+    })
+    .mockReturnValueOnce(offlineRetry.promise)
+    .mockResolvedValueOnce({ stored: true });
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(
+    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Email (required)" }),
+    "name@company.com",
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME }),
+    "Claude Code",
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: INCIDENT_FIELD_NAME }),
+    "Agent dropped staging table.",
+  );
+  const submit = screen.getByRole("button", {
+    name: "Talk about your last incident",
+  });
+
+  await user.click(submit);
+  const status = screen.getByRole("status");
+  expect(status).toHaveAttribute("aria-live", "polite");
+  expect(status).toHaveAttribute("tabindex", "-1");
+  expect(status).toHaveTextContent(`${SAVE_ERROR} Reference: ${REFERENCE_A}.`);
+  await waitFor(() => {
+    expect(status).toHaveFocus();
+  });
+
+  await user.click(submit);
+  expect(status).toHaveTextContent("");
+
+  await act(async () => {
+    offlineRetry.resolve({ reason: "network", stored: false });
+    await offlineRetry.promise;
+  });
+  expect(status).toHaveTextContent(SAVE_ERROR);
+  expect(status).not.toHaveTextContent(REFERENCE_A);
+  expect(status).not.toHaveTextContent("Reference:");
+
+  await user.click(submit);
+  expect(status).toHaveTextContent(
+    "Thanks. We stored this on the early access list.",
+  );
+  expect(status).not.toHaveTextContent(REFERENCE_A);
+  for (const event of capture.mock.calls) {
+    expect(JSON.stringify(event)).not.toContain(REFERENCE_A);
+  }
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "server", form: "design_partner" }],
+    ["form_error", { error_type: "network", form: "design_partner" }],
+  ]);
+});
+
+test("design-partner validation enforces precedence for whitespace and oversized fields without showing a reference", async () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(
+    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+  );
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const incident = screen.getByRole("textbox", { name: INCIDENT_FIELD_NAME });
+  const submit = screen.getByRole("button", {
+    name: "Talk about your last incident",
+  });
+
+  const overlongEmail = `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + 1)}.com`;
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(email, { target: { value: overlongEmail } });
+  await user.click(submit);
+  expect(email).toHaveAccessibleDescription(
+    `We use this only to run the design-partner program. Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "invalid_email",
+    form: "design_partner",
+  });
+
+  await user.clear(email);
+  await user.type(email, "name@company.com");
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(framework, {
+    target: { value: "x".repeat(FRAMEWORK_MAX_LENGTH + 1) },
+  });
+  await user.click(submit);
+  expect(framework).toHaveAccessibleDescription(
+    `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "validation",
+    form: "design_partner",
+  });
+
+  await user.clear(framework);
+  await user.type(framework, "Claude Code");
+  await user.type(incident, " \t\n ");
+  await user.click(submit);
+  expect(incident).toHaveAccessibleDescription(
+    "Describe the last agent mistake that cost you time.",
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "empty_incident",
+    form: "design_partner",
+  });
+
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(incident, {
+    target: { value: "x".repeat(INCIDENT_MAX_LENGTH + 1) },
+  });
+  await user.click(submit);
+  expect(incident).toHaveAccessibleDescription(
+    `Use an incident description with ${INCIDENT_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "validation",
+    form: "design_partner",
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("");
+  expect(requestEarlyAccess).not.toHaveBeenCalled();
 });

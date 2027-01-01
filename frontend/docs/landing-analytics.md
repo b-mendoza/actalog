@@ -4,11 +4,11 @@ See the [runtime reference](architecture.md#runtime) for PostHog initialization 
 
 ## Capture rules
 
-The [environment schema](../src/shared/config/env/environment.mod.server.ts) controls token requirements. The [browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) sets capture options. Deployed previews also send analytics. The application has no production-only gate or browser-host check.
+The [environment schema](../src/shared/config/env/environment.mod.server.ts) controls token requirements. The [browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) sets capture options. Deployed previews also send analytics. The application has no production-only gate or browser-host check. Server log export is a separate channel. Production and preview enable it by default; `POSTHOG_SERVER_LOGS=off` disables it without disabling the browser SDK.
 
 ## Events and funnel
 
-The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_submitted` with `form=waitlist`. A form sends `form_submitted` only after the sink stores its row. A save failure sends `form_error` with `error_type` set to `network`, `validation`, or `server`. The design-partner form sends at most one `form_error` per submit.
+The visit-to-waitlist funnel starts with `$pageview` on `/` followed by `form_submitted` with `form=waitlist`. The application reports success after a 2xx sink acknowledgement. It cannot independently establish durable storage. Local validation reports the category for the first failed field. Failed saves report `validation`, `network` or `server`. The design-partner form sends at most one `form_error` per submit.
 
 | Automatic event | When                                                                |
 | --------------- | ------------------------------------------------------------------- |
@@ -43,6 +43,8 @@ The application has no custom sanitizer or cookieless mode. It does not remove q
 The application does not identify visitors. `identified_only` limits person profiles to identified users; it does not disable anonymous events.
 
 Ingestion uses the first-party `/relay` path. [`vercel.json`](../../vercel.json) rewrites it to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites together. A first-party relay does not hide the request IP from the ingestion service.
+
+Server diagnostics use a separate allowlist. The server logs generated request and span IDs, support reference, deployment environment, release, timestamps, fixed operations and messages, outcomes, HTTP statuses, timing, retries, controlled failure and system codes, known field names, next actions, validated exception class and sanitized application file/function/line/column locations. A supported SDK session UUID is recorded as `sessionId` for correlation with analytics. It is optional and untrusted. The application diagnostic projector never records a distinct ID, request or response bodies, email, names, free text, raw headers, visitor IP, full URLs, query strings, raw exceptions or schema issues. Neither analytics ID goes to a dependency. The project token authenticates the direct US ingestion request and is not a log field. A region move must change that ingestion destination alongside the browser hosts. Local traces use the same projection. The framework can log React rendering exceptions separately to sensitive platform logs, outside that projection. Session recording remains off.
 
 ## Owner-only settings
 
