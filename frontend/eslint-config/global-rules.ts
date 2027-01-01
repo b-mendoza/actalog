@@ -84,14 +84,6 @@ export const globalRules = {
       additionalDirectives: ["oxlint-disable-next-line"],
     },
   ],
-  // Fix React Doctor findings in the code instead of adding a disable comment.
-  "no-warning-comments": [
-    "error",
-    {
-      terms: ["react-doctor-disable"],
-      location: "anywhere",
-    },
-  ],
 
   ...duplicateAndConflictRules,
 

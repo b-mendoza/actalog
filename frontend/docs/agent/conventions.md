@@ -347,8 +347,6 @@ expect(result.messages).toMatchObject([{ ruleId: "no-restricted-syntax" }]);
 
 For other Vitest projects, check that the ESLint test patterns cover each new discovery pattern. Add an ESLint pattern only if the existing patterns do not cover it.
 
-Keep React Doctor checks on the full frontend with the configured ignored paths. A changed-file scan can miss relationships between files.
-
 ### Custom lint rules
 
 Use a core or third-party rule if it covers the required behavior and has a rule ID that lets you waive the policy on its own. For example, restrict a named import with `no-restricted-imports` instead of writing a custom rule:

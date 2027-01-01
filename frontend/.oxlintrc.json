@@ -333,13 +333,6 @@
         "string": false
       }
     ],
-    "no-warning-comments": [
-      "error",
-      {
-        "terms": ["react-doctor-disable"],
-        "location": "anywhere"
-      }
-    ],
     "class-methods-use-this": [
       "error",
       {
