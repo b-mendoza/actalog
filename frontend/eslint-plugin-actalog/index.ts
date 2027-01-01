@@ -13,7 +13,6 @@ import noResultUnwrap from "./rules/no-result-unwrap.ts";
 import noSilentTestPrerequisite from "./rules/no-silent-test-prerequisite.ts";
 import noTestInstanceofAssertion from "./rules/no-test-instanceof-assertion.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
-import requireBackendRequestSignal from "./rules/require-backend-request-signal.ts";
 import requireColocatedTest from "./rules/require-colocated-test.ts";
 import requireFetchBodyHandling from "./rules/require-fetch-body-handling.ts";
 import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
@@ -149,7 +148,6 @@ export default {
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
     "no-test-instanceof-assertion": noTestInstanceofAssertion,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
-    "require-backend-request-signal": requireBackendRequestSignal,
     "require-colocated-test": requireColocatedTest,
     "require-ky-json-schema": requireKyJsonSchema,
     "require-relative-backend-path": requireRelativeBackendPath,

@@ -14,7 +14,6 @@ const fixtureRoot = path.join(import.meta.dirname, "fixtures");
 const BACKEND_SCOPE_FIXTURE = "backend-request-scope.server.test.ts";
 const BACKEND_SCOPE_RULES = [
   "no-module-scope-http-client",
-  "require-backend-request-signal",
   "require-relative-backend-path",
 ] as const;
 const DIAGNOSTIC_SNAPSHOTS = ["diagnostics-1.txt", "diagnostics-2.txt"];

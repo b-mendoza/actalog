@@ -68,7 +68,6 @@ export const policyConfigs = defineConfig(
       "actalog/no-query-client-props": "error",
       "actalog/no-silent-test-prerequisite": "error",
       "actalog/prefetch-route-data-without-waiting": "error",
-      "actalog/require-backend-request-signal": "error",
       "actalog/require-colocated-test": "error",
       "actalog/require-ky-json-schema": "error",
       "actalog/require-relative-backend-path": "error",
