@@ -3,6 +3,7 @@ name: actalog-e2e
 x-frontend: &frontend
   environment: &environment
     POSTHOG_PROJECT_TOKEN: phc_test_dummy_token
+    POSTHOG_SERVER_LOGS: "off"
     EARLY_ACCESS_ENDPOINT: https://early-access.invalid/
     CONTACT_URL: https://cal.com/actalog/intro
     PRIVACY_CONTACT_EMAIL: privacy@actalog.test
