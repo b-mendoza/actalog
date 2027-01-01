@@ -12,6 +12,13 @@ const lifecycleHookNamePattern =
 const dynamicImportSelector = (pattern: string) =>
   `ImportExpression[source.value=/${pattern}/], ImportExpression[source.type='TemplateLiteral'][source.expressions.length=0][source.quasis.0.value.cooked=/${pattern}/]`;
 
+const effectImportFormSelector = [
+  "ImportDeclaration[source.value=/^effect\\x2f/]:matches([specifiers.length!=1], [specifiers.0.type!='ImportNamespaceSpecifier'])",
+  "ExportNamedDeclaration[source.value=/^effect\\x2f/]",
+  "ExportAllDeclaration[source.value=/^effect\\x2f/]",
+  "TSImportEqualsDeclaration[moduleReference.type='TSExternalModuleReference'][moduleReference.expression.value=/^(?:effect(?:\\x2f|$)|@effect\\x2f)/]",
+].join(", ");
+
 const baseRestrictedSyntax = [
   {
     selector: "ClassDeclaration, ClassExpression",
@@ -38,9 +45,9 @@ const baseRestrictedSyntax = [
       'A dynamic Effect import hides the module boundary. Use a static namespace import such as `import * as Schema from "effect/Schema"` in the owning module.',
   },
   {
-    selector: dynamicImportSelector(String.raw`^neverthrow(?:\x2f|$)`),
+    selector: effectImportFormSelector,
     message:
-      "Import neverthrow statically in a non-test server module or script. Use async/await in other files.",
+      'Effect modules require namespace imports from their subpaths. Replace this import with `import * as Schema from "effect/Schema"` for schemas or `import * as Effect from "effect/Effect"` for programs. Do not import the package root or re-export its modules.',
   },
   {
     selector:

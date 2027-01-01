@@ -94,6 +94,8 @@ The browser receives the loader result. Send values to the browser only through 
 
 ## Contracts
 
+Use Effect Schema in application code. Import each module as a namespace from its own subpath, such as `import * as Schema from "effect/Schema"`. Browser application code uses only `Schema` directly. React Hook Form uses `effectTsResolver` with the same schemas the server extends for its empty honeypot check. Do not derive analytics categories from validator-specific error codes. Inspect the failed field and the corresponding untrimmed or trimmed value according to that field’s contract.
+
 Derive the wire input from the schema’s `Encoded` type and the checked value from its `Type`. Do not declare an unchecked parallel shape. Preserve significant spaces in untrimmed fields such as the signup email. Trim `framework` and `incident` before checking lengths. Check the honeypot again at the server and construct the stored row explicitly. Tooling may use its existing Zod schemas; application modules do not use Zod.
 
 ## Tests
