@@ -8,7 +8,6 @@ import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
-import zodCompiler from "zod-compiler/vite";
 
 const SOURCE_FINGERPRINT_GLOB = "src/**/*.{ts,tsx,css}";
 const SOURCE_FINGERPRINT_MANIFESTS = [
@@ -83,7 +82,6 @@ export default defineConfig({
   plugins: [
     createServerBoundaryPlugin(),
     devtools(),
-    zodCompiler(),
     tailwindcss(),
     tanstackStart(),
     nitro({ sourcemap: true }),

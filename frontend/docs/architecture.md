@@ -46,8 +46,6 @@ Vitest has three test sets. The shared tooling test list selects the tooling tes
 
 Effect Schema validates application contracts in the browser and on the server. The form resolver and schema dependencies load with the lazy form chunks. Both forms render during hydration; lazy loading does not mean waiting for a visitor to scroll. The client build rejects server-only application modules, HTTP clients and telemetry. Zod remains a tooling dependency.
 
-The `zod-compiler` Vite plugin compiles exported Zod schemas at build time. It runs schema modules during the build to find them. Vitest does not load the plugin, so unit tests run plain Zod. The end-to-end suite runs the compiled build.
-
 Vitest runs tooling and server tests in Node. Client tests run in happy-dom. Playwright drives the production Docker runtime. Its main project checks page behavior and accessibility. Its analytics project stubs `/relay` to inspect events without sending the dummy token to PostHog Cloud.
 
 CI runs lint and Vitest. The separate parity workflow checks rule ownership. Production builds, the incident drill and browser checks are local verification steps. The local suite does not establish live Vercel routing, PostHog ingestion or external storage durability. Transport tests cover both deadlines, retry eligibility and both delay caps.

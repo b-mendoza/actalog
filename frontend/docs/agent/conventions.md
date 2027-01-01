@@ -127,10 +127,6 @@ expect(
 });
 ```
 
-`zod-compiler` compiles exported schemas at build time.
-A compiled schema returns arrays and other pass-through containers by reference, not as copies.
-It also ignores per-call `parse` and `safeParse` parameters, so put error maps on the schema.
-
 For schema checks, use the shared schema itself and assert the actual normalized value or safe failure.
 
 Use MSW at network boundaries in unit tests. Keep request construction and response handling in the test.
