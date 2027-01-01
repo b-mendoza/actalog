@@ -224,9 +224,6 @@ importers:
       effect:
         specifier: 4.2.3
         version: 4.2.3
-      ky:
-        specifier: 2.3.0
-        version: 2.3.0
       posthog-js:
         specifier: 1.467.15
         version: 1.467.15(@types/react@19.3.4)(react@19.3.1)
@@ -4208,10 +4205,6 @@ packages:
     resolution: {integrity: sha512-go++yOJs8hIFiCAz/XqazSyreUFOhv/daDOVhSqv6eL3P0ZI6iSHqRq7NneMVmuflP3HnZoOlCGoR++1ZzE9qw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
-
-  ky@2.3.0:
-    resolution: {integrity: sha512-xHHet508jUmMN2J7v50YZLirF6+exNSm9EfBWZ3mDyO3bEhV6c77AWKws51SX7VIElm8UHU5TvDZCQ3mTnScIw==}
-    engines: {node: '>=22'}
 
   language-subtag-registry@0.3.23:
     resolution: {integrity: sha512-0K65Lea881pHotoGEa5gDlMxt3pctLi2RplBb7Ezh4rRdLEOtgi7n4EwK9lamnUCkKBqaeKRVebTq6BAxSkpXQ==}
@@ -8484,8 +8477,6 @@ snapshots:
       strip-json-comments: 5.0.3
       unbash: 6.0.6
       yaml: 2.9.1
-
-  ky@2.3.0: {}
 
   language-subtag-registry@0.3.23: {}
 
