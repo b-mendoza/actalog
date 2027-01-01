@@ -1,7 +1,7 @@
 {
   "skills": {
     "api-security-best-practices": {
-      "commit": "f63ddc692c552a5acb52b5cc8eb73fb62e9ff36d",
+      "commit": "9c9e6c6f71b93eefaba62c8357ffaca23d83c720",
       "computedHash": "5c256257870100f06e6e9f43eaa8990c1ab5b46c7cd117e0cbbe6a8dba87f41f",
       "skillPath": "skills/api-security-best-practices/SKILL.md",
       "source": "sickn33/agentic-awesome-skills",
