@@ -158,7 +158,7 @@ const generatedBlocks = [
 const getEnabledRules = (rules: Record<string, unknown>) =>
   Object.entries(rules)
     .filter(([, value]) => {
-      const severity: unknown = Array.isArray(value) ? value[0] : value;
+      const severity = Array.isArray(value) ? value[0] : value;
       return enabledSeverities.has(severity);
     })
     .map(([rule]) => rule);

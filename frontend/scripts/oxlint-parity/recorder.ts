@@ -27,7 +27,7 @@ const parseWorkerOutput = (
       `Capture worker exited with code ${String(code)}: ${detail}`,
     );
   }
-  const parsedJson: unknown = JSON.parse(stdout);
+  const parsedJson = JSON.parse(stdout);
   return capturedCasesSchema.parse(parsedJson);
 };
 
