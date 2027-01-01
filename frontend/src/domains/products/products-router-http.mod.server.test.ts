@@ -2,10 +2,14 @@ import { http as mswHttp, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
+import { BACKEND_HEALTH_CHECK_FAILURE_MESSAGE } from "#/domains/products/products-router.mod.server";
 import {
   B3_SENTINEL,
+  BACKEND_HOST_DETAIL,
+  BACKEND_PATH_DETAIL,
   COOKIE_SENTINEL,
   createTrpcApiTestRouter,
+  decodeTrpcErrorPayload,
   decodeTrpcSuccessPayload,
   DISTINCT_ID_SENTINEL,
   EXPECTED_ABSENT_HEADERS,
@@ -13,12 +17,16 @@ import {
   filterRequestCompleted,
   FIRST_RECORD_INDEX,
   HEALTH_ENDPOINT_URL,
+  HTTP_NOT_FOUND_STATUS_CODE,
   INCOMING_SENSITIVE_HEADERS,
   REACHABLE_HEALTH_BODY,
   readForbiddenHeaders,
+  SERVICE_UNAVAILABLE_RESPONSE_INIT,
   SINGLE_CALL_COUNT,
   TRACEPARENT_SENTINEL,
   TRPC_HEALTH_URL,
+  TRPC_UNKNOWN_PROCEDURE_URL,
+  UNEXPECTED_STATUS_SENTINEL,
 } from "#/domains/products/products-router-test-helpers.mod.server";
 import {
   BASE_ORIGIN,
@@ -26,17 +34,29 @@ import {
   stubEnvironment,
 } from "#/server-test-helpers.mod.server";
 import {
+  BAD_GATEWAY_STATUS_CODE,
+  METHOD_NOT_ALLOWED_STATUS_CODE,
+  OK_STATUS_CODE,
+} from "#/shared/constants/http/status-codes/status-codes.mod";
+import {
   captureStdout,
+  DEVELOPMENT_RAW_ENV,
   flushMicrotasks,
   parseDiagnosticLines,
   REQUEST_ID_HEADER,
   REQUEST_ID_HEX_PATTERN,
+  SERVICE_UNAVAILABLE_STATUS_CODE,
   SESSION_A,
   TEST_RAW_ENV,
 } from "#/shared/libs/effect/request-runtime-test-helpers.mod.server";
 
 const TRPC_BATCH_HEALTH_URL = `${BASE_ORIGIN}/api/trpc/products.getMessage,products.getMessage?batch=1`;
 const BATCH_CALL_COUNT = 2;
+const JSON_POST_HEADERS = {
+  "content-type": "application/json",
+  origin: BASE_ORIGIN,
+} as const;
+const EMPTY_JSON_BODY = "{}";
 
 const server = setupServer();
 const harness = createServerEntryHarness();
@@ -75,6 +95,7 @@ test("HTTP GET /api/trpc/products.getMessage returns reachable health, sets X-Re
   );
   await flushMicrotasks();
 
+  expect(response.status).toBe(OK_STATUS_CODE);
   const requestId = response.headers.get(REQUEST_ID_HEADER);
   expect.assert(requestId != null);
   expect(requestId).toMatch(REQUEST_ID_HEX_PATTERN);
@@ -94,8 +115,153 @@ test("HTTP GET /api/trpc/products.getMessage returns reachable health, sets X-Re
     outcome: "ok",
     request_id: requestId,
     sessionId: SESSION_A,
+    status: OK_STATUS_CODE,
   });
 });
+
+test.each([
+  ["test environment", TEST_RAW_ENV],
+  ["development environment", DEVELOPMENT_RAW_ENV],
+] as const)(
+  "HTTP backend outage in %s returns safe BAD_GATEWAY without stack, cause or path detail and logs one BACKEND_STATUS failure with no UNEXPECTED_DEFECT",
+  async (_label, rawEnvironment) => {
+    stubEnvironment(rawEnvironment);
+    const stdoutLines = captureStdout();
+    server.use(
+      mswHttp.get(
+        HEALTH_ENDPOINT_URL,
+        () => new HttpResponse(null, SERVICE_UNAVAILABLE_RESPONSE_INIT),
+      ),
+    );
+
+    const response = await harness.fetchWithRouter(
+      new Request(TRPC_HEALTH_URL),
+      createTrpcApiTestRouter,
+    );
+    await flushMicrotasks();
+
+    expect(response.status).toBe(BAD_GATEWAY_STATUS_CODE);
+    const bodyText = await response.text();
+    expect(bodyText).not.toContain("stack");
+    expect(bodyText).not.toContain("cause");
+    expect(bodyText).not.toContain(BACKEND_HOST_DETAIL);
+    expect(bodyText).not.toContain(BACKEND_PATH_DETAIL);
+    expect(bodyText).not.toContain("products-router.mod.server.ts");
+
+    const errorPayload = decodeTrpcErrorPayload(bodyText);
+    expect(errorPayload.message).toBe(BACKEND_HEALTH_CHECK_FAILURE_MESSAGE);
+    expect(errorPayload.data).toStrictEqual({
+      code: "BAD_GATEWAY",
+      httpStatus: BAD_GATEWAY_STATUS_CODE,
+      path: "products.getMessage",
+    });
+
+    const records = parseDiagnosticLines(stdoutLines);
+    expect(filterOperationCompleted(records, "defect")).toStrictEqual([]);
+    const failureRecords = filterOperationCompleted(records, "failure");
+    expect(failureRecords).toHaveLength(SINGLE_CALL_COUNT);
+    expect(failureRecords[FIRST_RECORD_INDEX]).toMatchObject({
+      code: "BACKEND_STATUS",
+      dependency_status: SERVICE_UNAVAILABLE_STATUS_CODE,
+      operation: "products.getMessage",
+      outcome: "failure",
+    });
+  },
+);
+
+test("HTTP schema mismatch in development returns safe BAD_GATEWAY without stack, schema value or backend path detail and logs one BACKEND_SCHEMA failure", async () => {
+  stubEnvironment(DEVELOPMENT_RAW_ENV);
+  const stdoutLines = captureStdout();
+  server.use(
+    mswHttp.get(HEALTH_ENDPOINT_URL, () =>
+      HttpResponse.json({ status: UNEXPECTED_STATUS_SENTINEL }),
+    ),
+  );
+
+  const response = await harness.fetchWithRouter(
+    new Request(TRPC_HEALTH_URL),
+    createTrpcApiTestRouter,
+  );
+  await flushMicrotasks();
+
+  expect(response.status).toBe(BAD_GATEWAY_STATUS_CODE);
+  const bodyText = await response.text();
+  expect(bodyText).not.toContain(UNEXPECTED_STATUS_SENTINEL);
+  expect(bodyText).not.toContain("stack");
+  expect(bodyText).not.toContain(BACKEND_HOST_DETAIL);
+  expect(bodyText).not.toContain(BACKEND_PATH_DETAIL);
+  expect(decodeTrpcErrorPayload(bodyText)).toStrictEqual({
+    data: {
+      code: "BAD_GATEWAY",
+      httpStatus: BAD_GATEWAY_STATUS_CODE,
+      path: "products.getMessage",
+    },
+    message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+  });
+
+  const records = parseDiagnosticLines(stdoutLines);
+  expect(filterOperationCompleted(records, "defect")).toStrictEqual([]);
+  const failureRecords = filterOperationCompleted(records, "failure");
+  expect(failureRecords).toHaveLength(SINGLE_CALL_COUNT);
+  expect(failureRecords[FIRST_RECORD_INDEX]).toMatchObject({
+    code: "BACKEND_SCHEMA",
+    operation: "products.getMessage",
+    outcome: "failure",
+  });
+});
+
+test.each([
+  {
+    expectedCode: "NOT_FOUND",
+    expectedStatus: HTTP_NOT_FOUND_STATUS_CODE,
+    label: "GET unknown procedure",
+    method: "GET" as const,
+    url: TRPC_UNKNOWN_PROCEDURE_URL,
+  },
+  {
+    expectedCode: "METHOD_NOT_SUPPORTED",
+    expectedStatus: METHOD_NOT_ALLOWED_STATUS_CODE,
+    label: "POST to query procedure",
+    method: "POST" as const,
+    url: TRPC_HEALTH_URL,
+  },
+])(
+  "HTTP ordinary client error ($label) strips stack in development and logs zero UNEXPECTED_DEFECT records",
+  async ({ expectedCode, expectedStatus, method, url }) => {
+    stubEnvironment(DEVELOPMENT_RAW_ENV);
+    const stdoutLines = captureStdout();
+    const request = new Request(
+      url,
+      method === "POST"
+        ? {
+            body: EMPTY_JSON_BODY,
+            headers: JSON_POST_HEADERS,
+            method,
+          }
+        : { method },
+    );
+
+    const response = await harness.fetchWithRouter(
+      request,
+      createTrpcApiTestRouter,
+    );
+    await flushMicrotasks();
+
+    expect(response.status).toBe(expectedStatus);
+    const bodyText = await response.text();
+    expect(bodyText).not.toContain("stack");
+    const errorPayload = decodeTrpcErrorPayload(bodyText);
+    expect(errorPayload.data["code"]).toBe(expectedCode);
+    expect("stack" in errorPayload.data).toBe(false);
+
+    const records = parseDiagnosticLines(stdoutLines);
+    expect(filterOperationCompleted(records, "defect")).toStrictEqual([]);
+    expect(filterRequestCompleted(records)[FIRST_RECORD_INDEX]).toMatchObject({
+      outcome: "ok",
+      status: expectedStatus,
+    });
+  },
+);
 
 test.each([
   {

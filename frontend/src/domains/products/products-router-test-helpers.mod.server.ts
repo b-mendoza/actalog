@@ -27,6 +27,9 @@ import {
 
 export const HEALTH_ENDPOINT_URL = "https://backend.invalid/api/health";
 export const TRPC_HEALTH_URL = `${BASE_ORIGIN}/api/trpc/products.getMessage`;
+export const TRPC_UNKNOWN_PROCEDURE_URL = `${BASE_ORIGIN}/api/trpc/products.unknown`;
+export const BACKEND_HOST_DETAIL = "backend.invalid";
+export const BACKEND_PATH_DETAIL = "/api/health";
 
 export const DISTINCT_ID_SENTINEL = "visitor_distinct_synthetic_id";
 export const COOKIE_SENTINEL = "session_secret=synthetic_cookie_value";
@@ -61,6 +64,7 @@ export const INVALID_JSON_SENTINEL = "{SENTINEL_RAW_INVALID_JSON";
 export const SERVICE_UNAVAILABLE_RESPONSE_INIT = {
   status: SERVICE_UNAVAILABLE_STATUS_CODE,
 } as const;
+export const HTTP_NOT_FOUND_STATUS_CODE = 404;
 export const FIRST_RECORD_INDEX = 0;
 export const SINGLE_CALL_COUNT = 1;
 export const RETRIED_CALL_COUNT = 2;
@@ -101,6 +105,24 @@ export function decodeTrpcSuccessPayload(bodyText: string): unknown {
   const { result } = parsed;
   expect.assert(isRecord(result) && typeof result["data"] === "string");
   return parse(result["data"]);
+}
+
+export function decodeTrpcErrorPayload(bodyText: string): {
+  readonly data: Record<string, unknown>;
+  readonly message: string;
+} {
+  const parsed: unknown = JSON.parse(bodyText);
+  expect.assert(isRecord(parsed) && typeof parsed["error"] === "string");
+  const decoded: unknown = parse(parsed["error"]);
+  expect.assert(
+    isRecord(decoded) &&
+      typeof decoded["message"] === "string" &&
+      isRecord(decoded["data"]),
+  );
+  return {
+    data: Object.fromEntries(Object.entries(decoded["data"])),
+    message: decoded["message"],
+  };
 }
 
 export async function runWithRequestRuntime<Result>(
