@@ -1,7 +1,10 @@
 {
   "mcpServers": {
     "chrome-devtools-mcp": {
-      "args": ["-y", "chrome-devtools-mcp@latest"],
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ],
       "command": "npx",
       "disabled": false
     }
