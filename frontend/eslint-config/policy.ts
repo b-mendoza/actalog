@@ -18,6 +18,7 @@ import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import regexp from "eslint-plugin-regexp";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
+import solid from "eslint-plugin-solid/configs/v2-strict";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import eslintPluginZod from "eslint-plugin-zod";
@@ -71,6 +72,14 @@ export const policyConfigs = defineConfig(
       "actalog/require-relative-backend-path": "error",
       "actalog/require-strict-msw-server": "error",
       "actalog/use-shared-render-helper": "error",
+    },
+  },
+  {
+    ...solid,
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    languageOptions: {
+      ...solid.languageOptions,
+      sourceType: "module",
     },
   },
   {

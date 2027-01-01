@@ -86,6 +86,18 @@ const activationCases = [
     },
   ],
   [
+    "TSX source enforces Solid 2 two-argument createEffect",
+    {
+      filePath: "src/router.tsx",
+      code: [
+        'import { createEffect } from "solid-js";',
+        "createEffect(() => run());",
+        "createEffect(() => source(), (value) => run(value));",
+      ].join("\n"),
+      expected: [{ ruleId: "solid/no-single-arg-create-effect", line: 2 }],
+    },
+  ],
+  [
     "script tests reject skip and only options but allow ordinary tests",
     {
       filePath: "scripts/oxlint-parity/oxlint-runner.test.ts",

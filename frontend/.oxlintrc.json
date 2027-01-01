@@ -669,6 +669,12 @@
       }
     },
     {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "no-unassigned-vars": "off"
+      }
+    },
+    {
       "files": ["src/**/*.tsx"],
       "rules": {
         "jsx-a11y/anchor-ambiguous-text": "error",
