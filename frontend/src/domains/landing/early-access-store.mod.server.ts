@@ -1,6 +1,6 @@
 import { ResultAsync } from "neverthrow";
 
-import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
+import type { EarlyAccessServerResult } from "#/domains/landing/early-access.mod";
 import { earlyAccessInputSchema } from "#/domains/landing/early-access-form.mod";
 
 export const STORE_TIMEOUT_MS = 5000;
@@ -8,22 +8,25 @@ export const STORE_TIMEOUT_MS = 5000;
 const INVALID_RESULT = {
   reason: "invalid",
   stored: false,
-} satisfies EarlyAccessResult;
+} satisfies EarlyAccessServerResult;
+
 const NETWORK_RESULT = {
   reason: "network",
   stored: false,
-} satisfies EarlyAccessResult;
-const STORED_RESULT = { stored: true } satisfies EarlyAccessResult;
+} satisfies EarlyAccessServerResult;
+
 const SERVER_RESULT = {
   reason: "server",
   stored: false,
-} satisfies EarlyAccessResult;
+} satisfies EarlyAccessServerResult;
+
+const STORED_RESULT = { stored: true } satisfies EarlyAccessServerResult;
 const JSON_REQUEST_HEADERS = { "content-type": "application/json" };
 
 export async function saveEarlyAccess(
   data: unknown,
   endpoint: string,
-): Promise<EarlyAccessResult> {
+): Promise<EarlyAccessServerResult> {
   const parsed = earlyAccessInputSchema.safeParse(data);
   if (!parsed.success) {
     return INVALID_RESULT;
