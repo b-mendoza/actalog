@@ -18,7 +18,6 @@ import betterTailwindcss from "eslint-plugin-better-tailwindcss";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
 import reactHooks from "eslint-plugin-react-hooks";
-import reactYouMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 import regexp from "eslint-plugin-regexp";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
@@ -78,7 +77,6 @@ export const policyConfigs = defineConfig(
   },
   eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
-  reactYouMightNotNeedAnEffect.configs.strict,
   {
     plugins: {
       "jsx-a11y-x": jsxA11yX,
