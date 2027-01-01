@@ -51,12 +51,7 @@ Fix failed-check causes. Keep exceptions at the narrowest supported scope and st
 
 Define and validate environment values once in the service schema. Read raw values only at the service entry boundary. Do not add later checks, defaults or fallbacks. Tests may set values to exercise the schema.
 
-Read validated values and dependencies through request-scoped application bindings or pass them as parameters. Do not store dependencies in mutable module-level state.
-
-```ts
-const { environment, httpClient } = getAppBindings();
-const { SITE_URL: siteUrl } = environment;
-```
+Read validated values and dependencies through request-scoped application services or explicit parameters. The frontend provides its validated environment, HTTP client and diagnostics through an Effect layer for each request. Read those services inside the program, not at module load. Never store request dependencies in mutable module-level state.
 
 Pass the validated port from `config.Health` to the server:
 

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { getSiteOrigin } from "#/domains/landing/landing-page-data.mod.server";
 import { buildSitemapXml } from "#/domains/landing/site-metadata.mod";
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 const SITEMAP_RESPONSE_INIT = {
   headers: {
@@ -12,9 +12,9 @@ const SITEMAP_RESPONSE_INIT = {
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
-      GET() {
+      async GET({ context }) {
         return new Response(
-          buildSitemapXml(getAppBindings().environment.SITE_URL),
+          buildSitemapXml(await getSiteOrigin(context.runtime)),
           SITEMAP_RESPONSE_INIT,
         );
       },

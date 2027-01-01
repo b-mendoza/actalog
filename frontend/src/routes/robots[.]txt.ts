@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { getSiteOrigin } from "#/domains/landing/landing-page-data.mod.server";
 import { buildRobotsTxt } from "#/domains/landing/site-metadata.mod";
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 const ROBOTS_RESPONSE_INIT = {
   headers: {
@@ -12,9 +12,9 @@ const ROBOTS_RESPONSE_INIT = {
 export const Route = createFileRoute("/robots.txt")({
   server: {
     handlers: {
-      GET() {
+      async GET({ context }) {
         return new Response(
-          buildRobotsTxt(getAppBindings().environment.SITE_URL),
+          buildRobotsTxt(await getSiteOrigin(context.runtime)),
           ROBOTS_RESPONSE_INIT,
         );
       },

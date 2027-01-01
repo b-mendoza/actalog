@@ -4,7 +4,7 @@ See the [runtime reference](architecture.md#runtime) for PostHog initialization 
 
 ## Capture rules
 
-The [environment schema](../src/shared/config/env/environment.mod.server.ts) controls token requirements. The [browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) sets capture options. Deployed previews also send analytics. The application has no production-only gate or browser-host check.
+The [environment schema](../src/shared/config/env/environment.mod.server.ts) controls token requirements. The [browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) sets capture options. Deployed previews also send analytics. The application has no production-only gate or browser-host check. Server log export is a separate channel. Production and preview enable it by default; `POSTHOG_SERVER_LOGS=off` disables it without disabling the browser SDK.
 
 ## Events and funnel
 

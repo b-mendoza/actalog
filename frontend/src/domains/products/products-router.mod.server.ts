@@ -1,47 +1,34 @@
 import { TRPCError } from "@trpc/server";
-import { ResultAsync } from "neverthrow";
-import * as z from "zod";
+import * as Schema from "effect/Schema";
 
+import { getHealth } from "#/shared/libs/http/http-client.mod.server";
 import {
   createTRPCRouter,
   publicProcedure,
 } from "#/shared/libs/trpc/utils/initializer/initializer.mod.server";
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 export const BACKEND_HEALTH_CHECK_FAILURE_MESSAGE =
   "The backend health check failed. Try again later.";
 
-const messageResponseSchema = z.object({
-  status: z.literal("reachable", {
-    error:
-      'The backend health response status value must be "reachable". Return a JSON object whose status field is exactly "reachable".',
-  }),
+const messageResponseSchema = Schema.Struct({
+  status: Schema.Literal("reachable"),
 });
 
-export type MessageResponse = z.output<typeof messageResponseSchema>;
+export type MessageResponse = typeof messageResponseSchema.Type;
+
+function createBadGatewayError(cause: unknown): TRPCError {
+  return new TRPCError({
+    cause,
+    code: "BAD_GATEWAY",
+    message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
+  });
+}
 
 export const productsRouter = createTRPCRouter({
-  getMessage: publicProcedure.query(async ({ signal }) => {
-    const { httpClient } = getAppBindings();
-
-    const backendHealthStatusResult = await ResultAsync.fromPromise(
-      httpClient
-        .get("/api/health", {
-          signal: signal ?? null,
-        })
-        .json(messageResponseSchema),
-      (cause: unknown) =>
-        new TRPCError({
-          cause,
-          code: "BAD_GATEWAY",
-          message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
-        }),
-    );
-
-    if (backendHealthStatusResult.isErr()) {
-      throw backendHealthStatusResult.error;
-    }
-
-    return backendHealthStatusResult.value;
-  }),
+  getMessage: publicProcedure.query(async ({ ctx, signal }) =>
+    ctx.runtime.run("products.getMessage", getHealth(messageResponseSchema), {
+      signal,
+      toRejection: createBadGatewayError,
+    }),
+  ),
 });

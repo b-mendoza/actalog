@@ -88,8 +88,8 @@ const PRODUCTION_HEAD = {
   meta: ROOT_META,
 };
 
-const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(() =>
-  getPostHogBrowserConfig(),
+const loadPostHogBrowserConfig = createServerFn({ method: "GET" }).handler(
+  async ({ context }) => getPostHogBrowserConfig(context.runtime),
 );
 
 export const Route = createRootRouteWithContext<RouterContext>()({

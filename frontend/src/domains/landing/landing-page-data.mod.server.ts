@@ -1,17 +1,24 @@
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import * as Effect from "effect/Effect";
 
-export type LandingPageData = ReturnType<typeof getLandingPageData>;
+import { EnvironmentService } from "#/shared/config/env/environment.mod.server";
+import type { RequestRuntime } from "#/shared/libs/effect/request-runtime.mod.server";
 
-export function getLandingPageData() {
-  const { environment } = getAppBindings();
-  const {
-    CONTACT_URL: contactUrl,
-    PRIVACY_CONTACT_EMAIL: privacyContactEmail,
-    SITE_URL: siteUrl,
-  } = environment;
-  return {
-    contactUrl,
-    privacyContactEmail,
-    siteUrl,
-  };
+export async function getLandingPageData(runtime: RequestRuntime) {
+  return runtime.run(
+    "landing.data",
+    Effect.map(EnvironmentService, (environment) => ({
+      contactUrl: environment.CONTACT_URL,
+      privacyContactEmail: environment.PRIVACY_CONTACT_EMAIL,
+      siteUrl: environment.SITE_URL,
+    })),
+  );
+}
+
+export type LandingPageData = Awaited<ReturnType<typeof getLandingPageData>>;
+
+export async function getSiteOrigin(runtime: RequestRuntime) {
+  return runtime.run(
+    "site.origin",
+    Effect.map(EnvironmentService, (environment) => environment.SITE_URL),
+  );
 }

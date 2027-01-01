@@ -29,7 +29,8 @@ afterEach(() => {
 });
 
 const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
+const INVALID_EMAIL_DESCRIPTION =
+  "Work email is fine. That email looks off. Check it and try again. Example: name@company.com";
 const SAVE_ERROR =
   "We could not save that. Try again, or reach us on X or LinkedIn.";
 const REFERENCE_A = "40e67ac7ecdc8cd4";
@@ -325,4 +326,46 @@ test("waitlist displays server reference, clears it on retry, omits it offline, 
     ["form_error", { error_type: "server", form: "waitlist" }],
     ["form_error", { error_type: "network", form: "waitlist" }],
   ]);
+});
+
+test("waitlist prioritizes email over framework and reports invalid_email for overlong email without a reference", async () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+  );
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const framework = screen.getByRole("combobox", {
+    name: "Which agent or framework do you use? (optional)",
+  });
+  const submit = screen.getByRole("button", {
+    name: "Tell me when it is ready",
+  });
+
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(framework, {
+    target: { value: "x".repeat(FRAMEWORK_MAX_LENGTH + 1) },
+  });
+  await user.click(submit);
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "empty_email",
+    form: "waitlist",
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("");
+
+  const overlongEmail = `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + 1)}.com`;
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(email, { target: { value: overlongEmail } });
+  await user.click(submit);
+  expect(email).toHaveFocus();
+  expect(email).toHaveAccessibleDescription(
+    `Work email is fine. Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "invalid_email",
+    form: "waitlist",
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("");
+  expect(requestEarlyAccess).not.toHaveBeenCalled();
 });

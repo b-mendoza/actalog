@@ -23,7 +23,9 @@ vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
 });
 
 test("the root starts browser analytics with the loaded configuration", () => {
-  const config: NonNullable<ReturnType<typeof getPostHogBrowserConfig>> = {
+  const config: NonNullable<
+    Awaited<ReturnType<typeof getPostHogBrowserConfig>>
+  > = {
     apiKey: "phc_test_public_token",
     options: {
       defaults: "2026-08-30",

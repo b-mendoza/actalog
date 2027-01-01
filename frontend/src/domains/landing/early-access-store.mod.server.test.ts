@@ -9,12 +9,29 @@ import {
   INCIDENT_MAX_LENGTH,
 } from "#/domains/landing/early-access-form.mod";
 import {
-  saveEarlyAccess,
-  STORE_TIMEOUT_MS,
-} from "#/domains/landing/early-access-store.mod.server";
+  ABORT_LISTENER_OPTIONS,
+  createConnectionRefusedError,
+  createIncomingRequest,
+  DESIGN_PARTNER_INPUT,
+  DISTINCT_ID_HEADER,
+  DISTINCT_ID_SENTINEL,
+  EARLY_ACCESS_ENDPOINT,
+  EARLY_ACCESS_TIMEOUT_MS,
+  HTTP_FORBIDDEN_STATUS_CODE,
+  ONE_MILLISECOND_MS,
+  runStoreWithRuntime,
+  WAITLIST_INPUT,
+} from "#/domains/landing/early-access-store-test-helpers.mod.server";
+import { NO_CONTENT_STATUS_CODE } from "#/shared/constants/http/status-codes/status-codes.mod";
+import {
+  SAFE_ERROR_MESSAGE,
+  SERVICE_UNAVAILABLE_STATUS_CODE,
+  SESSION_A,
+  SESSION_ID_HEADER,
+} from "#/shared/libs/effect/request-runtime-test-helpers.mod.server";
 
-const EXPECTED_STORE_TIMEOUT_MS = 5000;
-const HTTP_UNAVAILABLE = 503;
+const BLANK_SPACE_COUNT = 3;
+const BLANK_SPACES = " ".repeat(BLANK_SPACE_COUNT);
 
 const server = setupServer();
 
@@ -22,218 +39,444 @@ beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  server.resetHandlers();
+});
+
 afterAll(() => {
   server.close();
 });
 
-afterEach(() => {
-  server.resetHandlers();
+test("transport failure returns network, sends one POST, logs EARLY_ACCESS_TRANSPORT without visitor data", async () => {
+  const onPost = vi.fn(() => HttpResponse.error());
+  server.use(http.post(EARLY_ACCESS_ENDPOINT, onPost));
+
+  const { completed, outcome, reference, stdoutText } =
+    await runStoreWithRuntime(WAITLIST_INPUT);
+
+  expect(outcome).toStrictEqual({
+    status: "fulfilled",
+    value: { reason: "network", stored: false },
+  });
+  expect(onPost).toHaveBeenCalledOnce();
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    code: "EARLY_ACCESS_TRANSPORT",
+    level: "ERROR",
+    operation: "early_access.store",
+    outcome: "failure",
+    reference,
+  });
+  expect(stdoutText).not.toContain(WAITLIST_INPUT.email);
+  expect(stdoutText).not.toContain(WAITLIST_INPUT.framework);
 });
 
-test("a network failure from the list sink is a network reason", async () => {
-  server.use(
-    http.post("https://lists.invalid/early-access", () => HttpResponse.error()),
-  );
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    companyWebsite: "",
-  };
+test("connection refusal returns network, sends one POST, and logs ECONNREFUSED transport record", async () => {
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockRejectedValue(createConnectionRefusedError());
+  vi.stubGlobal("fetch", fetchMock);
 
-  await expect(
-    saveEarlyAccess(input, "https://lists.invalid/early-access"),
-  ).resolves.toStrictEqual({ reason: "network", stored: false });
+  const { completed, outcome, reference, stdoutText } =
+    await runStoreWithRuntime(DESIGN_PARTNER_INPUT);
+
+  expect(outcome).toStrictEqual({
+    status: "fulfilled",
+    value: { reason: "network", stored: false },
+  });
+  expect(fetchMock).toHaveBeenCalledOnce();
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    cause_kind: "connection_refused",
+    code: "EARLY_ACCESS_TRANSPORT",
+    level: "ERROR",
+    operation: "early_access.store",
+    outcome: "failure",
+    reference,
+    system_code: "ECONNREFUSED",
+  });
+  expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.email);
+  expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.framework);
+  expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.incident);
 });
 
-test("saveEarlyAccess allows an empty waitlist framework and excludes private fields", async () => {
-  const bodies: unknown[] = [];
+test("waitlist 204 normalizes row, strips sentinels, isolates analytics IDs from sink and distinct ID from logs", async () => {
+  const captured: unknown[] = [];
   server.use(
-    http.post("https://lists.invalid/early-access", async ({ request }) => {
-      bodies.push(await request.json());
-      expect(request.headers.get("content-type")).toBe("application/json");
-      return new HttpResponse(null, { status: 204 });
+    http.post(EARLY_ACCESS_ENDPOINT, async ({ request }) => {
+      const body = await request.json();
+      captured.push({
+        body,
+        contentType: request.headers.get("content-type"),
+        distinctHeader: request.headers.get(DISTINCT_ID_HEADER),
+        sessionHeader: request.headers.get(SESSION_ID_HEADER),
+      });
+      return new HttpResponse(null, { status: NO_CONTENT_STATUS_CODE });
     }),
   );
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: " \n\t ",
-    companyWebsite: " \n\t ",
-  };
+  const request = createIncomingRequest({
+    [DISTINCT_ID_HEADER]: DISTINCT_ID_SENTINEL,
+    [SESSION_ID_HEADER]: SESSION_A,
+  });
 
-  await expect(
-    saveEarlyAccess(
+  const { completed, outcome, reference, stdoutText } =
+    await runStoreWithRuntime(
       {
-        ...input,
+        companyWebsite: " \n\t ",
+        email: WAITLIST_INPUT.email,
+        extraSentinel: "extra_field_must_not_reach_sink",
+        form: "waitlist",
+        framework: " \n\t ",
         incident: "An incident must not be stored for the waitlist.",
       },
-      "https://lists.invalid/early-access",
-    ),
-  ).resolves.toStrictEqual({ stored: true });
-  expect(bodies).toStrictEqual([
+      request,
+    );
+
+  expect(outcome).toStrictEqual({
+    status: "fulfilled",
+    value: { stored: true },
+  });
+  expect(captured).toStrictEqual([
     {
-      email: "name@company.com",
-      form: "waitlist",
-      framework: "",
-      incident: "",
+      body: {
+        email: WAITLIST_INPUT.email,
+        form: "waitlist",
+        framework: "",
+        incident: "",
+      },
+      contentType: "application/json",
+      distinctHeader: null,
+      sessionHeader: null,
     },
   ]);
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    level: "INFO",
+    operation: "early_access.store",
+    outcome: "ok",
+    reference,
+    sessionId: SESSION_A,
+  });
+  expect(stdoutText).not.toContain(WAITLIST_INPUT.email);
+  expect(stdoutText).not.toContain(DISTINCT_ID_SENTINEL);
+  expect(stdoutText).not.toContain("extra_field_must_not_reach_sink");
 });
 
-test("saveEarlyAccess sends trimmed design-partner values at the allowed limits", async () => {
+test("design-partner 200 sends trimmed values at exact allowed limits without logging visitor text", async () => {
   const bodies: unknown[] = [];
   server.use(
-    http.post("https://lists.invalid/early-access", async ({ request }) => {
+    http.post(EARLY_ACCESS_ENDPOINT, async ({ request }) => {
       bodies.push(await request.json());
       return HttpResponse.json({ ok: true });
     }),
   );
   const email = `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length)}.com`;
-  const framework = "x".repeat(FRAMEWORK_MAX_LENGTH);
-  const incident = "x".repeat(INCIDENT_MAX_LENGTH);
+  const framework = "f".repeat(FRAMEWORK_MAX_LENGTH);
+  const incident = "i".repeat(INCIDENT_MAX_LENGTH);
   const input: EarlyAccessInput = {
+    companyWebsite: " \n\t ",
     email,
     form: "design_partner",
     framework: ` ${framework} `,
-    companyWebsite: " \n\t ",
     incident: ` ${incident} `,
   };
 
-  await expect(
-    saveEarlyAccess(input, "https://lists.invalid/early-access"),
-  ).resolves.toStrictEqual({ stored: true });
+  const { completed, outcome, stdoutText } = await runStoreWithRuntime(input);
+
+  expect(outcome).toStrictEqual({
+    status: "fulfilled",
+    value: { stored: true },
+  });
   expect(bodies).toStrictEqual([
     { email, form: "design_partner", framework, incident },
   ]);
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    operation: "early_access.store",
+    outcome: "ok",
+  });
+  expect(stdoutText).not.toContain(email);
+  expect(stdoutText).not.toContain(framework);
+  expect(stdoutText).not.toContain(incident);
 });
 
-test.each<readonly [string, EarlyAccessInput]>([
-  [
-    "saveEarlyAccess rejects a filled waitlist honeypot without sending a request",
-    {
-      email: "name@company.com",
-      form: "waitlist",
-      framework: "",
-      companyWebsite: "https://spam.invalid",
+const INVALID_CASES = [
+  {
+    causeKind: "honeypot",
+    field: "companyWebsite",
+    input: {
+      ...WAITLIST_INPUT,
+      companyWebsite: "https://spam-waitlist.invalid",
     },
-  ],
-  [
-    "saveEarlyAccess rejects a filled design_partner honeypot without sending a request",
-    {
-      email: "name@company.com",
-      form: "design_partner",
-      framework: "Claude Code",
-      companyWebsite: "https://spam.invalid",
-      incident: "A table was dropped.",
+    label: "filled waitlist honeypot",
+  },
+  {
+    causeKind: "honeypot",
+    field: "companyWebsite",
+    input: {
+      ...DESIGN_PARTNER_INPUT,
+      companyWebsite: "https://spam-partner.invalid",
     },
-  ],
-  [
-    "saveEarlyAccess does not trim an invalid padded email into an accepted address",
-    {
-      email: " name@company.com",
-      form: "waitlist",
-      framework: "",
-      companyWebsite: "",
+    label: "filled design_partner honeypot",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "email",
+    input: {
+      ...WAITLIST_INPUT,
+      email: " name@company.invalid",
     },
-  ],
-  [
-    "rejects email one character over its limit without a POST",
-    {
+    label: "padded email is not trimmed",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "email",
+    input: {
+      ...WAITLIST_INPUT,
       email: `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + 1)}.com`,
-      form: "waitlist",
-      framework: "",
-      companyWebsite: "",
     },
-  ],
-  [
-    "rejects incident one character over its limit without a POST",
-    {
-      email: "name@company.com",
-      form: "design_partner",
-      framework: "Claude Code",
-      companyWebsite: "",
+    label: "overlong email",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "framework",
+    input: {
+      ...WAITLIST_INPUT,
+      framework: "x".repeat(FRAMEWORK_MAX_LENGTH + 1),
+    },
+    label: "overlong waitlist framework",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "framework",
+    input: {
+      ...DESIGN_PARTNER_INPUT,
+      framework: BLANK_SPACES,
+    },
+    label: "empty design_partner framework",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "incident",
+    input: {
+      ...DESIGN_PARTNER_INPUT,
       incident: "x".repeat(INCIDENT_MAX_LENGTH + 1),
     },
-  ],
-  [
-    "rejects waitlist framework one character over its limit without a POST",
-    {
-      email: "name@company.com",
-      form: "waitlist",
-      framework: "x".repeat(FRAMEWORK_MAX_LENGTH + 1),
-      companyWebsite: "",
+    label: "overlong design_partner incident",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "incident",
+    input: {
+      ...DESIGN_PARTNER_INPUT,
+      incident: " \t\n ",
     },
-  ],
-])("%s", async (_title, input) => {
-  const onPost = vi.fn(() => HttpResponse.json({ ok: true }));
-  server.use(http.post("https://lists.invalid/early-access", onPost));
+    label: "empty design_partner incident",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "form",
+    input: {
+      ...WAITLIST_INPUT,
+      form: "enterprise",
+    },
+    label: "unknown form discriminant falls back to form",
+  },
+  {
+    causeKind: "invalid_field",
+    field: "form",
+    input: "not-an-object",
+    label: "non-object input falls back to form",
+  },
+] as const;
 
-  await expect(
-    saveEarlyAccess(input, "https://lists.invalid/early-access"),
-  ).resolves.toStrictEqual({ reason: "invalid", stored: false });
-  expect(onPost).not.toHaveBeenCalled();
-});
+test.each(INVALID_CASES)(
+  "invalid input ($label) sends zero POSTs and logs EARLY_ACCESS_INVALID with field $field",
+  async ({ causeKind, field, input }) => {
+    const onPost = vi.fn(() => HttpResponse.json({ ok: true }));
+    server.use(http.post(EARLY_ACCESS_ENDPOINT, onPost));
 
-test("saveEarlyAccess reports sink rejection even when unused body cleanup fails", async () => {
-  const cancelBody = vi
-    .spyOn(ReadableStream.prototype, "cancel")
-    .mockRejectedValue(new Error("The response body could not be released"));
-  server.use(
-    http.post(
-      "https://lists.invalid/early-access",
-      () =>
-        new HttpResponse("unused response body", { status: HTTP_UNAVAILABLE }),
-    ),
-  );
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    companyWebsite: "",
-  };
+    const { completed, outcome, reference, stdoutText } =
+      await runStoreWithRuntime(input);
 
-  await expect(
-    saveEarlyAccess(input, "https://lists.invalid/early-access"),
-  ).resolves.toStrictEqual({ reason: "server", stored: false });
-  expect(cancelBody).toHaveBeenCalledOnce();
-});
+    expect(outcome).toStrictEqual({
+      status: "fulfilled",
+      value: { reason: "invalid", stored: false },
+    });
+    expect(onPost).not.toHaveBeenCalled();
+    expect(completed).toHaveLength(1);
+    expect(completed[0]).toMatchObject({
+      cause_kind: causeKind,
+      code: "EARLY_ACCESS_INVALID",
+      field,
+      level: "WARN",
+      operation: "early_access.store",
+      outcome: "failure",
+      reference,
+    });
+    expect(stdoutText).not.toContain(WAITLIST_INPUT.email);
+    expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.email);
+    expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.framework);
+    expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.incident);
+    expect(stdoutText).not.toContain("spam-waitlist.invalid");
+    expect(stdoutText).not.toContain("spam-partner.invalid");
+  },
+);
 
-test("a stalled list sink aborts once and returns network", async () => {
-  const requestStarted = Promise.withResolvers<null>();
-  const responseReady = Promise.withResolvers<null>();
-  const controller = new AbortController();
-  const timeout = vi
-    .spyOn(AbortSignal, "timeout")
-    .mockReturnValue(controller.signal);
-  const onPost = vi.fn(async () => {
-    requestStarted.resolve(null);
-    await responseReady.promise;
-    return HttpResponse.json({ ok: true });
-  });
-  server.use(http.post("https://lists.invalid/early-access", onPost));
-  const input: EarlyAccessInput = {
-    email: "name@company.com",
-    form: "waitlist",
-    framework: "Claude Code",
-    companyWebsite: "",
-  };
+test.each([
+  ["503 service unavailable", SERVICE_UNAVAILABLE_STATUS_CODE],
+  ["403 sink refusal", HTTP_FORBIDDEN_STATUS_CODE],
+] as const)(
+  "sink %s returns server, sends one POST, cancels unused body even if cancel rejects, and logs EARLY_ACCESS_STATUS",
+  async (_label, statusCode) => {
+    const onCancel = vi.fn(async () => {
+      await Promise.resolve();
+      throw new Error("The response body could not be released");
+    });
+    const onPost = vi.fn(() => {
+      const body = new ReadableStream<Uint8Array>({
+        cancel: onCancel,
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("unused response body"));
+        },
+      });
+      return new HttpResponse(body, { status: statusCode });
+    });
+    server.use(http.post(EARLY_ACCESS_ENDPOINT, onPost));
 
-  try {
-    const result = saveEarlyAccess(input, "https://lists.invalid/early-access");
+    const { completed, outcome, reference, stdoutText } =
+      await runStoreWithRuntime(DESIGN_PARTNER_INPUT);
 
-    await requestStarted.promise;
-    controller.abort(new DOMException("The request timed out", "TimeoutError"));
-    responseReady.resolve(null);
-
-    await expect(result).resolves.toStrictEqual({
-      reason: "network",
-      stored: false,
+    expect(outcome).toStrictEqual({
+      status: "fulfilled",
+      value: { reason: "server", stored: false },
     });
     expect(onPost).toHaveBeenCalledOnce();
-    expect(STORE_TIMEOUT_MS).toBe(EXPECTED_STORE_TIMEOUT_MS);
-    expect(timeout).toHaveBeenCalledExactlyOnceWith(STORE_TIMEOUT_MS);
-  } finally {
-    responseReady.resolve(null);
-  }
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(completed).toHaveLength(1);
+    expect(completed[0]).toMatchObject({
+      code: "EARLY_ACCESS_STATUS",
+      dependency_status: statusCode,
+      level: "ERROR",
+      operation: "early_access.store",
+      outcome: "failure",
+      reference,
+    });
+    expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.email);
+    expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.framework);
+    expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.incident);
+  },
+);
+
+test("stalled sink hits the 5000 ms Effect deadline once, returns network, and logs EARLY_ACCESS_TIMEOUT", async () => {
+  vi.useFakeTimers();
+  const signals: Array<AbortSignal | undefined> = [];
+  const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+    signals.push(init?.signal ?? undefined);
+    const pending = Promise.withResolvers<Response>();
+    init?.signal?.addEventListener(
+      "abort",
+      () => {
+        pending.reject(new DOMException("Aborted", "AbortError"));
+      },
+      ABORT_LISTENER_OPTIONS,
+    );
+    return pending.promise;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  const pendingRun = runStoreWithRuntime(DESIGN_PARTNER_INPUT);
+  await vi.advanceTimersByTimeAsync(
+    EARLY_ACCESS_TIMEOUT_MS - ONE_MILLISECOND_MS,
+  );
+  expect(signals[0]?.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(ONE_MILLISECOND_MS);
+
+  const { completed, outcome, reference, stdoutText } = await pendingRun;
+
+  expect(outcome).toStrictEqual({
+    status: "fulfilled",
+    value: { reason: "network", stored: false },
+  });
+  expect(fetchMock).toHaveBeenCalledOnce();
+  expect(signals[0]?.aborted).toBe(true);
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    code: "EARLY_ACCESS_TIMEOUT",
+    level: "ERROR",
+    next: "Check sink latency. Delivery is unknown; reconcile before replaying.",
+    operation: "early_access.store",
+    outcome: "failure",
+    reference,
+  });
+  expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.email);
+  expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.framework);
+  expect(stdoutText).not.toContain(DESIGN_PARTNER_INPUT.incident);
+});
+
+test("aborted incoming request signal cancels transport and logs REQUEST_CANCELLED", async () => {
+  const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+    const pending = Promise.withResolvers<Response>();
+    init?.signal?.addEventListener(
+      "abort",
+      () => {
+        pending.reject(new DOMException("Aborted", "AbortError"));
+      },
+      ABORT_LISTENER_OPTIONS,
+    );
+    return pending.promise;
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const controller = new AbortController();
+  controller.abort();
+
+  const { completed, outcome, reference } = await runStoreWithRuntime(
+    WAITLIST_INPUT,
+    createIncomingRequest(undefined, controller.signal),
+  );
+
+  expect(outcome.status).toBe("rejected");
+  expect.assert(outcome.status === "rejected");
+  expect.assert(outcome.reason instanceof Error);
+  expect(outcome.reason.message).toBe(SAFE_ERROR_MESSAGE);
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    code: "REQUEST_CANCELLED",
+    level: "WARN",
+    operation: "early_access.store",
+    outcome: "cancelled",
+    reference,
+  });
+});
+
+test("unexpected defect rejects with safe error and logs UNEXPECTED_DEFECT without secret text", async () => {
+  const secretDetail = "secret_getter_defect_payload";
+  const hostileInput = Object.defineProperty({}, "form", {
+    enumerable: true,
+    get() {
+      throw new Error(secretDetail);
+    },
+  });
+
+  const { completed, outcome, reference, stdoutText } =
+    await runStoreWithRuntime(hostileInput);
+
+  expect(outcome.status).toBe("rejected");
+  expect.assert(outcome.status === "rejected");
+  expect.assert(outcome.reason instanceof Error);
+  expect(outcome.reason.message).toBe(SAFE_ERROR_MESSAGE);
+  expect(completed).toHaveLength(1);
+  expect(completed[0]).toMatchObject({
+    code: "UNEXPECTED_DEFECT",
+    error_class: "Error",
+    level: "ERROR",
+    operation: "early_access.store",
+    outcome: "defect",
+    reference,
+  });
+  expect(stdoutText).not.toContain(secretDetail);
 });

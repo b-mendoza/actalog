@@ -3,7 +3,6 @@ import * as Schema from "effect/Schema";
 import posthog from "posthog-js";
 
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 
 const earlyAccessServerResultSchema = Schema.Union([
   Schema.Struct({
@@ -42,13 +41,10 @@ const NETWORK_RESULT = {
 
 const submitEarlyAccess = createServerFn({ method: "POST" })
   .validator((data: EarlyAccessInput) => data)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
     const store =
       await import("#/domains/landing/early-access-store.mod.server");
-    return store.saveEarlyAccess(
-      data,
-      getAppBindings().environment.EARLY_ACCESS_ENDPOINT,
-    );
+    return store.saveEarlyAccess(context.runtime, data);
   });
 
 function readPostHogSessionId(): string | undefined {

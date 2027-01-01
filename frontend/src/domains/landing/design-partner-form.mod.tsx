@@ -1,6 +1,7 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { effectTsResolver } from "@hookform/resolvers/effect-ts";
 import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
+import type { FieldErrors } from "react-hook-form";
 import { useForm } from "react-hook-form";
 
 import {
@@ -20,17 +21,20 @@ import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
 
+type DesignPartnerFormValues = typeof designPartnerFormSchema.Encoded;
+
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
 ) {
   const {
     register,
     handleSubmit,
+    getValues,
     setError,
     formState: { errors, isSubmitting, isSubmitSuccessful },
     // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
   } = useForm({
-    resolver: zodResolver(designPartnerFormSchema),
+    resolver: effectTsResolver(designPartnerFormSchema),
     defaultValues: {
       form: "design_partner",
     },
@@ -84,23 +88,8 @@ export function DesignPartnerForm(
     void handleSubmit(save, (fieldErrors) => {
       submitLockRef.current = false;
       setStatus("");
-      let errorType: LandingEventProperties["form_error"]["error_type"] =
-        "validation";
-      if (fieldErrors.email != null) {
-        errorType =
-          fieldErrors.email.type === "too_small"
-            ? "empty_email"
-            : "invalid_email";
-      } else if (fieldErrors.framework?.type === "too_small") {
-        errorType = "empty_framework";
-      } else if (
-        fieldErrors.incident?.type === "too_small" &&
-        fieldErrors.framework == null
-      ) {
-        errorType = "empty_incident";
-      }
       trackLandingEvent("form_error", {
-        error_type: errorType,
+        error_type: classifyPartnerValidationError(fieldErrors, getValues()),
         form: "design_partner",
       });
     })(event);
@@ -265,6 +254,26 @@ export function DesignPartnerForm(
       </output>
     </form>
   );
+}
+
+function isBlankText(value = ""): boolean {
+  return value.trim() === "";
+}
+
+function classifyPartnerValidationError(
+  fieldErrors: FieldErrors<DesignPartnerFormValues>,
+  values: Partial<DesignPartnerFormValues>,
+): LandingEventProperties["form_error"]["error_type"] {
+  if (fieldErrors.email != null) {
+    return (values.email ?? "") === "" ? "empty_email" : "invalid_email";
+  }
+  if (fieldErrors.framework != null) {
+    return isBlankText(values.framework) ? "empty_framework" : "validation";
+  }
+  if (fieldErrors.incident != null && isBlankText(values.incident)) {
+    return "empty_incident";
+  }
+  return "validation";
 }
 
 function readPartnerEmailDescribedBy(hasError: boolean): string {

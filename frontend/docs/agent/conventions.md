@@ -4,151 +4,78 @@ Report code that disagrees with a convention. Do not copy it.
 
 ## Server code
 
-Keep the frontend server a small proxy to the Go backend.
-Use TanStack Start route handlers and server functions for small operations.
+Keep the frontend a small proxy. Use a Start server function or route handler at the network edge. Each procedure owns its domain response schema and its public result. Use the shared HTTP adapter (`src/shared/libs/http/http-client.mod.server.ts`) for fixed destinations, response cleanup and the [request limits](../nfr/runtime.md#request-limits). Resolve a backend path against the validated origin with a fixed leading slash. Never interpolate an origin into that path.
 
-Write each backend call in its own procedure. That procedure owns the request contract and how failures become errors.
-
-```ts
-getMessage: publicProcedure.query(async ({ signal }) => {
-  const { httpClient } = getAppBindings();
-
-  const backendHealthStatusResult = await ResultAsync.fromPromise(
-    httpClient
-      .get("/api/health", {
-        signal: signal ?? null,
-      })
-      .json(messageResponseSchema),
-    (cause: unknown) =>
-      new TRPCError({
-        cause,
-        code: "BAD_GATEWAY",
-        message: BACKEND_HEALTH_CHECK_FAILURE_MESSAGE,
-      }),
-  );
-
-  if (backendHealthStatusResult.isErr()) {
-    throw backendHealthStatusResult.error;
-  }
-
-  return backendHealthStatusResult.value;
-}),
-```
-
-Create server clients in `appBindingsMiddleware` for each request. Read them with `getAppBindings()`.
-
-Use service URLs from request bindings. For client-safe errors, follow [dependency error mapping](../adr/0001-dependency-errors.md). Vite build constants such as `import.meta.env.DEV` and `import.meta.env.SSR` are not raw runtime configuration.
-
-```ts
-export const appBindingsMiddleware = createMiddleware({
-  type: "request",
-}).server(async (options) => {
-  const safeEnvironmentVariables = environmentSchema.parse(process.env);
-
-  const httpClient = createHttpClient(safeEnvironmentVariables.BACKEND_URL);
-
-  return AppBindingsStore.run(
-    { environment: safeEnvironmentVariables, httpClient },
-    options.next,
-  );
-});
-```
-
-Set `signal` on each backend call to the request `AbortSignal` from the procedure options.
-Do not create a new signal or pass a signal from another request.
-
-```ts
-httpClient.get("/api/health", { signal: signal ?? null });
-```
-
-Interpolate only path segments into a backend path, after a fixed leading `/`.
-Do not interpolate an origin or a full URL.
-
-```ts
-httpClient.get(`/api/products/${productId}`, { signal: signal ?? null });
-```
-
-Wrap server-only functions exported from modules without the `.server` suffix with `createServerOnlyFn`.
-This prevents a browser from executing the server implementation.
-
-```ts
-export const getAppBindings = createServerOnlyFn(() => {
-  const store = AppBindingsStore.getStore();
-
-  invariant(store != null, "Failed to retrieve app bindings store");
-
-  return store;
-});
-```
-
-Change timeout or retry policy only for the use case that needs it. Set the change on that request.
-
-Illustrative override for one request, not the shared defaults:
-
-```ts
-httpClient.get("/api/health", {
-  signal: signal ?? null,
-  timeout: 20_000,
-  totalTimeout: 20_000,
-});
-```
-
-For the shared defaults and replacement constraints, see [request limits](../nfr/runtime.md#request-limits).
+Define services with function-style `Context.Service` keys. Yield services inside `Effect.gen`. Keep request mutation in request-local closures. Import server-only code from a `.server` module only in server-reachable callbacks. Use `createServerOnlyFn` for an exported server-only function in a mixed module. Vite development and SSR constants are not raw runtime configuration.
 
 ## Errors and asynchronous code
 
-The [server example](#server-code) shows the [dependency error decision](../adr/0001-dependency-errors.md).
-
-Use `safeParse` when you check a value without throwing. Then branch on `success`.
-
-At module scope:
+Return a lazy program from dependency code and compose it with `yield*`. Map only the dependency call or decoder that can fail into `RequestFailure` via `failure(...)` (`src/shared/libs/effect/failure.mod.server.ts`, `src/shared/libs/http/http-client.mod.server.ts`):
 
 ```ts
-const INVALID_RESULT = {
-  reason: "invalid",
-  stored: false,
-} satisfies EarlyAccessResult;
+const program = Effect.gen(function* () {
+  const response = yield* client
+    .get(new URL(HEALTH_PATH, environment.BACKEND_URL), HEALTH_REQUEST_OPTIONS)
+    .pipe(
+      Effect.catchTag("HttpClientError", (error) =>
+        error.reason._tag === "TransportError"
+          ? Effect.fail(failure("BACKEND_TRANSPORT", error.reason.cause))
+          : Effect.die(error),
+      ),
+    );
+  return response;
+});
 ```
 
-In the handler:
+Run server work through `runtime.run` at the boundary and pass the procedure `signal` when present. The executor combines that signal with `request.signal` and checks cancellation before dispatch. The HTTP adapter applies the independent attempt and total budgets. Do not create an unrelated caller signal.
+
+Use `onFailure` when the public contract returns a typed fallback value, and `toRejection` when the boundary throws a translated client-safe error.
+
+Fallback value (`src/domains/landing/early-access-store.mod.server.ts`):
 
 ```ts
-const parsed = earlyAccessInputSchema.safeParse(data);
-if (!parsed.success) {
-  return INVALID_RESULT;
-}
+return runtime.run<EarlyAccessServerResult>(
+  "early_access.store",
+  Effect.gen(function* () {
+    const value = yield* Schema.decodeUnknownEffect(earlyAccessInputSchema)(
+      data,
+    ).pipe(Effect.mapError(mapInvalidInput));
+    const { email, form, framework } = value;
+    yield* postEarlyAccess({
+      email,
+      form,
+      framework,
+      incident: form === "waitlist" ? "" : value.incident,
+    });
+    return STORED_RESULT;
+  }),
+  { onFailure: mapFailureResult },
+);
 ```
 
-Let tRPC `.input()` and Ky `.json()` own their schema checks. Give `.json()` a Zod schema.
-Do not parse the same value again after these APIs return:
+Public error (`src/domains/products/products-router.mod.server.ts`):
 
 ```ts
-const health = await httpClient
-  .get("/api/health", { signal: signal ?? null })
-  .json(messageResponseSchema);
-return messageResponseSchema.parse(health);
+getMessage: publicProcedure.query(async ({ ctx, signal }) =>
+  ctx.runtime.run("products.getMessage", getHealth(messageResponseSchema), {
+    signal,
+    toRejection: createBadGatewayError,
+  }),
+),
 ```
 
-Chain `.json(schema)` directly on the request. Do not store the request for a later parse.
+Decode unknown input with Effect Schema. Recover only for a named condition such as the one permitted health retry. A defect and a cancellation are not dependency failures; follow [the dependency error decision](../adr/0001-dependency-errors.md). Do not log exception objects, arbitrary messages or raw `Cause` values in application diagnostics. Start’s renderer can print an exception directly to platform logs. Never put visitor data in thrown messages.
 
-Let a direct `.parse()` at a boundary throw unless the handler maps that failure.
-
-```ts
-const safeEnvironmentVariables = environmentSchema.parse(process.env);
-```
+Do not change `error.message` on the server after `error.stack` has been read. `describeDefect` (`src/shared/libs/effect/defect.mod.server.ts`) reads `stack` before `message` and strips the exact `: ${message}\n` header prefix so forged frames inside multi-line messages cannot survive; a mismatched message drops all application frames.
 
 ## Route data
 
 Load route data in the `loader` through a GET server function. Read the result in the route component with `Route.useLoaderData()`.
-The loader also runs in the browser on client navigation. The server function keeps the server-only work, such as `getAppBindings()`, on the server.
-
-Wait only for data required to show useful content. Treat other data as optional until evidence shows otherwise.
-
-In route loaders, read `trpc` and `queryClient` from loader context. In route components, use `Route.useRouteContext()`. Outside routes, use the React contexts. Do not pass clients through props, spreads, hooks or re-exports to bypass context. Provider setup is separate.
+The loader also runs during browser navigation. Pass `context.runtime` from the GET server function’s server context to the server projection; never call that projection directly in the loader (`src/routes/index.tsx`):
 
 ```tsx
-const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
-  getLandingPageData(),
+const loadLandingPageData = createServerFn({ method: "GET" }).handler(
+  async ({ context }) => getLandingPageData(context.runtime),
 );
 
 export const Route = createFileRoute("/")({
@@ -157,72 +84,54 @@ export const Route = createFileRoute("/")({
     return loadLandingPageData();
   },
 });
-
-function IndexRoute() {
-  const data = Route.useLoaderData();
-  return (
-    <LandingPage
-      contactUrl={data.contactUrl}
-      privacyContactEmail={data.privacyContactEmail}
-    />
-  );
-}
 ```
 
-Do not call server-only code directly in the `loader`. That call fails when the loader runs in the browser.
+Wait only for data required to show useful content. Treat other data as optional until evidence shows otherwise.
 
-```ts
-export const Route = createFileRoute("/")({
-  loader() {
-    return getLandingPageData();
-  },
-});
-```
+In route loaders, read `trpc` and `queryClient` from loader context. In route components, use `Route.useRouteContext()`. Outside routes, use the React contexts. Do not pass clients through props, spreads, hooks or re-exports to bypass context. Provider setup is separate.
 
 The browser receives the loader result. Send values to the browser only through server data. Return only values that are safe to expose.
 
 ## Contracts
 
-Use Zod for validation in application code and tools.
+Derive the wire input from the schema’s `Encoded` type and the checked value from its `Type`. Do not declare an unchecked parallel shape. Preserve significant spaces in untrimmed fields such as the signup email. Trim `framework` and `incident` before checking lengths. Check the honeypot again at the server and construct the stored row explicitly. Tooling may use its existing Zod schemas; application modules do not use Zod.
+
+## Tests
+
+Use `createCallerFactory` with the real router and `createTRPCRequestContext` with the request and its `runtime`. Pass the request signal to the caller. Check the safe public response and the correlated diagnostic outcome independently (`src/domains/products/products-router.mod.server.test.ts`):
 
 ```ts
-const safeEnvironmentVariables = environmentSchema.parse(process.env);
+const stdoutLines = captureStdout();
+server.use(
+  mswHttp.get(HEALTH_ENDPOINT_URL, () =>
+    HttpResponse.json(REACHABLE_HEALTH_BODY),
+  ),
+);
 
-const health = await httpClient
-  .get("/api/health", { signal: signal ?? null })
-  .json(messageResponseSchema);
+const { outcome, requestIdHeader } = await runWithRequestRuntime(
+  new Request(REQUEST_URL),
+  async (runtime, request) =>
+    createProductsCaller(createTRPCRequestContext(request, runtime), {
+      signal: request.signal,
+    }).getMessage(),
+);
+
+expect.assert(outcome.status === "fulfilled");
+expect.assert(outcome.value.status === "reachable");
+expect(
+  filterOperationCompleted(parseDiagnosticLines(stdoutLines))[0],
+).toMatchObject({
+  operation: "products.getMessage",
+  outcome: "ok",
+  request_id: requestIdHeader,
+});
 ```
-
-Export a schema-derived type when later code needs the checked shape.
-
-```ts
-export type MessageResponse = z.output<typeof messageResponseSchema>;
-```
-
-In source modules, do not declare a parallel type that the schema does not check.
-
-```ts
-type MessageResponse = { status: string };
-```
-
-When trimming can change an accepted value, keep the string schema untrimmed.
-Apply the [shared exception rule](../../../docs/agent/conventions.md#failed-checks-and-exceptions) to the schema declaration. Explain why the untrimmed value is safe.
 
 `zod-compiler` compiles exported schemas at build time.
 A compiled schema returns arrays and other pass-through containers by reference, not as copies.
 It also ignores per-call `parse` and `safeParse` parameters, so put error maps on the schema.
 
-## Tests
-
-Call tRPC procedures through `createCallerFactory` with the real router type.
-
-```ts
-const createProductsCaller = createCallerFactory(productsRouter);
-
-await createProductsCaller(createTRPCRequestContext(request), {
-  signal: request.signal,
-}).getMessage();
-```
+For schema checks, use the shared schema itself and assert the actual normalized value or safe failure.
 
 Use MSW at network boundaries in unit tests. Keep request construction and response handling in the test.
 
@@ -299,12 +208,6 @@ const useEscapeKey = (onEscape: () => void) => {
 ```
 
 Keep anonymous callbacks inline when you pass or store them.
-
-```ts
-const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
-  getLandingPageData(),
-);
-```
 
 ## File names
 

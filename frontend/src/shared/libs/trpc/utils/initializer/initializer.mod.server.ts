@@ -1,13 +1,18 @@
 import { initTRPC } from "@trpc/server";
 import { parse, stringify } from "devalue";
 
+import type { RequestRuntime } from "#/shared/libs/effect/request-runtime.mod.server";
+
 interface TRPCRequestContext {
-  signal: AbortSignal;
+  readonly runtime: RequestRuntime;
+  readonly signal: AbortSignal;
 }
 
 export const createTRPCRequestContext = (
   request: Request,
+  runtime: RequestRuntime,
 ): TRPCRequestContext => ({
+  runtime,
   signal: request.signal,
 });
 
@@ -18,6 +23,6 @@ const t = initTRPC.context<TRPCRequestContext>().create({
   },
 });
 
-export const { router: createTRPCRouter, createCallerFactory } = t;
+export const { createCallerFactory, router: createTRPCRouter } = t;
 
 export const publicProcedure = t.procedure;

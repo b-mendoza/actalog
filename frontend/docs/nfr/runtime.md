@@ -2,11 +2,13 @@
 
 ## Request limits
 
-| Context            | Stimulus          | Acceptance                                                                                                       |
-| ------------------ | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Health client      | Backend request   | Attempt: 3000 ms. Total: 5000 ms. Retry: One retry. Backoff and `Retry-After` caps are 250 ms. No timeout retry. |
-| Early-access sink  | Store a row       | Attempt: 5-second abort signal. Total: Same request. Retry: No retry loop.                                       |
-| Client replacement | Replace Ky or Zod | Do not increase request limits or accept new protocols.                                                          |
+| Context                         | Stimulus                    | Acceptance                                                                                                                                                                   |
+| ------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Health client                   | Backend GET                 | 3000 ms per attempt and 5000 ms total, including body handling and delay. At most one retry. Never retry a timeout or cancellation. Cap backoff and `Retry-After` at 250 ms. |
+| Early-access sink               | Store a row                 | One 5000 ms attempt with cancellation. No retry.                                                                                                                             |
+| Client or validator replacement | Replace transport or schema | Never increase the limits or accept new protocols. Only `BACKEND_URL` permits localhost, literal IPs and single-label service hosts.                                         |
+
+Retry a recognized GET transport failure or status 408, 429, 500, 502, 503 or 504. Status 413 requires a timing header. Honor timing headers for 413, 429 and 503 only. Malformed timing falls back to the capped backoff. Never retry malformed JSON or schema failures.
 
 ## Public submissions
 

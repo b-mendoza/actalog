@@ -1,6 +1,8 @@
+import * as Effect from "effect/Effect";
 import type { PostHogConfig } from "posthog-js";
 
-import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
+import { EnvironmentService } from "#/shared/config/env/environment.mod.server";
+import type { RequestRuntime } from "#/shared/libs/effect/request-runtime.mod.server";
 
 export const POSTHOG_UI_HOST = "https://us.posthog.com";
 
@@ -14,14 +16,16 @@ const POSTHOG_BROWSER_OPTIONS = {
   person_profiles: "identified_only",
 } satisfies Partial<PostHogConfig>;
 
-export const getPostHogBrowserConfig = () => {
-  const { environment } = getAppBindings();
-  if (environment.NODE_ENV === "development") {
-    return null;
-  }
-
-  return {
-    apiKey: environment.POSTHOG_PROJECT_TOKEN,
-    options: POSTHOG_BROWSER_OPTIONS,
-  };
-};
+export async function getPostHogBrowserConfig(runtime: RequestRuntime) {
+  return runtime.run(
+    "analytics.config",
+    Effect.map(EnvironmentService, (environment) =>
+      environment.NODE_ENV === "development"
+        ? null
+        : {
+            apiKey: environment.POSTHOG_PROJECT_TOKEN,
+            options: POSTHOG_BROWSER_OPTIONS,
+          },
+    ),
+  );
+}

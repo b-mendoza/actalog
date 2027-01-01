@@ -8,8 +8,8 @@ import {
   LANDING_STATIC_META,
 } from "#/domains/landing/site-metadata.mod";
 
-const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
-  getLandingPageData(),
+const loadLandingPageData = createServerFn({ method: "GET" }).handler(
+  async ({ context }) => getLandingPageData(context.runtime),
 );
 
 const FALLBACK_HEAD = { meta: LANDING_STATIC_META };

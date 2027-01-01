@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -33,7 +33,8 @@ const FRAMEWORK_FIELD_NAME = "Which agent or framework do you use? (required)";
 const INCIDENT_FIELD_NAME =
   "What was the last agent mistake that cost you time? (required)";
 const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
+const INVALID_EMAIL_DESCRIPTION =
+  "We use this only to run the design-partner program. That email looks off. Check it and try again. Example: name@company.com";
 const SAVE_ERROR =
   "We could not save that. Try again, or reach us on X or LinkedIn.";
 const REFERENCE_A = "40e67ac7ecdc8cd4";
@@ -371,4 +372,73 @@ test("design-partner displays server reference, clears it on retry, omits it off
     ["form_error", { error_type: "server", form: "design_partner" }],
     ["form_error", { error_type: "network", form: "design_partner" }],
   ]);
+});
+
+test("design-partner validation enforces precedence for whitespace and oversized fields without showing a reference", async () => {
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(
+    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
+  );
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
+  const incident = screen.getByRole("textbox", { name: INCIDENT_FIELD_NAME });
+  const submit = screen.getByRole("button", {
+    name: "Talk about your last incident",
+  });
+
+  const overlongEmail = `a@${"b".repeat(EMAIL_MAX_LENGTH - "a@.com".length + 1)}.com`;
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(email, { target: { value: overlongEmail } });
+  await user.click(submit);
+  expect(email).toHaveAccessibleDescription(
+    `We use this only to run the design-partner program. Use an email address with ${EMAIL_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "invalid_email",
+    form: "design_partner",
+  });
+
+  await user.clear(email);
+  await user.type(email, "name@company.com");
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(framework, {
+    target: { value: "x".repeat(FRAMEWORK_MAX_LENGTH + 1) },
+  });
+  await user.click(submit);
+  expect(framework).toHaveAccessibleDescription(
+    `Use a framework name with ${FRAMEWORK_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "validation",
+    form: "design_partner",
+  });
+
+  await user.clear(framework);
+  await user.type(framework, "Claude Code");
+  await user.type(incident, " \t\n ");
+  await user.click(submit);
+  expect(incident).toHaveAccessibleDescription(
+    "Describe the last agent mistake that cost you time.",
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "empty_incident",
+    form: "design_partner",
+  });
+
+  // eslint-disable-next-line testing-library/prefer-user-event -- A programmatic value can exceed maxLength, unlike keyboard input.
+  fireEvent.change(incident, {
+    target: { value: "x".repeat(INCIDENT_MAX_LENGTH + 1) },
+  });
+  await user.click(submit);
+  expect(incident).toHaveAccessibleDescription(
+    `Use an incident description with ${INCIDENT_MAX_LENGTH} characters or fewer.`,
+  );
+  expect(capture).toHaveBeenLastCalledWith("form_error", {
+    error_type: "validation",
+    form: "design_partner",
+  });
+  expect(screen.getByRole("status")).toHaveTextContent("");
+  expect(requestEarlyAccess).not.toHaveBeenCalled();
 });
