@@ -271,7 +271,7 @@ const testPaths = [
 ];
 ```
 
-Keep global syntax bans in core `no-restricted-syntax`. Use `defineSelectorRule` for each file-scoped syntax policy. Give each policy a separate rule ID so a disable directive waives only that policy:
+Keep global syntax bans in core `no-restricted-syntax`. Use `defineSelectorRule` for file-scoped syntax policies (`eslint-plugin-actalog/index.ts`). Give each custom policy a separate rule ID so a waiver affects only that policy:
 
 ```ts
 const rules = {
@@ -281,7 +281,7 @@ const rules = {
       {
         selector: 'TryStatement[handler.type="CatchClause"]',
         message:
-          "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
+          "A server catch clause can turn a programming defect into a dependency failure. Map only the dependency Effect with Effect.mapError, recover explicitly with Effect.catchTag, and translate the typed failure in runtime.run. Use try/finally for cleanup.",
       },
     ],
   ),

@@ -90,7 +90,7 @@ export default {
         {
           selector: 'TryStatement[handler.type="CatchClause"]',
           message:
-            "A server catch clause can treat programming errors as dependency failures. Await ResultAsync.fromPromise for the dependency call, check result.isErr(), then throw result.error at the tRPC boundary. Use try/finally without catch for cleanup.",
+            "A server catch clause can turn a programming defect into a dependency failure. Map only the dependency Effect with Effect.mapError, recover explicitly with Effect.catchTag, and translate the typed failure in runtime.run. Use try/finally for cleanup.",
         },
       ],
     ),
