@@ -7,6 +7,13 @@
       "source": "sickn33/agentic-awesome-skills",
       "sourceType": "github"
     },
+    "avoiding-unsafe-rust": {
+      "commit": "33634cea4999ba8aad6fb3bbcaac627670d50408",
+      "computedHash": "ced8999403090a2308583a4b811cec6619d8a4e6c68342f2325ef03ea8f4dbd8",
+      "skillPath": "avoiding_unsafe_rust/SKILL.md",
+      "source": "google/rust-skills",
+      "sourceType": "github"
+    },
     "clarifying-assumptions": {
       "commit": "d94d0dada5e19cf4e33ec32958db90cf3ac77121",
       "computedHash": "817af2e59d51ac684664beda0d4552af8e53b6a1a1b5cef4e5568e295fa740fc",
