@@ -19,3 +19,9 @@ Retire the wrapper check and this entry when the upstream rule alone passes the 
 The [browser client tests](../src/shared/libs/trpc/client/client-runtime.mod.test.ts) deliberately return `HttpResponse.error()` and await the rejections. Happy DOM 21.0.4 logs the error before rejecting the fetch. The recorded run printed three `TypeError: Network error` traces without test labels. Check the test results separately. Do not suppress the output.
 
 Remove this entry when the full suite and the isolated client tests no longer print these traces for the expected failures.
+
+## Solid 2 peer and pre-1.0 compatibility
+
+The frontend uses pre-1.0 `eslint-plugin-solid@0.20.1` (`v2-strict`) and release-candidate TanStack Solid and `@solidjs/testing-library` packages. `pnpm peers check` reports peer conflicts from `@solidjs/vite-plugin@3.0.1` declaring `@testing-library/jest-dom` through v7 (the project pins 8.0.0) and legacy router, meta, and logger packages declaring Solid 1 peers. Passing tests do not establish that peer declarations are satisfied.
+
+Remove this entry when stable releases and updated peer declarations make `pnpm peers check` clean.
