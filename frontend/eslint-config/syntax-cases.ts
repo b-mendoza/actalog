@@ -16,7 +16,6 @@ export const RULE_IDS = {
   Fallthrough: "sonarjs/no-fallthrough",
   FunctionScopeStaticLiteral: "actalog/no-function-scope-static-literal",
   StartCsrfMiddleware: "actalog/require-start-csrf-middleware",
-  RelativeBackendPath: "actalog/require-relative-backend-path",
   CwdRelativeRecursiveRm: "actalog/no-cwd-relative-recursive-rm",
   ModuleScopeHttpClient: "actalog/no-module-scope-http-client",
   FetchBodyHandling: "actalog/require-fetch-body-handling",
@@ -420,7 +419,6 @@ export const syntaxCases: readonly SyntaxCase[] = [
       { ruleId: RULE_IDS.ModuleScopeHttpClient, line: 3 },
       { ruleId: RULE_IDS.FetchBodyHandling, line: 5 },
       { ruleId: RULE_IDS.KyJsonSchema, line: 6 },
-      { ruleId: RULE_IDS.RelativeBackendPath, line: 6 },
     ],
   ],
   [

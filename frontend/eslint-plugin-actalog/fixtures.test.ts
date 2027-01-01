@@ -11,11 +11,6 @@ const TYPED_LINT_SETUP_TIMEOUT_MS = 30_000;
 const FILE_ORDER = new Intl.Collator("en");
 const frontendDirectory = path.join(import.meta.dirname, "..");
 const fixtureRoot = path.join(import.meta.dirname, "fixtures");
-const BACKEND_SCOPE_FIXTURE = "backend-request-scope.server.test.ts";
-const BACKEND_SCOPE_RULES = [
-  "no-module-scope-http-client",
-  "require-relative-backend-path",
-] as const;
 const DIAGNOSTIC_SNAPSHOTS = ["diagnostics-1.txt", "diagnostics-2.txt"];
 
 // The file-name rule reports every file in scope. Test it with the real config.
@@ -50,9 +45,6 @@ const lintOptions: ESLint.Options = {
 
 const discoverFixturePairs = () => {
   const positive = new Set(readdirSync(path.join(fixtureRoot, "positive")));
-  if (!positive.delete(BACKEND_SCOPE_FIXTURE)) {
-    throw new Error(`Missing positive fixture: ${BACKEND_SCOPE_FIXTURE}`);
-  }
   const ruleIds = fixtureRuleIds.toSorted(
     (left, right) => right.length - left.length,
   );
@@ -182,16 +174,6 @@ it.each(fixturePairs)("checks %s %s", async (ruleId, file) => {
   expect(await lintFixture("negative", file, ruleId)).toEqual(
     snapshots.get(file),
   );
-});
-
-it("allows backend client setup and synthetic requests in server tests", async () => {
-  expect(
-    await lintFixture(
-      "positive",
-      BACKEND_SCOPE_FIXTURE,
-      ...BACKEND_SCOPE_RULES,
-    ),
-  ).toEqual([]);
 });
 
 it("checks render namespaces without a program", async () => {

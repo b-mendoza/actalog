@@ -16,7 +16,6 @@ import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without
 import requireColocatedTest from "./rules/require-colocated-test.ts";
 import requireFetchBodyHandling from "./rules/require-fetch-body-handling.ts";
 import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
-import requireRelativeBackendPath from "./rules/require-relative-backend-path.ts";
 import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts";
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
@@ -150,7 +149,6 @@ export default {
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
     "require-colocated-test": requireColocatedTest,
     "require-ky-json-schema": requireKyJsonSchema,
-    "require-relative-backend-path": requireRelativeBackendPath,
     "require-strict-msw-server": requireStrictMswServer,
     "use-effect-in-custom-hook": useEffectInCustomHook,
     "use-shared-render-helper": useSharedRenderHelper,

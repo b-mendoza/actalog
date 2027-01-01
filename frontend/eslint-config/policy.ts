@@ -70,7 +70,6 @@ export const policyConfigs = defineConfig(
       "actalog/prefetch-route-data-without-waiting": "error",
       "actalog/require-colocated-test": "error",
       "actalog/require-ky-json-schema": "error",
-      "actalog/require-relative-backend-path": "error",
       "actalog/require-strict-msw-server": "error",
       "actalog/use-effect-in-custom-hook": "error",
       "actalog/use-shared-render-helper": "error",
