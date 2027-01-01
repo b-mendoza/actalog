@@ -47,6 +47,7 @@
     "@trpc/server": "11.37.2",
     "@trpc/tanstack-react-query": "11.37.2",
     "devalue": "6.0.4",
+    "effect": "4.2.3",
     "ky": "2.3.0",
     "neverthrow": "8.2.0",
     "posthog-js": "1.467.15",

@@ -193,7 +193,7 @@ importers:
         version: 6.0.1
       '@hookform/resolvers':
         specifier: 7.1.0
-        version: 7.1.0(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)
+        version: 7.1.0(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.2.3)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)
       '@posthog/react':
         specifier: 1.11.3
         version: 1.11.3(@types/react@19.3.4)(posthog-js@1.467.15(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
@@ -221,6 +221,9 @@ importers:
       devalue:
         specifier: 6.0.4
         version: 6.0.4
+      effect:
+        specifier: 4.2.3
+        version: 4.2.3
       ky:
         specifier: 2.3.0
         version: 2.3.0
@@ -3658,6 +3661,9 @@ packages:
     resolution: {integrity: sha512-BTJ9aZYL3vCfZlZOBLy9v8TUqWGQ0pzFnygKwFZt5udj6viBoFIBviKPUoZLDCPn1FoXffv6McQFDenrm5Krfw==}
     engines: {node: '>=20'}
 
+  effect@4.2.3:
+    resolution: {integrity: sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA==}
+
   electron-to-chromium@1.5.486:
     resolution: {integrity: sha512-rpybw4Ac4ak/An6G1Me2+61xzwobowDGyuJe71QHHOVpkZv4fPVobsLl7WH6zHSKusAMpaHxGKTpOvpy7+r3dQ==}
 
@@ -5742,7 +5748,7 @@ snapshots:
 
   '@fontsource-variable/geist@6.0.1': {}
 
-  '@hookform/resolvers@7.1.0(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)':
+  '@hookform/resolvers@7.1.0(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.2.3)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -5750,6 +5756,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
+      effect: 4.2.3
       valibot: 1.5.0(typescript@6.0.3)
       zod: 4.6.7
 
@@ -7902,6 +7909,8 @@ snapshots:
   dot-prop@10.2.0:
     dependencies:
       type-fest: 5.10.0
+
+  effect@4.2.3: {}
 
   electron-to-chromium@1.5.486: {}
 
