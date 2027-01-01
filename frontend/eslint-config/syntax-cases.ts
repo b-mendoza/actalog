@@ -76,11 +76,11 @@ export const syntaxCases: readonly SyntaxCase[] = [
     ],
   ],
   [
-    "allows computed and root Zod imports but rejects restricted dynamic sources",
+    "allows computed dynamic imports and namespace Effect imports but rejects restricted dynamic and Effect forms in src",
     "src/policy.mod.ts",
     [
       'import { useSuspenseQuery } from "@tanstack/react-query";',
-      'export const loadZod = () => import("zod");',
+      'import * as Schema from "effect/Schema";',
       'export const loadLocal = () => import("./x");',
       `export const loadComputed = (name: string) => import(\`@tanstack/react-query/\${name}\`);`,
       'export const loadQuery = () => import("@tanstack/react-query");',

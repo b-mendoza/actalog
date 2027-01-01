@@ -2,10 +2,17 @@ import { defineConfig } from "eslint/config";
 import globals from "globals";
 
 import { serverFiles, sourceFiles, testFiles } from "./constants.ts";
+import { sourceRestrictedSyntax } from "./global-rules.ts";
 
 const sourceTypeScriptFiles = ["src/**/*.{ts,tsx,mts,cts}"];
 
 export const sourceRules = defineConfig(
+  {
+    files: ["src/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...sourceRestrictedSyntax],
+    },
+  },
   {
     files: [
       "src/**/*.mod.server.{ts,tsx}",
