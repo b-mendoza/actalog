@@ -23,16 +23,13 @@ type QueryBindingKind =
   | "query-hook"
   | "query-client"
   | "query-provider"
-  | "trpc-module"
-  | "trpc-context"
-  | "trpc-hook"
-  | "trpc"
-  | "trpc-provider";
+  | "route-context-hook"
+  | "context-accessor"
+  | "trpc";
 
 const QUERY_IMPORT_KINDS: Readonly<Record<string, QueryBindingKind>> = {
-  "@tanstack/react-router": "router-module",
-  "@tanstack/react-query": "query-module",
-  "#/shared/libs/trpc/client/client-runtime.mod": "trpc-module",
+  "@tanstack/solid-router": "router-module",
+  "@tanstack/solid-query": "query-module",
 };
 
 const QUERY_MEMBER_KINDS: Partial<
@@ -42,15 +39,14 @@ const QUERY_MEMBER_KINDS: Partial<
     createFileRoute: "curried-factory",
     createRootRoute: "options-factory",
     createRootRouteWithContext: "curried-factory",
+    useRouteContext: "route-context-hook",
   },
-  route: { useRouteContext: "route-context" },
+  route: { useRouteContext: "route-context-hook" },
   "route-context": { queryClient: "query-client", trpc: "trpc" },
   "query-module": {
     useQueryClient: "query-hook",
     QueryClientProvider: "query-provider",
   },
-  "trpc-module": { trpcContext: "trpc-context" },
-  "trpc-context": { useTRPC: "trpc-hook", TRPCProvider: "trpc-provider" },
 };
 
 const getQueryMemberKind = (
@@ -97,8 +93,8 @@ const QUERY_CALL_KINDS: Partial<Record<QueryBindingKind, QueryBindingKind>> = {
   "curried-factory": "options-factory",
   "options-factory": "route",
   "query-hook": "query-client",
-  "trpc-hook": "trpc",
-  "route-context": "route-context",
+  "route-context-hook": "context-accessor",
+  "context-accessor": "route-context",
 };
 
 export const getQueryBindingKind = (

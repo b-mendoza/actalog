@@ -8,7 +8,7 @@ const { submit } = vi.hoisted(() => ({
     .fn<(options: unknown) => Promise<never>>()
     .mockRejectedValue(new Error("Transport unavailable")),
 }));
-vi.mock(import("@tanstack/react-start"), async (importOriginal) => {
+vi.mock(import("@tanstack/solid-start"), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,

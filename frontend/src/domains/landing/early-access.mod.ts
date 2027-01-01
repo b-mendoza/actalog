@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/solid-start";
 
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";

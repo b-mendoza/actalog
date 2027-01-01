@@ -77,6 +77,10 @@ export const policyConfigs = defineConfig(
     plugins: {
       "jsx-a11y-x": jsxA11yX,
     },
+    settings: {
+      "jsx-a11y-x": { attributes: { for: ["for"] } },
+      "jsx-a11y": { attributes: { for: ["for"] } },
+    },
     rules: {
       ...jsxA11yX.configs.strict.rules,
       "jsx-a11y-x/anchor-has-content": [

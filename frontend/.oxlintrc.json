@@ -24,6 +24,11 @@
   "settings": {
     "react": {
       "version": "999.999.999"
+    },
+    "jsx-a11y": {
+      "attributes": {
+        "for": ["for"]
+      }
     }
   },
   "ignorePatterns": [

@@ -4,10 +4,10 @@ allowBuilds:
 permissions:
   "@tanstack/devtools-vite":
     skills: true
-  "@tanstack/react-router":
-    skills: [migrate-from-react-router, react-router, router-query]
-  "@tanstack/react-start":
-    skills: [migrate-from-nextjs, react-start]
+  "@tanstack/solid-router":
+    skills: [solid-router]
+  "@tanstack/solid-start":
+    skills: [solid-start]
   "@trpc/client":
     skills: [client-setup, links, superjson]
   "@trpc/server":

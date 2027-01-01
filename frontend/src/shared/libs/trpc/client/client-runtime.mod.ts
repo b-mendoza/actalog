@@ -1,6 +1,6 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createIsomorphicFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { QueryClient } from "@tanstack/solid-query";
+import { createIsomorphicFn } from "@tanstack/solid-start";
+import { getRequest } from "@tanstack/solid-start/server";
 import type { TRPCClient } from "@trpc/client";
 import {
   createTRPCClient,

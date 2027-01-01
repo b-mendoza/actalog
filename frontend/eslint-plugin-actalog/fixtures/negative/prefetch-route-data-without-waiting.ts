@@ -1,9 +1,9 @@
-import { QueryClient, queryOptions } from "@tanstack/react-query";
+import { QueryClient, queryOptions } from "@tanstack/solid-query";
 import {
   createFileRoute as fileRoute,
   createRootRoute as rootRoute,
   createRootRouteWithContext as rootWithContext,
-} from "@tanstack/react-router";
+} from "@tanstack/solid-router";
 
 const options = queryOptions({ queryKey: ["fixture"], queryFn: () => "ready" });
 
@@ -101,7 +101,7 @@ export const RealFetchQuery = rootWithContext<{
   },
 });
 
-declare module "@tanstack/react-router" {
+declare module "@tanstack/solid-router" {
   interface FileRoutesByPath {
     "/prefetch-negative": {
       id: "/prefetch-negative";

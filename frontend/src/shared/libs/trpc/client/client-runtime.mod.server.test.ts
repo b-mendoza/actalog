@@ -1,5 +1,5 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { createServerEntry } from "@tanstack/react-start/server-entry";
+import type { QueryClient } from "@tanstack/solid-query";
+import { createServerEntry } from "@tanstack/solid-start/server-entry";
 import type { HttpResponseResolver } from "msw";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";

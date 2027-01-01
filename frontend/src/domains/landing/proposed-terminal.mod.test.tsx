@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen } from "@solidjs/testing-library";
 import posthog from "posthog-js";
 import { expect, test, vi } from "vitest";
 
@@ -11,7 +11,7 @@ test("terminal panels switch in both directions without events for the selected 
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(<ProposedTerminal />);
+  const { user } = renderComponent(() => <ProposedTerminal />);
   const terminal = screen.getByRole("button", { name: "Terminal" });
   const log = screen.getByRole("button", { name: "Log" });
   expect(terminal).toHaveAttribute("aria-pressed", "true");

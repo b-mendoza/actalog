@@ -1,7 +1,7 @@
 import {
   createStart,
   createCsrfMiddleware as csrf,
-} from "@tanstack/react-start";
+} from "@tanstack/solid-start";
 import {
   createCsrfMiddleware as bridgedCsrf,
   createStart as bridgedCreateStart,

@@ -1,11 +1,12 @@
+import { For } from "solid-js";
+
 const TABLE_TAB_INDEX = 0;
 
 const COMPARISON_ROWS = [
   {
-    id: "git",
-    name: (
+    name: () => (
       <a
-        className="landing-focusable landing-inline-link"
+        class="landing-focusable landing-inline-link"
         data-landing-outbound="git"
         data-landing-outbound-location="comparison"
         href="https://git-scm.com/docs/git"
@@ -19,10 +20,9 @@ const COMPARISON_ROWS = [
     need: "No, if the agent only touches files and you commit often.",
   },
   {
-    id: "claude_checkpoints",
-    name: (
+    name: () => (
       <a
-        className="landing-focusable landing-inline-link"
+        class="landing-focusable landing-inline-link"
         data-landing-outbound="claude_checkpoints"
         data-landing-outbound-location="comparison"
         href="https://code.claude.com/docs/en/checkpointing"
@@ -36,10 +36,9 @@ const COMPARISON_ROWS = [
     need: "No, for simple file-edit sessions. Maybe, if you also use the shell or a database.",
   },
   {
-    id: "postgres_pitr",
-    name: (
+    name: () => (
       <a
-        className="landing-focusable landing-inline-link"
+        class="landing-focusable landing-inline-link"
         data-landing-outbound="postgres_pitr"
         data-landing-outbound-location="comparison"
         href="https://www.postgresql.org/docs/current/continuous-archiving.html"
@@ -53,13 +52,12 @@ const COMPARISON_ROWS = [
     need: "No, if point-in-time restore is enough and you accept broader loss.",
   },
   {
-    id: "rubrik_agent_rewind",
-    name: (
+    name: () => (
       <>
         <p>Rubrik Agent Rewind</p>
-        <p className="mt-2 font-normal">
+        <p class="mt-2 font-normal">
           <a
-            className="landing-focusable landing-inline-link"
+            class="landing-focusable landing-inline-link"
             data-landing-outbound="rubrik_agent_rewind_announced"
             data-landing-outbound-location="comparison"
             href="https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry"
@@ -67,9 +65,9 @@ const COMPARISON_ROWS = [
             announced 12 August 2025
           </a>
         </p>
-        <p className="mt-2 font-normal">
+        <p class="mt-2 font-normal">
           <a
-            className="landing-focusable landing-inline-link"
+            class="landing-focusable landing-inline-link"
             data-landing-outbound="rubrik_agent_cloud"
             data-landing-outbound-location="comparison"
             href="https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code"
@@ -86,10 +84,9 @@ const COMPARISON_ROWS = [
     need: "If you are an enterprise buyer, Rubrik may cover you. Our hypothesis: Actalog is self-serve, developer-first, and scoped to the repo or database a coding agent touches.",
   },
   {
-    id: "keycard",
-    name: (
+    name: () => (
       <a
-        className="landing-focusable landing-inline-link"
+        class="landing-focusable landing-inline-link"
         data-landing-outbound="keycard"
         data-landing-outbound-location="comparison"
         href="https://www.keycard.ai"
@@ -103,7 +100,6 @@ const COMPARISON_ROWS = [
     need: "Maybe. Actalog plans an identity and permissions layer next to undo and the signed log. Keycard is an alternative for that layer.",
   },
   {
-    id: "actalog",
     name: "Actalog (early)",
     strength:
       "Hypothesis: one snapshot per risky action, one-command rollback, and a signed log. Self-serve and scoped to the repo or database a coding agent touches.",
@@ -117,76 +113,75 @@ export function LandingComparison() {
   return (
     <section
       aria-labelledby="comparison-heading"
-      className="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
+      class="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
       data-landing-section="comparison"
       id="comparison"
     >
       <h2
-        className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
+        class="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="comparison-heading"
       >
         You may already have part of this
       </h2>
-      <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
+      <p class="mt-6 max-w-[68ch] text-base leading-[1.625]">
         Git, your framework&apos;s checkpoints, and database backups each solve
         part of it. Here is what each one covers and where we think a gap
         remains for teams that ship AI coding agents with write access.
       </p>
       <section
         aria-label="Honest comparison"
-        className="landing-focusable mt-8 overflow-x-auto"
-        tabIndex={TABLE_TAB_INDEX}
+        class="landing-focusable mt-8 overflow-x-auto"
+        tabindex={TABLE_TAB_INDEX}
       >
-        <table className="w-full min-w-[720px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
-          <caption className="sr-only">
+        <table class="w-full min-w-[720px] border-collapse text-left text-[length:0.875rem] leading-[1.43]">
+          <caption class="sr-only">
             Comparison of git, framework checkpoints, database backups, Rubrik
             Agent Rewind, Keycard, and Actalog
           </caption>
           <thead>
-            <tr className="border-actalog-divider border-b">
+            <tr class="border-actalog-divider border-b">
               <th
-                className="bg-actalog-bg sticky left-0 z-10 p-3 font-medium"
+                class="bg-actalog-bg sticky left-0 z-10 p-3 font-medium"
                 scope="col"
               >
                 Tool
               </th>
-              <th className="p-3 font-medium" scope="col">
+              <th class="p-3 font-medium" scope="col">
                 What it does well
               </th>
-              <th className="p-3 font-medium" scope="col">
+              <th class="p-3 font-medium" scope="col">
                 Where it stops
               </th>
-              <th className="p-3 font-medium" scope="col">
+              <th class="p-3 font-medium" scope="col">
                 Do you need Actalog?
               </th>
             </tr>
           </thead>
           <tbody>
-            {COMPARISON_ROWS.map((row) => (
-              <tr
-                key={row.id}
-                className="border-actalog-divider border-b last:border-b-0"
-              >
-                <th
-                  className="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
-                  scope="row"
-                >
-                  {row.name}
-                </th>
-                <td className="p-3 align-top">{row.strength}</td>
-                <td className="p-3 align-top">{row.limit}</td>
-                <td className="p-3 align-top">{row.need}</td>
-              </tr>
-            ))}
+            <For each={COMPARISON_ROWS}>
+              {(row) => (
+                <tr class="border-actalog-divider border-b last:border-b-0">
+                  <th
+                    class="bg-actalog-bg sticky left-0 z-10 p-3 align-top font-medium"
+                    scope="row"
+                  >
+                    {typeof row.name === "function" ? row.name() : row.name}
+                  </th>
+                  <td class="p-3 align-top">{row.strength}</td>
+                  <td class="p-3 align-top">{row.limit}</td>
+                  <td class="p-3 align-top">{row.need}</td>
+                </tr>
+              )}
+            </For>
           </tbody>
         </table>
       </section>
-      <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
+      <p class="mt-6 max-w-[68ch] text-base leading-[1.625]">
         We are testing whether that gap is a real pain. If it is not for you,
         keep using what you have.
       </p>
-      <p className="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
-        <time dateTime="2026-11-01">Reviewed 1 November 2026</time>. Sources for
+      <p class="text-actalog-text-secondary mt-3 text-[length:0.875rem] leading-[1.43]">
+        <time datetime="2026-11-01">Reviewed 1 November 2026</time>. Sources for
         named tools and dated claims are linked in the first column.
       </p>
     </section>

@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/solid-router";
 
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
 import { NOT_FOUND_DOCUMENT_TITLE } from "#/domains/landing/site-metadata.mod";

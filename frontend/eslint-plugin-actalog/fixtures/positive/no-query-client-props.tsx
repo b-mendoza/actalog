@@ -1,23 +1,14 @@
 import {
   QueryClient,
   QueryClientProvider as CacheProvider,
-} from "@tanstack/react-query";
-import type { PropsWithChildren } from "react";
-
-// @ts-expect-error TS2307: The fixture keeps the application import source without compiling the application.
-import { trpcContext as rpc } from "#/shared/libs/trpc/client/client-runtime.mod";
+} from "@tanstack/solid-query";
+import type { ParentProps } from "solid-js";
 
 const Child = (_props: Record<string, unknown>) => <div />;
 const cache = new QueryClient();
 
-export function Providers({ children }: PropsWithChildren) {
-  return (
-    <CacheProvider client={cache}>
-      <rpc.TRPCProvider queryClient={cache} trpcClient={{}}>
-        {children}
-      </rpc.TRPCProvider>
-    </CacheProvider>
-  );
+export function Providers({ children }: ParentProps) {
+  return <CacheProvider client={cache}>{children}</CacheProvider>;
 }
 
 export function ObjectProvider() {
@@ -57,14 +48,10 @@ export function ShadowedHook(useQueryClient: () => string) {
   return <Child value={cache} />;
 }
 
-export function ShadowedContext(rpc: { useTRPC(): string }) {
-  return <Child value={rpc.useTRPC()} />;
-}
-
 export function UnrelatedRoute(Route: {
-  useRouteContext(): { trpc: string; queryClient: string };
+  useRouteContext(): () => { trpc: string; queryClient: string };
 }) {
-  const { trpc, queryClient } = Route.useRouteContext();
+  const { trpc, queryClient } = Route.useRouteContext()();
   return <Child first={trpc} second={queryClient} />;
 }
 

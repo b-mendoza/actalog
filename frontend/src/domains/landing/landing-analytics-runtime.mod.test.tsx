@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@solidjs/testing-library";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -19,7 +19,7 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(
+  const { user } = renderComponent(() => (
     <>
       <button
         data-landing-cta="primary_design_partner"
@@ -45,9 +45,9 @@ test("delegated click and FAQ signals check identifiers and stop after unmount",
       <details aria-label="Git answer" data-landing-faq="git_enough">
         <summary>Git</summary>
       </details>
-    </>,
-  );
-  const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
+    </>
+  ));
+  const { unmount } = renderComponent(() => <LandingAnalyticsRuntime />);
   const join = screen.getByText("Join");
   const faq = screen.getByRole<HTMLDetailsElement>("group", {
     name: "Git answer",
@@ -99,13 +99,13 @@ test("section views ignore hidden and unknown sections, emit once, and disconnec
       return observer;
     }),
   );
-  renderComponent(
+  renderComponent(() => (
     <>
       <section aria-label="Hero" data-landing-section="hero" />
       <section aria-label="Unknown" data-landing-section="unknown" />
-    </>,
-  );
-  const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
+    </>
+  ));
+  const { unmount } = renderComponent(() => <LandingAnalyticsRuntime />);
   const hero = screen.getByRole("region", { name: "Hero" });
   const unknown = screen.getByRole("region", { name: "Unknown" });
   expect(observe).toHaveBeenCalledWith(hero);
@@ -149,9 +149,9 @@ test("scroll depth waits for startup, handles zero height and skipped marks once
     .mockReturnValue(viewportHeight);
   vi.stubGlobal("innerHeight", viewportHeight);
   vi.stubGlobal("scrollY", 0);
-  const { unmount: cancelStartup } = renderComponent(
-    <LandingAnalyticsRuntime />,
-  );
+  const { unmount: cancelStartup } = renderComponent(() => (
+    <LandingAnalyticsRuntime />
+  ));
   cancelStartup();
   vi.advanceTimersByTime(startupDelayMs);
   height.mockReturnValue(documentHeight);
@@ -160,7 +160,7 @@ test("scroll depth waits for startup, handles zero height and skipped marks once
   expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
 
   vi.stubGlobal("scrollY", quarterScroll);
-  const { unmount } = renderComponent(<LandingAnalyticsRuntime />);
+  const { unmount } = renderComponent(() => <LandingAnalyticsRuntime />);
   dispatchEvent(new Event("scroll"));
   vi.advanceTimersByTime(startupDelayMs - finalTickMs);
   expect(capture).not.toHaveBeenCalledWith("scroll_depth", expect.anything());
@@ -199,7 +199,9 @@ test("scroll depth waits for startup, handles zero height and skipped marks once
   ]);
   unmount();
   vi.stubGlobal("scrollY", 0);
-  const { unmount: stopScroll } = renderComponent(<LandingAnalyticsRuntime />);
+  const { unmount: stopScroll } = renderComponent(() => (
+    <LandingAnalyticsRuntime />
+  ));
   vi.advanceTimersByTime(startupDelayMs);
   stopScroll();
   capture.mockClear();

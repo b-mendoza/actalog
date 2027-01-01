@@ -311,7 +311,7 @@ export const syntaxCases: readonly SyntaxCase[] = [
     "Start accepts its filename and rejects missing CSRF middleware",
     "src/start.ts",
     [
-      'import { createStart } from "@tanstack/react-start";',
+      'import { createStart } from "@tanstack/solid-start";',
       "createStart(() => ({}));",
       FIXED_DATA,
     ].join("\n"),

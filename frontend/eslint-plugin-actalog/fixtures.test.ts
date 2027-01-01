@@ -209,10 +209,10 @@ it("checks render namespaces without a program", async () => {
     ],
   });
   const [result] = await linter.lintText(
-    `import fallback, * as rtl from "@testing-library/react";
-import type * as types from "@testing-library/react";
+    `import fallback, * as solidTestingLibrary from "@solidjs/testing-library";
+import type * as types from "@solidjs/testing-library";
 import * as other from "other";
-rtl.render(null); types.render(null); other.render(null); fallback.render(null);`,
+solidTestingLibrary.render(null); types.render(null); other.render(null); fallback.render(null);`,
     { filePath: "render.test.ts" },
   );
   expect(result?.messages).toMatchObject([

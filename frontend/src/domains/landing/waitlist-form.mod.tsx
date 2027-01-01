@@ -1,7 +1,5 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import type { SyntheticEvent } from "react";
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { createSignal, onCleanup, Show } from "solid-js";
+import type * as z from "zod";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
@@ -14,36 +12,38 @@ import {
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const FORM_STARTED_PROPERTIES = { form: "waitlist" } as const;
+const STATUS_FOCUS_DELAY_MS = 0;
 
 export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
-    // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
-  } = useForm({
-    resolver: zodResolver(waitlistFormSchema),
-    defaultValues: {
-      form: "waitlist",
-    },
-    reValidateMode: "onSubmit",
+  let statusRef: HTMLOutputElement | undefined = undefined;
+  let focusTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  let isLocked = false;
+  const focusController = new AbortController();
+  onCleanup(() => {
+    focusController.abort();
+    clearTimeout(focusTimer);
+    statusRef = undefined;
   });
-  const { email: emailError, framework: frameworkError } = errors;
-  const isReadOnly = isSubmitting || isSubmitSuccessful;
-  const statusRef = useRef<HTMLOutputElement>(null);
-  const hasStartedRef = useRef(false);
-  // Resolver validation yields before saving, so state alone cannot lock two synchronous submits.
-  const submitLockRef = useRef(false);
-  const [status, setStatus] = useState("");
-  const emailDescribedBy =
-    emailError == null
+
+  const [status, setStatus] = createSignal("");
+  const [phase, setPhase] = createSignal<"idle" | "saving" | "saved">("idle");
+  const [issues, setIssues] = createSignal<readonly z.core.$ZodIssue[]>([]);
+
+  const emailError = () =>
+    issues().find((item) => item.path[0] === "email")?.message;
+  const frameworkError = () =>
+    issues().find((item) => item.path[0] === "framework")?.message;
+  const isReadOnly = () => phase() !== "idle";
+  const emailDescribedBy = () =>
+    emailError() == null
       ? "waitlist-email-hint"
       : "waitlist-email-hint waitlist-email-error";
-  const submitLabel = isSubmitting ? "Sending…" : "Tell me when it is ready";
+  const submitLabel = () =>
+    phase() === "saving" ? "Sending…" : "Tell me when it is ready";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
     const result = await requestEarlyAccess(input);
+    setPhase(result.stored ? "saved" : "idle");
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
       trackLandingEvent("form_submitted", {
@@ -52,8 +52,7 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
       });
     } else {
       // A resolved storage failure must not mark the form as successfully submitted.
-      setError("root.server", { type: result.reason });
-      submitLockRef.current = false;
+      isLocked = false;
       setStatus(
         "We could not save that. Try again, or reach us on X or LinkedIn.",
       );
@@ -62,147 +61,159 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
         form: "waitlist",
       });
     }
-    const statusFocusDelayMs = 0;
-    setTimeout(() => {
-      statusRef.current?.focus();
-    }, statusFocusDelayMs);
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(() => {
+      statusRef?.focus();
+    }, STATUS_FOCUS_DELAY_MS);
   };
 
-  const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
+  const onSubmit = (
+    event: SubmitEvent & { currentTarget: HTMLFormElement },
+  ): void => {
     event.preventDefault();
-    if (submitLockRef.current) {
+    if (isLocked) {
       return;
     }
-    submitLockRef.current = true;
-    void handleSubmit(save, (fieldErrors) => {
-      submitLockRef.current = false;
+    isLocked = true;
+    const data = new FormData(event.currentTarget);
+    const parsed = waitlistFormSchema.safeParse({
+      ...Object.fromEntries(data),
+      form: "waitlist",
+    });
+    if (!parsed.success) {
+      isLocked = false;
       setStatus("");
-      let errorType: "validation" | "empty_email" | "invalid_email" =
-        "validation";
-      if (fieldErrors.email != null) {
-        errorType =
-          fieldErrors.email.type === "too_small"
-            ? "empty_email"
-            : "invalid_email";
-      }
+      setIssues(parsed.error.issues);
+      const issue = parsed.error.issues[0];
+      const first = issue?.path[0];
       trackLandingEvent("form_error", {
-        error_type: errorType,
+        error_type: validationCategory(first, issue?.code),
         form: "waitlist",
       });
-    })(event);
+      if (typeof first === "string") {
+        const element = event.currentTarget.elements.namedItem(first);
+        if (element instanceof HTMLElement) {
+          element.focus();
+        }
+      }
+      return;
+    }
+    setIssues([]);
+    setPhase("saving");
+    void save(parsed.data);
   };
 
   return (
     <form
-      noValidate
+      novalidate
       aria-labelledby="waitlist-heading"
-      className="flex max-w-[680px] flex-col gap-4"
+      class="flex max-w-[680px] flex-col gap-4"
       id="waitlist"
-      onFocusCapture={() => {
-        if (hasStartedRef.current) {
-          return;
-        }
-        hasStartedRef.current = true;
-        trackLandingEvent("form_started", FORM_STARTED_PROPERTIES);
+      ref={(element) => {
+        element.addEventListener("focus", startWaitlistForm, {
+          capture: true,
+          once: true,
+          signal: focusController.signal,
+        });
       }}
       onSubmit={onSubmit}
     >
       <h2
-        className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
+        class="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="waitlist-heading"
       >
         Get notified when it works with your stack
       </h2>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
+      <p class="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
         Early access list. We store your email and stack name only to tell you
         when Actalog is ready for that stack. We do not sell this. We keep it
         until you ask us to delete it. Write to {props.privacyContactEmail} to
         be removed.
       </p>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
+      <p class="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
         <a
-          className="landing-focusable landing-inline-link"
+          class="landing-focusable landing-inline-link"
           href={`mailto:${props.privacyContactEmail}`}
         >
           {props.privacyContactEmail}
         </a>
       </p>
-      <div className="flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="waitlist-email"
+          class="text-[length:0.875rem] leading-[1.43] font-medium"
+          for="waitlist-email"
         >
           Email (required)
         </label>
         <input
-          {...register("email")}
-          aria-describedby={emailDescribedBy}
-          aria-invalid={emailError != null}
-          autoComplete="email"
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
+          aria-describedby={emailDescribedBy()}
+          aria-invalid={emailError() == null ? "false" : "true"}
+          autocomplete="email"
+          class="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-email"
-          maxLength={EMAIL_MAX_LENGTH}
-          readOnly={isReadOnly}
+          maxlength={EMAIL_MAX_LENGTH}
+          name="email"
           placeholder="name@company.com"
+          readonly={isReadOnly()}
           type="email"
         />
         <p
-          className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
+          class="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
           id="waitlist-email-hint"
         >
           Work email is fine.
         </p>
-        {emailError == null ? null : (
+        <Show when={emailError()}>
           <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
+            class="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="waitlist-email-error"
           >
-            {emailError.message}
+            {emailError()}
           </p>
-        )}
+        </Show>
       </div>
       <div
         aria-hidden="true"
-        className="absolute -left-[10000px] h-px w-px overflow-hidden"
+        class="absolute -left-[10000px] h-px w-px overflow-hidden"
       >
-        <label htmlFor="waitlist-company-website">Leave this field empty</label>
+        <label for="waitlist-company-website">Leave this field empty</label>
         <input
-          {...register("companyWebsite")}
-          autoComplete="off"
+          autocomplete="off"
           id="waitlist-company-website"
-          tabIndex={-1}
+          name="companyWebsite"
+          tabindex={-1}
           type="text"
         />
       </div>
-      <div className="flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="waitlist-framework"
+          class="text-[length:0.875rem] leading-[1.43] font-medium"
+          for="waitlist-framework"
         >
           Which agent or framework do you use? (optional)
         </label>
         <input
-          {...register("framework")}
-          aria-invalid={frameworkError != null}
           aria-describedby={
-            frameworkError == null ? undefined : "waitlist-framework-error"
+            frameworkError() == null ? undefined : "waitlist-framework-error"
           }
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
+          aria-invalid={frameworkError() == null ? "false" : "true"}
+          class="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="waitlist-framework"
-          maxLength={FRAMEWORK_MAX_LENGTH}
-          readOnly={isReadOnly}
           list="waitlist-frameworks"
+          maxlength={FRAMEWORK_MAX_LENGTH}
+          name="framework"
           placeholder="Claude Code, Cursor, Codex"
+          readonly={isReadOnly()}
           type="text"
         />
-        {frameworkError != null && (
+        <Show when={frameworkError()}>
           <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
+            class="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="waitlist-framework-error"
           >
-            {frameworkError.message}
+            {frameworkError()}
           </p>
-        )}
+        </Show>
         <datalist id="waitlist-frameworks">
           <option value="Claude Code">Claude Code</option>
           <option value="Cursor">Cursor</option>
@@ -211,21 +222,37 @@ export function WaitlistForm(props: Readonly<{ privacyContactEmail: string }>) {
         </datalist>
       </div>
       <button
-        aria-disabled={isReadOnly}
-        className="landing-focusable border-actalog-input-border text-actalog-text inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] border px-5 text-[length:0.875rem] leading-[1.43] font-medium"
+        aria-disabled={isReadOnly() ? "true" : "false"}
+        class="landing-focusable border-actalog-input-border text-actalog-text inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] border px-5 text-[length:0.875rem] leading-[1.43] font-medium"
         type="submit"
       >
-        {submitLabel}
+        {submitLabel()}
       </button>
       <output
-        ref={statusRef}
+        ref={(element) => {
+          statusRef = element;
+        }}
         aria-live="polite"
-        className="text-[length:0.875rem] leading-[1.43]"
+        class="text-[length:0.875rem] leading-[1.43]"
         id="waitlist-status"
-        tabIndex={-1}
+        tabindex={-1}
       >
-        {status}
+        {status()}
       </output>
     </form>
   );
+}
+
+function validationCategory(
+  field: PropertyKey | undefined,
+  code: string | undefined,
+) {
+  if (field === "email") {
+    return code === "too_small" ? "empty_email" : "invalid_email";
+  }
+  return "validation";
+}
+
+function startWaitlistForm(): void {
+  trackLandingEvent("form_started", FORM_STARTED_PROPERTIES);
 }

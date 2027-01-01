@@ -1,3 +1,5 @@
+import { For } from "solid-js";
+
 const QUESTIONS = [
   {
     id: "framework_checkpoints",
@@ -38,11 +40,11 @@ const QUESTIONS = [
   {
     id: "other_tools",
     question: "Aren't there other tools for this?",
-    answer: (
+    answer: () => (
       <>
         Yes, in different areas. Rubrik{" "}
         <a
-          className="landing-focusable landing-inline-link"
+          class="landing-focusable landing-inline-link"
           data-landing-outbound="rubrik_agent_rewind_announced"
           data-landing-outbound-location="faq"
           href="https://www.rubrik.com/company/newsroom/press-releases/25/rubrik-unveils-agent-rewind-for-when-ai-agents-go-awry"
@@ -51,7 +53,7 @@ const QUESTIONS = [
         </a>
         . On 9 June 2026 Rubrik launched{" "}
         <a
-          className="landing-focusable landing-inline-link"
+          class="landing-focusable landing-inline-link"
           data-landing-outbound="rubrik_agent_cloud"
           data-landing-outbound-location="faq"
           href="https://www.rubrik.com/company/newsroom/press-releases/26/rubrik-launches-rubrik-agent-cloud-for-anthropics-claude-code"
@@ -60,7 +62,7 @@ const QUESTIONS = [
         </a>
         . It is aimed at enterprises.{" "}
         <a
-          className="landing-focusable landing-inline-link"
+          class="landing-focusable landing-inline-link"
           data-landing-outbound="keycard"
           data-landing-outbound-location="faq"
           href="https://www.keycard.ai"
@@ -81,52 +83,53 @@ export function LandingAbout() {
     <>
       <section
         aria-labelledby="faq-heading"
-        className="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
+        class="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
         data-landing-section="faq"
         id="faq"
       >
         <h2
-          className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
+          class="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
           id="faq-heading"
         >
           Questions we expect
         </h2>
-        <div className="mt-8 flex max-w-[760px] flex-col gap-3">
-          {QUESTIONS.map((question) => (
-            <details
-              key={question.id}
-              className="border-actalog-divider bg-actalog-surface rounded-[10px] border p-4"
-              data-landing-faq={question.id}
-            >
-              <summary className="landing-focusable min-h-6 cursor-pointer list-outside font-medium">
-                {question.question}
-              </summary>
-              <p className="mt-3 text-base leading-[1.625]">
-                {question.answer}
-              </p>
-            </details>
-          ))}
+        <div class="mt-8 flex max-w-[760px] flex-col gap-3">
+          <For each={QUESTIONS}>
+            {(question) => (
+              <details
+                class="border-actalog-divider bg-actalog-surface rounded-[10px] border p-4"
+                data-landing-faq={question.id}
+              >
+                <summary class="landing-focusable min-h-6 cursor-pointer list-outside font-medium">
+                  {question.question}
+                </summary>
+                <p class="mt-3 text-base leading-[1.625]">
+                  {typeof question.answer === "function"
+                    ? question.answer()
+                    : question.answer}
+                </p>
+              </details>
+            )}
+          </For>
         </div>
       </section>
       <section
         aria-labelledby="founder-heading"
-        className="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
+        class="mx-auto w-full max-w-[1200px] px-4 py-16 md:px-6 md:py-24"
         data-landing-section="founder"
         id="founder"
       >
         <h2
-          className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
+          class="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
           id="founder-heading"
         >
           Who&apos;s behind this
         </h2>
-        <p className="mt-6 max-w-[68ch] text-base leading-[1.625]">
-          Bryan Mendoza
-        </p>
-        <ul className="mt-4 flex flex-wrap items-center gap-4">
+        <p class="mt-6 max-w-[68ch] text-base leading-[1.625]">Bryan Mendoza</p>
+        <ul class="mt-4 flex flex-wrap items-center gap-4">
           <li>
             <a
-              className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
+              class="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
               data-landing-outbound="founder_x"
               data-landing-outbound-location="founder"
               href="https://x.com/beMendoza_"
@@ -137,7 +140,7 @@ export function LandingAbout() {
           </li>
           <li>
             <a
-              className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
+              class="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43]"
               data-landing-outbound="founder_linkedin"
               data-landing-outbound-location="founder"
               href="https://linkedin.com/in/bemendoza"

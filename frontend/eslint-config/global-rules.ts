@@ -154,8 +154,7 @@ export const globalRules = {
   "sonarjs/no-commented-code": "error",
   // The scoped policy checks file and directory names outside routes.
   "unicorn/filename-case": "off",
-  // mod follows file names; props and ref are React terms.
-  // The ref-name rule also requires ref or a Ref suffix.
+  // mod follows file names; props and ref are Solid component terms.
   "unicorn/name-replacements": [
     "error",
     {

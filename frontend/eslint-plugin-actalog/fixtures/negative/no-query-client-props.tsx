@@ -1,10 +1,10 @@
-import { useQueryClient as readCache } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
-import { QueryClient as NewQueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext as rootWithContext } from "@tanstack/react-router";
-
-// @ts-expect-error TS2307: The fixture keeps the application import source without compiling the application.
-import { trpcContext as rpc } from "#/shared/libs/trpc/client/client-runtime.mod";
+import { useQueryClient as readCache } from "@tanstack/solid-query";
+import type { QueryClient } from "@tanstack/solid-query";
+import { QueryClient as NewQueryClient } from "@tanstack/solid-query";
+import {
+  createRootRouteWithContext as rootWithContext,
+  useRouteContext,
+} from "@tanstack/solid-router";
 
 const Child = (_props: Record<string, unknown>) => <div />;
 export const Route = rootWithContext<{
@@ -13,20 +13,21 @@ export const Route = rootWithContext<{
 }>()({});
 
 export function RouteView() {
-  const { trpc: routeRpc, queryClient: routeCache } = Route.useRouteContext();
+  const { trpc: routeRpc, queryClient: routeCache } = Route.useRouteContext()();
   return <Child transport={routeRpc} cache={routeCache} />;
 }
 
 export function ComponentView() {
   const cache = readCache();
-  const client = rpc.useTRPC();
+  const context = Route.useRouteContext();
+  const client = context().trpc;
   const alias = cache;
   return (
     <Child
       client={client}
       alias={alias}
       direct={readCache()}
-      rpc={rpc.useTRPC()}
+      rpc={Route.useRouteContext()().trpc}
     />
   );
 }
@@ -84,13 +85,11 @@ export function ConstrainedClient<Client extends QueryClient>(client: Client) {
 export function FalseProvider() {
   const QueryClientProvider = Child;
   const providers = { Query: Child };
-  const trpcContext = { TRPCProvider: Child };
   const cache = readCache();
   return (
     <>
       <QueryClientProvider client={cache} />
       <providers.Query client={cache} />
-      <trpcContext.TRPCProvider queryClient={cache} />
     </>
   );
 }
@@ -110,4 +109,9 @@ export function BareClientProps() {
 
 export function MappedClient(cache: Readonly<QueryClient>) {
   return <Child cache={cache} />;
+}
+
+export function RootContextView() {
+  const context = useRouteContext({ from: "__root__" });
+  return <Child transport={context().trpc} />;
 }

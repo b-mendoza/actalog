@@ -1,5 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
+import { QueryClient } from "@tanstack/solid-query";
+import { createRouter } from "@tanstack/solid-router";
 import { expect, test } from "vitest";
 
 import { LANDING_STATIC_META } from "#/domains/landing/site-metadata.mod";

@@ -1,7 +1,7 @@
+import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import react from "@vitejs/plugin-react";
+import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import zodCompiler from "zod-compiler/vite";
@@ -16,8 +16,6 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart(),
     nitro(),
-    react({
-      compiler: true,
-    }),
+    solid({ ssr: true }),
   ],
 });
