@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
+import posthog from "posthog-js";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
@@ -38,12 +39,18 @@ vi.mock(import("@tanstack/react-start"), async (importOriginal) => {
 
 const SERVER_FN_PATH = "/_serverFn/submitEarlyAccess";
 const REQUEST_ID_HEADER = "X-Request-ID";
+const SESSION_ID_HEADER = "X-POSTHOG-SESSION-ID";
+const DISTINCT_ID_HEADER = "X-POSTHOG-DISTINCT-ID";
 const REQUEST_ID_A = "40e67ac7ecdc8cd49988776655443322";
 const REFERENCE_A = "40e67ac7ecdc8cd4";
 const REQUEST_ID_B = "998877665544332240e67ac7ecdc8cd4";
 const REFERENCE_B = "9988776655443322";
+const SESSION_A = "01955c6e-1234-7abc-8def-0123456789ab";
+const SESSION_B = "01955c6e-5678-7def-9abc-fedcba987654";
+const INVALID_UUID_V4 = "550e8400-e29b-41d4-a716-446655440000";
 const HTTP_FORBIDDEN = 403;
 const HTTP_INTERNAL_SERVER_ERROR = 500;
+const TWO_ATTEMPTS = 2;
 
 const WAITLIST_INPUT: EarlyAccessInput = {
   companyWebsite: "",
@@ -52,10 +59,23 @@ const WAITLIST_INPUT: EarlyAccessInput = {
   framework: "",
 };
 
+const originalLoadedDescriptor = Object.getOwnPropertyDescriptor(
+  posthog,
+  "__loaded",
+);
 const server = setupServer();
 
 function serverFunctionUrl(): string {
   return new URL(SERVER_FN_PATH, location.origin).href;
+}
+
+function restorePostHogLoaded(): void {
+  if (originalLoadedDescriptor == null) {
+    Reflect.deleteProperty(posthog, "__loaded");
+    return;
+  }
+  Object.defineProperty(posthog, "__loaded", originalLoadedDescriptor);
+  posthog.__loaded = false;
 }
 
 // Mirrors TanStack Start serverFnFetcher.getResponse without checking response.ok on JSON
@@ -97,6 +117,8 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  restorePostHogLoaded();
+  Reflect.deleteProperty(posthog, "get_session_id");
   submit.mockReset();
   vi.restoreAllMocks();
   server.resetHandlers();
@@ -311,4 +333,129 @@ test("sequential offline attempt after a referenced failure never reuses the pre
     reason: "network",
     stored: false,
   });
+});
+
+test("initialized PostHog sends rotated UUIDv7 session IDs on each attempt and never reads distinct ID", async () => {
+  wireRpcTransport();
+  const capturedHeaders: Array<readonly [string | null, string | null]> = [];
+  server.use(
+    http.post(serverFunctionUrl(), ({ request }) => {
+      capturedHeaders.push([
+        request.headers.get(SESSION_ID_HEADER),
+        request.headers.get(DISTINCT_ID_HEADER),
+      ]);
+      return HttpResponse.json({ stored: true });
+    }),
+  );
+  posthog.__loaded = true;
+  const getSessionId = vi
+    .spyOn(posthog, "get_session_id")
+    .mockReturnValueOnce(SESSION_A)
+    .mockReturnValueOnce(SESSION_B);
+  const getDistinctId = vi
+    .spyOn(posthog, "get_distinct_id")
+    .mockReturnValue("distinct-must-not-be-read");
+
+  await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+    stored: true,
+  });
+  await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+    stored: true,
+  });
+
+  expect(getSessionId).toHaveBeenCalledTimes(TWO_ATTEMPTS);
+  expect(getDistinctId).not.toHaveBeenCalled();
+  expect(capturedHeaders).toStrictEqual([
+    [SESSION_A, null],
+    [SESSION_B, null],
+  ]);
+});
+
+test("uninitialized PostHog does not read session or distinct IDs and sends no analytics headers", async () => {
+  wireRpcTransport();
+  const capturedHeaders: Array<readonly [string | null, string | null]> = [];
+  server.use(
+    http.post(serverFunctionUrl(), ({ request }) => {
+      capturedHeaders.push([
+        request.headers.get(SESSION_ID_HEADER),
+        request.headers.get(DISTINCT_ID_HEADER),
+      ]);
+      return HttpResponse.json({ stored: true });
+    }),
+  );
+  posthog.__loaded = false;
+  const getSessionId = vi
+    .spyOn(posthog, "get_session_id")
+    .mockReturnValue(SESSION_A);
+  const getDistinctId = vi
+    .spyOn(posthog, "get_distinct_id")
+    .mockReturnValue("distinct-must-not-be-read");
+
+  await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+    stored: true,
+  });
+
+  expect(getSessionId).not.toHaveBeenCalled();
+  expect(getDistinctId).not.toHaveBeenCalled();
+  expect(capturedHeaders).toStrictEqual([[null, null]]);
+});
+
+test.each([
+  ["non-UUIDv7 session ID", INVALID_UUID_V4],
+  ["empty session ID", ""],
+] as const)(
+  "invalid PostHog session value (%s) is omitted from request headers",
+  async (_label, sessionValue) => {
+    wireRpcTransport();
+    const capturedSessionHeaders: Array<string | null> = [];
+    server.use(
+      http.post(serverFunctionUrl(), ({ request }) => {
+        capturedSessionHeaders.push(request.headers.get(SESSION_ID_HEADER));
+        return HttpResponse.json({ stored: true });
+      }),
+    );
+    posthog.__loaded = true;
+    vi.spyOn(posthog, "get_session_id").mockReturnValue(sessionValue);
+
+    await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+      stored: true,
+    });
+    expect(capturedSessionHeaders).toStrictEqual([null]);
+  },
+);
+
+test("throwing or absent PostHog state does not prevent signup", async () => {
+  wireRpcTransport();
+  const capturedSessionHeaders: Array<string | null> = [];
+  server.use(
+    http.post(serverFunctionUrl(), ({ request }) => {
+      capturedSessionHeaders.push(request.headers.get(SESSION_ID_HEADER));
+      return HttpResponse.json({ stored: true });
+    }),
+  );
+
+  posthog.__loaded = true;
+  vi.spyOn(posthog, "get_session_id").mockImplementation(() => {
+    throw new Error("PostHog session read failed");
+  });
+  await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+    stored: true,
+  });
+
+  Reflect.set(posthog, "get_session_id", undefined);
+  await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+    stored: true,
+  });
+
+  Object.defineProperty(posthog, "__loaded", {
+    configurable: true,
+    get() {
+      throw new TypeError("PostHog client unavailable");
+    },
+  });
+  await expect(requestEarlyAccess(WAITLIST_INPUT)).resolves.toStrictEqual({
+    stored: true,
+  });
+
+  expect(capturedSessionHeaders).toStrictEqual([null, null, null]);
 });

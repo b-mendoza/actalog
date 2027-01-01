@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as Schema from "effect/Schema";
+import posthog from "posthog-js";
 
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";
@@ -25,7 +26,10 @@ export type EarlyAccessResult =
   | Extract<EarlyAccessServerResult, { readonly stored: true }>
   | (EarlyAccessFailureResult & { readonly reference?: string });
 
+const POSTHOG_SESSION_ID_HEADER = "X-POSTHOG-SESSION-ID";
 const REQUEST_ID_HEADER = "X-Request-ID";
+const SESSION_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iv;
 const REQUEST_ID_PATTERN = /^[0-9a-f]{32}$/v;
 const REFERENCE_LENGTH = 16;
 
@@ -44,6 +48,27 @@ const submitEarlyAccess = createServerFn({ method: "POST" })
       getAppBindings().environment.EARLY_ACCESS_ENDPOINT,
     );
   });
+
+function readPostHogSessionId(): string | undefined {
+  try {
+    if (!posthog.__loaded) {
+      return undefined;
+    }
+    const sessionId = posthog.get_session_id();
+    return SESSION_ID_PATTERN.test(sessionId) ? sessionId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function buildRequestHeaders(): Headers {
+  const headers = new Headers();
+  const sessionId = readPostHogSessionId();
+  if (sessionId != null) {
+    headers.set(POSTHOG_SESSION_ID_HEADER, sessionId);
+  }
+  return headers;
+}
 
 function parseReference(response: Response): string | undefined {
   const requestId = response.headers.get(REQUEST_ID_HEADER);
@@ -84,6 +109,7 @@ export async function requestEarlyAccess(
   input: EarlyAccessInput,
 ): Promise<EarlyAccessResult> {
   const tracker = createResponseTracker();
+  const headers = buildRequestHeaders();
   const transport = async (
     url: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1],
@@ -96,6 +122,7 @@ export async function requestEarlyAccess(
     const reply: unknown = await submitEarlyAccess({
       data: input,
       fetch: transport,
+      headers,
     });
     const result = tracker.isOk() ? decodeServerResult(reply) : undefined;
     if (result == null) {
