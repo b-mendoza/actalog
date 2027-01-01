@@ -90,6 +90,22 @@ These cases bypass the boundaries. They can send the original message to the bro
 
 Throw an expected `TRPCError` only through `toRejection`. Otherwise an outer boundary logs it as a defect.
 
+### Adding an operation or failure code
+
+To add a new operation:
+
+1. `src/shared/libs/effect/diagnostics.mod.server.ts`: add the operation key and source function name to `SOURCE` (this extends the `Operation` union).
+2. `src/shared/libs/effect/failure.mod.server.ts` (only if the operation emits `RequestFailure`): add the operation to `Fields["operation"]`, update `operation` selection in `failure`, and update `describeFailure` if it emits a `*TRANSPORT` code.
+3. Call `runtime.run("<operation>", program, options)` at the server boundary.
+4. Add a colocated `.mod.server.test.ts` covering the public outcome and `operation.completed` diagnostic record.
+
+To add a new failure code:
+
+1. `src/shared/libs/effect/failure.mod.server.ts`: add the code and operator next step to `ACTIONS`, extend `Details["field"]` or `Fields["operation"]` if needed, and map the code in `describeNonTransportFailure` (or `describeFailure` for `*TRANSPORT` codes).
+2. For an `EARLY_ACCESS_*` code only: add its result to `FAILURE_RESULTS` in `src/domains/landing/early-access-store.mod.server.ts`.
+3. Emit `failure("<CODE>", cause, details)` at the failing dependency call or decoder.
+4. Add unit tests for `describeFailure` in `src/shared/libs/effect/failure.mod.server.test.ts` and for the operation in its colocated `.mod.server.test.ts`.
+
 ## Route data
 
 Load route data in the `loader` through a GET server function. Read the result in the route component with `Route.useLoaderData()`.
