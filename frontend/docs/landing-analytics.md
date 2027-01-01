@@ -44,6 +44,8 @@ The application does not identify visitors. `identified_only` limits person prof
 
 Ingestion uses the first-party `/relay` path. [`vercel.json`](../../vercel.json) rewrites it to US Cloud. A move to EU Cloud must change `POSTHOG_UI_HOST` and the `/relay` rewrites together. A first-party relay does not hide the request IP from the ingestion service.
 
+Server diagnostics use a separate allowlist. The server logs generated request and span IDs, support reference, deployment environment, release, timestamps, fixed operations and messages, outcomes, HTTP statuses, timing, retries, controlled failure and system codes, known field names, next actions, validated exception class and sanitized application file/function/line/column locations. A supported SDK session UUID is recorded as `sessionId` for correlation with analytics. It is optional and untrusted. The application diagnostic projector never records a distinct ID, request or response bodies, email, names, free text, raw headers, visitor IP, full URLs, query strings, raw exceptions or schema issues. Neither analytics ID goes to a dependency. The project token authenticates the direct US ingestion request and is not a log field. A region move must change that ingestion destination alongside the browser hosts. Local traces use the same projection. The framework can log React rendering exceptions separately to sensitive platform logs, outside that projection. Session recording remains off.
+
 ## Owner-only settings
 
 The application cannot set or confirm these PostHog project settings:
