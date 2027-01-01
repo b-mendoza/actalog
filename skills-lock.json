@@ -203,6 +203,13 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     },
+    "unsafe-rust-review": {
+      "commit": "33634cea4999ba8aad6fb3bbcaac627670d50408",
+      "computedHash": "61ca6659b5d0acbc5ec5f62d8a5c43973e40b2d91777815726c349ee8bf570db",
+      "skillPath": "unsafe_rust_review/SKILL.md",
+      "source": "google/rust-skills",
+      "sourceType": "github"
+    },
     "using-git-worktrees": {
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "1aea61c0f08ae7f0453b95396c792cd2a78c852bc0047b86dc7d343a381e6679",
