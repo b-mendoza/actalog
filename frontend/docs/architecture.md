@@ -8,7 +8,7 @@ The router creates a plain tRPC client and query context. On the server, the tRP
 
 The root route supplies the document shell, head links, and not-found component. Its loader calls `getPostHogBrowserConfig()` through a GET server function. `RootComponent` initializes the `posthog-js` singleton once in `onSettled` when the loader returns a configuration and the SDK is not yet loaded. Explicit landing events use the same `posthog-js` singleton. See [analytics events and privacy](landing-analytics.md).
 
-The root shows the TanStack Query and Router development panels only in development builds.
+The root shows the TanStack Query and Router development panels only in development builds. See [known issues](known-issues.md) for the upstream Query panel limitation.
 
 ## Server boundaries
 
