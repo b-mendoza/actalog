@@ -4,6 +4,7 @@ import { defineRule } from "./define-rule.ts";
 import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
 import noDiscardedEffectProgram from "./rules/no-discarded-effect-program.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
+import noEffectRuntimeEscape from "./rules/no-effect-runtime-escape.ts";
 import noFunctionScopeStaticLiteral from "./rules/no-function-scope-static-literal.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
 import noModuleScopeTime from "./rules/no-module-scope-time.ts";
@@ -139,6 +140,7 @@ export default {
 
     "no-discarded-effect-program": noDiscardedEffectProgram,
     "no-e2e-network-mock": noE2ENetworkMock,
+    "no-effect-runtime-escape": noEffectRuntimeEscape,
     "no-function-scope-static-literal": noFunctionScopeStaticLiteral,
     "no-late-request-body-read": noLateRequestBodyRead,
     "no-query-client-props": noQueryClientProps,

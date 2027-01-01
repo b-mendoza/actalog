@@ -17,6 +17,8 @@ const NO_RESTRICTED_SYNTAX = "no-restricted-syntax";
 
 const SERVER_MODULE_PATH = "src/policy.mod.server.ts";
 const SERVER_TEST_PATH = "src/policy.mod.server.test.ts";
+const REQUEST_RUNTIME_PATH =
+  "src/shared/libs/effect/request-runtime.mod.server.ts";
 const BROWSER_MODULE_PATH = "src/policy.mod.ts";
 const SCRIPT_PATH = "scripts/write-oxlintrc.ts";
 
@@ -42,6 +44,8 @@ const DEFAULT_PROJECT_PATHS = [
 
 const SWALLOWED_START_LINE = 15;
 const SWALLOWED_END_LINE = 26;
+const RUNTIME_START_LINE = 12;
+const RUNTIME_END_LINE = 25;
 
 const lineReports = (ruleId: string, start: number, end: number) =>
   Array.from({ length: end - start + 1 }, (_item, offset) => ({
@@ -252,6 +256,81 @@ describe("Effect policy after the Oxlint bridge", () => {
     );
   });
 
+  it("reports runtime escapes in production server files and exempts request-runtime, tests, and scripts", async () => {
+    const code = [
+      'import * as Context from "effect/Context";',
+      'import * as E from "effect/Effect";',
+      'import * as Effect from "effect/Effect";',
+      "const program = Effect.succeed(1);",
+      "const programs = [program];",
+      "const services = Context.empty();",
+      "const alias = E;",
+      "const runAlias = E.runSync;",
+      "const Fake = { runPromise: (value: unknown) => Promise.resolve(value) };",
+      "export const runs = () => [",
+      "  Effect.runPromise(program),",
+      "  Effect.runPromiseExit(program),",
+      "  Effect.runSync(program),",
+      "  Effect.runSyncExit(program),",
+      "  Effect.runFork(program),",
+      "  Effect.runCallback(program),",
+      "  Effect.forkDetach(program),",
+      "  Effect.runForkWith(services)(program),",
+      "  Effect.runCallbackWith(services)(program),",
+      "  Effect.runPromiseWith(services)(program),",
+      "  Effect.runPromiseExitWith(services)(program),",
+      "  Effect.runSyncWith(services)(program),",
+      "  Effect.runSyncExitWith(services)(program),",
+      "  programs.map(Effect.runPromise),",
+      "  Promise.resolve(program).then(Effect.runPromise),",
+      "  programs.map(runAlias),",
+      "  alias.runPromise(program),",
+      "  Fake.runPromise(program),",
+      "];",
+    ].join("\n");
+
+    const [serverResult] = await linter.lintText(code, {
+      filePath: SERVER_MODULE_PATH,
+    });
+    const [runtimeResult] = await linter.lintText(code, {
+      filePath: REQUEST_RUNTIME_PATH,
+    });
+    const [serverTestResult] = await linter.lintText(code, {
+      filePath: SERVER_TEST_PATH,
+    });
+    const [scriptResult] = await linter.lintText(code, {
+      filePath: SCRIPT_PATH,
+    });
+
+    expect.assert(serverResult != null);
+    expect(serverResult.fatalErrorCount).toBe(0);
+    expect(serverResult.messages).toMatchObject(
+      [
+        {
+          ruleId: NO_RUNTIME_ESCAPE,
+          line: 11,
+          message:
+            "`Effect.runPromise` bypasses request cancellation, correlation and safe diagnostics. Return the program or yield* it inside Effect.gen; at a server boundary use runtime.run(operation, program).",
+        },
+        ...lineReports(NO_RUNTIME_ESCAPE, RUNTIME_START_LINE, RUNTIME_END_LINE),
+        {
+          ruleId: NO_RUNTIME_ESCAPE,
+          line: 26,
+          message:
+            "`runAlias` bypasses request cancellation, correlation and safe diagnostics. Return the program or yield* it inside Effect.gen; at a server boundary use runtime.run(operation, program).",
+        },
+        { ruleId: NO_RUNTIME_ESCAPE, line: 27 },
+      ].map((report) => ({ ...report, severity: SEVERITY_LEVELS.Error })),
+    );
+
+    expect.assert(runtimeResult != null);
+    expect(runtimeResult.messages).toEqual([]);
+    expect.assert(serverTestResult != null);
+    expect(serverTestResult.messages).toEqual([]);
+    expect.assert(scriptResult != null);
+    expect(scriptResult.messages).toEqual([]);
+  });
+
   it("does not enable swallowed-failure checks in server tests or scripts", async () => {
     const code = [
       'import * as Effect from "effect/Effect";',
@@ -269,6 +348,48 @@ describe("Effect policy after the Oxlint bridge", () => {
     expect(testResult.messages).toEqual([]);
     expect.assert(scriptResult != null);
     expect(scriptResult.messages).toEqual([]);
+  });
+
+  it("isolates waivers per Effect rule ID and requires a waiver reason", async () => {
+    const [isolatedResult] = await linter.lintText(
+      [
+        'import * as Effect from "effect/Effect";',
+        "const program = Effect.succeed(1);",
+        `// eslint-disable-next-line ${NO_SWALLOWED_FAILURE} -- Test single-rule waiver isolation.`,
+        "export const escaped = () => Effect.runPromise(Effect.ignore(program));",
+      ].join("\n"),
+      { filePath: SERVER_MODULE_PATH },
+    );
+    const [missingReasonResult] = await linter.lintText(
+      [
+        'import * as Effect from "effect/Effect";',
+        `// eslint-disable-next-line ${NO_RUNTIME_ESCAPE}`,
+        "export const escaped = () => Effect.runPromise(Effect.succeed(1));",
+      ].join("\n"),
+      { filePath: SERVER_MODULE_PATH },
+    );
+
+    expect.assert(isolatedResult != null);
+    expect(isolatedResult.fatalErrorCount).toBe(0);
+    expect(isolatedResult.suppressedMessages).toMatchObject([
+      { ruleId: NO_SWALLOWED_FAILURE, line: 4 },
+    ]);
+    expect(isolatedResult.messages).toMatchObject([
+      {
+        ruleId: NO_RUNTIME_ESCAPE,
+        line: 4,
+        severity: SEVERITY_LEVELS.Error,
+      },
+    ]);
+
+    expect.assert(missingReasonResult != null);
+    expect(missingReasonResult.messages).toMatchObject([
+      {
+        ruleId: REQUIRE_DESCRIPTION,
+        line: 2,
+        severity: SEVERITY_LEVELS.Error,
+      },
+    ]);
   });
 
   it(

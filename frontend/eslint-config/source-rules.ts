@@ -10,6 +10,9 @@ const effectProgramFiles = [
   "src/**/*.server.test.ts",
   "scripts/**/*.{ts,tsx,mts,cts}",
 ];
+const requestRuntimeFiles = [
+  "src/shared/libs/effect/request-runtime.mod.server.ts",
+];
 
 export const sourceRules = defineConfig(
   {
@@ -84,6 +87,13 @@ export const sourceRules = defineConfig(
     files: serverFiles,
     rules: {
       "actalog/no-swallowed-effect-failure": "error",
+    },
+  },
+  {
+    files: serverFiles,
+    ignores: requestRuntimeFiles,
+    rules: {
+      "actalog/no-effect-runtime-escape": "error",
     },
   },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.
