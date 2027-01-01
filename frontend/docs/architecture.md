@@ -40,6 +40,8 @@ The request lifecycle registers a bounded background export with the host. It do
 
 The application handles failed loader matches before delegating to Start’s default stream handler. React render errors can be logged directly by the framework through `console.error`, including raw exception text and a source-mapped stack. Those framework records have no application request ID and are not sent to PostHog. A streamed page can return 200. Treat platform logs as sensitive; never put visitor data into thrown messages.
 
+Development prints readable diagnostics. Start the local viewer with `docker run --rm --name frontend-jaeger -p 127.0.0.1:4318:4318 -p 127.0.0.1:16686:16686 jaegertracing/jaeger@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e`. Copy `.env.example` to `.env` if you have no development configuration. In another terminal run `LOCAL_TRACES=on pnpm run dev`. Open the local URL that it prints, `http://localhost:3000/` by default, to create a trace. Open `http://127.0.0.1:16686` or set `REQUEST_ID` to the full response ID and run `curl -fsS "http://127.0.0.1:16686/api/traces/$REQUEST_ID"`. Stop the viewer with `docker stop frontend-jaeger`. An absent viewer does not change the operation result.
+
 ## Testing and tooling
 
 [package.json](../package.json) owns commands and toolchain pins. The [lint plugin reference](../eslint-plugin-actalog/README.md) records custom rules and static-check limits.
