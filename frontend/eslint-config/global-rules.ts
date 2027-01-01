@@ -31,6 +31,13 @@ const baseRestrictedSyntax = [
       "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
   },
   {
+    selector: dynamicImportSelector(
+      String.raw`^(?:effect(?:\x2f|$)|@effect\x2f)`,
+    ),
+    message:
+      'A dynamic Effect import hides the module boundary. Use a static namespace import such as `import * as Schema from "effect/Schema"` in the owning module.',
+  },
+  {
     selector: dynamicImportSelector(String.raw`^neverthrow(?:\x2f|$)`),
     message:
       "Import neverthrow statically in a non-test server module or script. Use async/await in other files.",
