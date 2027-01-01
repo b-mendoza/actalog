@@ -62,12 +62,6 @@ export const sourceRules = defineConfig(
       "actalog/no-function-scope-static-literal": "error",
     },
   },
-  {
-    files: ["**/*.{ts,tsx,mts,cts}"],
-    rules: {
-      "actalog/no-result-unwrap": "error",
-    },
-  },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.
   // Oxlint needs explicit globs because it does not support extglobs.
   {
