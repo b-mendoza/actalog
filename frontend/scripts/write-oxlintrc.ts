@@ -8,6 +8,12 @@ import ESLINT_ONLY_RULES from "../eslint-config/eslint-only-rules.json" with { t
 import { policyConfigs } from "../eslint-config/policy.ts";
 
 const JSON_INDENT = 2;
+// These keys select files or hold rules. Alone, they have no effect.
+const INERT_OVERRIDE_KEYS: ReadonlySet<string> = new Set([
+  "files",
+  "excludeFiles",
+  "rules",
+]);
 
 const config = await migrate(policyConfigs, undefined, {
   typeAware: true,
@@ -34,7 +40,7 @@ config.overrides = [
   ...overrides.filter(
     (override) =>
       Object.keys(override.rules ?? {}).length > 0 ||
-      Object.keys(override).some((key) => key !== "files" && key !== "rules"),
+      Object.keys(override).some((key) => !INERT_OVERRIDE_KEYS.has(key)),
   ),
   // No registered ESLint plugin provides this native rule. Routes stay exempt.
   {
