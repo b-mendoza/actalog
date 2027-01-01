@@ -9,35 +9,9 @@ import {
   testFiles,
 } from "./constants.ts";
 
-// Each query API needs its own repair message, including source re-exports.
-const queryPaths = [
-  {
-    name: "@tanstack/react-query",
-    importNames: ["useQuery"],
-    allowTypeImports: true,
-    message:
-      "Runtime useQuery does not suspend for pending data. Use named useSuspenseQuery imports with an ancestor Suspense boundary and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs.",
-  },
-  {
-    name: "@tanstack/react-query",
-    importNames: ["useQueries"],
-    allowTypeImports: true,
-    message:
-      "Runtime useQueries does not suspend for pending data. Replace it with named useSuspenseQueries imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs.",
-  },
-  {
-    name: "@tanstack/react-query",
-    importNames: ["useInfiniteQuery"],
-    allowTypeImports: true,
-    message:
-      "Runtime useInfiniteQuery does not suspend for pending data. Replace it with named useSuspenseInfiniteQuery imports, an ancestor Suspense boundary, and suitable error handling. Replace namespace imports and wildcard exports with explicit allowed APIs.",
-  },
-];
-
 const routePaths = [
-  ...queryPaths,
   {
-    name: "@tanstack/react-query",
+    name: "@tanstack/solid-query",
     importNames: ["useQueryClient"],
     allowTypeImports: true,
     message:
@@ -73,7 +47,6 @@ const staticTypeAssertionMessage =
   "expectTypeOf tests a static type. Remove this assertion. Put the expected type on the production declaration with `: ExpectedType`, or constrain the value with `satisfies ExpectedType`. TypeScript checks this contract during the type check. Use Vitest `expect(...)` only for runtime behavior.";
 
 const testPaths = [
-  ...queryPaths,
   {
     name: "vitest",
     importNames: ["expectTypeOf"],
@@ -109,15 +82,15 @@ const restrictedImports = (
 
 export const importRestrictionRules = defineConfig(
   {
-    rules: restrictedImports(queryPaths, globalPatterns),
+    rules: restrictedImports([], globalPatterns),
   },
   {
     files: sourceFiles,
-    rules: restrictedImports(queryPaths, sourcePatterns),
+    rules: restrictedImports([], sourcePatterns),
   },
   {
     files: serverFiles,
-    rules: restrictedImports(queryPaths, serverPatterns),
+    rules: restrictedImports([], serverPatterns),
   },
   {
     files: ["src/routes/**/*.ts", "src/routes/**/*.tsx"],
@@ -131,23 +104,26 @@ export const importRestrictionRules = defineConfig(
   {
     files: ["scripts/**"],
     ignores: scriptTestIgnores,
-    rules: restrictedImports(queryPaths, scriptPatterns),
+    rules: restrictedImports([], scriptPatterns),
   },
   {
     // Clean scripts must run after node_modules has been removed.
     files: ["scripts/hard-clean.ts", "scripts/soft-clean.ts"],
-    rules: restrictedImports(queryPaths, [
-      ...globalPatterns,
-      {
-        group: ["**", "!node:*", "!node:*/**"],
-        message:
-          "This clean script must run without installed dependencies. Replace this import with a Node built-in whose source starts with node:.",
-      },
-    ]),
+    rules: restrictedImports(
+      [],
+      [
+        ...globalPatterns,
+        {
+          group: ["**", "!node:*", "!node:*/**"],
+          message:
+            "This clean script must run without installed dependencies. Replace this import with a Node built-in whose source starts with node:.",
+        },
+      ],
+    ),
   },
   {
     files: ["e2e/**"],
-    rules: restrictedImports(queryPaths, e2ePatterns),
+    rules: restrictedImports([], e2ePatterns),
   },
   {
     files: testFiles,

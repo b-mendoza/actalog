@@ -6,12 +6,9 @@ import { CONFIG_LOAD_TIMEOUT_MS, createSyntaxLinter } from "./syntax-linter.ts";
 const NO_RESTRICTED_IMPORTS = "no-restricted-imports";
 const NO_RESTRICTED_GLOBALS = "no-restricted-globals";
 
-const useQueriesImport = 'import { useQueries } from "@tanstack/react-query";';
-const useInfiniteQueryImport =
-  'import { useInfiniteQuery } from "@tanstack/react-query";';
-const useQueryImport = 'import { useQuery } from "@tanstack/react-query";';
+const useQueryImport = 'import { useQuery } from "@tanstack/solid-query";';
 const useQueryClientImport =
-  'import { useQueryClient } from "@tanstack/react-query";';
+  'import { useQueryClient } from "@tanstack/solid-query";';
 const zodSubpathImport = 'import * as z from "zod/v4";';
 const relativeSiblingImport = 'import "./other.mod";';
 const resultImport = 'import { ResultAsync } from "neverthrow";';
@@ -21,32 +18,24 @@ const expectTypeImport = 'import { expectTypeOf } from "vitest";';
 
 const importPolicyCases = [
   [
-    "global code rejects non-suspense hooks and restricted package paths",
+    "global code rejects restricted package paths and allows Solid Query APIs",
     "eslint.config.ts",
+    [useQueryImport, zodSubpathImport, resultImport, deepResultImport].join(
+      "\n",
+    ),
     [
-      useQueriesImport,
-      useInfiniteQueryImport,
-      useQueryImport,
-      zodSubpathImport,
-      resultImport,
-      deepResultImport,
-    ].join("\n"),
-    [
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 5 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 6 },
     ],
   ],
   [
-    "ordinary source requires aliases and excludes results but allows types and Zod root",
+    "ordinary source requires aliases and excludes results but allows Solid Query and Zod root",
     "src/shared/utils/invariant/invariant.mod.ts",
     [
       relativeSiblingImport,
       resultImport,
-      'import type { useQueries } from "@tanstack/react-query";',
+      useQueryImport,
       'import * as z from "zod";',
       expectTypeImport,
     ].join("\n"),
@@ -56,13 +45,10 @@ const importPolicyCases = [
     ],
   ],
   [
-    "server modules allow results but still require aliases and suspense",
+    "server modules allow results and Solid Query but still require aliases",
     "src/shared/libs/ky/http-client.mod.server.ts",
-    ['import "../other.mod";', useQueriesImport, resultImport].join("\n"),
-    [
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
-    ],
+    ['import "../other.mod";', useQueryImport, resultImport].join("\n"),
+    [{ ruleId: NO_RESTRICTED_IMPORTS, line: 1 }],
   ],
   [
     "server tests keep source and runtime assertion restrictions",
@@ -81,7 +67,8 @@ const importPolicyCases = [
       useQueryClientImport,
       zodSubpathImport,
       resultImport,
-      'import type { useQueryClient as ClientType } from "@tanstack/react-query";',
+      'import type { useQueryClient as ClientType } from "@tanstack/solid-query";',
+      useQueryImport,
     ].join("\n"),
     [
       { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
@@ -92,16 +79,10 @@ const importPolicyCases = [
   [
     "server routes require context and aliases but allow results",
     "src/routes/policy.server.ts",
-    [
-      useQueryClientImport,
-      useQueryImport,
-      relativeSiblingImport,
-      resultImport,
-    ].join("\n"),
+    [useQueryClientImport, relativeSiblingImport, resultImport].join("\n"),
     [
       { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
     ],
   ],
   [
@@ -114,9 +95,9 @@ const importPolicyCases = [
     ],
   ],
   [
-    "scripts allow result imports but reject non-suspense hooks",
+    "scripts allow result imports but reject Zod subpaths",
     "scripts/check.ts",
-    [useInfiniteQueryImport, resultImport, deepResultImport].join("\n"),
+    [zodSubpathImport, resultImport, deepResultImport].join("\n"),
     [{ ruleId: NO_RESTRICTED_IMPORTS, line: 1 }],
   ],
   [
@@ -146,19 +127,17 @@ const importPolicyCases = [
     [{ ruleId: NO_RESTRICTED_IMPORTS, line: 1 }],
   ],
   [
-    "end-to-end tests reject MSW and keep Query and assertion bans",
+    "end-to-end tests reject MSW and keep assertion bans",
     "e2e/home.test.ts",
     [
       'import { http } from "msw";',
       'import { setupServer } from "msw/node";',
-      useQueriesImport,
       expectTypeImport,
     ].join("\n"),
     [
       { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
     ],
   ],
   [

@@ -17,10 +17,10 @@ const restrictedSyntax = [
   },
   {
     selector: dynamicImportSelector(
-      String.raw`^@tanstack\x2freact-query(?:\x2f|$)`,
+      String.raw`^@tanstack\x2fsolid-query(?:\x2f|$)`,
     ),
     message:
-      "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
+      "Import @tanstack/solid-query statically with named imports. A dynamic import exposes useQueryClient and hides it from the import restriction.",
   },
   {
     selector: dynamicImportSelector(String.raw`^zod\x2f`),

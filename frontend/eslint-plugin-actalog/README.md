@@ -8,7 +8,7 @@ See [fixture discovery](fixtures.test.ts) for matching and snapshots. Directory 
 
 ## Query import limits
 
-The core Query import restrictions do not check parent `Suspense` or error boundaries. They do not decide whether route data is required. They do not decide loader use, server or client execution, streaming, or retry behavior.
+The Query import restrictions limit runtime `useQueryClient` imports in non-test routes and dynamic imports of `@tanstack/solid-query`. They do not check parent `<Loading>` or error boundaries, decide whether route data is required, or decide loader use, server or client execution, streaming, or retry behavior.
 
 ## Known limitations
 
