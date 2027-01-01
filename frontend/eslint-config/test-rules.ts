@@ -1,9 +1,53 @@
 import vitest from "@vitest/eslint-plugin";
+import type { Rule } from "eslint";
 import { defineConfig } from "eslint/config";
 import testingLibrary from "eslint-plugin-testing-library";
 
 import { sourceTestFiles, testFiles } from "./constants.ts";
 import toolingTestFiles from "./tooling-test-files.json" with { type: "json" };
+
+const SOLID_TESTING_LIBRARY_MODULE = "@solidjs/testing-library";
+
+// Setting testing-library/utils-module globally makes the plugin ignore renderComponent from our
+// shared helper, disabling no-container, no-render-in-lifecycle, render-result-naming-convention,
+// prefer-screen-queries, and no-debugging-utils. Wrap only no-node-access because it requires a
+// strict import match and the plugin does not list @solidjs/testing-library as an official package.
+const createSolidNoNodeAccessRule = (
+  rule: Rule.RuleModule,
+): Rule.RuleModule => ({
+  ...rule,
+  create(context) {
+    const settings: Rule.RuleContext["settings"] = {
+      ...context.settings,
+      "testing-library/utils-module": SOLID_TESTING_LIBRARY_MODULE,
+    };
+    const contextWithSolidSettings = new Proxy(context, {
+      get(target, property) {
+        if (property === "settings") {
+          return settings;
+        }
+        const value: unknown = Reflect.get(target, property, target);
+        return value;
+      },
+    });
+    return rule.create(contextWithSolidSettings);
+  },
+});
+
+const noNodeAccessRule = testingLibrary.rules["no-node-access"];
+if (noNodeAccessRule == null) {
+  throw new Error(
+    'eslint-plugin-testing-library is missing the "no-node-access" rule',
+  );
+}
+
+const testingLibraryWithSolidNodeAccess = {
+  ...testingLibrary,
+  rules: {
+    ...testingLibrary.rules,
+    "no-node-access": createSolidNoNodeAccessRule(noNodeAccessRule),
+  },
+};
 
 export const testRules = defineConfig(
   {
@@ -17,9 +61,16 @@ export const testRules = defineConfig(
   },
   {
     files: sourceTestFiles,
-    ...testingLibrary.configs["flat/react"],
+    ...testingLibrary.configs["flat/dom"],
+    plugins: {
+      ...testingLibrary.configs["flat/dom"].plugins,
+      "testing-library": testingLibraryWithSolidNodeAccess,
+    },
     rules: {
-      ...testingLibrary.configs["flat/react"].rules,
+      ...testingLibrary.configs["flat/dom"].rules,
+      "testing-library/no-container": "error",
+      "testing-library/no-render-in-lifecycle": "error",
+      "testing-library/render-result-naming-convention": "error",
       "testing-library/prefer-user-event": "error",
       "testing-library/prefer-user-event-setup": "error",
       // The type-aware await rule already checks the real return type.
