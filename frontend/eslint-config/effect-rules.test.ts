@@ -40,6 +40,15 @@ const DEFAULT_PROJECT_PATHS = [
   BROWSER_MODULE_PATH,
 ];
 
+const SWALLOWED_START_LINE = 15;
+const SWALLOWED_END_LINE = 26;
+
+const lineReports = (ruleId: string, start: number, end: number) =>
+  Array.from({ length: end - start + 1 }, (_item, offset) => ({
+    ruleId,
+    line: start + offset,
+  }));
+
 describe("Effect policy after the Oxlint bridge", () => {
   const linter = new ESLint({
     cwd: path.join(import.meta.dirname, ".."),
@@ -166,6 +175,100 @@ describe("Effect policy after the Oxlint bridge", () => {
         (message) => message.ruleId === NO_DISCARDED_EFFECT,
       ),
     ).toEqual([]);
+  });
+
+  it("reports swallowed failures in production server files and accepts recovery or unrelated objects", async () => {
+    const [result] = await linter.lintText(
+      [
+        'import * as E from "effect/Effect";',
+        'import * as Effect from "effect/Effect";',
+        'import { pipe } from "effect/Function";',
+        'const program = Effect.fail({ _tag: "Transient" as const });',
+        "const drop = Effect.ignore;",
+        "const note = (_value: unknown) => {};",
+        "const Fake = { ignore: (x: unknown) => x, catch: (x: unknown, _f: () => unknown) => x, void: {} };",
+        "export const results = [",
+        "  Effect.ignore(program),",
+        "  program.pipe(Effect.ignore()),",
+        "  program.pipe(Effect.ignore),",
+        "  program.pipe(Effect.orDie),",
+        "  pipe(program, Effect.ignoreCause),",
+        "  program.pipe(drop),",
+        "  E.ignoreCause(program),",
+        "  Effect.orDie(program),",
+        '  Effect.orElseSucceed(program, () => "fallback"),',
+        "  Effect.option(program),",
+        "  program.pipe(Effect.eventually),",
+        "  Effect.catch(program, () => Effect.void),",
+        "  program.pipe(Effect.catch(() => E.succeed(null))),",
+        "  Effect.catchCause(program, () => E.void),",
+        "  program.pipe(Effect.catchCause(() => Effect.succeed(1))),",
+        "  Effect.catchEager(program, () => Effect.void),",
+        "  Effect.catch(program, (error) => { note(error); return Effect.void; }),",
+        "  Effect.catch(program, function () { return Effect.succeed(1); }),",
+        "  Effect.catch(program, (error) => { if (error._tag === 'Transient') { return Effect.fail(error); } return Effect.void; }),",
+        "  Effect.result(program),",
+        "  Effect.exit(program),",
+        '  program.pipe(Effect.mapError((cause) => ({ _tag: "Mapped" as const, cause }))),',
+        '  program.pipe(Effect.catchTag("Transient", () => Effect.succeed(1))),',
+        "  Fake.ignore(program),",
+        "  Fake.catch(program, () => Fake.void),",
+        "];",
+      ].join("\n"),
+      { filePath: SERVER_MODULE_PATH },
+    );
+
+    expect.assert(result != null);
+    expect(result.fatalErrorCount).toBe(0);
+    expect(result.messages).toMatchObject(
+      [
+        {
+          ruleId: NO_SWALLOWED_FAILURE,
+          line: 9,
+          message:
+            "`Effect.ignore` hides a typed failure or turns it into a defect. Preserve it with Effect.mapError or Effect.fail, recover explicitly with Effect.catchTag, and map the final failure in runtime.run.",
+        },
+        { ruleId: NO_SWALLOWED_FAILURE, line: 10 },
+        {
+          ruleId: NO_SWALLOWED_FAILURE,
+          line: 11,
+          message:
+            "`Effect.ignore` hides a typed failure or turns it into a defect. Preserve it with Effect.mapError or Effect.fail, recover explicitly with Effect.catchTag, and map the final failure in runtime.run.",
+        },
+        { ruleId: NO_SWALLOWED_FAILURE, line: 12 },
+        { ruleId: NO_SWALLOWED_FAILURE, line: 13 },
+        {
+          ruleId: NO_SWALLOWED_FAILURE,
+          line: 14,
+          message:
+            "`drop` hides a typed failure or turns it into a defect. Preserve it with Effect.mapError or Effect.fail, recover explicitly with Effect.catchTag, and map the final failure in runtime.run.",
+        },
+        ...lineReports(
+          NO_SWALLOWED_FAILURE,
+          SWALLOWED_START_LINE,
+          SWALLOWED_END_LINE,
+        ),
+      ].map((report) => ({ ...report, severity: SEVERITY_LEVELS.Error })),
+    );
+  });
+
+  it("does not enable swallowed-failure checks in server tests or scripts", async () => {
+    const code = [
+      'import * as Effect from "effect/Effect";',
+      "export const ignored = Effect.ignore(Effect.succeed(1));",
+    ].join("\n");
+
+    const [testResult] = await linter.lintText(code, {
+      filePath: SERVER_TEST_PATH,
+    });
+    const [scriptResult] = await linter.lintText(code, {
+      filePath: SCRIPT_PATH,
+    });
+
+    expect.assert(testResult != null);
+    expect(testResult.messages).toEqual([]);
+    expect.assert(scriptResult != null);
+    expect(scriptResult.messages).toEqual([]);
   });
 
   it(

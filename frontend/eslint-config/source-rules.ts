@@ -80,6 +80,12 @@ export const sourceRules = defineConfig(
       "actalog/no-discarded-effect-program": "error",
     },
   },
+  {
+    files: serverFiles,
+    rules: {
+      "actalog/no-swallowed-effect-failure": "error",
+    },
+  },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.
   // Oxlint needs explicit globs because it does not support extglobs.
   {

@@ -10,6 +10,7 @@ import noModuleScopeTime from "./rules/no-module-scope-time.ts";
 import noPlaywrightElapsedWait from "./rules/no-playwright-elapsed-wait.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
 import noSilentTestPrerequisite from "./rules/no-silent-test-prerequisite.ts";
+import noSwallowedEffectFailure from "./rules/no-swallowed-effect-failure.ts";
 import noTestInstanceofAssertion from "./rules/no-test-instanceof-assertion.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
 import requireColocatedTest from "./rules/require-colocated-test.ts";
@@ -142,6 +143,7 @@ export default {
     "no-late-request-body-read": noLateRequestBodyRead,
     "no-query-client-props": noQueryClientProps,
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
+    "no-swallowed-effect-failure": noSwallowedEffectFailure,
     "no-test-instanceof-assertion": noTestInstanceofAssertion,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
     "require-colocated-test": requireColocatedTest,
