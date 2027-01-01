@@ -148,6 +148,9 @@ test("pending waitlist edits cannot change the saved values", async () => {
   expect(framework).toHaveValue(` ${input.framework} `);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
+  expect(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  ).toHaveAttribute("aria-disabled", "true");
   await user.click(
     screen.getByRole("button", { name: "Tell me when it is ready" }),
   );
