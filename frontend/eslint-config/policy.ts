@@ -8,7 +8,6 @@ import path from "node:path";
 
 import e18e from "@e18e/eslint-plugin";
 import eslint from "@eslint/js";
-import eslintReact from "@eslint-react/eslint-plugin";
 import pluginQuery from "@tanstack/eslint-plugin-query";
 import pluginRouter from "@tanstack/eslint-plugin-router";
 import pluginStart from "@tanstack/eslint-plugin-start";
@@ -75,7 +74,6 @@ export const policyConfigs = defineConfig(
       "actalog/use-shared-render-helper": "error",
     },
   },
-  eslintReact.configs["strict-type-checked"],
   reactHooks.configs.flat["recommended-latest"],
   {
     plugins: {
@@ -134,10 +132,6 @@ export const policyConfigs = defineConfig(
   {
     files: ["src/**/*.tsx"],
     rules: {
-      "@eslint-react/no-duplicate-key": "error",
-      "@eslint-react/no-implicit-key": "error",
-      "@eslint-react/no-missing-component-display-name": "error",
-      "@eslint-react/dom-no-unknown-property": "error",
       "jsx-a11y-x/anchor-ambiguous-text": "error",
       "jsx-a11y-x/control-has-associated-label": [
         "error",

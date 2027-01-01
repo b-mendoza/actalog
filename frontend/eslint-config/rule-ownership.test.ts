@@ -45,14 +45,6 @@ const distinctRulePairs: Record<string, string> = {
   "unicorn/prefer-spread": "prefer-spread",
   // Unicorn needs a known, non-global RegExp. The type-aware rule also checks strings.
   "unicorn/prefer-regexp-exec": "typescript/prefer-regexp-exec",
-  // React X catches setters in IIFEs. Oxlint follows calls to async functions.
-  "@eslint-react/set-state-in-effect": "react/set-state-in-effect",
-  // React X globals catches property writes that Oxlint assigns to immutability.
-  "@eslint-react/globals": "react/globals",
-  // React X tracks nested writes through spreads. Oxlint tracks direct aliases.
-  "@eslint-react/immutability": "react/immutability",
-  // React X checks repeated initialization. Oxlint checks destructuring in render.
-  "@eslint-react/refs": "react/refs",
 };
 
 const activationCases = [
