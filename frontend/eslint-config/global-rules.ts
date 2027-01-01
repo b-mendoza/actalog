@@ -150,7 +150,6 @@ export const globalRules = {
   "object-shorthand": "error",
   // Unused catch bindings conflict with optional catch binding guidance.
   "preserve-caught-error": ["error", { requireCatchParameter: false }],
-  "react-hooks/exhaustive-deps": "error",
   "sonarjs/cognitive-complexity": ["error", MAX_COMPLEXITY],
   "sonarjs/no-commented-code": "error",
   // The scoped policy checks file and directory names outside routes.

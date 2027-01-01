@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { PLUGIN_ADAPTERS } from "./adapters.ts";
 import { runEslintOnCase } from "./eslint-runner.ts";
 import { parseEnabledNativeRules } from "./oxlint-config.ts";
 import { createTemporaryDirectory } from "./parity-test-helpers.ts";
@@ -19,12 +18,6 @@ const ES2015 = 2015;
 const ES2017 = 2017;
 const ES2018 = 2018;
 const ES2020 = 2020;
-
-const REACT_HOOKS_MAPPING_ENTRIES = [
-  ["exhaustive-deps", "ESLintRuleExhaustiveDeps-test.js"],
-  ["immutability", "ReactCompilerRuleTypescript-test.ts"],
-  ["rules-of-hooks", "ESLintRulesOfHooks-test.js"],
-] as const;
 
 const ANCHOR_RULE_ID = "jsx-a11y/anchor-has-content";
 const ANCHOR_OPTIONS: CapturedCase["options"] = [
@@ -113,40 +106,6 @@ const globalReturnOf = (cases: readonly CapturedCase[]) =>
   cases.map(({ globalReturn, kind }) => [kind, globalReturn]);
 
 describe("oxlint-parity discovery and preflight", () => {
-  it("discovers the three React Hooks suites and rejects unknown rules", async () => {
-    const reactHooksAdapter = PLUGIN_ADAPTERS.find(
-      (adapter) => adapter.id === "react-hooks",
-    );
-    expect.assert(reactHooksAdapter != null);
-
-    const fixtureRoot = await createTemporaryDirectory(
-      "oxlint-parity-react-hooks-",
-      onTestFinished,
-    );
-    const reactHooksRoot = path.join(
-      fixtureRoot,
-      "packages/eslint-plugin-react-hooks/__tests__",
-    );
-    await mkdir(reactHooksRoot, { recursive: true });
-    await Promise.all(
-      REACT_HOOKS_MAPPING_ENTRIES.map(async ([, file]) =>
-        writeFile(path.join(reactHooksRoot, file), ""),
-      ),
-    );
-
-    expect([
-      ...REACT_HOOKS_MAPPING_ENTRIES.map(([rule]) =>
-        reactHooksAdapter.findTestFiles(fixtureRoot, rule),
-      ),
-      reactHooksAdapter.findTestFiles(fixtureRoot, "unknown-rule"),
-    ]).toEqual([
-      ...REACT_HOOKS_MAPPING_ENTRIES.map(([, file]) => [
-        path.join(reactHooksRoot, file),
-      ]),
-      [],
-    ]);
-  });
-
   it("adds an empty and a nonempty anchor for each configured component", () => {
     const [anchorRule] = parseEnabledNativeRules(ANCHOR_CONFIG);
     expect.assert(anchorRule != null);

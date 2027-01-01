@@ -269,7 +269,7 @@ export const createTestRunnerStubSource = (isCjs: boolean): string => {
     : `${shim}\nexport const describe = runNow;\nexport const it = runNow;\nexport const test = runNow;\nexport const beforeAll = noop;\nexport const afterAll = noop;\nexport const beforeEach = noop;\nexport const afterEach = noop;\nexport const jest = jestObj;\nexport const vi = jestObj;\nexport const expect = () => ({});\nexport default runNow;\n`;
 };
 
-export const createReactPluginStubSource = (isCjs: boolean): string => {
+export const createPluginIndexStubSource = (isCjs: boolean): string => {
   const code = `const rules = new Proxy({}, { get: (_t, prop) => ({ name: String(prop), rule: { name: String(prop), meta: { messages: {}, schema: [] }, create: () => ({}) }, meta: { messages: {}, schema: [] }, create: () => ({}) }) });\nconst plugin = { rules, configs: {} };\n`;
   return isCjs
     ? `${code}module.exports = { default: plugin, rules, allRules: rules };\n`

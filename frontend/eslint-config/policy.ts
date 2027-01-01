@@ -16,7 +16,6 @@ import love from "eslint-config-love";
 import betterTailwindcss from "eslint-plugin-better-tailwindcss";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
-import reactHooks from "eslint-plugin-react-hooks";
 import regexp from "eslint-plugin-regexp";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
@@ -74,7 +73,6 @@ export const policyConfigs = defineConfig(
       "actalog/use-shared-render-helper": "error",
     },
   },
-  reactHooks.configs.flat["recommended-latest"],
   {
     plugins: {
       "jsx-a11y-x": jsxA11yX,

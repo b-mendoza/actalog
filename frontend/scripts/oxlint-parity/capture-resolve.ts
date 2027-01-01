@@ -10,7 +10,7 @@ import {
   createImportXUtilitiesSource,
   createNodeTestStubSource,
   createOutdentSource,
-  createReactPluginStubSource,
+  createPluginIndexStubSource,
   createRuleStubSource,
   createRuleTesterSource,
   createTestRunnerStubSource,
@@ -185,7 +185,7 @@ const FORMAT_AWARE_STUB_FACTORIES: ReadonlyMap<
   (isCjs: boolean) => string
 > = new Map([
   ["custom-parser", createCustomParserStubSource],
-  ["react-plugin", createReactPluginStubSource],
+  ["plugin-index", createPluginIndexStubSource],
   ["rule-tester", createRuleTesterSource],
   ["test-runner", createTestRunnerStubSource],
   ["ts-parser", createTsParserStubSource],
@@ -215,7 +215,7 @@ const resolveUnicornStub = (specifier: string): string | null => {
     return `${STUB_PREFIX}unicorn-tester/esm/unicorn`;
   }
   return specifier === "../index.js"
-    ? `${STUB_PREFIX}react-plugin/esm/unicorn-index`
+    ? `${STUB_PREFIX}plugin-index/esm/unicorn-index`
     : null;
 };
 
@@ -257,12 +257,6 @@ const resolveSpecialPackageStub = (
   }
   if (TEST_RUNNER_SPECIFIERS.has(specifier)) {
     return `${STUB_PREFIX}test-runner/${format}/runner`;
-  }
-  if (
-    specifier === "eslint-plugin-react-hooks" ||
-    specifier.endsWith("/shared/ReactCompiler")
-  ) {
-    return `${STUB_PREFIX}react-plugin/${format}/react-hooks`;
   }
   return null;
 };

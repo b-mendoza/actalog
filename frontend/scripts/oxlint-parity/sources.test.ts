@@ -137,7 +137,7 @@ describe("upstream source cache", () => {
     server.close();
   });
 
-  it("selects the installed tags and the React Hooks commit in adapter order", async () => {
+  it("selects the installed tags in adapter order", async () => {
     expect(PLUGIN_ADAPTERS.map(({ id }) => id)).toEqual(Object.keys(sources));
     const modules = path.resolve(import.meta.dirname, "../../node_modules");
     const love = path.dirname(
@@ -154,9 +154,7 @@ describe("upstream source cache", () => {
         const { version } = manifestSchema.parse(
           JSON.parse(await readFile(manifest, "utf-8")),
         );
-        expect(ref).toBe(
-          id === "react-hooks" ? sources[id].commit : `refs/tags/v${version}`,
-        );
+        expect(ref).toBe(`refs/tags/v${version}`);
       }),
     );
   });

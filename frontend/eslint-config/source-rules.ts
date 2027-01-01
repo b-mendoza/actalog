@@ -191,9 +191,6 @@ export const sourceRules = defineConfig(
         ...globals.node,
       },
     },
-    rules: {
-      "react-hooks/capitalized-calls": "error",
-    },
   },
   {
     files: serverFiles,

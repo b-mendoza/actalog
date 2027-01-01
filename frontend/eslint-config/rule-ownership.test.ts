@@ -35,8 +35,6 @@ const distinctRulePairs: Record<string, string> = {
   "sonarjs/no-control-regex": "no-control-regex",
   // SonarJS reports fallthrough with a marker inside a case block. Oxlint accepts it.
   "sonarjs/no-fallthrough": "no-fallthrough",
-  // React checks hook dependency arrays. TanStack checks query keys against query functions.
-  "@tanstack/query/exhaustive-deps": "react/exhaustive-deps",
   // Unicorn also checks local default exports. The import rule also checks type imports.
   "unicorn/no-named-default": "import/no-named-default",
   // Unicorn checks lastIndexOf and some. The type-aware rule also checks RegExp.test calls.
