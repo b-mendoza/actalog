@@ -186,8 +186,7 @@ export function trackLandingEvent<Name extends keyof LandingEventProperties>(
 
 The [fixed data rule](../../../docs/agent/conventions.md#fixed-data-in-functions) does not apply to the Query and tRPC clients.
 
-Use an Effect only to keep a component in sync with an external system, such as a browser API or an analytics client. Calculate derived values during render.
-Name each Effect hook for the work that it keeps in sync.
+Use a React `useEffect` hook only to synchronize a component with an external system such as a browser API or analytics client. Name the hook for that work. Calculate derived values during render. A server Effect program is a different abstraction.
 
 ```ts
 const useEscapeKey = (onEscape: () => void) => {
