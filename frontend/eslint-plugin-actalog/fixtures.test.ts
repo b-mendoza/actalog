@@ -219,3 +219,48 @@ solidTestingLibrary.render(null); types.render(null); other.render(null); fallba
     { ruleId: "actalog/use-shared-render-helper", column: 1 },
   ]);
 });
+
+it("checks Solid Query bindings without a program", async () => {
+  const linter = new ESLint({
+    cwd: frontendDirectory,
+    overrideConfigFile: true,
+    overrideConfig: [
+      {
+        files: ["**/*.tsx"],
+        languageOptions: {
+          parser: tseslint.parser,
+          parserOptions: { ecmaFeatures: { jsx: true } },
+        },
+        plugins,
+        rules: { "actalog/no-query-client-props": "error" },
+      },
+    ],
+  });
+  const [solidQueryResult] = await linter.lintText(
+    [
+      'import { QueryClientProvider, useQueryClient } from "@tanstack/solid-query";',
+      "const cache = useQueryClient();",
+      "export const views = [",
+      "  <Child cache={useQueryClient()} />,",
+      "  <QueryClientProvider client={cache}><Child /></QueryClientProvider>,",
+      "];",
+    ].join("\n"),
+    { filePath: "solid-query.tsx" },
+  );
+  expect(solidQueryResult?.messages).toMatchObject([
+    { ruleId: "actalog/no-query-client-props", line: 4 },
+  ]);
+
+  const [otherModuleResult] = await linter.lintText(
+    [
+      'import { QueryClientProvider, useQueryClient } from "other";',
+      "const cache = useQueryClient();",
+      "export const views = [",
+      "  <Child cache={useQueryClient()} />,",
+      "  <QueryClientProvider client={cache}><Child /></QueryClientProvider>,",
+      "];",
+    ].join("\n"),
+    { filePath: "other-query.tsx" },
+  );
+  expect(otherModuleResult?.messages).toEqual([]);
+});
