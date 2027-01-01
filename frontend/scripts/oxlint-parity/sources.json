@@ -20,8 +20,8 @@
   {
     "id": "vitest",
     "repo": "vitest-dev/eslint-plugin-vitest",
-    "ref": "refs/tags/v1.6.29",
-    "sha256": "e13682ed539d7b5e13bdb0b7e65bc3e65eb510982f32f0140163c9a2a33d8dd6"
+    "ref": "refs/tags/v1.6.30",
+    "sha256": "5e7f9b9b56a31f8141b97ca84564c5910a7c214b7851bbab26fd5ea24d5c909e"
   },
   {
     "id": "jsx-a11y-x",
