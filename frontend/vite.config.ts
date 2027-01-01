@@ -83,7 +83,11 @@ export default defineConfig({
     createServerBoundaryPlugin(),
     devtools(),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      server: {
+        entry: "./server.mod.server.ts",
+      },
+    }),
     nitro({ sourcemap: true }),
     react({
       compiler: true,

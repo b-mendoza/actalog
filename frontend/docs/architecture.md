@@ -32,6 +32,8 @@ Production and preview write JSON lines to stdout and send approved logs directl
 
 The root `docker-compose.yml` builds a production-mode frontend for local use. It sets `POSTHOG_SERVER_LOGS` to `${POSTHOG_SERVER_LOGS:-off}`. With no interpolation value or an empty one, service environment overrides `frontend/.env` and turns remote logs off, even if that file says `on`. An explicit `on` in the shell, Compose working-directory/project `.env` or interpolation `--env-file` enables export; these records can be labelled production. Keep it off for local work. The browser test Compose stack explicitly turns export off. This does not change the default on deployed production or preview instances.
 
+The application handles failed loader matches before delegating to Start’s default stream handler. React render errors can be logged directly by the framework through `console.error`, including raw exception text and a source-mapped stack. Those framework records have no application request ID and are not sent to PostHog. A streamed page can return 200. Treat platform logs as sensitive; never put visitor data into thrown messages.
+
 ## Testing and tooling
 
 [package.json](../package.json) owns commands and toolchain pins. The [lint plugin reference](../eslint-plugin-actalog/README.md) records custom rules and static-check limits.

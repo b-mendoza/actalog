@@ -1,3 +1,5 @@
+import { setSourceMapsSupport } from "node:module";
+
 import { defineHandlerCallback } from "@tanstack/react-router/ssr/server";
 import { getGlobalStartContext } from "@tanstack/react-start";
 import {
@@ -12,6 +14,8 @@ const SAFE_ERROR_MESSAGE = "The request could not be completed.";
 const INTERNAL_SERVER_ERROR_INIT = {
   status: INTERNAL_SERVER_ERROR_STATUS_CODE,
 } as const;
+
+setSourceMapsSupport(true);
 
 const render = defineHandlerCallback(async (options) => {
   // The router marks one match as failed, also when several loaders fail.
