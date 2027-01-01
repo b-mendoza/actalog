@@ -10,12 +10,19 @@ export default defineConfig({
   css: {
     transformer: "lightningcss",
   },
+  environments: {
+    ssr: {
+      build: {
+        sourcemap: true,
+      },
+    },
+  },
   plugins: [
     devtools(),
     zodCompiler(),
     tailwindcss(),
     tanstackStart(),
-    nitro(),
+    nitro({ sourcemap: true }),
     react({
       compiler: true,
     }),
