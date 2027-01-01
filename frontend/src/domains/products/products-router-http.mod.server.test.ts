@@ -28,8 +28,10 @@ import {
   TRPC_UNKNOWN_PROCEDURE_URL,
   UNEXPECTED_STATUS_SENTINEL,
 } from "#/domains/products/products-router-test-helpers.mod.server";
+import { Route as TrpcRoute } from "#/routes/api/trpc.$";
 import {
   BASE_ORIGIN,
+  CLIENT_CLOSED_REQUEST_STATUS_CODE,
   createServerEntryHarness,
   stubEnvironment,
 } from "#/server-test-helpers.mod.server";
@@ -38,6 +40,7 @@ import {
   METHOD_NOT_ALLOWED_STATUS_CODE,
   OK_STATUS_CODE,
 } from "#/shared/constants/http/status-codes/status-codes.mod";
+import { openRequest } from "#/shared/libs/effect/request-runtime.mod.server";
 import {
   captureStdout,
   DEVELOPMENT_RAW_ENV,
@@ -45,6 +48,7 @@ import {
   parseDiagnosticLines,
   REQUEST_ID_HEADER,
   REQUEST_ID_HEX_PATTERN,
+  runInStartEntry,
   SERVICE_UNAVAILABLE_STATUS_CODE,
   SESSION_A,
   TEST_RAW_ENV,
@@ -52,6 +56,7 @@ import {
 
 const TRPC_BATCH_HEALTH_URL = `${BASE_ORIGIN}/api/trpc/products.getMessage,products.getMessage?batch=1`;
 const BATCH_CALL_COUNT = 2;
+const SIGNAL_ABORT_READ_INDEX = 2;
 const JSON_POST_HEADERS = {
   "content-type": "application/json",
   origin: BASE_ORIGIN,
@@ -318,6 +323,63 @@ test.each([
       code: "REQUEST_CANCELLED",
       operation: "products.getMessage",
       outcome: "cancelled",
+    });
+  },
+);
+
+test.each([
+  { label: "single call", url: TRPC_HEALTH_URL },
+  { label: "batch of two calls", url: TRPC_BATCH_HEALTH_URL },
+])(
+  "HTTP visitor disconnect during the tRPC route context ($label) logs zero UNEXPECTED_DEFECT records",
+  async ({ url }) => {
+    const stdoutLines = captureStdout();
+    const trpcHandlers = TrpcRoute.options.server?.handlers;
+    expect.assert(
+      typeof trpcHandlers === "object" &&
+        typeof trpcHandlers.GET === "function",
+    );
+    const controller = new AbortController();
+    const disconnectError = new DOMException(
+      "Visitor disconnected",
+      "AbortError",
+    );
+    let signalReadCount = 0;
+    const request = new Request(url, { signal: controller.signal });
+    Object.defineProperty(request, "signal", {
+      configurable: true,
+      get() {
+        signalReadCount += 1;
+        if (signalReadCount === SIGNAL_ABORT_READ_INDEX) {
+          controller.abort(disconnectError);
+          throw disconnectError;
+        }
+        return controller.signal;
+      },
+    });
+
+    await runInStartEntry(request, async (incomingRequest) => {
+      const opened = openRequest(incomingRequest, TEST_RAW_ENV);
+      expect.assert(!(opened instanceof Response));
+      expect.assert(typeof trpcHandlers.GET === "function");
+      const result = await trpcHandlers.GET({
+        context: { runtime: opened.runtime },
+        next: vi.fn(),
+        params: { _splat: "products.getMessage" },
+        pathname: "/api/trpc/$",
+        request: incomingRequest,
+      });
+      expect.assert(result instanceof Response);
+      opened.finish(CLIENT_CLOSED_REQUEST_STATUS_CODE);
+      return result;
+    });
+    await flushMicrotasks();
+
+    const records = parseDiagnosticLines(stdoutLines);
+    expect(filterOperationCompleted(records, "defect")).toStrictEqual([]);
+    expect(filterRequestCompleted(records)[FIRST_RECORD_INDEX]).toMatchObject({
+      outcome: "cancelled",
+      status: CLIENT_CLOSED_REQUEST_STATUS_CODE,
     });
   },
 );

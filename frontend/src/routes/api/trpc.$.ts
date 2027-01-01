@@ -24,6 +24,11 @@ async function trpcRequestHandler(request: Request, runtime: RequestRuntime) {
   return fetchRequestHandler({
     createContext: () => createTRPCRequestContext(request, runtime),
     endpoint: TRPC_ENDPOINT,
+    onError({ error }) {
+      if (error.code === "INTERNAL_SERVER_ERROR" && !request.signal.aborted) {
+        runtime.report("trpc", error.cause ?? error);
+      }
+    },
     req: request,
     router: appRouter,
   });
