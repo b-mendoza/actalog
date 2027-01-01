@@ -70,6 +70,13 @@
       "source": "obra/superpowers",
       "sourceType": "github"
     },
+    "go-to-rust": {
+      "commit": "ef98ae7ede4c2c8abeb3fcc05d01ee2b4f6b5a6a",
+      "computedHash": "1a377115f1a18cc5da0ab192655c221cd6eff14d91c20b794b69c23e6c624429",
+      "skillPath": "skills/go-to-rust/SKILL.md",
+      "source": "luckberonne/rewrite-it-in-rust",
+      "sourceType": "github"
+    },
     "improving-test-suites": {
       "commit": "d94d0dada5e19cf4e33ec32958db90cf3ac77121",
       "computedHash": "c920e22465e24740a36aa527b88f3a51ecbbc32d0a45638932bfc0abd08aa677",
