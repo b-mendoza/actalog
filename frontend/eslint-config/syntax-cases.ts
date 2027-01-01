@@ -59,27 +59,6 @@ export const syntaxCases: readonly SyntaxCase[] = [
     ],
   ],
   [
-    "rejects lifecycle hooks but allows work names and non-functions",
-    "src/policy.mod.ts",
-    [
-      "export function useWindowResize() {}",
-      "export function useMountain() {}",
-      "export const useMountedState = () => {};",
-      "export const useOnceMore = 1;",
-      'export const useMount = "event";',
-      "export function useUnmount() {}",
-      "export const useOnce = () => {};",
-      "export const useInit = function () {};",
-      "export const useMountUploader = () => {};",
-    ].join("\n"),
-    [
-      { ruleId: RULE_IDS.RestrictedSyntax, line: 6 },
-      { ruleId: RULE_IDS.RestrictedSyntax, line: 7 },
-      { ruleId: RULE_IDS.RestrictedSyntax, line: 8 },
-      { ruleId: RULE_IDS.RestrictedSyntax, line: 9 },
-    ],
-  ],
-  [
     "allows computed and root Zod imports but rejects restricted dynamic sources",
     "src/policy.mod.ts",
     [
@@ -175,13 +154,10 @@ export const syntaxCases: readonly SyntaxCase[] = [
     ],
   ],
   [
-    "tooling permits fixed data and webServer but rejects classes and lifecycle hooks",
+    "tooling permits fixed data and webServer but rejects classes",
     "eslint-config/constants.ts",
-    `class Service {}\nconst useMount = () => {};\n${FIXED_DATA}\nexport default { webServer: {} };`,
-    [
-      { ruleId: RULE_IDS.RestrictedSyntax, line: 1 },
-      { ruleId: RULE_IDS.RestrictedSyntax, line: 2 },
-    ],
+    `class Service {}\n${FIXED_DATA}\nexport default { webServer: {} };`,
+    [{ ruleId: RULE_IDS.RestrictedSyntax, line: 1 }],
   ],
   [
     "rejects webServer in the Playwright config",
