@@ -3,7 +3,10 @@ import type { SyntheticEvent } from "react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
-import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import {
+  requestEarlyAccess,
+  saveErrorMessage,
+} from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 import {
   designPartnerFormSchema,
@@ -48,6 +51,7 @@ export function DesignPartnerForm(
     : "Talk about your last incident";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
+    setStatus("");
     const result = await requestEarlyAccess(input);
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
@@ -59,9 +63,7 @@ export function DesignPartnerForm(
       // A resolved storage failure must not mark the form as successfully submitted.
       setError("root.server", { type: result.reason });
       submitLockRef.current = false;
-      setStatus(
-        "We could not save that. Try again, or reach us on X or LinkedIn.",
-      );
+      setStatus(saveErrorMessage(result.reference));
       trackLandingEvent("form_error", {
         error_type: result.reason === "invalid" ? "validation" : result.reason,
         form: "design_partner",
