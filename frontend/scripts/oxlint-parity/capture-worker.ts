@@ -55,39 +55,40 @@ const invokeSafely = (
   }
 };
 
+const runCallback = (_name: unknown, callback?: unknown): void => {
+  invokeSafely(callback, []);
+};
+
 const installTestGlobals = (): void => {
   const target: Record<string, unknown> = globalThis;
-  const runSuite = Object.assign(
-    (_name: unknown, callback?: unknown) => {
-      invokeSafely(callback, []);
-    },
-    {
-      each:
-        (items: unknown) =>
-        (_name: unknown, callback?: unknown): void => {
-          if (!Array.isArray(items)) {
-            return;
-          }
-          for (const item of items) {
-            invokeSafely(callback, Array.isArray(item) ? item : [item]);
-          }
-        },
-      for:
-        (items: unknown) =>
-        (_name: unknown, callback?: unknown): void => {
-          if (!Array.isArray(items)) {
-            return;
-          }
-          for (const item of items) {
-            invokeSafely(callback, [item]);
-          }
-        },
-      only: (_name: unknown, callback?: unknown) => {
-        invokeSafely(callback, []);
+  const runSuite = Object.assign(runCallback, {
+    each:
+      (items: unknown) =>
+      (_name: unknown, callback?: unknown): void => {
+        if (!Array.isArray(items)) {
+          return;
+        }
+        for (const item of items) {
+          invokeSafely(callback, Array.isArray(item) ? item : [item]);
+        }
       },
-      skip: noopCallback,
-    },
-  );
+    for:
+      (items: unknown) =>
+      (_name: unknown, callback?: unknown): void => {
+        if (!Array.isArray(items)) {
+          return;
+        }
+        for (const item of items) {
+          invokeSafely(callback, [item]);
+        }
+      },
+    only: runCallback,
+    runIf: (condition: unknown) =>
+      Boolean(condition) ? runCallback : noopCallback,
+    skip: noopCallback,
+    skipIf: (condition: unknown) =>
+      Boolean(condition) ? noopCallback : runCallback,
+  });
   target["describe"] = runSuite;
   target["it"] = runSuite;
   target["test"] = runSuite;

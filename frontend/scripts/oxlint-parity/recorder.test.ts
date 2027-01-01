@@ -117,6 +117,25 @@ new RuleTester({ languageOptions: { sourceType: "script" } }).run("no-redeclare"
     ]);
   });
 
+  it("captures only the conditional suites that upstream runs", async () => {
+    const captured = await captureSingleTestFile({
+      ruleName: "no-var",
+      source: `import { RuleTester } from "eslint";
+const suite = (code) => () => {
+  new RuleTester().run("no-var", {}, { valid: [code], invalid: [] });
+};
+describe.runIf(true)("", suite("runIf(true);"));
+describe.runIf(false)("", suite("runIf(false);"));
+describe.skipIf(true)("", suite("skipIf(true);"));
+describe.skipIf(false)("", suite("skipIf(false);"));`,
+    });
+
+    expect(captured.map((item) => item.code)).toEqual([
+      "runIf(true);",
+      "skipIf(false);",
+    ]);
+  });
+
   it("keeps legacy approvals and distinguishes effective globals settings and options", async () => {
     const captured = await captureSingleTestFile({
       ruleName: "identity-rule",
