@@ -226,11 +226,6 @@ Put global ignores in the ESLint policy. Keep rule fixtures out of normal lint a
 
 For a lint exception, use the disable directive and the rule ID of the tool that reports the error, ESLint or Oxlint. Apply the [shared exception rule](../../../docs/agent/conventions.md#failed-checks-and-exceptions).
 
-```ts
-// eslint-disable-next-line zod/prefer-string-schema-with-trim -- Spaces are part of the external ID.
-const externalIdSchema = z.string();
-```
-
 Test a waiver with the final ESLint configuration. Check that the waiver suppresses only the specified report.
 
 Here, `serverModulePath` is a server source file in the rule's scope.

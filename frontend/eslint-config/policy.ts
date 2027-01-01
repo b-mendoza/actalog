@@ -23,7 +23,6 @@ import regexp from "eslint-plugin-regexp";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
-import eslintPluginZod from "eslint-plugin-zod";
 import tseslint from "typescript-eslint";
 
 import actalog from "../eslint-plugin-actalog/index.ts";
@@ -95,8 +94,6 @@ export const policyConfigs = defineConfig(
   pluginRouter.configs["flat/recommended"],
   pluginStart.configs["flat/recommended"],
   pluginQuery.configs["flat/recommended-strict"],
-  eslintPluginZod.configs.strict,
-  eslintPluginZod.configs.stylistic,
   {
     plugins: {
       regexp,

@@ -378,9 +378,6 @@ importers:
       eslint-plugin-unicorn:
         specifier: 81.0.2
         version: 81.0.2(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
-      eslint-plugin-zod:
-        specifier: 5.6.4
-        version: 5.6.4(eslint@10.17.0(jiti@2.7.0))(oxlint@1.100.0)(zod@4.6.7)
       globals:
         specifier: 17.15.1
         version: 17.15.1
@@ -658,10 +655,6 @@ packages:
     peerDependenciesMeta:
       eslint:
         optional: true
-
-  '@eslint-zod/utils@9.0.4':
-    resolution: {integrity: sha512-Td7RP4eXxkTLtJ57XQfjAxOYcs9gYVgY35SNdzBVjchwZDKHQlKGctMjyHBuRBAq1THvCyHPA+ujJxX53o01KQ==}
-    engines: {node: ^20.19 || ^22.12 || >=24}
 
   '@eslint/config-array@0.23.7':
     resolution: {integrity: sha512-Ix1tmZjA7/OmE7ROAfORe83hVnqlDzLpZVHFjHQt5mvLm1U03qMexpaxKqFIL362QV32SoPaZqmKQr3tdqFY2w==}
@@ -3907,21 +3900,6 @@ packages:
       typescript:
         optional: true
 
-  eslint-plugin-zod@5.6.4:
-    resolution: {integrity: sha512-M+aIbQcu7M7uPI6NW59hcUzZVUZFHDbk7AdgwQ5SO4zcG9fXU08MQX4fRYm7CuN8WgUVePQr7m0XjLDB8pyfYA==}
-    engines: {node: ^20.19 || ^22.12 || >=24}
-    peerDependencies:
-      eslint: ^9 || ^10
-      oxlint: ^1.59.0
-      zod: ^4
-    peerDependenciesMeta:
-      eslint:
-        optional: true
-      oxlint:
-        optional: true
-      zod:
-        optional: true
-
   eslint-scope@9.1.2:
     resolution: {integrity: sha512-xS90H51cKw0jltxmvmHy2Iai1LIqrfbw57b79w/J7MfvDfkIkFZ+kj6zC3BjtUwh150HsSSdxXZcsuv72miDFQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
@@ -5695,11 +5673,6 @@ snapshots:
       - '@typescript/native'
       - supports-color
       - tsrs
-
-  '@eslint-zod/utils@9.0.4':
-    dependencies:
-      '@typescript-eslint/types': 8.79.0
-      esquery: 1.7.0
 
   '@eslint/config-array@0.23.7':
     dependencies:
@@ -8254,15 +8227,6 @@ snapshots:
       yaml: 2.9.1
     optionalDependencies:
       typescript: 6.0.3
-
-  eslint-plugin-zod@5.6.4(eslint@10.17.0(jiti@2.7.0))(oxlint@1.100.0)(zod@4.6.7):
-    dependencies:
-      '@eslint-zod/utils': 9.0.4
-      '@typescript-eslint/types': 8.79.0
-    optionalDependencies:
-      eslint: 10.17.0(jiti@2.7.0)
-      oxlint: 1.100.0
-      zod: 4.6.7
 
   eslint-scope@9.1.2:
     dependencies:
