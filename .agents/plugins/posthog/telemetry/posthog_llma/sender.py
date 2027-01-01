@@ -5,7 +5,7 @@ import os
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone
-from typing import Iterator, Optional
+from typing import Callable, Iterator, Optional
 
 from posthog_llma.paths import claude_config_dir
 
@@ -22,11 +22,14 @@ def send_batch(
     api_key: str,
     host: str = DEFAULT_HOST,
     distinct_id: str,
+    on_sent: Optional[Callable[[list[dict]], None]] = None,
 ) -> dict:
     """Send events to PostHog's /batch endpoint, split to fit its limits on count and size.
 
     Each event dict must have 'event' and 'properties' keys,
     and optionally a 'timestamp' key.
+
+    Calls `on_sent` with the events of each request that PostHog accepts.
 
     Returns {"status": "ok", "sent": N} on success or
     {"status": "error", "error": str, "sent": N}. Stops at the first request that fails.
@@ -59,6 +62,8 @@ def send_batch(
         result = _post(request, api_key=api_key, host=host)
         if result["status"] != "ok":
             break
+        if on_sent:
+            on_sent(events[sent : sent + len(request)])
         sent += len(request)
     return {**result, "sent": sent}
 
