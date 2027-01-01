@@ -63,6 +63,8 @@ const managedRuntimeMessage =
   "effect/ManagedRuntime creates a long-lived runtime outside request scope and bypasses request cancellation, correlation and safe diagnostics. Return the program or yield* it inside Effect.gen; at a server boundary use runtime.run(operation, program).";
 const effectScopeExclusionMessage =
   "Effect packages are only allowed in src/ (effect/Schema in browser code, Effect subpaths in .server.ts and .server.test.ts) and dependency-using scripts.";
+const effectScopedPackageMessage =
+  "@effect/* packages are excluded until explicitly approved. Use the approved effect/* namespace subpaths instead.";
 
 const effectCommonPatterns = [
   {
@@ -74,6 +76,11 @@ const effectCommonPatterns = [
     regex: "^effect/(?:http|observability)$",
     caseSensitive: true,
     message: effectNamespaceMessage,
+  },
+  {
+    regex: "^@effect(?:/|$)",
+    caseSensitive: true,
+    message: effectScopedPackageMessage,
   },
 ];
 

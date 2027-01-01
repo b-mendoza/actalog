@@ -34,6 +34,7 @@ const effectObservabilityUmbrellaImport =
 const effectOtlpImport = 'import * as Otlp from "effect/observability/Otlp";';
 const effectManagedRuntimeImport =
   'import * as ManagedRuntime from "effect/ManagedRuntime";';
+const effectPlatformImport = 'import * as Platform from "@effect/platform";';
 const expectTypeImport = 'import { expectTypeOf } from "vitest";';
 
 const importPolicyCases = [
@@ -48,6 +49,7 @@ const importPolicyCases = [
       effectRootImport,
       effectSchemaImport,
       effectProgramImport,
+      effectPlatformImport,
       zodRootImport,
     ].join("\n"),
     [
@@ -68,6 +70,7 @@ const importPolicyCases = [
       },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 6 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 7 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 8 },
     ],
   ],
   [
@@ -136,6 +139,7 @@ const importPolicyCases = [
       effectHttpClientTypeImport,
       effectOtlpImport,
       effectManagedRuntimeImport,
+      effectPlatformImport,
       effectProgramImport,
       effectProgramTypeImport,
       effectSchemaImport,
@@ -167,6 +171,7 @@ const importPolicyCases = [
           "'effect/observability/Otlp' import is restricted from being used by a pattern. Direct telemetry can expose private data. Use runtime.run for the operation and the request DiagnosticsService for attempt details.",
       },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 11 },
+      { ruleId: NO_RESTRICTED_IMPORTS, line: 12 },
     ],
   ],
   [
