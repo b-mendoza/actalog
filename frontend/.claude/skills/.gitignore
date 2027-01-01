@@ -13,9 +13,12 @@
 /middlewares
 /non-json-content-types
 /posthog-js
+/reactivity-diagnostics
 /server-setup
 /server-side-calls
 /service-oriented-architecture
+/solid-2.0
+/solid-2.0-cheatsheet
 /solid-router
 /solid-start
 /subscriptions
