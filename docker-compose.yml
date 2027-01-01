@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile
       target: runtime
     env_file: ./frontend/.env
+    environment:
+      POSTHOG_SERVER_LOGS: ${POSTHOG_SERVER_LOGS:-off}
     ports:
       - "3000:3000"
     read_only: true
