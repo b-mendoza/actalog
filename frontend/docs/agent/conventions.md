@@ -70,6 +70,26 @@ Decode unknown input with Effect Schema. Recover only for a named condition such
 
 Do not change `error.message` on the server after `error.stack` has been read. `describeDefect` (`src/shared/libs/effect/defect.mod.server.ts`) reads `stack` before `message` and strips the exact `: ${message}\n` header prefix so forged frames inside multi-line messages cannot survive; a mismatched message drops all application frames.
 
+### Error boundaries
+
+All server work runs in `runtime.run`. If an unexpected error escapes `runtime.run`, it is logged once (`runtime.report` skips an error that it has already seen in the same request) and hidden behind a generic message by four safety-net boundaries:
+
+- Server function middleware: `serverFunctionErrorsMiddleware` (`src/shared/middlewares/server-function-errors/server-function-errors.mod.ts`, registered in `src/start.ts`).
+- tRPC procedure middleware and HTTP handler: `reportUnexpectedProcedureError` (`src/shared/libs/trpc/utils/initializer/initializer.mod.server.ts`) and `onError` in `trpcRequestHandler` (`src/routes/api/trpc.$.ts`).
+- Request middleware: `appBindingsMiddleware` (`src/shared/middlewares/app-bindings/app-bindings.mod.ts`).
+- Server entry: `render` (`src/server.mod.server.ts`) for failed SSR loaders.
+
+These boundaries are a safety net and not a replacement for `runtime.run`, because they emit `UNEXPECTED_DEFECT` with no domain failure `code` and no operation-specific `next` step.
+
+These cases bypass the boundaries. They can send the original message to the browser without a log record:
+
+- Keep `serverFunctionErrorsMiddleware` first in `functionMiddleware`. An error in an earlier middleware escapes it.
+- Build each procedure from `publicProcedure`, not from a second `initTRPC`.
+- Pass an Effect Schema to `.input()` through `Schema.toStandardSchemaV1`, not a function. tRPC reports a bug in a validator function as `BAD_REQUEST` with its message.
+- Return resolved data or a server function result from a `loader`. Start streams the message of any other rejected promise to the page.
+
+Throw an expected `TRPCError` only through `toRejection`. Otherwise an outer boundary logs it as a defect.
+
 ## Route data
 
 Load route data in the `loader` through a GET server function. Read the result in the route component with `Route.useLoaderData()`.

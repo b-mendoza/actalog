@@ -1,4 +1,4 @@
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import { parse, stringify } from "devalue";
 
 import type { RequestRuntime } from "#/shared/libs/effect/request-runtime.mod.server";
@@ -35,6 +35,22 @@ const t = initTRPC.context<TRPCRequestContext>().create({
   transformer: TRPC_TRANSFORMER,
 });
 
+const reportUnexpectedProcedureError = t.middleware(async ({ ctx, next }) => {
+  const result = await next();
+  if (!result.ok && result.error.code === "INTERNAL_SERVER_ERROR") {
+    const { error } = result;
+    if (!ctx.signal.aborted) {
+      ctx.runtime.report("trpc", error.cause ?? error);
+    }
+    throw new TRPCError({
+      cause: error,
+      code: "INTERNAL_SERVER_ERROR",
+      message: SAFE_INTERNAL_ERROR_MESSAGE,
+    });
+  }
+  return result;
+});
+
 export const { createCallerFactory, router: createTRPCRouter } = t;
 
-export const publicProcedure = t.procedure;
+export const publicProcedure = t.procedure.use(reportUnexpectedProcedureError);

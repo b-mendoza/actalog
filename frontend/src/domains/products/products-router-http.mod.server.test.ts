@@ -1,3 +1,4 @@
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { http as mswHttp, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
@@ -53,7 +54,13 @@ import {
   SESSION_A,
   TEST_RAW_ENV,
 } from "#/shared/libs/effect/request-runtime-test-helpers.mod.server";
+import {
+  createTRPCRequestContext,
+  createTRPCRouter,
+  publicProcedure,
+} from "#/shared/libs/trpc/utils/initializer/initializer.mod.server";
 
+const TRPC_ENDPOINT = "/api/trpc";
 const TRPC_BATCH_HEALTH_URL = `${BASE_ORIGIN}/api/trpc/products.getMessage,products.getMessage?batch=1`;
 const BATCH_CALL_COUNT = 2;
 const SIGNAL_ABORT_READ_INDEX = 2;
@@ -373,6 +380,85 @@ test.each([
       opened.finish(CLIENT_CLOSED_REQUEST_STATUS_CODE);
       return result;
     });
+    await flushMicrotasks();
+
+    const records = parseDiagnosticLines(stdoutLines);
+    expect(filterOperationCompleted(records, "defect")).toStrictEqual([]);
+    expect(filterRequestCompleted(records)[FIRST_RECORD_INDEX]).toMatchObject({
+      outcome: "cancelled",
+      status: CLIENT_CLOSED_REQUEST_STATUS_CODE,
+    });
+  },
+);
+
+test.each([
+  {
+    expectedCalls: SINGLE_CALL_COUNT,
+    label: "single call",
+    url: `${BASE_ORIGIN}/api/trpc/pendingOutsideRuntime`,
+  },
+  {
+    expectedCalls: BATCH_CALL_COUNT,
+    label: "batch of two calls",
+    url: `${BASE_ORIGIN}/api/trpc/pendingOutsideRuntime,pendingOutsideRuntime?batch=1`,
+  },
+])(
+  "HTTP visitor disconnect during a procedure outside runtime.run ($label) logs zero UNEXPECTED_DEFECT records",
+  async ({ expectedCalls, url }) => {
+    const stdoutLines = captureStdout();
+    let enteredCount = 0;
+    const allEntered = Promise.withResolvers<null>();
+    const outsideRuntimeRouter = createTRPCRouter({
+      pendingOutsideRuntime: publicProcedure.query(async ({ ctx }) => {
+        const pending = Promise.withResolvers<string>();
+        ctx.signal.addEventListener(
+          "abort",
+          () => {
+            pending.reject(
+              new DOMException("Visitor disconnected", "AbortError"),
+            );
+          },
+          { once: true },
+        );
+        enteredCount += 1;
+        if (enteredCount === expectedCalls) {
+          allEntered.resolve(null);
+        }
+        return pending.promise;
+      }),
+    });
+
+    const controller = new AbortController();
+    const request = new Request(url, { signal: controller.signal });
+    const pendingEntry = runInStartEntry(request, async (incomingRequest) => {
+      const opened = openRequest(incomingRequest, TEST_RAW_ENV);
+      expect.assert(!(opened instanceof Response));
+      const result = await fetchRequestHandler({
+        createContext: () =>
+          createTRPCRequestContext(incomingRequest, opened.runtime),
+        endpoint: TRPC_ENDPOINT,
+        onError({ error }) {
+          if (
+            error.code === "INTERNAL_SERVER_ERROR" &&
+            !incomingRequest.signal.aborted
+          ) {
+            opened.runtime.report("trpc", error.cause ?? error);
+          }
+        },
+        req: incomingRequest,
+        router: outsideRuntimeRouter,
+      });
+      opened.finish(
+        incomingRequest.signal.aborted
+          ? CLIENT_CLOSED_REQUEST_STATUS_CODE
+          : result.status,
+      );
+      return result;
+    });
+
+    await allEntered.promise;
+    controller.abort(new DOMException("Visitor disconnected", "AbortError"));
+    await pendingEntry;
     await flushMicrotasks();
 
     const records = parseDiagnosticLines(stdoutLines);
