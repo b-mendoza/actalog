@@ -20,7 +20,6 @@ import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
 import requireRelativeBackendPath from "./rules/require-relative-backend-path.ts";
 import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts";
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
-import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
 import useSharedRenderHelper from "./rules/use-shared-render-helper.ts";
 
 interface SyntaxRestriction {
@@ -154,7 +153,6 @@ export default {
     "require-ky-json-schema": requireKyJsonSchema,
     "require-relative-backend-path": requireRelativeBackendPath,
     "require-strict-msw-server": requireStrictMswServer,
-    "use-effect-in-custom-hook": useEffectInCustomHook,
     "use-shared-render-helper": useSharedRenderHelper,
   },
 };
