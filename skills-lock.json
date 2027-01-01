@@ -168,6 +168,13 @@
       "source": "b-mendoza/agent-skills",
       "sourceType": "github"
     },
+    "rust-migration": {
+      "commit": "9c9e6c6f71b93eefaba62c8357ffaca23d83c720",
+      "computedHash": "eb1dac93a82e93425e15f416e728ed4e11635b9582ef42cf2246cb5f7e0b487e",
+      "skillPath": "skills/rust-migration/SKILL.md",
+      "source": "sickn33/agentic-awesome-skills",
+      "sourceType": "github"
+    },
     "subagent-driven-development": {
       "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
       "computedHash": "a0ffb1420e28c615ca447f4c8c74f27da5b8668d725d3e27a83dcadcb8d7aa72",
