@@ -139,12 +139,12 @@ const safeEnvironmentVariables = environmentSchema.parse(process.env);
 
 ## Route data
 
-Load route data in the `loader` through a GET server function. Read the result in the route component with `Route.useLoaderData()`.
+Load route data in the `loader` through a GET server function. Read the result in the route component through the `Route.useLoaderData()` accessor inside a tracked scope.
 The loader also runs in the browser on client navigation. The server function keeps the server-only work, such as `getAppBindings()`, on the server.
 
 Wait only for data required to show useful content. Treat other data as optional until evidence shows otherwise.
 
-In route loaders, read `trpc` and `queryClient` from loader context. In route components, use `Route.useRouteContext()`. Outside routes, call `useRouteContext({ from: "__root__" })` from `@tanstack/react-router`. Do not pass clients through props, spreads, hooks or re-exports to bypass context. Provider setup is separate.
+In route loaders, read `context.trpc` and `context.queryClient` from loader context. In route components, call `const context = Route.useRouteContext()` and read `context().trpc` or `context().queryClient` inside a tracked scope. Outside routes, call `useRouteContext({ from: "__root__" })` from `@tanstack/solid-router` and read its accessor in a tracked scope. Do not pass clients through props, spreads, hooks or re-exports to bypass context. Provider setup is separate.
 
 ```tsx
 const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
@@ -162,10 +162,24 @@ function IndexRoute() {
   const data = Route.useLoaderData();
   return (
     <LandingPage
-      contactUrl={data.contactUrl}
-      privacyContactEmail={data.privacyContactEmail}
+      contactUrl={data().contactUrl}
+      privacyContactEmail={data().privacyContactEmail}
     />
   );
+}
+```
+
+When a screen queries tRPC through TanStack Query, supply an explicit `queryFn` inside a tracked options accessor and pass the query `signal`:
+
+```tsx
+function HealthStatus() {
+  const context = Route.useRouteContext();
+  const healthQuery = useQuery(() => ({
+    queryKey: ["products", "getMessage"],
+    queryFn: async ({ signal }) =>
+      context().trpc.products.getMessage.query(undefined, { signal }),
+  }));
+  return <p>{healthQuery.data.status}</p>;
 }
 ```
 
@@ -281,12 +295,11 @@ export function trackLandingEvent<Name extends keyof LandingEventProperties>(
 
 The [fixed data rule](../../../docs/agent/conventions.md#fixed-data-in-functions) does not apply to the Query and tRPC clients.
 
-Use an Effect only to keep a component in sync with an external system, such as a browser API or an analytics client. Calculate derived values during render.
-Name each Effect hook for the work that it keeps in sync.
+Use `onSettled` returning a cleanup function to keep a component in sync with an external system, such as a browser API or an analytics client. Register cleanup for ref lifetimes with `onCleanup` in the component body, not inside a ref callback. Use two-argument `createEffect(compute, effect)` only when tracking reactive changes. Calculate derived values in JSX or `createMemo`.
 
 ```ts
-const useEscapeKey = (onEscape: () => void) => {
-  useEffect(() => {
+const syncEscapeKey = (onEscape: () => void) => {
+  onSettled(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onEscape();
     };
@@ -294,7 +307,7 @@ const useEscapeKey = (onEscape: () => void) => {
     return () => {
       removeEventListener("keydown", onKeyDown);
     };
-  }, [onEscape]);
+  });
 };
 ```
 
@@ -450,7 +463,7 @@ Compare type identity when a value must have the exact type of a module export. 
 const services = getTypeServices(context);
 if (services == null) return false;
 const exported = getExportSymbol(context, services.program, {
-  moduleName: "@tanstack/react-query",
+  moduleName: "@tanstack/solid-query",
   exportName: "QueryClientProvider",
 });
 if (exported == null) return false;
