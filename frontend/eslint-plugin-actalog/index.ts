@@ -80,7 +80,7 @@ export default {
           selector:
             "Program > VariableDeclaration[kind=/^(let|var)$/], Program > ExportNamedDeclaration > VariableDeclaration[kind=/^(let|var)$/]",
           message:
-            "Concurrent server requests share this module-scope let or var state. Move request-local mutation into request scope. Put request dependencies in `appBindingsMiddleware` and read them with `getAppBindings()`. Use `const` only when no request changes the value or its contents. Do not move the mutation into a module-scope object or array.",
+            "Concurrent requests share this module-level mutable state. Build request dependencies in appBindingsMiddleware and read services with yield* inside Effect.gen. Keep mutation inside the request; a module-level const object does not isolate its contents.",
         },
       ],
     ),
