@@ -331,6 +331,8 @@ if (member === "no-match") return;
 context.report({ node, messageId: "policy" });
 ```
 
+For a type-only extension, add reports only on a definitive match. For example, identify a discarded server program by the `Effect` interface declaration rather than a function name (`eslint-plugin-actalog/rules/no-discarded-effect-program.ts`).
+
 Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive. For the global `Request`, use `canBeRequest` on the receiver of a narrowed member expression:
 
 ```ts

@@ -5,6 +5,11 @@ import { serverFiles, sourceFiles, testFiles } from "./constants.ts";
 import { sourceRestrictedSyntax } from "./global-rules.ts";
 
 const sourceTypeScriptFiles = ["src/**/*.{ts,tsx,mts,cts}"];
+const effectProgramFiles = [
+  ...serverFiles,
+  "src/**/*.server.test.ts",
+  "scripts/**/*.{ts,tsx,mts,cts}",
+];
 
 export const sourceRules = defineConfig(
   {
@@ -67,6 +72,12 @@ export const sourceRules = defineConfig(
     ignores: testFiles,
     rules: {
       "actalog/no-function-scope-static-literal": "error",
+    },
+  },
+  {
+    files: effectProgramFiles,
+    rules: {
+      "actalog/no-discarded-effect-program": "error",
     },
   },
   // Source files can mix browser and Node code. shared-node-browser omits window and process.

@@ -2,6 +2,7 @@ import type { TSESTree } from "@typescript-eslint/utils";
 
 import { defineRule } from "./define-rule.ts";
 import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
+import noDiscardedEffectProgram from "./rules/no-discarded-effect-program.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
 import noFunctionScopeStaticLiteral from "./rules/no-function-scope-static-literal.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
@@ -135,6 +136,7 @@ export default {
     "no-cwd-relative-recursive-rm": noCwdRelativeRecursiveRm,
     "require-fetch-body-handling": requireFetchBodyHandling,
 
+    "no-discarded-effect-program": noDiscardedEffectProgram,
     "no-e2e-network-mock": noE2ENetworkMock,
     "no-function-scope-static-literal": noFunctionScopeStaticLiteral,
     "no-late-request-body-read": noLateRequestBodyRead,
