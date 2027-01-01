@@ -258,9 +258,6 @@ importers:
       '@eslint/js':
         specifier: 10.0.1
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0))
-      '@ninoseki/eslint-plugin-neverthrow':
-        specifier: 0.4.0
-        version: 0.4.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(tsrs@7.1.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(tsrs@7.1.0)(typescript@6.0.3)
       '@oxlint/migrate':
         specifier: 1.100.0
         version: 1.100.0
@@ -902,14 +899,6 @@ packages:
 
   '@neodrag/core@3.0.0-next.11':
     resolution: {integrity: sha512-3WQWxyrbxiaK9zS5JU2wJsW2gpoQlZBXVghduBh61JpqaeE0T0cte8R0qYK2RuJo3J2TYQYqxO19CpG/C1i5eg==}
-
-  '@ninoseki/eslint-plugin-neverthrow@0.4.0':
-    resolution: {integrity: sha512-2RoeIpC6NGr4YSAjD2Qn/8s1v27Y6bNQ9IGVmtnQv7LlGEgaxxam/RozDSjQCoEa1eVNQ4x9mK+LJBht445m3A==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@typescript-eslint/parser': '>=8.0.0'
-      eslint: '>=10.0.3'
-      typescript: '>=4.8.4'
 
   '@oozcitak/dom@2.0.2':
     resolution: {integrity: sha512-GjpKhkSYC3Mj4+lfwEyI1dqnsKTgwGy48ytZEhm4A/xnH/8z9M3ZVXKr/YGQi3uCLs1AEBS+x5T2JPiueEDW8w==}
@@ -5855,17 +5844,6 @@ snapshots:
     optional: true
 
   '@neodrag/core@3.0.0-next.11': {}
-
-  '@ninoseki/eslint-plugin-neverthrow@0.4.0(@typescript-eslint/parser@8.79.0(eslint@10.17.0(jiti@2.7.0))(tsrs@7.1.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(tsrs@7.1.0)(typescript@6.0.3)':
-    dependencies:
-      '@typescript-eslint/parser': 8.79.0(eslint@10.17.0(jiti@2.7.0))(tsrs@7.1.0)(typescript@6.0.3)
-      '@typescript-eslint/utils': 8.79.0(eslint@10.17.0(jiti@2.7.0))(tsrs@7.1.0)(typescript@6.0.3)
-      eslint: 10.17.0(jiti@2.7.0)
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - '@typescript/native'
-      - supports-color
-      - tsrs
 
   '@oozcitak/dom@2.0.2':
     dependencies:
