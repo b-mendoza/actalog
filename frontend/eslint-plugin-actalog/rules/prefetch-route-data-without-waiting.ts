@@ -42,7 +42,7 @@ const isRouteLoader = (
 };
 
 const QUERY_CLIENT = {
-  moduleName: "@tanstack/react-query",
+  moduleName: "@tanstack/solid-query",
   exportNames: ["QueryClient"],
 };
 

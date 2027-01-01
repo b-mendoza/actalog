@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { onSettled } from "solid-js";
 
 import type {
   LandingScrollDepth,
@@ -35,7 +35,7 @@ export function LandingAnalyticsRuntime() {
 }
 
 function useLandingPageSignals(): void {
-  useEffect(() => {
+  onSettled(() => {
     document.addEventListener("click", onLandingClick);
     document.addEventListener("toggle", onLandingFaqToggle, CAPTURE_OPTIONS);
     const stopSections = observeLandingSections();
@@ -50,7 +50,7 @@ function useLandingPageSignals(): void {
       stopSections();
       stopScroll();
     };
-  }, []);
+  });
 }
 
 function onLandingClick(event: MouseEvent): void {

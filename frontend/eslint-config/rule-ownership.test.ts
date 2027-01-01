@@ -35,8 +35,6 @@ const distinctRulePairs: Record<string, string> = {
   "sonarjs/no-control-regex": "no-control-regex",
   // SonarJS reports fallthrough with a marker inside a case block. Oxlint accepts it.
   "sonarjs/no-fallthrough": "no-fallthrough",
-  // React checks hook dependency arrays. TanStack checks query keys against query functions.
-  "@tanstack/query/exhaustive-deps": "react/exhaustive-deps",
   // Unicorn also checks local default exports. The import rule also checks type imports.
   "unicorn/no-named-default": "import/no-named-default",
   // Unicorn checks lastIndexOf and some. The type-aware rule also checks RegExp.test calls.
@@ -45,14 +43,6 @@ const distinctRulePairs: Record<string, string> = {
   "unicorn/prefer-spread": "prefer-spread",
   // Unicorn needs a known, non-global RegExp. The type-aware rule also checks strings.
   "unicorn/prefer-regexp-exec": "typescript/prefer-regexp-exec",
-  // React X catches setters in IIFEs. Oxlint follows calls to async functions.
-  "@eslint-react/set-state-in-effect": "react/set-state-in-effect",
-  // React X globals catches property writes that Oxlint assigns to immutability.
-  "@eslint-react/globals": "react/globals",
-  // React X tracks nested writes through spreads. Oxlint tracks direct aliases.
-  "@eslint-react/immutability": "react/immutability",
-  // React X checks repeated initialization. Oxlint checks destructuring in render.
-  "@eslint-react/refs": "react/refs",
 };
 
 const activationCases = [
@@ -93,6 +83,18 @@ const activationCases = [
       filePath: "src/router.tsx",
       code: 'export const view = <div role="nonsense" />;',
       expected: [{ ruleId: "jsx-a11y-x/aria-role", line: 1 }],
+    },
+  ],
+  [
+    "TSX source enforces Solid 2 two-argument createEffect",
+    {
+      filePath: "src/router.tsx",
+      code: [
+        'import { createEffect } from "solid-js";',
+        "createEffect(() => run());",
+        "createEffect(() => source(), (value) => run(value));",
+      ].join("\n"),
+      expected: [{ ruleId: "solid/no-single-arg-create-effect", line: 2 }],
     },
   ],
   [

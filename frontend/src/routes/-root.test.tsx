@@ -1,8 +1,7 @@
 import geistSansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
-import { screen } from "@testing-library/react";
-import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import { screen } from "@solidjs/testing-library";
+import { QueryClient } from "@tanstack/solid-query";
+import { createRouter } from "@tanstack/solid-router";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -13,12 +12,11 @@ import type { getPostHogBrowserConfig } from "#/shared/config/posthog/posthog-br
 import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-vi.mock(import("@tanstack/react-router"), async (importOriginal) => {
-  const { memo } = await import("react");
+vi.mock(import("@tanstack/solid-router"), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    Outlet: memo(() => <h1>Actalog</h1>),
+    Outlet: () => <h1>Actalog</h1>,
   };
 });
 
@@ -35,23 +33,51 @@ test("the root starts browser analytics with the loaded configuration", () => {
       person_profiles: "identified_only",
     },
   };
-  vi.spyOn(Route, "useLoaderData").mockReturnValue(config);
+  vi.spyOn(Route, "useLoaderData").mockReturnValue(() => config);
   const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
 
-  renderComponent(<RootComponent />);
+  renderComponent(() => <RootComponent />);
 
   expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
   expect(init).toHaveBeenCalledExactlyOnceWith(config.apiKey, config.options);
 });
 
 test("the root renders without analytics when the loader has no configuration", () => {
-  vi.spyOn(Route, "useLoaderData").mockReturnValue(null);
+  vi.spyOn(Route, "useLoaderData").mockReturnValue(() => null);
   const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
 
-  renderComponent(<RootComponent />);
+  renderComponent(() => <RootComponent />);
 
   expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
   expect(init).not.toHaveBeenCalled();
+});
+
+test("an already initialized singleton is not initialized a second time", () => {
+  const config: NonNullable<ReturnType<typeof getPostHogBrowserConfig>> = {
+    apiKey: "phc_test_public_token",
+    options: {
+      defaults: "2026-08-30",
+      api_host: "/relay",
+      ui_host: "https://us.posthog.com",
+      capture_exceptions: true,
+      capture_performance: { web_vitals: true },
+      disable_session_recording: true,
+      person_profiles: "identified_only",
+    },
+  };
+  const wasLoaded = posthog.__loaded;
+  posthog.__loaded = true;
+  try {
+    vi.spyOn(Route, "useLoaderData").mockReturnValue(() => config);
+    const init = vi.spyOn(posthog, "init").mockReturnValue(posthog);
+
+    renderComponent(() => <RootComponent />);
+
+    expect(screen.getByRole("heading", { name: "Actalog" })).toBeVisible();
+    expect(init).not.toHaveBeenCalled();
+  } finally {
+    posthog.__loaded = wasLoaded;
+  }
 });
 
 afterEach(() => {
@@ -67,7 +93,7 @@ test("the root preloads the application stylesheet and font only in production",
     routeTree,
     context: {
       queryClient,
-      trpc: createTRPCOptionsProxy({ queryClient, client }),
+      trpc: client,
     },
   });
   const match = router
@@ -111,6 +137,6 @@ test("the root preloads the application stylesheet and font only in production",
     as: "font",
     type: "font/woff2",
     href: geistSansFont,
-    crossOrigin: "anonymous",
+    crossorigin: "anonymous",
   });
 });

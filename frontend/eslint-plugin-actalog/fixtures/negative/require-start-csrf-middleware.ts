@@ -1,7 +1,7 @@
 import {
   createStart as start,
   createCsrfMiddleware,
-} from "@tanstack/react-start";
+} from "@tanstack/solid-start";
 import { createStart as bridgedStart } from "../support/reexports.ts";
 const protection = createCsrfMiddleware();
 declare const useProtection: boolean;

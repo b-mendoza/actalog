@@ -50,6 +50,22 @@
       "matchPackageNames": ["pnpm", "ghcr.io/pnpm/pnpm"],
       "matchUpdateTypes": ["major", "minor", "patch"],
       "minimumGroupSize": 2
+    },
+    {
+      "description": "The TanStack packages for Solid 2 are release candidates. Renovate classifies a newer candidate and the stable release as patch updates, which :automergeMinor merges without review. Require a review and update the Solid packages together.",
+      "automerge": false,
+      "groupName": "Solid 2 frontend",
+      "matchFileNames": ["frontend/package.json"],
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "solid-js",
+        "@solidjs/web",
+        "@solidjs/vite-plugin",
+        "@solidjs/testing-library",
+        "eslint-plugin-solid",
+        "@tanstack/solid-*"
+      ],
+      "rangeStrategy": "pin"
     }
   ],
   "rebaseWhen": "conflicted",

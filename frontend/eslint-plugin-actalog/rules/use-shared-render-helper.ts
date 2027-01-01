@@ -10,10 +10,7 @@ import {
   isTestFile,
 } from "../utilities.ts";
 
-const TESTING_LIBRARY_SOURCES = new Set([
-  "@testing-library/react",
-  "@testing-library/react/pure",
-]);
+const TESTING_LIBRARY_SOURCES = new Set(["@solidjs/testing-library"]);
 
 export default defineRule({
   meta: {
@@ -22,7 +19,7 @@ export default defineRule({
     },
     messages: {
       directTestingLibraryRender:
-        "Do not use `{{ renderReference }}` from the `{{ source }}` package directly. Import `renderComponent` from `#/tests/utils/renderers/renderers.mod` and call `renderComponent(jsx)`. The helper runs `userEvent.setup()` and returns the Testing Library result with `user`. Use the returned `user` for interactions. Do not bypass the helper with another import form.",
+        "Do not use `{{ renderReference }}` from the `{{ source }}` package directly. Direct calls skip shared `userEvent.setup()` wiring and omit the returned `user` helper. Import `renderComponent` from `#/tests/utils/renderers/renderers.mod` and call `renderComponent(() => <Component />)`, then use the returned `user` for interactions. Do not bypass the helper with another import form.",
     },
   },
   create(context) {
@@ -37,7 +34,7 @@ export default defineRule({
       if (
         directSource == null &&
         !isModuleExport(reference, context, {
-          moduleName: "@testing-library/react",
+          moduleName: "@solidjs/testing-library",
           exportName: "render",
         })
       ) {
@@ -51,7 +48,7 @@ export default defineRule({
             reference.type === AST_NODE_TYPES.Identifier
               ? reference.name
               : context.sourceCode.getText(reference),
-          source: directSource ?? "@testing-library/react",
+          source: directSource ?? "@solidjs/testing-library",
         },
       });
     };

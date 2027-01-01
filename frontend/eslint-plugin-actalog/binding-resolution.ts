@@ -9,7 +9,7 @@ import {
 
 const EMPTY_ITEM_COUNT = 0;
 
-export const getReference = (
+const getReference = (
   node: TSESLint.Scope.Reference["identifier"],
   sourceCode: TSESLint.SourceCode,
 ): TSESLint.Scope.Reference | null => {

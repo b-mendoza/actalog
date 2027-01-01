@@ -4,9 +4,6 @@ import { duplicateAndConflictRules } from "./rule-exceptions.ts";
 
 const MAX_COMPLEXITY = 8;
 
-const lifecycleHookNamePattern =
-  "^use(Mount|OnMount|Unmount|OnUnmount|DidMount|WillUnmount|EffectOnce|Once|Init|Initialize|FirstRender)([A-Z0-9_]|$)";
-
 // Use the cooked value to include escaped characters in templates.
 // esquery uses / to delimit regexes, so the patterns encode path slashes as \x2f.
 const dynamicImportSelector = (pattern: string) =>
@@ -19,16 +16,11 @@ const restrictedSyntax = [
       "This declaration uses class syntax. Replace it with plain functions and objects. Use a factory function such as `const createService = () => ({ run: () => true })` when code must create an object. Plain functions and objects keep dependencies and mutable state explicit. The rule has no class exceptions, including classes that extend `Error`.",
   },
   {
-    selector: `FunctionDeclaration[id.name=/${lifecycleHookNamePattern}/], VariableDeclarator[id.type='Identifier'][id.name=/${lifecycleHookNamePattern}/][init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]`,
-    message:
-      "This hook name describes mount timing instead of synchronized work. Name the hook for the external system it keeps in sync, for example `useWindowResize`.",
-  },
-  {
     selector: dynamicImportSelector(
-      String.raw`^@tanstack\x2freact-query(?:\x2f|$)`,
+      String.raw`^@tanstack\x2fsolid-query(?:\x2f|$)`,
     ),
     message:
-      "Import @tanstack/react-query statically with named imports. A dynamic import exposes useQuery and hides it from the import restriction.",
+      "Import @tanstack/solid-query statically with named imports. A dynamic import exposes useQueryClient and hides it from the import restriction.",
   },
   {
     selector: dynamicImportSelector(String.raw`^zod\x2f`),
@@ -90,14 +82,6 @@ export const globalRules = {
     {
       ignore: ["eslint-enable", "eslint-env"],
       additionalDirectives: ["oxlint-disable-next-line"],
-    },
-  ],
-  // Fix React Doctor findings in the code instead of adding a disable comment.
-  "no-warning-comments": [
-    "error",
-    {
-      terms: ["react-doctor-disable"],
-      location: "anywhere",
     },
   ],
 
@@ -166,13 +150,11 @@ export const globalRules = {
   "object-shorthand": "error",
   // Unused catch bindings conflict with optional catch binding guidance.
   "preserve-caught-error": ["error", { requireCatchParameter: false }],
-  "react-hooks/exhaustive-deps": "error",
   "sonarjs/cognitive-complexity": ["error", MAX_COMPLEXITY],
   "sonarjs/no-commented-code": "error",
   // The scoped policy checks file and directory names outside routes.
   "unicorn/filename-case": "off",
-  // mod follows file names; props and ref are React terms.
-  // The ref-name rule also requires ref or a Ref suffix.
+  // mod follows file names; props and ref are Solid component terms.
   "unicorn/name-replacements": [
     "error",
     {

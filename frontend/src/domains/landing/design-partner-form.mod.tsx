@@ -1,7 +1,5 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import type { SyntheticEvent } from "react";
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { createSignal, onCleanup, Show } from "solid-js";
+import type * as z from "zod";
 
 import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
@@ -12,43 +10,43 @@ import {
   INCIDENT_MAX_LENGTH,
   toFrameworkProperty,
 } from "#/domains/landing/early-access-form.mod";
-import type { LandingEventProperties } from "#/domains/landing/landing-analytics.mod";
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const FORM_STARTED_PROPERTIES = { form: "design_partner" } as const;
+const STATUS_FOCUS_DELAY_MS = 0;
 
 export function DesignPartnerForm(
   props: Readonly<{ privacyContactEmail: string }>,
 ) {
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
-    // eslint-disable-next-line actalog/no-function-scope-static-literal -- TypeScript infers the form types only from inline options. A module constant needs explicit type arguments.
-  } = useForm({
-    resolver: zodResolver(designPartnerFormSchema),
-    defaultValues: {
-      form: "design_partner",
-    },
-    reValidateMode: "onSubmit",
+  let statusRef: HTMLOutputElement | undefined = undefined;
+  let focusTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  let isLocked = false;
+  const focusController = new AbortController();
+  onCleanup(() => {
+    focusController.abort();
+    clearTimeout(focusTimer);
+    statusRef = undefined;
   });
-  const emailError = errors.email;
-  const frameworkError = errors.framework;
-  const incidentError = errors.incident;
-  const isReadOnly = isSubmitting || isSubmitSuccessful;
-  const statusRef = useRef<HTMLOutputElement>(null);
-  const hasStartedRef = useRef(false);
-  // Resolver validation yields before saving, so state alone cannot lock two synchronous submits.
-  const submitLockRef = useRef(false);
-  const [status, setStatus] = useState("");
-  const emailDescribedBy = readPartnerEmailDescribedBy(emailError != null);
-  const submitLabel = isSubmitting
-    ? "Sending…"
-    : "Talk about your last incident";
+
+  const [status, setStatus] = createSignal("");
+  const [phase, setPhase] = createSignal<"idle" | "saving" | "saved">("idle");
+  const [issues, setIssues] = createSignal<readonly z.core.$ZodIssue[]>([]);
+
+  const emailError = () =>
+    issues().find((item) => item.path[0] === "email")?.message;
+  const frameworkError = () =>
+    issues().find((item) => item.path[0] === "framework")?.message;
+  const incidentError = () =>
+    issues().find((item) => item.path[0] === "incident")?.message;
+  const isReadOnly = () => phase() !== "idle";
+  const emailDescribedBy = () =>
+    readPartnerEmailDescribedBy(emailError() != null);
+  const submitLabel = () =>
+    phase() === "saving" ? "Sending…" : "Talk about your last incident";
 
   const save = async (input: EarlyAccessInput): Promise<void> => {
     const result = await requestEarlyAccess(input);
+    setPhase(result.stored ? "saved" : "idle");
     if (result.stored) {
       setStatus("Thanks. We stored this on the early access list.");
       trackLandingEvent("form_submitted", {
@@ -57,8 +55,7 @@ export function DesignPartnerForm(
       });
     } else {
       // A resolved storage failure must not mark the form as successfully submitted.
-      setError("root.server", { type: result.reason });
-      submitLockRef.current = false;
+      isLocked = false;
       setStatus(
         "We could not save that. Try again, or reach us on X or LinkedIn.",
       );
@@ -67,199 +64,206 @@ export function DesignPartnerForm(
         form: "design_partner",
       });
     }
-    const statusFocusDelayMs = 0;
-    setTimeout(() => {
-      statusRef.current?.focus();
-    }, statusFocusDelayMs);
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(() => {
+      statusRef?.focus();
+    }, STATUS_FOCUS_DELAY_MS);
   };
 
-  const onSubmit = (event: SyntheticEvent<HTMLFormElement>): void => {
+  const onSubmit = (
+    event: SubmitEvent & { currentTarget: HTMLFormElement },
+  ): void => {
     event.preventDefault();
-    if (submitLockRef.current) {
+    if (isLocked) {
       return;
     }
-    submitLockRef.current = true;
-    void handleSubmit(save, (fieldErrors) => {
-      submitLockRef.current = false;
+    isLocked = true;
+    const data = new FormData(event.currentTarget);
+    const parsed = designPartnerFormSchema.safeParse({
+      ...Object.fromEntries(data),
+      form: "design_partner",
+    });
+    if (!parsed.success) {
+      isLocked = false;
       setStatus("");
-      let errorType: LandingEventProperties["form_error"]["error_type"] =
-        "validation";
-      if (fieldErrors.email != null) {
-        errorType =
-          fieldErrors.email.type === "too_small"
-            ? "empty_email"
-            : "invalid_email";
-      } else if (fieldErrors.framework?.type === "too_small") {
-        errorType = "empty_framework";
-      } else if (
-        fieldErrors.incident?.type === "too_small" &&
-        fieldErrors.framework == null
-      ) {
-        errorType = "empty_incident";
-      }
+      setIssues(parsed.error.issues);
+      const issue = parsed.error.issues[0];
+      const first = issue?.path[0];
       trackLandingEvent("form_error", {
-        error_type: errorType,
+        error_type: validationCategory(first, issue?.code),
         form: "design_partner",
       });
-    })(event);
+      if (typeof first === "string") {
+        const element = event.currentTarget.elements.namedItem(first);
+        if (element instanceof HTMLElement) {
+          element.focus();
+        }
+      }
+      return;
+    }
+    setIssues([]);
+    setPhase("saving");
+    void save(parsed.data);
   };
 
   return (
     <form
-      noValidate
+      novalidate
       aria-labelledby="design-partner-heading"
-      className="flex max-w-[680px] flex-col gap-4"
+      class="flex max-w-[680px] flex-col gap-4"
       id="design-partner"
-      onFocusCapture={() => {
-        if (hasStartedRef.current) {
-          return;
-        }
-        hasStartedRef.current = true;
-        trackLandingEvent("form_started", FORM_STARTED_PROPERTIES);
+      ref={(element) => {
+        element.addEventListener("focus", startDesignPartnerForm, {
+          capture: true,
+          once: true,
+          signal: focusController.signal,
+        });
       }}
       onSubmit={onSubmit}
     >
       <h2
-        className="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
+        class="text-[length:1.75rem] leading-[1.22] font-semibold tracking-[-0.01em] wrap-anywhere md:text-[length:2.25rem]"
         id="design-partner-heading"
       >
         Help shape it
       </h2>
-      <p className="max-w-[68ch] text-base leading-[1.625]">
+      <p class="max-w-[68ch] text-base leading-[1.625]">
         A 30-minute conversation about your last agent incident. No cost. Early
         access when a build exists.
       </p>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
+      <p class="text-actalog-text-secondary max-w-[68ch] text-base leading-[1.625]">
         We store your email, stack, and the incident you describe only to run
         the design-partner program. We do not sell this. We keep it until you
         ask us to delete it. Write to {props.privacyContactEmail} to be removed.
       </p>
-      <p className="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
+      <p class="text-actalog-text-secondary max-w-[68ch] text-[length:0.875rem] leading-[1.43]">
         <a
-          className="landing-focusable landing-inline-link"
+          class="landing-focusable landing-inline-link"
           href={`mailto:${props.privacyContactEmail}`}
         >
           {props.privacyContactEmail}
         </a>
       </p>
-      <div className="flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="partner-email"
+          class="text-[length:0.875rem] leading-[1.43] font-medium"
+          for="partner-email"
         >
           Email (required)
         </label>
         <input
-          {...register("email")}
-          aria-describedby={emailDescribedBy}
-          aria-invalid={emailError != null}
-          autoComplete="email"
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
+          aria-describedby={emailDescribedBy()}
+          aria-invalid={emailError() == null ? "false" : "true"}
+          autocomplete="email"
+          class="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
           id="partner-email"
-          maxLength={EMAIL_MAX_LENGTH}
+          maxlength={EMAIL_MAX_LENGTH}
+          name="email"
           placeholder="name@company.com"
-          readOnly={isReadOnly}
+          readonly={isReadOnly()}
           type="email"
         />
         <p
-          className="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
+          class="text-actalog-text-secondary text-[length:0.875rem] leading-[1.43]"
           id="partner-email-hint"
         >
           We use this only to run the design-partner program.
         </p>
-        {emailError != null && (
+        <Show when={emailError()}>
           <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
+            class="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="partner-email-error"
           >
-            {emailError.message}
+            {emailError()}
           </p>
-        )}
+        </Show>
       </div>
       <div
         aria-hidden="true"
-        className="absolute -left-[10000px] h-px w-px overflow-hidden"
+        class="absolute -left-[10000px] h-px w-px overflow-hidden"
       >
-        <label htmlFor="partner-company-website">Leave this field empty</label>
+        <label for="partner-company-website">Leave this field empty</label>
         <input
-          {...register("companyWebsite")}
-          autoComplete="off"
+          autocomplete="off"
           id="partner-company-website"
-          tabIndex={-1}
+          name="companyWebsite"
+          tabindex={-1}
           type="text"
         />
       </div>
-      <div className="flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="partner-framework"
+          class="text-[length:0.875rem] leading-[1.43] font-medium"
+          for="partner-framework"
         >
           Which agent or framework do you use? (required)
         </label>
         <input
-          {...register("framework")}
-          aria-invalid={frameworkError != null}
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
-          id="partner-framework"
-          maxLength={FRAMEWORK_MAX_LENGTH}
-          placeholder="Claude Code, Cursor, Codex"
-          readOnly={isReadOnly}
-          type="text"
           aria-describedby={
-            frameworkError == null ? undefined : "partner-framework-error"
+            frameworkError() == null ? undefined : "partner-framework-error"
           }
+          aria-invalid={frameworkError() == null ? "false" : "true"}
+          class="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-11 w-full rounded-[6px] border px-3"
+          id="partner-framework"
+          maxlength={FRAMEWORK_MAX_LENGTH}
+          name="framework"
+          placeholder="Claude Code, Cursor, Codex"
+          readonly={isReadOnly()}
+          type="text"
         />
-        {frameworkError != null && (
+        <Show when={frameworkError()}>
           <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
+            class="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="partner-framework-error"
           >
-            {frameworkError.message}
+            {frameworkError()}
           </p>
-        )}
+        </Show>
       </div>
-      <div className="flex flex-col gap-2">
+      <div class="flex flex-col gap-2">
         <label
-          className="text-[length:0.875rem] leading-[1.43] font-medium"
-          htmlFor="partner-incident"
+          class="text-[length:0.875rem] leading-[1.43] font-medium"
+          for="partner-incident"
         >
           What was the last agent mistake that cost you time? (required)
         </label>
         <textarea
-          {...register("incident")}
-          aria-invalid={incidentError != null}
-          className="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-24 w-full rounded-[6px] border px-3 py-2"
-          id="partner-incident"
-          maxLength={INCIDENT_MAX_LENGTH}
-          readOnly={isReadOnly}
           aria-describedby={
-            incidentError == null ? undefined : "partner-incident-error"
+            incidentError() == null ? undefined : "partner-incident-error"
           }
+          aria-invalid={incidentError() == null ? "false" : "true"}
+          class="landing-focusable landing-placeholder border-actalog-input-border bg-actalog-surface text-actalog-text aria-invalid:border-actalog-error min-h-24 w-full rounded-[6px] border px-3 py-2"
+          id="partner-incident"
+          maxlength={INCIDENT_MAX_LENGTH}
+          name="incident"
+          readonly={isReadOnly()}
         />
-        {incidentError != null && (
+        <Show when={incidentError()}>
           <p
-            className="text-actalog-error text-[length:0.875rem] leading-[1.43]"
+            class="text-actalog-error text-[length:0.875rem] leading-[1.43]"
             id="partner-incident-error"
           >
-            {incidentError.message}
+            {incidentError()}
           </p>
-        )}
+        </Show>
       </div>
       <button
-        aria-disabled={isReadOnly}
-        className="landing-focusable bg-actalog-accent text-actalog-primary-fg inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] px-5 text-[length:0.875rem] leading-[1.43] font-medium"
+        aria-disabled={isReadOnly() ? "true" : "false"}
+        class="landing-focusable bg-actalog-accent text-actalog-primary-fg inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] px-5 text-[length:0.875rem] leading-[1.43] font-medium"
         type="submit"
       >
-        {submitLabel}
+        {submitLabel()}
       </button>
       <output
-        ref={statusRef}
+        ref={(element) => {
+          statusRef = element;
+        }}
         aria-live="polite"
-        className="text-[length:0.875rem] leading-[1.43]"
+        class="text-[length:0.875rem] leading-[1.43]"
         id="partner-status"
-        tabIndex={-1}
+        tabindex={-1}
       >
-        {status}
+        {status()}
       </output>
     </form>
   );
@@ -269,4 +273,24 @@ function readPartnerEmailDescribedBy(hasError: boolean): string {
   return hasError
     ? "partner-email-hint partner-email-error"
     : "partner-email-hint";
+}
+
+function validationCategory(
+  field: PropertyKey | undefined,
+  code: string | undefined,
+) {
+  if (field === "email") {
+    return code === "too_small" ? "empty_email" : "invalid_email";
+  }
+  if (code === "too_small" && field === "framework") {
+    return "empty_framework";
+  }
+  if (code === "too_small" && field === "incident") {
+    return "empty_incident";
+  }
+  return "validation";
+}
+
+function startDesignPartnerForm(): void {
+  trackLandingEvent("form_started", FORM_STARTED_PROPERTIES);
 }

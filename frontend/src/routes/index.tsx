@@ -1,5 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
+import { createFileRoute } from "@tanstack/solid-router";
+import { createServerFn } from "@tanstack/solid-start";
 
 import { LandingPage } from "#/domains/landing/landing-page.mod";
 import { getLandingPageData } from "#/domains/landing/landing-page-data.mod.server";
@@ -30,8 +30,8 @@ function IndexRoute() {
   const data = Route.useLoaderData();
   return (
     <LandingPage
-      contactUrl={data.contactUrl}
-      privacyContactEmail={data.privacyContactEmail}
+      contactUrl={data().contactUrl}
+      privacyContactEmail={data().privacyContactEmail}
     />
   );
 }

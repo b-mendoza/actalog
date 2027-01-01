@@ -1,8 +1,8 @@
-import * as testingLibrary from "@testing-library/react";
-import { screen } from "@testing-library/react";
-import type * as testingLibraryTypes from "@testing-library/react";
-import type { render as Render } from "@testing-library/react";
-import { type render as RenderType } from "@testing-library/react";
+import * as testingLibrary from "@solidjs/testing-library";
+import { screen } from "@solidjs/testing-library";
+import type * as testingLibraryTypes from "@solidjs/testing-library";
+import type { render as Render } from "@solidjs/testing-library";
+import { type render as RenderType } from "@solidjs/testing-library";
 
 const localTestingLibrary = {
   render: (value: unknown): unknown => value,
@@ -18,11 +18,11 @@ type RenderFunction = typeof Render;
 type RenderFunctionFromSpecifier = typeof RenderType;
 
 screen.getByText("value");
-localTestingLibrary.render(<div />);
+localTestingLibrary.render(() => <div />);
 callShadowedRender(localTestingLibrary);
 
 import { renderComponent as render } from "../../../src/tests/utils/renderers/renderers.mod.ts";
-render(<div />);
+render(() => <div />);
 
 export type {
   ImportedTestingLibrary,

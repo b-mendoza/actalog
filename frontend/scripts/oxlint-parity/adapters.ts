@@ -46,15 +46,6 @@ const findTypescriptEslintTestFiles = (
     : [];
 };
 
-const REACT_HOOKS_TEST_FILES: Readonly<Record<string, string>> = {
-  "exhaustive-deps":
-    "packages/eslint-plugin-react-hooks/__tests__/ESLintRuleExhaustiveDeps-test.js",
-  immutability:
-    "packages/eslint-plugin-react-hooks/__tests__/ReactCompilerRuleTypescript-test.ts",
-  "rules-of-hooks":
-    "packages/eslint-plugin-react-hooks/__tests__/ESLintRulesOfHooks-test.js",
-};
-
 export const shouldSkipImportCase = (testCase: CapturedCase): boolean => {
   // Duplicate import cases depend on resolvers that Oxlint cannot use.
   const settings = testCase.settings ?? {};
@@ -81,13 +72,4 @@ export const PLUGIN_ADAPTERS: readonly PluginAdapterSpec[] = [
   singleFileAdapter("import-x", ["test/rules/", ".spec.ts"], {
     fixturesSubpath: "test/fixtures",
   }),
-  {
-    findTestFiles: (sourceRoot, shortName) => {
-      const relativePath = REACT_HOOKS_TEST_FILES[shortName];
-      return relativePath == null
-        ? []
-        : existingSingleFile(path.join(sourceRoot, relativePath));
-    },
-    ...resolveSource("react-hooks"),
-  },
 ];

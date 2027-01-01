@@ -165,7 +165,5 @@
   "typescript/related-getter-setter-pairs": "Oxlint reports incomplete accessor signatures.",
   "typescript/use-unknown-in-catch-callback-variable": "Oxlint misses a typed Promise rejection handler reached by a computed key.",
   "import/newline-after-import": "Oxlint counts a multiline comment as an empty line after an import.",
-  "import/no-duplicates": "Oxlint reports different query strings for the same module as duplicates.",
-  "react/exhaustive-deps": "Oxlint misses a self-reference in a useCallback dependency.",
-  "react/rules-of-hooks": "Oxlint reports conditional hooks in anonymous default exports."
+  "import/no-duplicates": "Oxlint reports different query strings for the same module as duplicates."
 }

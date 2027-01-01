@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, within } from "@solidjs/testing-library";
 import posthog from "posthog-js";
 import { expect, test, vi } from "vitest";
 
@@ -9,12 +9,12 @@ const LAZY_FORM_TIMEOUT_MS = 4000;
 const LAZY_FORM_WAIT = { timeout: LAZY_FORM_TIMEOUT_MS };
 
 test("the page sends the contact URL to each contact link and the privacy address to both forms", async () => {
-  renderComponent(
+  renderComponent(() => (
     <LandingPage
       contactUrl="https://contact.actalog.test/intro"
       privacyContactEmail="privacy@actalog.test"
-    />,
-  );
+    />
+  ));
   const ctas = screen.getAllByRole("link", {
     name: "Talk about your last incident",
   });
@@ -41,12 +41,12 @@ test("the page emits a theme change for each explicit choice", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(
+  const { user } = renderComponent(() => (
     <LandingPage
       contactUrl="https://contact.actalog.test/intro"
       privacyContactEmail="owner@actalog.test"
-    />,
-  );
+    />
+  ));
   const group = screen.getByRole("group", { name: "Theme" });
   await user.click(within(group).getByRole("radio", { name: "Dark" }));
   await user.click(within(group).getByRole("radio", { name: "Light" }));

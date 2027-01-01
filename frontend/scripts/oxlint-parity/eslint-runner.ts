@@ -6,7 +6,6 @@ import { Linter } from "eslint";
 import love from "eslint-config-love";
 import importX from "eslint-plugin-import-x";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
-import reactHooks from "eslint-plugin-react-hooks";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
@@ -37,7 +36,6 @@ const getPluginRecord = (): Record<string, ESLint.Plugin> => {
     "@typescript-eslint": asEslintPlugin(tseslint.plugin),
     "import-x": asEslintPlugin(importX),
     "jsx-a11y-x": asEslintPlugin(jsxA11yX),
-    "react-hooks": asEslintPlugin(reactHooks),
     unicorn: asEslintPlugin(unicorn),
     vitest: asEslintPlugin(vitestPlugin),
   };

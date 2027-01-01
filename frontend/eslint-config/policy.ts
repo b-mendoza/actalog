@@ -8,7 +8,6 @@ import path from "node:path";
 
 import e18e from "@e18e/eslint-plugin";
 import eslint from "@eslint/js";
-import eslintReact from "@eslint-react/eslint-plugin";
 import pluginQuery from "@tanstack/eslint-plugin-query";
 import pluginRouter from "@tanstack/eslint-plugin-router";
 import pluginStart from "@tanstack/eslint-plugin-start";
@@ -17,10 +16,9 @@ import love from "eslint-config-love";
 import betterTailwindcss from "eslint-plugin-better-tailwindcss";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import noUnsanitized from "eslint-plugin-no-unsanitized";
-import reactHooks from "eslint-plugin-react-hooks";
-import reactYouMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 import regexp from "eslint-plugin-regexp";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
+import solid from "eslint-plugin-solid/configs/v2-strict";
 import { configs as sonarjsConfigs } from "eslint-plugin-sonarjs";
 import unicorn from "eslint-plugin-unicorn";
 import eslintPluginZod from "eslint-plugin-zod";
@@ -73,16 +71,24 @@ export const policyConfigs = defineConfig(
       "actalog/require-ky-json-schema": "error",
       "actalog/require-relative-backend-path": "error",
       "actalog/require-strict-msw-server": "error",
-      "actalog/use-effect-in-custom-hook": "error",
       "actalog/use-shared-render-helper": "error",
     },
   },
-  eslintReact.configs["strict-type-checked"],
-  reactHooks.configs.flat["recommended-latest"],
-  reactYouMightNotNeedAnEffect.configs.strict,
+  {
+    ...solid,
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    languageOptions: {
+      ...solid.languageOptions,
+      sourceType: "module",
+    },
+  },
   {
     plugins: {
       "jsx-a11y-x": jsxA11yX,
+    },
+    settings: {
+      "jsx-a11y-x": { attributes: { for: ["for"] } },
+      "jsx-a11y": { attributes: { for: ["for"] } },
     },
     rules: {
       ...jsxA11yX.configs.strict.rules,
@@ -137,10 +143,6 @@ export const policyConfigs = defineConfig(
   {
     files: ["src/**/*.tsx"],
     rules: {
-      "@eslint-react/no-duplicate-key": "error",
-      "@eslint-react/no-implicit-key": "error",
-      "@eslint-react/no-missing-component-display-name": "error",
-      "@eslint-react/dom-no-unknown-property": "error",
       "jsx-a11y-x/anchor-ambiguous-text": "error",
       "jsx-a11y-x/control-has-associated-label": [
         "error",

@@ -156,7 +156,7 @@ const APPROVAL_ENTRIES: AcceptedDifferences = [
     rule: "no-var",
   },
   { caseHashes: [EQEQEQ_MISS_HASH], reason: "approved eqeqeq", rule: "eqeqeq" },
-  { caseHashes: ["old"], reason: "inactive reason", rule: "react/inactive" },
+  { caseHashes: ["old"], reason: "inactive reason", rule: "promise/inactive" },
   { caseHashes: ["stale"], reason: "second no-var reason", rule: "no-var" },
 ];
 
@@ -198,7 +198,7 @@ const REPORT_CASES = [
   [
     "passes cached approvals and reports only stale reasons and uncovered rules",
     {
-      absentAdapter: "react-hooks",
+      absentAdapter: "promise",
       entries: APPROVAL_ENTRIES,
       exitCode: 0,
       files: {
@@ -217,12 +217,12 @@ const REPORT_CASES = [
         ],
         "no-redeclare": "error",
         "no-var": "error",
-        "react/jsx-filename-extension": "error",
+        "promise/unregistered-rule": "error",
       },
       stdout: [
         "Stale accepted-difference entries: 3",
         "  STALE ENTRY: no-var [stale] first no-var reason",
-        "  STALE ENTRY: react/inactive [old] inactive reason",
+        "  STALE ENTRY: promise/inactive [old] inactive reason",
         "  STALE ENTRY: no-var [stale] second no-var reason",
         "Rules with zero matching-option coverage: 2",
       ],
@@ -356,30 +356,6 @@ const ABORT_CASES = [
       files: {},
       rules: {},
       sources: { ...sources, eslint: { ...sources.eslint, sha256: "abc" } },
-    },
-  ],
-  [
-    "rejects a React Hooks release without a matching commit",
-    {
-      expectedStderr: ["eslint-plugin-react-hooks", "does not match 0.0.0"],
-      files: {},
-      rules: {},
-      sources: {
-        ...sources,
-        "react-hooks": { ...sources["react-hooks"], version: "0.0.0" },
-      },
-    },
-  ],
-  [
-    "rejects a React Hooks branch instead of a full commit",
-    {
-      expectedStderr: ["Use a full React Hooks commit"],
-      files: {},
-      rules: {},
-      sources: {
-        ...sources,
-        "react-hooks": { ...sources["react-hooks"], commit: "main" },
-      },
     },
   ],
   [

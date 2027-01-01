@@ -1,12 +1,11 @@
-import * as testingLibrary from "@testing-library/react";
-import { render as renderAgain } from "@testing-library/react";
-import { render as pureRender } from "@testing-library/react/pure";
+import * as testingLibrary from "@solidjs/testing-library";
+import { render as renderAgain } from "@solidjs/testing-library";
 
-export { renderAgain, pureRender };
-testingLibrary.render(<div />);
+export { renderAgain };
+testingLibrary.render(() => <div />);
 
 import { render as bridgedRender } from "../support/reexports.ts";
 import * as bridge from "../support/reexports.ts";
 
-bridgedRender(<div />);
-bridge.render(<div />);
+bridgedRender(() => <div />);
+bridge.render(() => <div />);

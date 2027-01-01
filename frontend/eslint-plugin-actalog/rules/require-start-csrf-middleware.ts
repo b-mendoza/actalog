@@ -9,11 +9,11 @@ import { functionOwner, getObjectKeyName } from "../utilities.ts";
 
 const EMPTY_COUNT = 0;
 const CSRF_FACTORY = {
-  moduleName: "@tanstack/react-start",
+  moduleName: "@tanstack/solid-start",
   exportName: "createCsrfMiddleware",
 };
 const START_FACTORY = {
-  moduleName: "@tanstack/react-start",
+  moduleName: "@tanstack/solid-start",
   exportName: "createStart",
 };
 

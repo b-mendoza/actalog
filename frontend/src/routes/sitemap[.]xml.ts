@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { buildSitemapXml } from "#/domains/landing/site-metadata.mod";
 import { getAppBindings } from "#/shared/middlewares/app-bindings/app-bindings.mod";

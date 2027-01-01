@@ -1,6 +1,6 @@
-import { queryOptions } from "@tanstack/react-query";
-import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext as rootWithContext } from "@tanstack/react-router";
+import { queryOptions } from "@tanstack/solid-query";
+import type { QueryClient } from "@tanstack/solid-query";
+import { createRootRouteWithContext as rootWithContext } from "@tanstack/solid-router";
 
 const options = queryOptions({ queryKey: ["fixture"], queryFn: () => "ready" });
 

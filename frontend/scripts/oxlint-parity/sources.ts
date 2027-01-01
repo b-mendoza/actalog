@@ -32,7 +32,6 @@ const TAR_BINARY = existsSync("/usr/bin/tar") ? "/usr/bin/tar" : "/bin/tar";
 
 const manifestSchema = z.object({ version: z.string().trim().min(1) });
 const digestSchema = z.hash("sha256");
-const commitSchema = z.hash("sha1", { error: "Use a full React Hooks commit" });
 
 export interface PreparedUpstreamSource {
   readonly cleanup: () => Promise<void>;
@@ -57,17 +56,12 @@ export const resolveSource = (id: PluginAdapterId) => {
   const { version } = manifestSchema.parse(
     JSON.parse(readFileSync(manifest, "utf-8")),
   );
-  let ref = `refs/tags/v${version}`;
-  if (id === "react-hooks") {
-    const hooks = sources[id];
-    if (version !== hooks.version) {
-      throw new Error(
-        `${packageName} ${version} does not match ${hooks.version}. Update the commit, version and SHA-256 in sources.json.`,
-      );
-    }
-    ref = commitSchema.parse(hooks.commit);
-  }
-  return { id, ref, repo, sha256: digestSchema.parse(sha256) };
+  return {
+    id,
+    ref: `refs/tags/v${version}`,
+    repo,
+    sha256: digestSchema.parse(sha256),
+  };
 };
 export type SourceEntry = ReturnType<typeof resolveSource>;
 

@@ -1,5 +1,6 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@solidjs/testing-library";
 import posthog from "posthog-js";
+import { flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
 
 import type { EarlyAccessResult } from "#/domains/landing/early-access.mod";
@@ -27,9 +28,9 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
-  );
+  const { user } = renderComponent(() => (
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />
+  ));
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
     name: "Which agent or framework do you use? (optional)",
@@ -49,6 +50,16 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
     form: "waitlist",
   });
 
+  await user.type(email, "name@company.com");
+  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "empty_email", form: "waitlist" }],
+  ]);
+
+  await user.clear(email);
   await user.type(email, "not-an-email");
   await user.click(submit);
   expect(email).toHaveFocus();
@@ -96,9 +107,9 @@ test("pending waitlist edits cannot change the saved values", async () => {
     framework: "PrivateWaitlistFramework",
     companyWebsite: "",
   };
-  const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
-  );
+  const { user } = renderComponent(() => (
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />
+  ));
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
     name: "Which agent or framework do you use? (optional)",
@@ -110,10 +121,9 @@ test("pending waitlist edits cannot change the saved values", async () => {
     name: "Get notified when it works with your stack",
   });
   expect.assert(form instanceof HTMLFormElement);
-  act(() => {
-    form.requestSubmit();
-    form.requestSubmit();
-  });
+  form.requestSubmit();
+  form.requestSubmit();
+  flush();
   await waitFor(() => {
     expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   });
@@ -126,10 +136,9 @@ test("pending waitlist edits cannot change the saved values", async () => {
   expect(framework).toHaveValue(` ${input.framework} `);
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
 
-  await act(async () => {
-    response.resolve({ stored: true });
-    await response.promise;
-  });
+  response.resolve({ stored: true });
+  await response.promise;
+  flush();
 
   expect(screen.getByRole("status")).toHaveTextContent(
     "Thanks. We stored this on the early access list.",
@@ -138,6 +147,9 @@ test("pending waitlist edits cannot change the saved values", async () => {
   expect(framework).toHaveValue(` ${input.framework} `);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
+  expect(
+    screen.getByRole("button", { name: "Tell me when it is ready" }),
+  ).toHaveAttribute("aria-disabled", "true");
   await user.click(
     screen.getByRole("button", { name: "Tell me when it is ready" }),
   );
@@ -178,9 +190,9 @@ test("waitlist failures report each category and allow a successful retry", asyn
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
   const saveError =
     "We could not save that. Try again, or reach us on X or LinkedIn.";
-  const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
-  );
+  const { user } = renderComponent(() => (
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />
+  ));
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
   ).not.toBeInTheDocument();
@@ -228,10 +240,9 @@ test("waitlist failures report each category and allow a successful retry", asyn
   expect(screen.getByRole("status")).toHaveTextContent(saveError);
   expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
 
-  await act(async () => {
-    serverResponse.resolve({ reason: "server", stored: false });
-    await serverResponse.promise;
-  });
+  serverResponse.resolve({ reason: "server", stored: false });
+  await serverResponse.promise;
+  flush();
   await expectRecoverableFailure(["validation", "server"]);
 
   await user.click(submit);

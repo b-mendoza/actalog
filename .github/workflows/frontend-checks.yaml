@@ -130,11 +130,6 @@ jobs:
         run: pnpm run lint:knip
         background: true
 
-      - name: Run React Doctor
-        if: steps.passed-run.outputs.found != 'true'
-        run: pnpm run lint:doctor
-        background: true
-
       - name: Run tests
         if: steps.passed-run.outputs.found != 'true'
         run: pnpm run test

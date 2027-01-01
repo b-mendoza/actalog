@@ -1,23 +1,23 @@
 export function LandingNotFound() {
   return (
-    <div className="landing min-h-dvh">
+    <div class="landing min-h-dvh">
       <main
         aria-labelledby="not-found-heading"
-        className="mx-auto flex w-full max-w-[680px] flex-col gap-6 px-4 py-16 md:px-6 md:py-24"
+        class="mx-auto flex w-full max-w-[680px] flex-col gap-6 px-4 py-16 md:px-6 md:py-24"
         id="main"
-        tabIndex={-1}
+        tabindex={-1}
       >
         <h1
-          className="text-[length:2.25rem] leading-[1.07] font-semibold tracking-[-0.02em] wrap-anywhere"
+          class="text-[length:2.25rem] leading-[1.07] font-semibold tracking-[-0.02em] wrap-anywhere"
           id="not-found-heading"
         >
           Page not found
         </h1>
-        <p className="max-w-[68ch] text-base leading-[1.625]">
+        <p class="max-w-[68ch] text-base leading-[1.625]">
           That URL is not part of this site.
         </p>
         <a
-          className="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43] font-medium"
+          class="landing-focusable landing-inline-link inline-flex min-h-6 items-center text-[length:0.875rem] leading-[1.43] font-medium"
           href="/"
         >
           Back to Actalog

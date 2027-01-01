@@ -1,4 +1,4 @@
-import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
+import { createCsrfMiddleware, createStart } from "@tanstack/solid-start";
 
 import { appBindingsMiddleware } from "#/shared/middlewares/app-bindings/app-bindings.mod";
 

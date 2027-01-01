@@ -38,12 +38,5 @@
     "packageName": "eslint-plugin-import-x",
     "repo": "un-ts/eslint-plugin-import-x",
     "sha256": "5b7f603a2f982cda545c2cdfb73201488701ac8345f2ad931ab038120f09d0ee"
-  },
-  "react-hooks": {
-    "packageName": "eslint-plugin-react-hooks",
-    "repo": "facebook/react",
-    "sha256": "60ada7ed3e00ec988e0d0ae03b7faad379d8e07fde114b21b9649294e8db6d82",
-    "commit": "1ddff43c41147b880c22eb363e07aade5a71c5d9",
-    "version": "7.1.1"
   }
 }

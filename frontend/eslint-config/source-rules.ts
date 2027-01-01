@@ -191,13 +191,6 @@ export const sourceRules = defineConfig(
         ...globals.node,
       },
     },
-    rules: {
-      "@eslint-react/globals": "error",
-      "@eslint-react/immutability": "error",
-      "@eslint-react/refs": "error",
-      "react-hooks/capitalized-calls": "error",
-      "@eslint-react/no-missing-context-display-name": "error",
-    },
   },
   {
     files: serverFiles,

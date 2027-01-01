@@ -37,20 +37,17 @@ export const duplicateAndConflictRules = {
   "sonarjs/no-regex-spaces": "off",
   "e18e/prefer-array-to-spliced": "off",
 
-  // Other enabled rules report the same code.
-  "@eslint-react/error-boundaries": "off",
-  "@eslint-react/exhaustive-deps": "off",
-  "@eslint-react/purity": "off",
-  "@eslint-react/rules-of-hooks": "off",
-  "@eslint-react/set-state-in-render": "off",
-  "@eslint-react/static-components": "off",
-  "@eslint-react/unsupported-syntax": "off",
-  "@eslint-react/use-memo": "off",
-  "@eslint-react/no-leaked-conditional-rendering": "off",
+  // React-only heuristics do not apply to Solid 2 components and signals.
+  "@tanstack/query/stable-query-client": "off",
+  "@tanstack/query/no-unstable-deps": "off",
+  "@tanstack/start/no-client-code-in-server-component": "off",
   "sonarjs/jsx-no-leaked-render": "off",
   "sonarjs/no-hook-setter-in-body": "off",
-  "@eslint-react/jsx-no-children-prop-with-children": "off",
-  "@eslint-react/dom-no-dangerously-set-innerhtml-with-children": "off",
+  "sonarjs/no-useless-react-setstate": "off",
+  "sonarjs/no-uniq-key": "off",
+  "sonarjs/no-debounce-throttle-in-render": "off",
+
+  // Other enabled rules report the same code.
   "@typescript-eslint/no-import-type-side-effects": "off",
   "sonarjs/unused-import": "off",
   "sonarjs/no-unused-vars": "off",

@@ -19,6 +19,9 @@ const config = await migrate(policyConfigs, undefined, {
   typeAware: true,
   jsPlugins: false,
 });
+// The JSX filename rule below is in the native react plugin. No ESLint preset in the policy enables that plugin.
+const plugins = config.plugins ?? [];
+config.plugins = plugins.includes("react") ? plugins : [...plugins, "react"];
 config.options = {
   ...config.options,
   reportUnusedDisableDirectives: "error",

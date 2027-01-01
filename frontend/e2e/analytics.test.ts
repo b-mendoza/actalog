@@ -2,11 +2,29 @@ import { gunzipSync } from "node:zlib";
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import * as z from "zod";
 
 // RFC 1952 gzip header bytes ID1 and ID2.
 const GZIP_MAGIC_BYTES = Buffer.from("1f8b", "hex");
 
-test("the root provider sends a pageview event through the relay", async ({
+const relayEventSchema = z.object({
+  event: z.string().trim(),
+  properties: z
+    .object({
+      form: z.string().trim().optional(),
+      question_id: z.string().trim().optional(),
+      section: z.string().trim().optional(),
+    })
+    .optional(),
+});
+
+const relayPayloadSchema = z.union([
+  z.object({ batch: z.array(relayEventSchema) }),
+  z.array(relayEventSchema),
+  relayEventSchema,
+]);
+
+test("the landing sends initial pageview, hero visibility, form start, and FAQ opens through the relay", async ({
   page,
 }) => {
   const relayBodies = await stubPostHogRelay(page);
@@ -14,8 +32,36 @@ test("the root provider sends a pageview event through the relay", async ({
   await page.goto("/");
 
   await expect
-    .poll(() => relayBodies.join("\n"))
-    .toContain('"event":"$pageview"');
+    .poll(() => readTrackedRelayEvents(relayBodies))
+    .toEqual([
+      { event: "$pageview" },
+      { event: "section_viewed", section: "hero" },
+    ]);
+
+  const waitlist = page.locator("#waitlist");
+  await waitlist.getByLabel("Email (required)").focus();
+  await waitlist
+    .getByLabel("Which agent or framework do you use? (optional)")
+    .focus();
+
+  const faqItem = page.locator('[data-landing-faq="git_enough"]');
+  const faqSummary = faqItem.locator("summary");
+  await faqSummary.click();
+  await expect(faqItem).toHaveJSProperty("open", true);
+  await faqSummary.click();
+  await expect(faqItem).toHaveJSProperty("open", false);
+  await faqSummary.click();
+  await expect(faqItem).toHaveJSProperty("open", true);
+
+  await expect
+    .poll(() => readTrackedRelayEvents(relayBodies))
+    .toEqual([
+      { event: "$pageview" },
+      { event: "section_viewed", section: "hero" },
+      { event: "form_started", form: "waitlist" },
+      { event: "faq_opened", question_id: "git_enough" },
+      { event: "faq_opened", question_id: "git_enough" },
+    ]);
 });
 
 test("the form reports validation for a filled honeypot and a network error for valid input", async ({
@@ -78,4 +124,60 @@ async function stubPostHogRelay(page: Page): Promise<string[]> {
     await route.fulfill({ json: {} });
   });
   return relayBodies;
+}
+
+function readTrackedRelayEvents(relayBodies: readonly string[]) {
+  const selected: Array<Record<string, string>> = [];
+  for (const body of relayBodies) {
+    for (const entry of parseRelayBatch(body)) {
+      const projection = selectTrackedEvent(entry);
+      if (projection != null) {
+        selected.push(projection);
+      }
+    }
+  }
+  return selected;
+}
+
+function parseRelayBatch(body: string) {
+  try {
+    const raw = JSON.parse(body);
+    const parsed = relayPayloadSchema.safeParse(raw);
+    if (!parsed.success) {
+      return [];
+    }
+    if (Array.isArray(parsed.data)) {
+      return parsed.data;
+    }
+    return "batch" in parsed.data ? parsed.data.batch : [parsed.data];
+  } catch {
+    return [];
+  }
+}
+
+function selectTrackedEvent(
+  entry: z.output<typeof relayEventSchema>,
+): Record<string, string> | null {
+  const { event, properties } = entry;
+  switch (event) {
+    case "$pageview": {
+      return { event };
+    }
+    case "section_viewed": {
+      return properties?.section === "hero"
+        ? { event, section: properties.section }
+        : null;
+    }
+    case "form_started": {
+      return properties?.form == null ? null : { event, form: properties.form };
+    }
+    case "faq_opened": {
+      return properties?.question_id == null
+        ? null
+        : { event, question_id: properties.question_id };
+    }
+    default: {
+      return null;
+    }
+  }
 }

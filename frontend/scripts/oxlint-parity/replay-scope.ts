@@ -34,10 +34,7 @@ const languageDefaults = (
   eslintRuleId: string,
   testCase: CapturedCase,
 ): LanguageFlags => ({
-  isJsx:
-    testCase.jsx === true ||
-    eslintRuleId.startsWith("jsx-a11y-x/") ||
-    eslintRuleId.startsWith("react-hooks/"),
+  isJsx: testCase.jsx === true || eslintRuleId.startsWith("jsx-a11y-x/"),
   isTs:
     eslintRuleId.startsWith("@typescript-eslint/") ||
     eslintRuleId.startsWith("vitest/") ||

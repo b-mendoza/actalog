@@ -11,7 +11,7 @@ import {
 } from "../type-queries.ts";
 
 const QUERY_CLIENT = {
-  moduleName: "@tanstack/react-query",
+  moduleName: "@tanstack/solid-query",
   exportNames: ["QueryClient"],
   memberName: "getQueryCache",
 };
@@ -23,7 +23,7 @@ const isQueryClientProvider = (
   const services = getTypeServices(context);
   if (services == null) return false;
   const exported = getExportSymbol(context, services.program, {
-    moduleName: "@tanstack/react-query",
+    moduleName: "@tanstack/solid-query",
     exportName: "QueryClientProvider",
   });
   if (exported == null) return false;
@@ -40,11 +40,11 @@ const isProviderAttribute = (
 ): boolean => {
   if (node.name.type !== AST_NODE_TYPES.JSXIdentifier) return false;
   const kind = getQueryBindingKind(node.parent.name, context.sourceCode);
-  return kind === "trpc-provider"
-    ? node.name.name === "queryClient" || node.name.name === "trpcClient"
-    : node.name.name === "client" &&
-        (kind === "query-provider" ||
-          isQueryClientProvider(node.parent.name, context));
+  return (
+    node.name.name === "client" &&
+    (kind === "query-provider" ||
+      isQueryClientProvider(node.parent.name, context))
+  );
 };
 
 const getAttributeValue = (node: TSESTree.JSXAttribute) =>
@@ -76,7 +76,7 @@ export default defineRule({
     },
     messages: {
       clientProp:
-        "`{{ reference }}` passes a query client through the `{{ attribute }}` prop. In a route file, read `trpc` and `queryClient` with `Route.useRouteContext()`. In a component that lives in its own file, read them with `trpcContext.useTRPC()` and `useQueryClient()` from `@tanstack/react-query`. Remove this prop.",
+        '`{{ reference }}` passes a router client through the `{{ attribute }}` prop, bypassing router context and coupling component props to client plumbing. Remove this prop. Read the client from the `Route.useRouteContext()` accessor in routes or the `useRouteContext({ from: "__root__" })` accessor from `@tanstack/solid-router` elsewhere.',
     },
   },
   create(context) {

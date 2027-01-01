@@ -1,16 +1,14 @@
-import { createRouter } from "@tanstack/react-router";
-import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { createRouter } from "@tanstack/solid-router";
+import { setupRouterSsrQueryIntegration } from "@tanstack/solid-router-ssr-query";
 
 import { routeTree } from "#/routeTree.gen";
-import { TRPCProvider } from "#/shared/libs/trpc/client/client.mod";
 import {
-  getBaseTRPCURL,
+  createRouterTRPCClient,
   getRouterContext,
-  initializeTRPCClient,
 } from "#/shared/libs/trpc/client/client-runtime.mod";
 
 export const getRouter = () => {
-  const trpcClient = initializeTRPCClient(getBaseTRPCURL());
+  const trpcClient = createRouterTRPCClient();
 
   const routerContext = getRouterContext(trpcClient);
 
@@ -19,14 +17,6 @@ export const getRouter = () => {
     defaultPreload: "viewport",
     routeTree,
     scrollRestoration: true,
-    Wrap: (props: React.PropsWithChildren) => (
-      <TRPCProvider
-        queryClient={routerContext.queryClient}
-        trpcClient={trpcClient}
-      >
-        {props.children}
-      </TRPCProvider>
-    ),
   });
 
   setupRouterSsrQueryIntegration({

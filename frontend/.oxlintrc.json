@@ -6,8 +6,8 @@
     "promise",
     "import",
     "unicorn",
-    "react",
-    "jsx-a11y"
+    "jsx-a11y",
+    "react"
   ],
   "categories": {
     "correctness": "off"
@@ -24,6 +24,11 @@
   "settings": {
     "react": {
       "version": "999.999.999"
+    },
+    "jsx-a11y": {
+      "attributes": {
+        "for": ["for"]
+      }
     }
   },
   "ignorePatterns": [
@@ -333,13 +338,6 @@
         "string": false
       }
     ],
-    "no-warning-comments": [
-      "error",
-      {
-        "terms": ["react-doctor-disable"],
-        "location": "anywhere"
-      }
-    ],
     "class-methods-use-this": [
       "error",
       {
@@ -413,19 +411,6 @@
     "node/handle-callback-err": ["error", "^(err|error)$"],
     "node/no-exports-assign": ["error"],
     "node/no-new-require": ["error"],
-    "react/static-components": "error",
-    "react/use-memo": "error",
-    "react/void-use-memo": "error",
-    "react/preserve-manual-memoization": "error",
-    "react/incompatible-library": "warn",
-    "react/immutability": "error",
-    "react/globals": "error",
-    "react/refs": "error",
-    "react/set-state-in-effect": "error",
-    "react/error-boundaries": "error",
-    "react/purity": "error",
-    "react/set-state-in-render": "error",
-    "react/unsupported-syntax": "warn",
     "typescript/await-thenable": ["error"],
     "typescript/ban-ts-comment": [
       "error",
@@ -684,6 +669,12 @@
       }
     },
     {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "no-unassigned-vars": "off"
+      }
+    },
+    {
       "files": ["src/**/*.tsx"],
       "rules": {
         "jsx-a11y/anchor-ambiguous-text": "error",
@@ -694,9 +685,6 @@
     },
     {
       "files": ["src/**/*.ts", "src/**/*.tsx"],
-      "rules": {
-        "react/capitalized-calls": "error"
-      },
       "env": {
         "browser": true,
         "node": true

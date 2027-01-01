@@ -15,18 +15,25 @@ type ModuleExports = Readonly<{
   exportNames: readonly string[];
 }>;
 
-// Returns the declarations of the exports after re-exports, or `undefined`
-// when one export does not resolve.
+// Returns the declarations of the exports and their target member after
+// re-exports, or `undefined` when one export does not resolve.
 const getExportDeclarations = (
   context: RuleContext,
   program: ts.Program,
-  { moduleName, exportNames }: ModuleExports,
+  { moduleName, exportNames, memberName }: TypeMemberTarget,
 ): ReadonlySet<ts.Node> | undefined => {
-  const declarations = exportNames.map(
-    (exportName) =>
-      getExportSymbol(context, program, { moduleName, exportName })
-        ?.declarations ?? [],
-  );
+  const checker = program.getTypeChecker();
+  const declarations = exportNames.map((exportName) => {
+    const symbol = getExportSymbol(context, program, {
+      moduleName,
+      exportName,
+    });
+    if (symbol == null) return [];
+    const member = checker
+      .getDeclaredTypeOfSymbol(symbol)
+      .getProperty(memberName);
+    return [...(symbol.declarations ?? []), ...(member?.declarations ?? [])];
+  });
   return declarations.some((group) => group.length === 0)
     ? undefined
     : new Set(declarations.flat());
@@ -113,6 +120,7 @@ export const matchTypeMemberFromModule = (
   const targets = getExportDeclarations(context, services.program, {
     moduleName,
     exportNames,
+    memberName,
   });
   if (targets == null) return "inconclusive";
   const checker = services.program.getTypeChecker();

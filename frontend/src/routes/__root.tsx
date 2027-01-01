@@ -1,21 +1,20 @@
 import geistSansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
-import { PostHogProvider } from "@posthog/react";
-import type {
-  TanStackDevtoolsReactInit,
-  TanStackDevtoolsReactPlugin,
-} from "@tanstack/react-devtools";
-import { TanStackDevtools } from "@tanstack/react-devtools";
-import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
+import type { JSX } from "@solidjs/web";
+import type { TanStackDevtoolsSolidPlugin } from "@tanstack/solid-devtools";
+import { TanStackDevtools } from "@tanstack/solid-devtools";
+import type { QueryClient } from "@tanstack/solid-query";
+import { SolidQueryDevtoolsPanel } from "@tanstack/solid-query-devtools";
 import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
   Scripts,
-} from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { createServerFn } from "@tanstack/react-start";
-import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
+} from "@tanstack/solid-router";
+import { TanStackRouterDevtoolsPanel } from "@tanstack/solid-router-devtools";
+import { createServerFn } from "@tanstack/solid-start";
+import type { TRPCClient } from "@trpc/client";
+import posthog from "posthog-js";
+import { onSettled } from "solid-js";
 
 import globalStyles from "#/app.css?url";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
@@ -24,10 +23,10 @@ import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
 
 interface RouterContext {
   queryClient: QueryClient;
-  trpc: TRPCOptionsProxy<AppRouter>;
+  trpc: TRPCClient<AppRouter>;
 }
 
-const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
+const PRELOAD_LINKS: Array<JSX.IntrinsicElements["link"]> = [
   {
     rel: "preload",
     as: "style",
@@ -38,11 +37,11 @@ const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [
     as: "font",
     type: "font/woff2",
     href: geistSansFont,
-    crossOrigin: "anonymous",
+    crossorigin: "anonymous",
   },
 ];
 
-const BASE_LINKS: Array<React.ComponentProps<"link">> = [
+const BASE_LINKS: Array<JSX.IntrinsicElements["link"]> = [
   {
     rel: "stylesheet",
     href: globalStyles,
@@ -74,9 +73,6 @@ const BASE_LINKS: Array<React.ComponentProps<"link">> = [
 
 const ROOT_META = [
   {
-    charSet: "utf-8",
-  },
-  {
     name: "viewport",
     content: "width=device-width, initial-scale=1.0",
   },
@@ -106,40 +102,40 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 export function RootComponent() {
   const config = Route.useLoaderData();
-  if (config == null) {
-    return <Outlet />;
-  }
-  return (
-    <PostHogProvider apiKey={config.apiKey} options={config.options}>
-      <Outlet />
-    </PostHogProvider>
-  );
+  onSettled(() => {
+    const loaded = config();
+    if (loaded != null && !posthog.__loaded) {
+      posthog.init(loaded.apiKey, loaded.options);
+    }
+  });
+  return <Outlet />;
 }
 
 const DEVTOOLS_CONFIG = {
   position: "bottom-right",
-} satisfies TanStackDevtoolsReactInit["config"];
+} as const;
 
-const PLUGINS: TanStackDevtoolsReactPlugin[] = [
-  { name: "TanStack Query", render: <ReactQueryDevtoolsPanel /> },
+const PLUGINS: TanStackDevtoolsSolidPlugin[] = [
+  { name: "TanStack Query", render: () => <SolidQueryDevtoolsPanel /> },
   {
     name: "TanStack Router",
-    render: <TanStackRouterDevtoolsPanel />,
+    render: () => <TanStackRouterDevtoolsPanel />,
   },
 ];
 
-type DocumentShellProps = React.PropsWithChildren;
+interface DocumentShellProps {
+  children: JSX.Element;
+}
 
 function DocumentShell(props: Readonly<DocumentShellProps>) {
-  const { children } = props;
-
   return (
     <html lang="en">
       <head>
+        <meta charset="utf-8" />
         <HeadContent />
       </head>
       <body>
-        {children}
+        {props.children}
 
         {import.meta.env.DEV ? (
           <TanStackDevtools config={DEVTOOLS_CONFIG} plugins={PLUGINS} />

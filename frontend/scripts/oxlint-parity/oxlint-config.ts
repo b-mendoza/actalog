@@ -51,7 +51,6 @@ const PLUGIN_PREFIX_MAP: Readonly<Record<string, PluginAdapterId>> = {
   "jsx-a11y": "jsx-a11y-x",
   node: "n",
   promise: "promise",
-  react: "react-hooks",
   typescript: "typescript-eslint",
   unicorn: "unicorn",
   vitest: "vitest",

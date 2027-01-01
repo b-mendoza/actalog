@@ -1,5 +1,6 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@solidjs/testing-library";
 import posthog from "posthog-js";
+import { flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { DesignPartnerForm } from "#/domains/landing/design-partner-form.mod";
@@ -29,9 +30,9 @@ test("design-partner validation focuses the first error and reports one category
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
-  const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
-  );
+  const { user } = renderComponent(() => (
+    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+  ));
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
   const incident = screen.getByRole("textbox", {
@@ -62,6 +63,16 @@ test("design-partner validation focuses the first error and reports one category
     ["form_error", { error_type: "empty_email", form: "design_partner" }],
   ]);
 
+  await user.type(email, "name@company.com");
+  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "empty_email", form: "design_partner" }],
+  ]);
+
+  await user.clear(email);
   await user.type(email, "name@@company.com");
   await user.click(submit);
   expect(email).toHaveFocus();
@@ -112,9 +123,9 @@ test("pending design-partner edits cannot change the saved values", async () => 
     companyWebsite: "",
     incident: "Private partner incident: deleted the payroll table.",
   };
-  const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
-  );
+  const { user } = renderComponent(() => (
+    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+  ));
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("textbox", { name: FRAMEWORK_FIELD_NAME });
   const incident = screen.getByRole("textbox", {
@@ -125,10 +136,9 @@ test("pending design-partner edits cannot change the saved values", async () => 
   await user.type(incident, ` ${input.incident} `);
   const form = screen.getByRole("form", { name: "Help shape it" });
   expect.assert(form instanceof HTMLFormElement);
-  act(() => {
-    form.requestSubmit();
-    form.requestSubmit();
-  });
+  form.requestSubmit();
+  form.requestSubmit();
+  flush();
   await waitFor(() => {
     expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   });
@@ -143,10 +153,9 @@ test("pending design-partner edits cannot change the saved values", async () => 
   expect(incident).toHaveValue(` ${input.incident} `);
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
 
-  await act(async () => {
-    response.resolve({ stored: true });
-    await response.promise;
-  });
+  response.resolve({ stored: true });
+  await response.promise;
+  flush();
 
   expect(screen.getByRole("status")).toHaveTextContent(
     "Thanks. We stored this on the early access list.",
@@ -208,9 +217,9 @@ test("design-partner failures report each category and allow a successful retry"
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
   const saveError =
     "We could not save that. Try again, or reach us on X or LinkedIn.";
-  const { user } = renderComponent(
-    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />,
-  );
+  const { user } = renderComponent(() => (
+    <DesignPartnerForm privacyContactEmail="owner@actalog.test" />
+  ));
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
   ).not.toBeInTheDocument();
@@ -268,10 +277,9 @@ test("design-partner failures report each category and allow a successful retry"
   expect(screen.getByRole("status")).toHaveTextContent(saveError);
   expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
 
-  await act(async () => {
-    serverResponse.resolve({ reason: "server", stored: false });
-    await serverResponse.promise;
-  });
+  serverResponse.resolve({ reason: "server", stored: false });
+  await serverResponse.promise;
+  flush();
   await expectRecoverableFailure(["validation", "server"]);
 
   await user.click(submit);

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { createMiddleware, createServerOnlyFn } from "@tanstack/react-start";
+import { createMiddleware, createServerOnlyFn } from "@tanstack/solid-start";
 import type { KyInstance } from "ky";
 import type * as z from "zod";
 
