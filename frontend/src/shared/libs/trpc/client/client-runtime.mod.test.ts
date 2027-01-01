@@ -1,10 +1,34 @@
+import { createServerEntry } from "@tanstack/react-start/server-entry";
 import { TRPCClientError } from "@trpc/client";
+import { initTRPC } from "@trpc/server";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+import { parse, stringify } from "devalue";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import posthog from "posthog-js";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
-import { initializeTRPCClient } from "#/shared/libs/trpc/client/client-runtime.mod";
+import type { MessageResponse } from "#/domains/products/products-router.mod.server";
+import {
+  getBaseTRPCURL,
+  initializeTRPCClient,
+} from "#/shared/libs/trpc/client/client-runtime.mod";
+
+const TRPC_ENDPOINT = "/api/trpc";
+const REACHABLE_RESPONSE: MessageResponse = { status: "reachable" };
+
+const trpcBuilder = initTRPC.create({
+  transformer: {
+    deserialize: parse,
+    serialize: stringify,
+  },
+});
+
+const browserReplyRouter = trpcBuilder.router({
+  products: trpcBuilder.router({
+    getMessage: trpcBuilder.procedure.query(() => REACHABLE_RESPONSE),
+  }),
+});
 
 const server = setupServer();
 
@@ -19,6 +43,40 @@ afterEach(() => {
 
 afterAll(() => {
   server.close();
+});
+
+test("browser tRPC client decodes a real devalue reply from getBaseTRPCURL", async () => {
+  const expectedURL = new URL(
+    `${TRPC_ENDPOINT}/products.getMessage`,
+    location.origin,
+  );
+  server.use(
+    http.get(expectedURL.href, async ({ request }) =>
+      fetchRequestHandler({
+        createContext: () => ({}),
+        endpoint: TRPC_ENDPOINT,
+        req: request,
+        router: browserReplyRouter,
+      }),
+    ),
+  );
+  const responses: MessageResponse[] = [];
+  const entry = createServerEntry({
+    async fetch() {
+      const client = initializeTRPCClient(getBaseTRPCURL());
+      responses.push(await client.products.getMessage.query());
+      return new Response();
+    },
+  });
+
+  await entry.fetch(new Request(location.href));
+
+  expect(responses).toHaveLength(1);
+  const [reply] = responses;
+  expect.assert(reply != null);
+  expect(Object.entries(reply)).toStrictEqual(
+    Object.entries(REACHABLE_RESPONSE),
+  );
 });
 
 test("browser tRPC calls send the current PostHog IDs on every request", async () => {
