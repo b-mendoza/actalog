@@ -3,7 +3,10 @@ import { setupServer } from "msw/node";
 import posthog from "posthog-js";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 
-import { requestEarlyAccess } from "#/domains/landing/early-access.mod";
+import {
+  requestEarlyAccess,
+  saveErrorMessage,
+} from "#/domains/landing/early-access.mod";
 import type { EarlyAccessInput } from "#/domains/landing/early-access-form.mod";
 
 const { submit } = vi.hoisted(() => ({
@@ -51,6 +54,8 @@ const INVALID_UUID_V4 = "550e8400-e29b-41d4-a716-446655440000";
 const HTTP_FORBIDDEN = 403;
 const HTTP_INTERNAL_SERVER_ERROR = 500;
 const TWO_ATTEMPTS = 2;
+const BASE_SAVE_ERROR =
+  "We could not save that. Try again, or reach us on X or LinkedIn.";
 
 const WAITLIST_INPUT: EarlyAccessInput = {
   companyWebsite: "",
@@ -458,4 +463,11 @@ test("throwing or absent PostHog state does not prevent signup", async () => {
   });
 
   expect(capturedSessionHeaders).toStrictEqual([null, null, null]);
+});
+
+test("saveErrorMessage omits reference when undefined and appends reference when present", () => {
+  expect(saveErrorMessage(undefined)).toBe(BASE_SAVE_ERROR);
+  expect(saveErrorMessage(REFERENCE_A)).toBe(
+    `${BASE_SAVE_ERROR} Reference: ${REFERENCE_A}.`,
+  );
 });

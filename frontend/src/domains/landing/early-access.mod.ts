@@ -32,6 +32,8 @@ const SESSION_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iv;
 const REQUEST_ID_PATTERN = /^[0-9a-f]{32}$/v;
 const REFERENCE_LENGTH = 16;
+const SAVE_ERROR_MESSAGE =
+  "We could not save that. Try again, or reach us on X or LinkedIn.";
 
 const NETWORK_RESULT = {
   reason: "network",
@@ -134,4 +136,10 @@ export async function requestEarlyAccess(
   } catch {
     return withReference(NETWORK_RESULT, tracker.readReference());
   }
+}
+
+export function saveErrorMessage(reference: string | undefined): string {
+  return reference == null
+    ? SAVE_ERROR_MESSAGE
+    : `${SAVE_ERROR_MESSAGE} Reference: ${reference}.`;
 }

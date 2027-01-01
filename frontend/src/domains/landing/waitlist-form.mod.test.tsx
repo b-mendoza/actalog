@@ -12,16 +12,27 @@ import {
 import { WaitlistForm } from "#/domains/landing/waitlist-form.mod";
 import { renderComponent } from "#/tests/utils/renderers/renderers.mod";
 
-vi.mock(import("#/domains/landing/early-access.mod"), () => ({
-  requestEarlyAccess: vi.fn(),
-}));
+vi.mock(
+  import("#/domains/landing/early-access.mod"),
+  async (importOriginal) => {
+    const original = await importOriginal();
+    return {
+      ...original,
+      requestEarlyAccess: vi.fn(),
+    };
+  },
+);
 
 afterEach(() => {
   vi.mocked(requestEarlyAccess).mockReset();
+  vi.restoreAllMocks();
 });
 
 const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
 const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
+const SAVE_ERROR =
+  "We could not save that. Try again, or reach us on X or LinkedIn.";
+const REFERENCE_A = "40e67ac7ecdc8cd4";
 
 test("waitlist validation corrects empty and malformed email and an oversized framework", async () => {
   const capture = vi
@@ -176,8 +187,6 @@ test("waitlist failures report each category and allow a successful retry", asyn
     companyWebsite: "bot",
   };
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
-  const saveError =
-    "We could not save that. Try again, or reach us on X or LinkedIn.";
   const { user } = renderComponent(
     <WaitlistForm privacyContactEmail="owner@actalog.test" />,
   );
@@ -195,7 +204,7 @@ test("waitlist failures report each category and allow a successful retry", asyn
   await user.type(companyWebsite, bot.companyWebsite);
 
   async function expectRecoverableFailure(errorTypes: readonly string[]) {
-    expect(screen.getByRole("status")).toHaveTextContent(saveError);
+    expect(screen.getByRole("status")).toHaveTextContent(SAVE_ERROR);
     expect(email).not.toHaveAttribute("readonly");
     expect(submit).toHaveAttribute("aria-disabled", "false");
     expect(
@@ -225,7 +234,7 @@ test("waitlist failures report each category and allow a successful retry", asyn
   expect(submit).toHaveTextContent("Sending…");
   expect(submit).toHaveAttribute("aria-disabled", "true");
   expect(email).toHaveAttribute("readonly");
-  expect(screen.getByRole("status")).toHaveTextContent(saveError);
+  expect(screen.getByRole("status")).toHaveTextContent("");
   expect(capture).not.toHaveBeenCalledWith("form_submitted", expect.anything());
 
   await act(async () => {
@@ -258,4 +267,62 @@ test("waitlist failures report each category and allow a successful retry", asyn
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
+});
+
+test("waitlist displays server reference, clears it on retry, omits it offline, and never sends it to analytics", async () => {
+  const offlineRetry = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess)
+    .mockResolvedValueOnce({
+      reason: "server",
+      reference: REFERENCE_A,
+      stored: false,
+    })
+    .mockReturnValueOnce(offlineRetry.promise)
+    .mockResolvedValueOnce({ stored: true });
+  const capture = vi
+    .spyOn(posthog, "capture")
+    .mockImplementation(vi.fn<typeof posthog.capture>());
+  const { user } = renderComponent(
+    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+  );
+  const email = screen.getByRole("textbox", { name: "Email (required)" });
+  const submit = screen.getByRole("button", {
+    name: "Tell me when it is ready",
+  });
+  await user.type(email, "name@company.com");
+
+  await user.click(submit);
+  const status = screen.getByRole("status");
+  expect(status).toHaveAttribute("aria-live", "polite");
+  expect(status).toHaveAttribute("tabindex", "-1");
+  expect(status).toHaveTextContent(`${SAVE_ERROR} Reference: ${REFERENCE_A}.`);
+  await waitFor(() => {
+    expect(status).toHaveFocus();
+  });
+
+  await user.click(submit);
+  expect(status).toHaveTextContent("");
+
+  await act(async () => {
+    offlineRetry.resolve({ reason: "network", stored: false });
+    await offlineRetry.promise;
+  });
+  expect(status).toHaveTextContent(SAVE_ERROR);
+  expect(status).not.toHaveTextContent(REFERENCE_A);
+  expect(status).not.toHaveTextContent("Reference:");
+
+  await user.click(submit);
+  expect(status).toHaveTextContent(
+    "Thanks. We stored this on the early access list.",
+  );
+  expect(status).not.toHaveTextContent(REFERENCE_A);
+  for (const event of capture.mock.calls) {
+    expect(JSON.stringify(event)).not.toContain(REFERENCE_A);
+  }
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "server", form: "waitlist" }],
+    ["form_error", { error_type: "network", form: "waitlist" }],
+  ]);
 });
