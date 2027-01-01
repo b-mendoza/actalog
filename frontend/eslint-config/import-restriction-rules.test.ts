@@ -12,8 +12,6 @@ const useInfiniteQueryImport =
 const useQueryImport = 'import { useQuery } from "@tanstack/react-query";';
 const useQueryClientImport =
   'import { useQueryClient } from "@tanstack/react-query";';
-const trpcContextImport =
-  'import { trpcContext } from "#/shared/libs/trpc/client/client-runtime.mod";';
 const zodSubpathImport = 'import * as z from "zod/v4";';
 const relativeSiblingImport = 'import "./other.mod";';
 const resultImport = 'import { ResultAsync } from "neverthrow";';
@@ -81,24 +79,20 @@ const importPolicyCases = [
     "src/routes/index.tsx",
     [
       useQueryClientImport,
-      trpcContextImport,
       zodSubpathImport,
       resultImport,
-      'import type { trpcContext as ContextType } from "#/shared/libs/trpc/client/client-runtime.mod";',
       'import type { useQueryClient as ClientType } from "@tanstack/react-query";',
     ].join("\n"),
     [
       { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
     ],
   ],
   [
     "server routes require context and aliases but allow results",
     "src/routes/policy.server.ts",
     [
-      trpcContextImport,
       useQueryClientImport,
       useQueryImport,
       relativeSiblingImport,
@@ -108,18 +102,12 @@ const importPolicyCases = [
       { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 3 },
-      { ruleId: NO_RESTRICTED_IMPORTS, line: 4 },
     ],
   ],
   [
     "route tests may import context but not results or static assertions",
     "src/routes/-root.test.tsx",
-    [
-      resultImport,
-      expectTypeImport,
-      useQueryClientImport,
-      trpcContextImport,
-    ].join("\n"),
+    [resultImport, expectTypeImport, useQueryClientImport].join("\n"),
     [
       { ruleId: NO_RESTRICTED_IMPORTS, line: 1 },
       { ruleId: NO_RESTRICTED_IMPORTS, line: 2 },

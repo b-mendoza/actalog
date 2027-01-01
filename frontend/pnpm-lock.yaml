@@ -215,9 +215,6 @@ importers:
       '@trpc/server':
         specifier: 11.37.2
         version: 11.37.2(@types/ws@8.18.2)(typescript@6.0.3)
-      '@trpc/tanstack-react-query':
-        specifier: 11.37.2
-        version: 11.37.2(@tanstack/react-query@5.109.0(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)
       devalue:
         specifier: 6.0.4
         version: 6.0.4
@@ -2436,15 +2433,6 @@ packages:
         optional: true
       next:
         optional: true
-
-  '@trpc/tanstack-react-query@11.37.2':
-    resolution: {integrity: sha512-s6gHbiGfq9Sj/l1OVeRw1WT0YASRC90oHW5Gx/TS+2R3Xv8OI0syMjfR35oyCsZm7V04ur64r+7ArAaKuI0d2A==}
-    peerDependencies:
-      '@tanstack/react-query': ^5.106.0
-      '@trpc/client': 11.37.2
-      '@trpc/server': 11.37.2
-      react: '>=18.2.0'
-      typescript: '>=5.7.2'
 
   '@tsrs/darwin-arm64@7.1.0':
     resolution: {integrity: sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==}
@@ -6140,14 +6128,6 @@ snapshots:
       typescript: 6.0.3
     optionalDependencies:
       '@types/ws': 8.18.2
-
-  '@trpc/tanstack-react-query@11.37.2(@tanstack/react-query@5.109.0(@types/react@19.3.4)(react@19.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@6.0.3))(typescript@6.0.3))(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3)':
-    dependencies:
-      '@tanstack/react-query': 5.109.0(@types/react@19.3.4)(react@19.3.1)
-      '@trpc/client': 11.37.2(@trpc/server@11.37.2(@types/ws@8.18.2)(typescript@6.0.3))(typescript@6.0.3)
-      '@trpc/server': 11.37.2(@types/ws@8.18.2)(typescript@6.0.3)
-      react: 19.3.1
-      typescript: 6.0.3
 
   '@tsrs/darwin-arm64@7.1.0':
     optional: true

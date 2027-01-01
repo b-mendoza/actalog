@@ -27,14 +27,12 @@ type QueryBindingKind =
   | "trpc-context"
   | "trpc-hook"
   | "trpc"
-  | "trpc-provider"
-  | "provider-module";
+  | "trpc-provider";
 
 const QUERY_IMPORT_KINDS: Readonly<Record<string, QueryBindingKind>> = {
   "@tanstack/react-router": "router-module",
   "@tanstack/react-query": "query-module",
   "#/shared/libs/trpc/client/client-runtime.mod": "trpc-module",
-  "#/shared/libs/trpc/client/client.mod": "provider-module",
 };
 
 const QUERY_MEMBER_KINDS: Partial<
@@ -53,7 +51,6 @@ const QUERY_MEMBER_KINDS: Partial<
   },
   "trpc-module": { trpcContext: "trpc-context" },
   "trpc-context": { useTRPC: "trpc-hook", TRPCProvider: "trpc-provider" },
-  "provider-module": { TRPCProvider: "trpc-provider" },
 };
 
 const getQueryMemberKind = (

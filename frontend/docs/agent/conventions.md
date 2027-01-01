@@ -144,7 +144,7 @@ The loader also runs in the browser on client navigation. The server function ke
 
 Wait only for data required to show useful content. Treat other data as optional until evidence shows otherwise.
 
-In route loaders, read `trpc` and `queryClient` from loader context. In route components, use `Route.useRouteContext()`. Outside routes, use the React contexts. Do not pass clients through props, spreads, hooks or re-exports to bypass context. Provider setup is separate.
+In route loaders, read `trpc` and `queryClient` from loader context. In route components, use `Route.useRouteContext()`. Outside routes, call `useRouteContext({ from: "__root__" })` from `@tanstack/react-router`. Do not pass clients through props, spreads, hooks or re-exports to bypass context. Provider setup is separate.
 
 ```tsx
 const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>

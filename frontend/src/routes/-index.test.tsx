@@ -1,6 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { expect, test } from "vitest";
 
 import { LANDING_STATIC_META } from "#/domains/landing/site-metadata.mod";
@@ -17,7 +16,7 @@ test("the index falls back to static metadata and builds public URLs from the lo
     routeTree,
     context: {
       queryClient,
-      trpc: createTRPCOptionsProxy({ queryClient, client }),
+      trpc: client,
     },
   });
   const match = router.matchRoutes("/").find((item) => item.routeId === "/");

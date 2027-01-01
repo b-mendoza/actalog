@@ -4,7 +4,7 @@
 
 TanStack Start uses file-based routes. The index route renders `/` on each request. Its loader calls `getLandingPageData()` through a GET server function. The result contains the contact URL, privacy email, and public site origin. The landing does not request the backend health query.
 
-The router creates the tRPC client and query context. It mounts `TRPCProvider` and connects TanStack Query to server rendering through `setupRouterSsrQueryIntegration`.
+The router creates a plain tRPC client and query context. On the server, the tRPC client calls `appRouter` in-process through `localLink`; in the browser, it uses `httpBatchStreamLink` against `/api/trpc`. Both links share the `devalue` transformer. `setupRouterSsrQueryIntegration` wraps the router in `QueryClientProvider` by default and connects TanStack Query to server rendering.
 
 The root route supplies the document shell, head links, and not-found component. Its loader calls `getPostHogBrowserConfig()` through a GET server function. `RootComponent` mounts `PostHogProvider` when the loader returns a configuration. The provider owns SDK initialization. Explicit landing events use the same `posthog-js` singleton. See [analytics events and privacy](landing-analytics.md).
 

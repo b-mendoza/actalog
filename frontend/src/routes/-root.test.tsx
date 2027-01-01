@@ -2,7 +2,6 @@ import geistSansFont from "@fontsource-variable/geist/files/geist-latin-wght-nor
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { screen } from "@testing-library/react";
-import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import posthog from "posthog-js";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -67,7 +66,7 @@ test("the root preloads the application stylesheet and font only in production",
     routeTree,
     context: {
       queryClient,
-      trpc: createTRPCOptionsProxy({ queryClient, client }),
+      trpc: client,
     },
   });
   const match = router

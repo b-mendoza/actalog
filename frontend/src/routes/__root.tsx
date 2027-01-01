@@ -15,7 +15,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { createServerFn } from "@tanstack/react-start";
-import type { TRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import type { TRPCClient } from "@trpc/client";
 
 import globalStyles from "#/app.css?url";
 import { LandingNotFound } from "#/domains/landing/landing-not-found.mod";
@@ -24,7 +24,7 @@ import type { AppRouter } from "#/shared/libs/trpc/routers/routers.mod.server";
 
 interface RouterContext {
   queryClient: QueryClient;
-  trpc: TRPCOptionsProxy<AppRouter>;
+  trpc: TRPCClient<AppRouter>;
 }
 
 const PRELOAD_LINKS: Array<React.ComponentProps<"link">> = [

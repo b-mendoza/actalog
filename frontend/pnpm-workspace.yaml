@@ -30,7 +30,5 @@ permissions:
         trpc-router,
         validators,
       ]
-  "@trpc/tanstack-react-query":
-    skills: [react-query-classic-migration, react-query-setup]
   posthog-js:
     skills: true

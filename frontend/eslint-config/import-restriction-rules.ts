@@ -37,13 +37,6 @@ const queryPaths = [
 const routePaths = [
   ...queryPaths,
   {
-    name: "#/shared/libs/trpc/client/client-runtime.mod",
-    importNames: ["trpcContext"],
-    allowTypeImports: true,
-    message:
-      "trpcContext bypasses route context in a route file. Read trpc from loader context in a loader, or from Route.useRouteContext() in a component. Keep TRPCProvider setup outside route files.",
-  },
-  {
     name: "@tanstack/react-query",
     importNames: ["useQueryClient"],
     allowTypeImports: true,
