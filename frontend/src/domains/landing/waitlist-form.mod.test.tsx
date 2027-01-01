@@ -49,6 +49,16 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
     form: "waitlist",
   });
 
+  await user.type(email, "name@company.com");
+  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "empty_email", form: "waitlist" }],
+  ]);
+
+  await user.clear(email);
   await user.type(email, "not-an-email");
   await user.click(submit);
   expect(email).toHaveFocus();

@@ -62,6 +62,16 @@ test("design-partner validation focuses the first error and reports one category
     ["form_error", { error_type: "empty_email", form: "design_partner" }],
   ]);
 
+  await user.type(email, "name@company.com");
+  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAttribute("aria-invalid", "true");
+  expect(
+    capture.mock.calls.filter(([name]) => name === "form_error"),
+  ).toStrictEqual([
+    ["form_error", { error_type: "empty_email", form: "design_partner" }],
+  ]);
+
+  await user.clear(email);
   await user.type(email, "name@@company.com");
   await user.click(submit);
   expect(email).toHaveFocus();
