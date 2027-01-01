@@ -5,7 +5,6 @@ import noCwdRelativeRecursiveRm from "./rules/no-cwd-relative-recursive-rm.ts";
 import noE2ENetworkMock from "./rules/no-e2e-network-mock.ts";
 import noFunctionScopeStaticLiteral from "./rules/no-function-scope-static-literal.ts";
 import noLateRequestBodyRead from "./rules/no-late-request-body-read.ts";
-import noModuleScopeHttpClient from "./rules/no-module-scope-http-client.ts";
 import noModuleScopeTime from "./rules/no-module-scope-time.ts";
 import noPlaywrightElapsedWait from "./rules/no-playwright-elapsed-wait.ts";
 import noQueryClientProps from "./rules/no-query-client-props.ts";
@@ -14,7 +13,6 @@ import noTestInstanceofAssertion from "./rules/no-test-instanceof-assertion.ts";
 import prefetchRouteDataWithoutWaiting from "./rules/prefetch-route-data-without-waiting.ts";
 import requireColocatedTest from "./rules/require-colocated-test.ts";
 import requireFetchBodyHandling from "./rules/require-fetch-body-handling.ts";
-import requireKyJsonSchema from "./rules/require-ky-json-schema.ts";
 import requireStartCsrfMiddleware from "./rules/require-start-csrf-middleware.ts";
 import requireStrictMswServer from "./rules/require-strict-msw-server.ts";
 import useEffectInCustomHook from "./rules/use-effect-in-custom-hook.ts";
@@ -140,13 +138,11 @@ export default {
     "no-e2e-network-mock": noE2ENetworkMock,
     "no-function-scope-static-literal": noFunctionScopeStaticLiteral,
     "no-late-request-body-read": noLateRequestBodyRead,
-    "no-module-scope-http-client": noModuleScopeHttpClient,
     "no-query-client-props": noQueryClientProps,
     "no-silent-test-prerequisite": noSilentTestPrerequisite,
     "no-test-instanceof-assertion": noTestInstanceofAssertion,
     "prefetch-route-data-without-waiting": prefetchRouteDataWithoutWaiting,
     "require-colocated-test": requireColocatedTest,
-    "require-ky-json-schema": requireKyJsonSchema,
     "require-strict-msw-server": requireStrictMswServer,
     "use-effect-in-custom-hook": useEffectInCustomHook,
     "use-shared-render-helper": useSharedRenderHelper,

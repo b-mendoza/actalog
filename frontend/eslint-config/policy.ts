@@ -63,12 +63,10 @@ export const policyConfigs = defineConfig(
     },
     rules: {
       "actalog/no-late-request-body-read": "error",
-      "actalog/no-module-scope-http-client": "error",
       "actalog/no-query-client-props": "error",
       "actalog/no-silent-test-prerequisite": "error",
       "actalog/prefetch-route-data-without-waiting": "error",
       "actalog/require-colocated-test": "error",
-      "actalog/require-ky-json-schema": "error",
       "actalog/require-strict-msw-server": "error",
       "actalog/use-effect-in-custom-hook": "error",
       "actalog/use-shared-render-helper": "error",

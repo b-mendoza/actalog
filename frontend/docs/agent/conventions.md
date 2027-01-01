@@ -307,18 +307,6 @@ if (member === "no-match") return;
 context.report({ node, messageId: "policy" });
 ```
 
-To extend a syntax check, add reports only for `"match"`:
-
-```ts
-const isKyJson =
-  isTrackedRequest ||
-  matchMemberFromModule(callee, context, {
-    moduleName: "ky",
-    exportNames: ["ResponsePromise"],
-  }) === "match";
-if (!isKyJson) return;
-```
-
 Test assignability to a global type when a compatible shape is sufficient. Resolve the target type in the global scope, so that a local declaration with the same name cannot replace the target. Keep the syntax report if type information is missing or inconclusive. For the global `Request`, use `canBeRequest` on the receiver of a narrowed member expression:
 
 ```ts
