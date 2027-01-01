@@ -6,6 +6,8 @@ Report code that disagrees with a convention. Do not copy it.
 
 Keep the frontend a small proxy. Use a Start server function or route handler at the network edge. Each procedure owns its domain response schema and its public result. Use the shared HTTP adapter (`src/shared/libs/http/http-client.mod.server.ts`) for fixed destinations, response cleanup and the [request limits](../nfr/runtime.md#request-limits). Resolve a backend path against the validated origin with a fixed leading slash. Never interpolate an origin into that path.
 
+Check CSRF before constructing application services (`src/start.ts`). The failure callback issues a local refusal record and a request reference without loading the application configuration. `appBindingsMiddleware` (`src/shared/middlewares/app-bindings/app-bindings.mod.ts`) validates the environment once and supplies `runtime` in trusted server context. Pass `runtime` to server operations. The SSR tRPC proxy (`src/shared/libs/trpc/client/client-runtime.mod.ts`) reads Start’s server context lazily inside its `ctx` callback. Do not use an application-owned async-local store or serialize services into loader data.
+
 Define services with function-style `Context.Service` keys. Yield services inside `Effect.gen`. Keep request mutation in request-local closures. Import server-only code from a `.server` module only in server-reachable callbacks. Use `createServerOnlyFn` for an exported server-only function in a mixed module. Vite development and SSR constants are not raw runtime configuration.
 
 ## Errors and asynchronous code

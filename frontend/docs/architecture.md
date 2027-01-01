@@ -12,6 +12,8 @@ The root shows the TanStack Query and Router development panels only in developm
 
 ## Server boundaries
 
+Start protects every server function and unsafe route method with CSRF before application bindings. Refusals have an opaque reference and a local record. The application middleware decodes the environment and creates a request-local Effect layer. The server context carries an executor, not a serializable environment. Independent operations share request identity; each gets its own timing and cancellation. The application owns no async-local store.
+
 The environment union distinguishes development from production and test. Production and test require the browser project token. Development ignores the token and returns no browser configuration. The public site URL is reduced to its origin. Only `BACKEND_URL` accepts localhost, IP addresses and bare service names; the public site and storage endpoint retain their domain checks. All three require HTTP or HTTPS. The contact link requires HTTPS or a valid `mailto:` recipient.
 
 The `products.getMessage` tRPC procedure requests `/api/health` and checks for the literal `reachable` status. Expected failures return a fixed `BAD_GATEWAY` message. Defects are internal errors. Both the HTTP route and direct SSR caller use the request executor.
@@ -31,6 +33,8 @@ The browser tRPC transport retains its existing conditional analytics headers. T
 Production and preview write JSON lines to stdout and send approved logs directly to PostHog US by default. Set `POSTHOG_SERVER_LOGS=off` to stop remote logs. Test and development mode never export production logs. `VERCEL_ENV` distinguishes preview from production. Docker uses `NODE_ENV`. The release is the Vercel commit, the explicitly supplied Docker `RELEASE_SHA`, or the source fingerprint built into the server. A fingerprint identifies a build input set, not a Git revision. Build private server source maps and keep them with the server; never publish browser maps for this feature.
 
 The root `docker-compose.yml` builds a production-mode frontend for local use. It sets `POSTHOG_SERVER_LOGS` to `${POSTHOG_SERVER_LOGS:-off}`. With no interpolation value or an empty one, service environment overrides `frontend/.env` and turns remote logs off, even if that file says `on`. An explicit `on` in the shell, Compose working-directory/project `.env` or interpolation `--env-file` enables export; these records can be labelled production. Keep it off for local work. The browser test Compose stack explicitly turns export off. This does not change the default on deployed production or preview instances.
+
+The request lifecycle registers a bounded background export with the host. It does not wait for remote delivery before returning the response. A refusal before application setup or invalid configuration is recorded locally only; look in the deployment’s stdout. Collector failures produce local warnings rather than new remote events. Forced termination can lose a pending export. Neither the logs nor a successful HTTP acknowledgement establish durable storage.
 
 The application handles failed loader matches before delegating to Start’s default stream handler. React render errors can be logged directly by the framework through `console.error`, including raw exception text and a source-mapped stack. Those framework records have no application request ID and are not sent to PostHog. A streamed page can return 200. Treat platform logs as sensitive; never put visitor data into thrown messages.
 

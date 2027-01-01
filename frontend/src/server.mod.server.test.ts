@@ -26,6 +26,7 @@ import {
 import {
   captureStdout,
   flushMicrotasks,
+  FORBIDDEN_BODY,
   parseDiagnosticLines,
   REQUEST_ID_HEADER,
   REQUEST_ID_HEX_PATTERN,
@@ -278,6 +279,7 @@ test.each([
   "server entry rejects cross-origin %s with 403 CSRF_REJECTED before reading app configuration",
   async (_label, method, url) => {
     clearAppEnvironment();
+    const stdoutLines = captureStdout();
     const routeExecuted = vi.fn();
 
     const response = await harness.fetchWithRouter(
@@ -316,6 +318,18 @@ test.each([
     );
 
     expect(response.status).toBe(FORBIDDEN_STATUS_CODE);
+    expect(await response.text()).toBe(FORBIDDEN_BODY);
+    const requestId = response.headers.get(REQUEST_ID_HEADER);
+    expect.assert(requestId != null);
+    expect(requestId).toMatch(REQUEST_ID_HEX_PATTERN);
     expect(routeExecuted).not.toHaveBeenCalled();
+
+    const records = parseDiagnosticLines(stdoutLines);
+    expect(records).toHaveLength(1);
+    expect(records[FIRST_RECORD_INDEX]).toMatchObject({
+      code: "CSRF_REJECTED",
+      request_id: requestId,
+      status: FORBIDDEN_STATUS_CODE,
+    });
   },
 );
