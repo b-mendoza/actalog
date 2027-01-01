@@ -192,8 +192,8 @@ importers:
         specifier: 6.0.1
         version: 6.0.1
       '@hookform/resolvers':
-        specifier: 7.0.39
-        version: 7.0.39(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)
+        specifier: 7.0.40
+        version: 7.0.40(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)
       '@posthog/react':
         specifier: 1.11.3
         version: 1.11.3(@types/react@19.3.4)(posthog-js@1.467.14(@types/react@19.3.4)(react@19.3.1))(react@19.3.1)
@@ -708,8 +708,8 @@ packages:
   '@fontsource-variable/geist@6.0.1':
     resolution: {integrity: sha512-4/ativG71vj54y7bqfHT6PvSzTmKAIQSg8h9ESi0PeSIdCzwrlrcGW/H9P3yE9UkJ3V1ef6U5XSqrZyKzYzgYw==}
 
-  '@hookform/resolvers@7.0.39':
-    resolution: {integrity: sha512-xNfhzV21j475/eOLftpDWAaekfJjp9zyijmOJyDNFyr5OEOCxuKBNOf57/DmXyh4Jt59foTBBNLNccDQcY1z8g==}
+  '@hookform/resolvers@7.0.40':
+    resolution: {integrity: sha512-kogsTLqkVv3ZxPx8g2yYg3foGGCe3QtooSHqIJyrBoYEst4G/Giq9I/bAsRZ8i3sCSkETyHZMRcKq1naN3WYbQ==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
@@ -5742,7 +5742,7 @@ snapshots:
 
   '@fontsource-variable/geist@6.0.1': {}
 
-  '@hookform/resolvers@7.0.39(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)':
+  '@hookform/resolvers@7.0.40(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
