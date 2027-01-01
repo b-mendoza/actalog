@@ -6,6 +6,8 @@ See the [runtime reference](architecture.md#runtime) for PostHog initialization 
 
 The [environment schema](../src/shared/config/env/environment.mod.server.ts) controls token requirements. The [browser configuration](../src/shared/config/posthog/posthog-browser-config.mod.server.ts) sets capture options. Deployed previews also send analytics. The application has no production-only gate or browser-host check.
 
+When the root loader returns a configuration, `RootComponent` initializes the `posthog-js` singleton once in `onSettled` if it is not already loaded. Explicit event calls go directly to that singleton. The application does not queue events, so an interaction before initialization can be lost.
+
 ## Events and funnel
 
 The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_submitted` with `form=waitlist`. A form sends `form_submitted` only after the sink stores its row. A local validation failure sends `form_error` with `error_type` set to `empty_email`, `invalid_email`, `empty_framework`, `empty_incident`, or `validation`. A save failure sends `form_error` with `error_type` set to `network`, `validation`, or `server`. Each form sends at most one `form_error` per submit.
