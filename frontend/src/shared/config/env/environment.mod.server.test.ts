@@ -225,9 +225,7 @@ const vercelRewritesSchema = z.object({
 
 test("ui_host names the PostHog app in the same region as the /relay rewrite", () => {
   const vercelJsonPath = path.join(process.cwd(), "..", "vercel.json");
-  const vercelJsonValue: unknown = JSON.parse(
-    readFileSync(vercelJsonPath, "utf-8"),
-  );
+  const vercelJsonValue = JSON.parse(readFileSync(vercelJsonPath, "utf-8"));
   const parsed = vercelRewritesSchema.safeParse(vercelJsonValue);
   expect.assert(parsed.success);
   const relayRewrite = parsed.data.rewrites.find(

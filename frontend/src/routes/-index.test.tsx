@@ -41,7 +41,7 @@ test("the index falls back to static metadata and builds public URLs from the lo
   const structuredData: unknown[] = [];
   for (const script of jsonLdScripts) {
     expect.assert(typeof script?.children === "string");
-    const entry: unknown = JSON.parse(script.children);
+    const entry = JSON.parse(script.children);
     structuredData.push(entry);
   }
 
