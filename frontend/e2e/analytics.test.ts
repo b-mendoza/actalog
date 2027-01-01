@@ -15,6 +15,25 @@ const UUIDV7_PATTERN =
 const SERVER_FN_PATH = "/_serverFn/";
 const BASE_FAILURE_MESSAGE =
   "We could not save that. Try again, or reach us on X or LinkedIn.";
+const AUTOMATIC_SDK_PROPERTY_KEYS = new Set(["distinct_id", "token"]);
+const FORM_EVENT_ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = {
+  form_error: ["error_type", "form"],
+  form_started: ["form"],
+  form_submitted: ["form", "framework"],
+};
+const PARTNER_RAW_INPUTS = [
+  "name@company.com",
+  "Claude Code",
+  "The agent dropped a staging table.",
+  "https://spam.example",
+] as const;
+const EXPECTED_FORM_ERROR_COUNT = 2;
+
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) return -1;
+  if (left > right) return 1;
+  return 0;
+}
 
 function isServerFunctionPost(response: Response): boolean {
   return (
@@ -32,6 +51,68 @@ function assertSignupResponseContract(response: Response): string {
   expect(requestHeaders[POSTHOG_DISTINCT_HEADER]).toBeUndefined();
 
   return requestId.slice(0, REFERENCE_PREFIX_LENGTH);
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value != null && !Array.isArray(value);
+}
+
+function extractRelayEvents(relayBodies: readonly string[]): unknown[] {
+  const events: unknown[] = [];
+  for (const body of relayBodies) {
+    const parsed = JSON.parse(body);
+    if (isPlainRecord(parsed) && Array.isArray(parsed["batch"])) {
+      events.push(...parsed["batch"]);
+    }
+  }
+  return events;
+}
+
+function assertSingleFormEventProperties(
+  properties: unknown,
+  allowedKeys: readonly string[],
+  forbiddenValues: readonly string[],
+): void {
+  expect(isPlainRecord(properties)).toBe(true);
+  if (!isPlainRecord(properties)) return;
+
+  const explicitEntries = Object.entries(properties).filter(
+    ([key]) => !key.startsWith("$") && !AUTOMATIC_SDK_PROPERTY_KEYS.has(key),
+  );
+  const explicitKeys = explicitEntries
+    .map(([key]) => key)
+    .toSorted(compareCodeUnits);
+  expect(explicitKeys).toEqual(allowedKeys);
+
+  const serializedValues = JSON.stringify(Object.fromEntries(explicitEntries));
+  for (const forbidden of forbiddenValues) {
+    expect(serializedValues).not.toContain(forbidden);
+  }
+}
+
+function assertExplicitFormEventProperties(
+  relayBodies: readonly string[],
+  forbiddenValues: readonly string[],
+): void {
+  const formEvents = extractRelayEvents(relayBodies).filter(
+    (entry): entry is Record<string, unknown> =>
+      isPlainRecord(entry) &&
+      typeof entry["event"] === "string" &&
+      FORM_EVENT_ALLOWED_KEYS[entry["event"]] != null,
+  );
+  let formErrorCount = 0;
+
+  for (const { event: eventName, properties } of formEvents) {
+    if (typeof eventName !== "string") continue;
+    const allowedKeys = FORM_EVENT_ALLOWED_KEYS[eventName];
+    if (allowedKeys == null) continue;
+    if (eventName === "form_error") {
+      formErrorCount += 1;
+    }
+    assertSingleFormEventProperties(properties, allowedKeys, forbiddenValues);
+  }
+
+  expect(formErrorCount).toBeGreaterThanOrEqual(EXPECTED_FORM_ERROR_COUNT);
 }
 
 test("the root provider sends a pageview event through the relay", async ({
@@ -102,6 +183,12 @@ test("the form reports validation for a filled honeypot and a network error for 
   await expect
     .poll(() => relayBodies.join("\n"))
     .toContain('"error_type":"network"');
+
+  assertExplicitFormEventProperties(relayBodies, [
+    validationReference,
+    networkReference,
+    ...PARTNER_RAW_INPUTS,
+  ]);
 });
 
 async function stubPostHogRelay(page: Page): Promise<string[]> {
