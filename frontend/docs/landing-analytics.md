@@ -8,7 +8,7 @@ The [environment schema](../src/shared/config/env/environment.mod.server.ts) con
 
 ## Events and funnel
 
-The visit-to-waitlist funnel starts with `$pageview` on `/`, followed by `form_submitted` with `form=waitlist`. A form sends `form_submitted` only after the sink stores its row. A save failure sends `form_error` with `error_type` set to `network`, `validation`, or `server`. The design-partner form sends at most one `form_error` per submit.
+The visit-to-waitlist funnel starts with `$pageview` on `/` followed by `form_submitted` with `form=waitlist`. The application reports success after a 2xx sink acknowledgement. It cannot independently establish durable storage. Local validation reports the category for the first failed field. Failed saves report `validation`, `network` or `server`. The design-partner form sends at most one `form_error` per submit.
 
 | Automatic event | When                                                                |
 | --------------- | ------------------------------------------------------------------- |
