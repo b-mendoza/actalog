@@ -38,3 +38,15 @@ services:
       SITE_URL: https://actalog.com
     ports:
       - "127.0.0.1:3000:3000"
+  analytics:
+    <<: *frontend
+    image: actalog-frontend-e2e:local
+    pull_policy: never
+    depends_on:
+      - main
+    environment:
+      <<: *environment
+      SITE_URL: https://actalog.com
+      LANDING_HERO_EXPERIMENT_ARMED: "true"
+    ports:
+      - "127.0.0.1:3001:3000"

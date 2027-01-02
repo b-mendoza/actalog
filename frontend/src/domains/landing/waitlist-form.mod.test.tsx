@@ -20,30 +20,34 @@ afterEach(() => {
   vi.mocked(requestEarlyAccess).mockReset();
 });
 
-const EMPTY_EMAIL_DESCRIPTION = /Enter an email address\./v;
-const INVALID_EMAIL_DESCRIPTION = /That email looks off\./v;
-
 test("waitlist validation corrects empty and malformed email and an oversized framework", async () => {
   const capture = vi
     .spyOn(posthog, "capture")
     .mockImplementation(vi.fn<typeof posthog.capture>());
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
     name: "Which agent or framework do you use? (optional)",
   });
   const submit = screen.getByRole("button", {
-    name: "Tell me when it is ready",
+    name: "Join the waitlist",
   });
   expect(email).toHaveAttribute("maxlength", String(EMAIL_MAX_LENGTH));
+  expect(email).toBeRequired();
+  expect(email).not.toHaveAttribute("aria-describedby");
+  expect(screen.queryByText("Work email is fine.")).not.toBeInTheDocument();
   expect(framework).toHaveAttribute("maxlength", String(FRAMEWORK_MAX_LENGTH));
+  expect(framework).not.toBeRequired();
 
   await user.click(submit);
   expect(email).toHaveFocus();
   expect(email).toHaveAttribute("aria-invalid", "true");
-  expect(email).toHaveAccessibleDescription(EMPTY_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription("Enter an email address.");
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "empty_email",
     form: "waitlist",
@@ -52,7 +56,9 @@ test("waitlist validation corrects empty and malformed email and an oversized fr
   await user.type(email, "not-an-email");
   await user.click(submit);
   expect(email).toHaveFocus();
-  expect(email).toHaveAccessibleDescription(INVALID_EMAIL_DESCRIPTION);
+  expect(email).toHaveAccessibleDescription(
+    "That email looks off. Try again. Example: name@company.com",
+  );
   expect(capture).toHaveBeenLastCalledWith("form_error", {
     error_type: "invalid_email",
     form: "waitlist",
@@ -97,7 +103,10 @@ test("pending waitlist edits cannot change the saved values", async () => {
     companyWebsite: "",
   };
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const framework = screen.getByRole("combobox", {
@@ -138,9 +147,7 @@ test("pending waitlist edits cannot change the saved values", async () => {
   expect(framework).toHaveValue(` ${input.framework} `);
   expect(email).toHaveAttribute("readonly");
   expect(framework).toHaveAttribute("readonly");
-  await user.click(
-    screen.getByRole("button", { name: "Tell me when it is ready" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Join the waitlist" }));
   expect(requestEarlyAccess).toHaveBeenCalledExactlyOnceWith(input);
   expect(capture).toHaveBeenCalledWith("form_submitted", {
     form: "waitlist",
@@ -176,10 +183,12 @@ test("waitlist failures report each category and allow a successful retry", asyn
     companyWebsite: "bot",
   };
   const clean: EarlyAccessInput = { ...bot, companyWebsite: "" };
-  const saveError =
-    "We could not save that. Try again, or reach us on X or LinkedIn.";
+  const saveError = "We could not save that. Try again.";
   const { user } = renderComponent(
-    <WaitlistForm privacyContactEmail="owner@actalog.test" />,
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
   );
   expect(
     screen.queryByRole("textbox", { name: "Leave this field empty" }),
@@ -189,7 +198,7 @@ test("waitlist failures report each category and allow a successful retry", asyn
 
   const email = screen.getByRole("textbox", { name: "Email (required)" });
   const submit = screen.getByRole("button", {
-    name: "Tell me when it is ready",
+    name: "Join the waitlist",
   });
   await user.type(email, bot.email);
   await user.type(companyWebsite, bot.companyWebsite);
@@ -258,4 +267,106 @@ test("waitlist failures report each category and allow a successful retry", asyn
   await waitFor(() => {
     expect(screen.getByRole("status")).toHaveFocus();
   });
+});
+
+test("the waitlist form renders one privacy link, the primary submit, and the no-script notice", () => {
+  renderComponent(
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
+  );
+
+  const heading = screen.getByRole("heading", {
+    name: "Get notified when it works with your stack",
+  });
+  const form = screen.getByRole("form", {
+    name: "Get notified when it works with your stack",
+  });
+  expect(form).not.toContainElement(heading);
+  expect(form).toHaveAttribute("id", "waitlist-form");
+  expect(form).toHaveAttribute("data-layout", "signup-form");
+  expect(
+    screen.queryByText(
+      "Tell us which agent you use, or leave the second field blank.",
+    ),
+  ).not.toBeInTheDocument();
+  expect(form).toHaveTextContent(
+    "We store your email and optional tool name only for this notice. We do not sell this data. We keep it until you request deletion. For removal, email owner@actalog.test.",
+  );
+  const privacyLink = screen.getByRole("link", {
+    name: "owner@actalog.test",
+  });
+  expect(privacyLink).toHaveAttribute("href", "mailto:owner@actalog.test");
+  expect(form.textContent.match(/owner@actalog\.test/gv)).toHaveLength(1);
+  const status = screen.getByRole("status");
+  expect(
+    status.compareDocumentPosition(privacyLink) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByText("Enable JavaScript to send this form.")).toHaveClass(
+    "hidden",
+    "noscript:block",
+  );
+  const submit = screen.getByRole("button", { name: "Join the waitlist" });
+  expect(submit).toHaveClass("landing-pill", "noscript:hidden");
+  expect(submit).not.toHaveClass("aria-disabled:bg-actalog-divider");
+  expect(form.getHTML()).toContain(
+    '<div class="noscript:hidden"><div data-layout="signup-fields">',
+  );
+  expect(form.getHTML()).toContain('href="#landing-right"');
+});
+
+test("waitlist status focuses after non-empty error text commits on honeypot rejection and retry", async () => {
+  const firstResponse = Promise.withResolvers<EarlyAccessResult>();
+  const secondResponse = Promise.withResolvers<EarlyAccessResult>();
+  vi.mocked(requestEarlyAccess)
+    .mockReturnValueOnce(firstResponse.promise)
+    .mockReturnValueOnce(secondResponse.promise);
+  const { user } = renderComponent(
+    <>
+      <h2 id="waitlist-heading">Get notified when it works with your stack</h2>
+      <WaitlistForm privacyContactEmail="owner@actalog.test" />
+    </>,
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Email (required)" }),
+    "name@company.com",
+  );
+  const honeypot = screen.getByLabelText("Leave this field empty");
+  await user.type(honeypot, "https://spam.example");
+
+  const status = screen.getByRole("status");
+  const focusTexts: string[] = [];
+  const originalFocus = status.focus.bind(status);
+  vi.spyOn(status, "focus").mockImplementation((options) => {
+    focusTexts.push(status.textContent);
+    originalFocus(options);
+  });
+
+  const submit = screen.getByRole("button", { name: "Join the waitlist" });
+  await user.click(submit);
+  await act(async () => {
+    firstResponse.resolve({ reason: "invalid", stored: false });
+    await firstResponse.promise;
+  });
+
+  expect(status).toHaveTextContent("We could not save that. Try again.");
+  expect(status).toHaveFocus();
+  expect(focusTexts).toStrictEqual(["We could not save that. Try again."]);
+
+  await user.clear(honeypot);
+  expect(status).not.toHaveFocus();
+
+  await user.click(submit);
+  await act(async () => {
+    secondResponse.resolve({ reason: "network", stored: false });
+    await secondResponse.promise;
+  });
+
+  expect(status).toHaveFocus();
+  expect(focusTexts).toStrictEqual([
+    "We could not save that. Try again.",
+    "We could not save that. Try again.",
+  ]);
 });

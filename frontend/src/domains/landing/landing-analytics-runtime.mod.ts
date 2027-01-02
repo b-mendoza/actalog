@@ -7,9 +7,6 @@ import type {
 import {
   LANDING_CTA_IDS,
   LANDING_CTA_LOCATIONS,
-  LANDING_FAQ_IDS,
-  LANDING_OUTBOUND_IDS,
-  LANDING_OUTBOUND_LOCATIONS,
   LANDING_SECTION_IDS,
   SCROLL_DEPTH_END,
   SCROLL_DEPTH_HALF,
@@ -18,7 +15,6 @@ import {
   trackLandingEvent,
 } from "#/domains/landing/landing-analytics.mod";
 
-const CAPTURE_OPTIONS = { capture: true };
 const PASSIVE_SCROLL_OPTIONS = { passive: true };
 const SCROLL_LOAD_DEBOUNCE_MS = 250;
 const SCROLL_PERCENT_BASE = 100;
@@ -37,16 +33,10 @@ export function LandingAnalyticsRuntime() {
 function useLandingPageSignals(): void {
   useEffect(() => {
     document.addEventListener("click", onLandingClick);
-    document.addEventListener("toggle", onLandingFaqToggle, CAPTURE_OPTIONS);
     const stopSections = observeLandingSections();
     const stopScroll = observeLandingScroll();
     return () => {
       document.removeEventListener("click", onLandingClick);
-      document.removeEventListener(
-        "toggle",
-        onLandingFaqToggle,
-        CAPTURE_OPTIONS,
-      );
       stopSections();
       stopScroll();
     };
@@ -59,7 +49,6 @@ function onLandingClick(event: MouseEvent): void {
     return;
   }
   captureLandingCta(target);
-  captureLandingOutbound(target);
 }
 
 function captureLandingCta(target: Element): void {
@@ -77,42 +66,6 @@ function captureLandingCta(target: Element): void {
     return;
   }
   trackLandingEvent("cta_clicked", { cta, location: locationName });
-}
-
-function captureLandingOutbound(target: Element): void {
-  const outboundNode = target.closest("[data-landing-outbound]");
-  if (!(outboundNode instanceof HTMLAnchorElement)) {
-    return;
-  }
-  const linkId = LANDING_OUTBOUND_IDS.find(
-    (id) => id === outboundNode.dataset["landingOutbound"],
-  );
-  const destinationHost = readDestinationHost(outboundNode.href);
-  const locationName = LANDING_OUTBOUND_LOCATIONS.find(
-    (id) => id === outboundNode.dataset["landingOutboundLocation"],
-  );
-  if (linkId == null || destinationHost == null || locationName == null) {
-    return;
-  }
-  trackLandingEvent("outbound_link_clicked", {
-    destination_host: destinationHost,
-    link_id: linkId,
-    location: locationName,
-  });
-}
-
-function onLandingFaqToggle(event: Event): void {
-  const { target } = event;
-  if (!(target instanceof HTMLDetailsElement) || !target.open) {
-    return;
-  }
-  const questionId = LANDING_FAQ_IDS.find(
-    (id) => id === target.dataset["landingFaq"],
-  );
-  if (questionId == null) {
-    return;
-  }
-  trackLandingEvent("faq_opened", { question_id: questionId });
 }
 
 function observeLandingSections(): () => void {
@@ -168,8 +121,4 @@ function observeLandingScroll(): () => void {
     clearTimeout(armId);
     window.removeEventListener("scroll", onScroll);
   };
-}
-
-function readDestinationHost(href: string): string | null {
-  return URL.canParse(href) ? new URL(href).hostname : null;
 }

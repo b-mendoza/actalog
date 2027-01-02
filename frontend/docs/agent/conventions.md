@@ -257,7 +257,7 @@ const fetchMock = vi
 vi.stubGlobal("fetch", fetchMock);
 ```
 
-Run the named Playwright projects against the production frontend container. The Compose environment starts only the frontend, not the backend. See [the browser checks](../../AGENTS.md).
+Run the named Playwright projects against the production frontend containers. The Compose environment starts only the frontend, not the backend. See [the browser checks](../../AGENTS.md).
 
 Point each external endpoint in the suite environment, such as the list sink, at a reserved `.invalid` host. The suite must not depend on a third-party host.
 
@@ -304,6 +304,44 @@ Keep anonymous callbacks inline when you pass or store them.
 const loadLandingPageData = createServerFn({ method: "GET" }).handler(() =>
   getLandingPageData(),
 );
+```
+
+## Responsive layout
+
+Keep the responsive rules for the landing page in `src/app.css`.
+Use one `max-width` block for each breakpoint, in this order: `1200px`, `1130px`, `970px`, `760px`, `560px`, `370px`.
+Use `data-layout` on the container.
+Do not add a second viewport rule in JSX or JavaScript.
+Use `minmax(0, 1fr)` and `min-width: 0` on shrinking tracks.
+
+```tsx
+<section data-layout="major">
+  <div data-layout="track">
+    <article>
+      <svg aria-hidden="true" data-layout="diagram" viewBox="0 0 200 150" />
+      <h3>Set the task</h3>
+    </article>
+  </div>
+</section>
+```
+
+```css
+.landing [data-layout="track"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 970px) {
+  .landing [data-layout="track"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .landing [data-layout="track"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 ```
 
 ## File names

@@ -1,21 +1,50 @@
 import { trackLandingEvent } from "#/domains/landing/landing-analytics.mod";
 
 const THEME_CHOICES = [
-  { theme: "light", label: "Light" },
-  { theme: "dark", label: "Dark" },
+  {
+    icon: (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.6}
+        viewBox="0 0 24 24"
+      >
+        <circle cx={12} cy={12} r={4} />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </svg>
+    ),
+    label: "Light",
+    theme: "light",
+  },
+  {
+    icon: (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.6}
+        viewBox="0 0 24 24"
+      >
+        <path d="M20.4 14.2A9 9 0 0 1 9.8 3.6a9 9 0 1 0 10.6 10.6Z" />
+      </svg>
+    ),
+    label: "Dark",
+    theme: "dark",
+  },
 ] as const;
 
 export function LandingThemeToggle() {
   return (
-    <fieldset className="flex gap-2">
+    <fieldset data-layout="theme">
       <legend className="sr-only">Theme</legend>
-      {THEME_CHOICES.map(({ theme, label }) => (
-        <label
-          key={theme}
-          className="border-actalog-input-border inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-2 rounded-[6px] border px-3 text-[length:0.875rem] leading-[1.43] font-medium"
-        >
+      {THEME_CHOICES.map(({ icon, label, theme }) => (
+        <label key={theme} title={label}>
           <input
-            className="theme-controller landing-focusable"
             name="theme"
             type="radio"
             value={theme}
@@ -23,7 +52,8 @@ export function LandingThemeToggle() {
               trackLandingEvent("theme_changed", { theme });
             }}
           />
-          {label}
+          {icon}
+          <span className="sr-only">{label}</span>
         </label>
       ))}
     </fieldset>
